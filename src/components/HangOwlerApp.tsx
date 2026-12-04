@@ -94,6 +94,9 @@ export function HangOwlerApp() {
     setEmojiOpen(false);
     setAttachedFile(null);
     setActiveChatId(null);
+    if (window.location.hash.startsWith("#chat-")) {
+      window.history.replaceState({}, "", window.location.pathname + window.location.search);
+    }
   }
 
   function handleCreateConversation(e: React.FormEvent) {
@@ -116,47 +119,56 @@ export function HangOwlerApp() {
     openConversation(newConv.id);
   }
 
-  function handleSendMessage(e: React.FormEvent) {
+  async function handleSendMessage(e: React.FormEvent) {
     e.preventDefault();
     if (!activeConversation) return;
 
     const trimmed = draftText.trim();
     if (!trimmed && !attachedFile) return;
+    if (attachedFile && attachedFile.size > 3 * 1024 * 1024) {
+      window.alert("Please choose a file smaller than 3 MB for now.");
+      return;
+    }
+
+    let attachmentDataUrl: string | undefined;
+    if (attachedFile) {
+      try {
+        attachmentDataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Could not read file"));
+          reader.onerror = () => reject(new Error("Could not read file"));
+          reader.readAsDataURL(attachedFile);
+        });
+      } catch {
+        window.alert("This file could not be opened. Please try another file.");
+        return;
+      }
+    }
 
     const nowTime = new Date().toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
     });
-
     const newMsg = {
       id: `msg-${Date.now()}`,
       sender: "me" as const,
       text: trimmed,
       timestamp: nowTime,
       attachmentName: attachedFile?.name,
+      attachmentDataUrl,
     };
-
-    const previewText =
-      trimmed || (attachedFile ? `Attachment: ${attachedFile.name}` : "");
-
+    const previewText = trimmed || (attachedFile ? `Attachment: ${attachedFile.name}` : "");
     setConversations((prev) =>
       prev.map((conv) =>
         conv.id === activeConversation.id
-          ? {
-              ...conv,
-              lastMessage: previewText,
-              messages: [...conv.messages, newMsg],
-            }
+          ? { ...conv, lastMessage: previewText, messages: [...conv.messages, newMsg] }
           : conv
       )
     );
-
     setDraftText("");
     setAttachedFile(null);
     setEmojiOpen(false);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   function handleClearMessages(conversationId: string) {
@@ -272,7 +284,14 @@ export function HangOwlerApp() {
             <div key={msg.id} className={`bubble bubble-${msg.sender}`}>
               {msg.text && <p>{msg.text}</p>}
               {msg.attachmentName && (
-                <small>Attachment: {msg.attachmentName}</small>
+                <div className="message-attachment">
+                  <small>Attachment: {msg.attachmentName}</small>
+                  {msg.attachmentDataUrl && (
+                    <a href={msg.attachmentDataUrl} download={msg.attachmentName}>
+                      Open / Download file
+                    </a>
+                  )}
+                </div>
               )}
               <span>{msg.timestamp}</span>
             </div>
@@ -365,14 +384,10 @@ export function HangOwlerApp() {
                 onChange={(e) => setNewChatName(e.target.value)}
                 placeholder="Person or group name..."
               />
-              <label>
-                <input
-                  type="checkbox"
-                  checked={newChatIsGroup}
-                  onChange={(e) => setNewChatIsGroup(e.target.checked)}
-                />
-                Group chat
-              </label>
+              <div className="chat-type-choice" role="group" aria-label="Conversation type">
+                <button type="button" className={!newChatIsGroup ? "active" : ""} aria-pressed={!newChatIsGroup} onClick={() => setNewChatIsGroup(false)}>Private chat</button>
+                <button type="button" className={newChatIsGroup ? "active" : ""} aria-pressed={newChatIsGroup} onClick={() => setNewChatIsGroup(true)}>Group chat</button>
+              </div>
               <button type="submit">Start</button>
             </form>
           )}
@@ -515,12 +530,10 @@ export function HangOwlerApp() {
                 Back to Settings
               </button>
               <h2>Help and Support</h2>
-              <p>Need assistance with HangOwler?</p>
-              <ul>
-                <li>Check your connection if messages or attachments delay.</li>
-                <li>Review device permissions if contacts or files are blocked.</li>
-                <li>Contact support: support@hangowler.app</li>
-              </ul>
+              <p>Tell our support team what you need help with.</p>
+              <textarea rows={4} value={supportMessage} onChange={(e) => setSupportMessage(e.target.value)} placeholder="Describe the issue..." />
+              <a className="support-email" href={`mailto:support@hangowler.app?subject=${encodeURIComponent("HangOwler support")}&body=${encodeURIComponent(supportMessage || "Hello HangOwler support, I need help with...")}`}>Email HangOwler Support</a>
+              <p className="helper-text">If your email app is not set up, write to support@hangowler.app.</p>
             </div>
           )}
         </section>
@@ -536,6 +549,7 @@ export function HangOwlerApp() {
             <strong>{profile.displayName}</strong>
             <span>@{profile.username}</span>
             <span>Status: {profile.status}</span>
+            {profile.bio && <span>{profile.bio}</span>}
           </div>
 
           {editingProfile ? (
@@ -544,7 +558,7 @@ export function HangOwlerApp() {
                 e.preventDefault();
                 const cleaned = nameDraft.trim();
                 if (cleaned) {
-                  setProfile((prev) => ({ ...prev, displayName: cleaned }));
+                  setProfile((prev) => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
                 }
                 setEditingProfile(false);
               }}
