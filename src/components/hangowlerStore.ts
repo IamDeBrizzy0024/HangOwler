@@ -3,7 +3,7 @@ export interface ChatMessage {
   sender: "me" | "them";
   text: string;
   timestamp: string;
-  attachmentName?: string;
+  attachmentName?: string;\n  attachmentDataUrl?: string;
 }
 
 export interface Conversation {
