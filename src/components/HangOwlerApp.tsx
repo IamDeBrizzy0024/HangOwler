@@ -43,7 +43,10 @@ export function HangOwlerApp() {
   );
   const [settingsView, setSettingsView] = useState<SettingsSubView>("menu");
   const [editingProfile, setEditingProfile] = useState(false);
-  const [nameDraft, setNameDraft] = useState(initial.profile.displayName);\n  const [bioDraft, setBioDraft] = useState(initial.profile.bio ?? "");\n  const [profileBio, setProfileBio] = useState(initial.profile.bio ?? "");\n  const [supportMessage, setSupportMessage] = useState("");
+  const [nameDraft, setNameDraft] = useState(initial.profile.displayName);
+  const [bioDraft, setBioDraft] = useState(initial.profile.bio ?? "");
+  const [profileBio, setProfileBio] = useState(initial.profile.bio ?? "");
+  const [supportMessage, setSupportMessage] = useState("");
 
   useEffect(() => {
     saveHangOwlerState({ conversations, preferences, profile });
@@ -54,7 +57,8 @@ export function HangOwlerApp() {
     function handlePopState() {
       setMenuOpen(false);
       setEmojiOpen(false);
-      setActiveChatId((current) => (current ? null : current));\n      setCreatingChat(false);
+      setActiveChatId((current) => (current ? null : current));
+      setCreatingChat(false);
       setSettingsView((current) => (current !== "menu" ? "menu" : current));
     }
 
@@ -590,7 +594,12 @@ export function HangOwlerApp() {
             App Preferences
           </button>
 
-          <div className="profile-details">\n            <p><strong>Account</strong></p>\n            <p>Username: @{profile.username}</p>\n            <p>App version: 1.0.0</p>\n            <button type="button" onClick={() => { setActiveTab("settings"); setSettingsView("support"); }}>Help &amp; Support</button>\n          </div>
+          <div className="profile-details">
+            <p><strong>Account</strong></p>
+            <p>Username: @{profile.username}</p>
+            <p>App version: 1.0.0</p>
+            <button type="button" onClick={() => { setActiveTab("settings"); setSettingsView("support"); }}>Help &amp; Support</button>
+          </div>
 
           <button type="button" onClick={handleExplicitSignOut}>
             Sign out
