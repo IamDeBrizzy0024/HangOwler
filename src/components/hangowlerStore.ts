@@ -25,6 +25,7 @@ export interface UserProfileData {
   displayName: string;
   username: string;
   status: string;
+  bio?: string;
   isAuthenticated: boolean;
 }
 
@@ -85,6 +86,7 @@ export const DEFAULT_PROFILE: UserProfileData = {
   displayName: "Brizzy",
   username: "iambrizzy01",
   status: "Online",
+  bio: "",
   isAuthenticated: true,
 };
 
