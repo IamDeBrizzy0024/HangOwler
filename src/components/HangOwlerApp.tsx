@@ -321,7 +321,7 @@ export function HangOwlerApp() {
         const data = await api("/api/conversations", { method: "POST", body: JSON.stringify({ title: cleaned, isGroup: newChatIsGroup }) });
         const newConv: Conversation = { ...data.conversation, messages: [] };
         setConversations(prev => [newConv, ...prev]); setNewChatName(""); setNewChatIsGroup(false); setCreatingChat(false); openConversation(newConv.id); return;
-      } catch (error) { window.alert(error instanceof Error ? error.message : "Could not create chat."); return; }
+      } catch (error) { alert(error instanceof Error ? error.message : "Could not create chat."); return; }
     }
     const newConv: Conversation = {
       id: `conv-${Date.now()}`,
@@ -345,7 +345,7 @@ export function HangOwlerApp() {
     const trimmed = draftText.trim();
     if (!trimmed && !attachedFile) return;
     if (attachedFile && attachedFile.size > 3 * 1024 * 1024) {
-      window.alert("Please choose a file smaller than 3 MB for now.");
+      alert("Please choose a file smaller than 3 MB for now.");
       return;
     }
 
@@ -359,20 +359,20 @@ export function HangOwlerApp() {
           reader.readAsDataURL(attachedFile);
         });
       } catch {
-        window.alert("This file could not be opened. Please try another file.");
+        alert("This file could not be opened. Please try another file.");
         return;
       }
     }
 
     if (authToken) {
-      if (!trimmed) { window.alert("Attachments are not supported on cloud chats yet. Please send a text message."); return; }
+      if (!trimmed) { alert("Attachments are not supported on cloud chats yet. Please send a text message."); return; }
       try {
         await api(`/api/conversations/${activeConversation.id}/messages`, { method: "POST", body: JSON.stringify({ text: trimmed }) });
         const response = await fetch(`/api/conversations/${activeConversation.id}/messages`, { headers: { authorization: `Bearer ${authToken}` } });
         const data = await response.json();
         setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed, messages: (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) } : conv));
         setDraftText(""); setEmojiOpen(false); return;
-      } catch (error) { window.alert(error instanceof Error ? error.message : "Message could not be sent."); return; }
+      } catch (error) { alert(error instanceof Error ? error.message : "Message could not be sent."); return; }
     }
     const nowTime = new Date().toLocaleTimeString([], {
       hour: "2-digit",
@@ -513,15 +513,15 @@ export function HangOwlerApp() {
                   try {
                     const data = await api(`/api/conversations/${activeConversation.id}/members`);
                     const names = (data.members ?? []).map((member: { displayName: string; username: string }) => `${member.displayName} (@${member.username})`);
-                    window.alert(names.length ? `Group members:\\n${names.join("\\n")}` : "No members found.");
+                    alert(names.length ? `Group members:\\n${names.join("\\n")}` : "No members found.");
                     setMenuOpen(false);
-                  } catch (error) { window.alert(error instanceof Error ? error.message : "Could not load group members."); }
+                  } catch (error) { alert(error instanceof Error ? error.message : "Could not load group members."); }
                 }}>View members</button>}
                 {activeConversation.isGroup && <button type="button" role="menuitem" onClick={async () => {
                   const username = window.prompt("Enter the HangOwler @username to invite:");
                   if (!username) return;
-                  try { await api(`/api/conversations/${activeConversation.id}/members`, { method: "POST", body: JSON.stringify({ username }) }); window.alert("Member added to the group."); setMenuOpen(false); }
-                  catch (error) { window.alert(error instanceof Error ? error.message : "Could not invite this person."); }
+                  try { await api(`/api/conversations/${activeConversation.id}/members`, { method: "POST", body: JSON.stringify({ username }) }); alert("Member added to the group."); setMenuOpen(false); }
+                  catch (error) { alert(error instanceof Error ? error.message : "Could not invite this person."); }
                 }}>Invite member</button>}
                 <button
                   type="button"
@@ -808,12 +808,12 @@ export function HangOwlerApp() {
                       const permission = await Notification.requestPermission();
                       if (permission !== "granted") {
                         setPreferences((prev) => ({ ...prev, notificationsEnabled: false }));
-                        window.alert("Notifications were not allowed. You can enable them in your browser settings.");
+                        alert("Notifications were not allowed. You can enable them in your browser settings.");
                         return;
                       }
                     }
                     if (enabled && !("Notification" in window)) {
-                      window.alert("This browser does not support notifications.");
+                      alert("This browser does not support notifications.");
                       return;
                     }
                     setPreferences((prev) => ({ ...prev, notificationsEnabled: enabled }));
@@ -887,7 +887,7 @@ export function HangOwlerApp() {
                   if (authToken) {
                     api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim() }) })
                       .then(() => setProfile((prev) => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() })))
-                      .catch((error) => window.alert(error instanceof Error ? error.message : "Profile could not be saved."));
+                      .catch((error) => alert(error instanceof Error ? error.message : "Profile could not be saved."));
                   } else setProfile((prev) => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
                 }
                 setEditingProfile(false);
