@@ -190,6 +190,39 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ member: publicUser(invited) }, 201);
   }
 
+  const locationMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/locations$/i);
+  if (locationMatch) {
+    const conversationId = locationMatch[1];
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
+    if (!member) return error("Conversation not found.", 404);
+    if (request.method === "GET") {
+      const result = await env.DB.prepare("SELECT l.id, l.owner_id, u.username, u.display_name, l.latitude, l.longitude, l.accuracy, l.expires_at, l.updated_at FROM location_shares l JOIN users u ON u.id = l.owner_id WHERE l.conversation_id = ? AND l.is_active = 1 AND l.expires_at > ? ORDER BY l.updated_at DESC").bind(conversationId, now()).all<Record<string, unknown>>();
+      return json({ locations: result.results ?? [] });
+    }
+    if (request.method === "POST") {
+      const input = await body(request);
+      const action = input?.action;
+      if (action === "stop") {
+        await env.DB.prepare("UPDATE location_shares SET is_active = 0, updated_at = ? WHERE conversation_id = ? AND owner_id = ? AND is_active = 1").bind(now(), conversationId, user!.id).run();
+        return json({ stopped: true });
+      }
+      const latitude = Number(input?.latitude);
+      const longitude = Number(input?.longitude);
+      const accuracy = Number(input?.accuracy);
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) return error("A valid GPS location is required.");
+      const active = await env.DB.prepare("SELECT id FROM location_shares WHERE conversation_id = ? AND owner_id = ? AND is_active = 1 ORDER BY updated_at DESC LIMIT 1").bind(conversationId, user!.id).first<{id:string}>();
+      const shareId = active?.id ?? id();
+      const updated = now();
+      const expires = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+      if (active) {
+        await env.DB.prepare("UPDATE location_shares SET latitude = ?, longitude = ?, accuracy = ?, expires_at = ?, updated_at = ? WHERE id = ?").bind(latitude, longitude, Number.isFinite(accuracy) ? accuracy : null, expires, updated, shareId).run();
+      } else {
+        await env.DB.prepare("INSERT INTO location_shares (id, conversation_id, owner_id, latitude, longitude, accuracy, expires_at, updated_at, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)").bind(shareId, conversationId, user!.id, latitude, longitude, Number.isFinite(accuracy) ? accuracy : null, expires, updated).run();
+      }
+      return json({ shared: true, id: shareId, expiresAt: expires });
+    }
+  }
+
   const liveMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/live$/i);
   if (liveMatch && request.method === "GET") {
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return error("WebSocket upgrade required.", 426);
