@@ -137,6 +137,7 @@ export function HangOwlerApp() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not finish Firebase sign-in.");
     window.localStorage.setItem("hangowler_token", data.token);
+    setConversations([]);
     setAuthToken(data.token); setUserId(data.user.id);
     setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
     await loadRemoteConversations(data.token);
@@ -181,6 +182,7 @@ export function HangOwlerApp() {
             body: JSON.stringify({ username: authUsername, password: authPassword })
           }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
           window.localStorage.setItem("hangowler_token", legacy.token);
+          setConversations([]);
           setAuthToken(legacy.token); setUserId(legacy.user.id);
           setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, status: "Online", isAuthenticated: true });
           await loadRemoteConversations(legacy.token);
@@ -199,12 +201,13 @@ export function HangOwlerApp() {
         if (!response.ok) throw new Error("Session expired");
         const data = await response.json();
         if (cancelled) return;
+        setConversations([]);
         setUserId(data.user.id);
         setProfile(prev => ({ ...prev, displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, isAuthenticated: true }));
         await loadRemoteConversations(authToken);
       } catch {
         window.localStorage.removeItem("hangowler_token");
-        if (!cancelled) { setAuthToken(""); setProfile(prev => ({ ...prev, isAuthenticated: false })); }
+        if (!cancelled) { setConversations([]); setAuthToken(""); setProfile(prev => ({ ...prev, isAuthenticated: false })); }
       } finally { if (!cancelled) setAuthLoading(false); }
     })();
     return () => { cancelled = true; };
@@ -547,6 +550,8 @@ export function HangOwlerApp() {
       // The HangOwler session is cleared even if Firebase cleanup fails.
     });
     window.localStorage.removeItem("hangowler_token");
+    window.localStorage.removeItem("hangowler_state_v1");
+    setConversations([]);
     setAuthToken("");
     setUserId("");
     setActiveChatId(null);
