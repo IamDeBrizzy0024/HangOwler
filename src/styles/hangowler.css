@@ -402,3 +402,38 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .contact-create-form .user-search-results{display:grid;gap:8px}
 .contact-create-form .user-search-results button{display:flex;justify-content:space-between;gap:12px;width:100%;padding:13px;border:1px solid #35415a;border-radius:12px;background:#202a3d;color:#fff;text-align:left}
 .contact-create-form small{color:#aab4c8}
+
+
+/* Original HangOwler contact picker */
+.contact-picker{padding:18px 18px 28px;display:flex;flex-direction:column;gap:18px}
+.contact-picker-heading{padding:8px 2px 4px}
+.contact-picker-kicker{font-size:.7rem;letter-spacing:.16em;font-weight:800;color:#9b8cff}
+.contact-picker-heading h2{margin:9px 0 7px;font-size:1.55rem;color:#f5f6ff}
+.contact-picker-heading p,.contact-picker-hint{margin:0;color:#9ba8bd;line-height:1.5}
+.contact-picker-actions{display:flex;flex-direction:column;gap:11px}
+.contact-action{display:flex;align-items:center;gap:14px;width:100%;min-height:78px;padding:13px 15px;border:1px solid #29364c;border-radius:18px;background:#151e2e;color:#f4f6ff;text-align:left}
+.contact-action.selected{border-color:#766bff;background:linear-gradient(110deg,#29264f,#192338)}
+.contact-action-icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:15px;background:#302d65;color:#b4aaff;font-size:1.55rem;font-weight:800}
+.contact-action>span:nth-child(2){display:grid;gap:5px;flex:1}
+.contact-action strong{font-size:1rem}
+.contact-action small{font-size:.82rem;color:#9ba8bd}
+.contact-action-arrow,.contact-person-arrow{font-size:1.6rem;color:#a99fff}
+.contact-picker-form,.contact-directory{display:flex;flex-direction:column;gap:13px}
+.contact-picker-form label{display:grid;gap:8px;color:#d9deeb;font-weight:700}
+.contact-picker-form input,.contact-directory-search input{width:100%;min-width:0;min-height:54px;padding:0 15px;border:1px solid #34415a;border-radius:15px;background:#101725;color:#fff;font-size:1rem}
+.contact-directory-search{display:flex;align-items:center;gap:10px;padding:0 14px;border:1px solid #34415a;border-radius:16px;background:#101725;color:#a99fff}
+.contact-directory-search span{font-size:1.7rem}
+.contact-directory-search input{border:0;background:transparent;padding:0;outline:none}
+.contact-directory-empty{padding:25px 18px;border:1px solid #27344a;border-radius:17px;background:#151e2e;text-align:center}
+.contact-directory-empty strong{color:#f2f4ff}
+.contact-directory-empty p{margin:7px 0 0;color:#9ba8bd;font-size:.9rem}
+.contact-directory-list{display:flex;flex-direction:column}
+.contact-person-row{display:flex;align-items:center;gap:13px;width:100%;padding:13px 4px;border:0;border-bottom:1px solid #253147;background:transparent;color:#f4f6ff;text-align:left}
+.contact-person-avatar{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:50%;background:#343064;color:#c2baff;font-size:1.1rem;font-weight:800}
+.contact-person-info{display:grid;gap:4px;flex:1}
+.contact-person-info small{color:#9ba8bd}
+.contacts-welcome{margin:24px 18px;padding:28px 20px;border:1px solid #27344a;border-radius:22px;background:#151e2e;text-align:center}
+.contacts-welcome-icon{margin:0 auto 12px;display:grid;place-items:center;width:58px;height:58px;border-radius:18px;background:#302d65;color:#b4aaff;font-size:1.8rem}
+.contacts-welcome h2{margin:0 0 8px;color:#f5f6ff}
+.contacts-welcome p{color:#9ba8bd;line-height:1.5}
+.contacts-welcome button{width:100%;min-height:52px;border:0;border-radius:14px;background:#5548e8;color:white;font-weight:800}
