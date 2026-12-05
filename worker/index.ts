@@ -49,7 +49,8 @@ async function signToken(user: UserRow, secret: string): Promise<string> {
   return `${data}.${toBase64Url(signature)}`;
 }
 async function authUser(request: Request, env: Env): Promise<UserRow | null> {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const protocolToken = request.headers.get("sec-websocket-protocol")?.split(",").map(x => x.trim()).find(x => x.startsWith("bearer."))?.slice(7);
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || protocolToken;
   if (!token) return null;
   try {
     const [header, payload, signature] = token.split(".");
