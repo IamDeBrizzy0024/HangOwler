@@ -126,14 +126,28 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   if (request.method === "POST" && path === "/api/conversations") {
     const input = await body(request);
-    const title = typeof input?.title === "string" ? input.title.trim() : "";
+    const requested = typeof input?.title === "string" ? input.title.trim() : "";
     const isGroup = input?.isGroup === true;
-    if (!title || title.length > 80) return error("Conversation name must be 1–80 characters.");
+    if (!requested || requested.length > 80) return error("Enter a valid conversation name or username.");
+    let title = requested;
+    let recipient: UserRow | null = null;
+    if (!isGroup) {
+      const username = requested.replace(/^@/, "").toLowerCase();
+      if (!validUsername(username)) return error("Enter the other person's @username (3–24 letters, numbers or underscores).");
+      recipient = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
+      if (!recipient) return error("No HangOwler account found with that username.", 404);
+      if (recipient.id === user!.id) return error("You cannot start a chat with yourself.");
+      title = recipient.display_name;
+      const existing = await env.DB.prepare("SELECT c.id, c.title, c.is_group, c.last_message FROM conversations c JOIN conversation_members a ON a.conversation_id = c.id AND a.user_id = ? JOIN conversation_members b ON b.conversation_id = c.id AND b.user_id = ? WHERE c.is_group = 0 LIMIT 1").bind(user!.id, recipient.id).first<{id:string;title:string;is_group:number;last_message:string|null}>();
+      if (existing) return json({ conversation: { id: existing.id, title: existing.title, isGroup: false, lastMessage: existing.last_message || "No messages yet", messages: [] } });
+    }
     const conversationId = id(); const created = now();
-    await env.DB.batch([
+    const statements = [
       env.DB.prepare("INSERT INTO conversations (id, title, is_group, created_at, updated_at) VALUES (?, ?, ?, ?, ?)").bind(conversationId, title, isGroup ? 1 : 0, created, created),
       env.DB.prepare("INSERT INTO conversation_members (conversation_id, user_id, role, joined_at) VALUES (?, ?, 'owner', ?)").bind(conversationId, user!.id, created)
-    ]);
+    ];
+    if (recipient) statements.push(env.DB.prepare("INSERT INTO conversation_members (conversation_id, user_id, role, joined_at) VALUES (?, ?, 'member', ?)").bind(conversationId, recipient.id, created));
+    await env.DB.batch(statements);
     return json({ conversation: { id: conversationId, title, isGroup, lastMessage: "Conversation started", messages: [] } }, 201);
   }
 
