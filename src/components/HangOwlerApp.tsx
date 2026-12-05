@@ -925,99 +925,64 @@ export function HangOwlerApp() {
       )}
 
       {activeTab === "profile" && (
-        <section className="profile-screen">
-          <header className="top-bar profile-top">
+        <section className="profile-screen profile-screen-redesign">
+          <header className="top-bar profile-top profile-top-redesign">
             <div><h1>My Profile</h1><p>Manage your identity &amp; availability</p></div>
-            <button type="button" onClick={() => { setNameDraft(profile.displayName); setBioDraft(profile.bio ?? ""); setEditingProfile(true); }}>Edit Profile</button>
+            <button type="button" onClick={() => {
+              if (editingProfile) {
+                const cleaned = nameDraft.trim();
+                if (!cleaned) return;
+                const save = async () => {
+                  try {
+                    if (authToken) await api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim() }) });
+                    setProfile(prev => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
+                    setEditingProfile(false);
+                  } catch (error) { alert(error instanceof Error ? error.message : "Profile could not be saved."); }
+                };
+                void save();
+              } else {
+                setNameDraft(profile.displayName);
+                setBioDraft(profile.bio ?? "");
+                setEditingProfile(true);
+              }
+            }}>{editingProfile ? "Save Profile" : "Edit Profile"}</button>
           </header>
 
-          <div className="profile-summary profile-hero">
-            <strong>{profile.displayName}</strong>
-            <span>@{profile.username}</span>
-            <span>Status: {profile.status}</span>
-            {profile.bio && <span>{profile.bio}</span>}
+          <div className="profile-stats-card">
+            <div><b>{conversations.length}</b><small>Active Chats</small></div>
+            <div><b>{conversations.reduce((sum, chat) => sum + chat.messages.length, 0)}</b><small>Messages</small></div>
+            <div><b>{conversations.filter(chat => chat.isGroup).length}</b><small>Groups</small></div>
           </div>
 
-          {editingProfile ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const cleaned = nameDraft.trim();
-                if (cleaned) {
-                  if (authToken) {
-                    api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim() }) })
-                      .then(() => setProfile((prev) => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() })))
-                      .catch((error) => alert(error instanceof Error ? error.message : "Profile could not be saved."));
-                  } else setProfile((prev) => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
-                }
-                setEditingProfile(false);
-              }}
-            >
-              <input
-                type="text"
-                value={nameDraft}
-                onChange={(e) => setNameDraft(e.target.value)}
-                aria-label="Display name"
-                maxLength={40}
-                placeholder="Display name"
-              />
-              <textarea
-                rows={3}
-                value={bioDraft}
-                onChange={(e) => setBioDraft(e.target.value)}
-                aria-label="Profile bio"
-                maxLength={160}
-                placeholder="A little about you..."
-              />
-              <button type="submit">Save</button>
-              <button type="button" onClick={() => { setNameDraft(profile.displayName); setBioDraft(profile.bio ?? ""); setEditingProfile(false); }}>
-                Cancel
-              </button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setNameDraft(profile.displayName);
-                setEditingProfile(true);
-              }}
-            >
-              Edit Profile
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() =>
-              setProfile((prev) => ({
-                ...prev,
-                status: prev.status === "Online" ? "Away" : "Online",
-              }))
-            }
-          >
-            Toggle Status ({profile.status})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSettingsView("preferences");
-              setActiveTab("settings");
-            }}
-          >
-            App Preferences
-          </button>
-
-          <div className="profile-details">
-            <p><strong>Account</strong></p>
-            <p>Username: @{profile.username}</p>
-            <p>App version: 1.0.0</p>
-            <button type="button" onClick={() => { setActiveTab("settings"); setSettingsView("support"); }}>Help &amp; Support</button>
+          <div className="profile-status-card">
+            <strong>AVAILABILITY STATUS</strong>
+            <div>
+              {(["Online", "Away", "Busy"] as const).map(status => (
+                <button key={status} type="button" className={profile.status === status ? "selected" : ""} onClick={() => setProfile(prev => ({ ...prev, status }))}>
+                  <span className={`status-dot ${status.toLowerCase()}`}/>{status}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <button type="button" onClick={handleExplicitSignOut}>
-            Sign out
-          </button>
+          <form className="profile-form-card profile-form-redesign" onSubmit={async (e) => {
+            e.preventDefault();
+            const cleaned = nameDraft.trim();
+            if (!cleaned) return;
+            try {
+              if (authToken) await api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim() }) });
+              setProfile(prev => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
+              setEditingProfile(false);
+            } catch (error) { alert(error instanceof Error ? error.message : "Profile could not be saved."); }
+          }}>
+            <label><span>Display Name</span><input type="text" value={editingProfile ? nameDraft : profile.displayName} onChange={e => setNameDraft(e.target.value)} readOnly={!editingProfile} maxLength={40} /></label>
+            <label><span>Username Handle</span><input type="text" value={`@${profile.username}`} readOnly /></label>
+            <label><span>Bio / Custom Status</span><textarea rows={3} value={editingProfile ? bioDraft : (profile.bio ?? "")} onChange={e => setBioDraft(e.target.value)} readOnly={!editingProfile} maxLength={160} placeholder="Add a little about yourself..." /></label>
+            <div className="profile-info-row"><small>ACCOUNT EMAIL</small><strong>{profile.username.includes("@") ? profile.username : "Email not added"}</strong></div>
+            {editingProfile && <button className="profile-cancel" type="button" onClick={() => { setNameDraft(profile.displayName); setBioDraft(profile.bio ?? ""); setEditingProfile(false); }}>Cancel Editing</button>}
+          </form>
+
+          <button type="button" className="profile-signout" onClick={handleExplicitSignOut}>⇥ &nbsp; Sign Out of HangOwler</button>
         </section>
       )}
 
