@@ -117,7 +117,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!lookup.ok) return error("Firebase sign-in could not be verified.", 401);
     const verified = await lookup.json() as { users?: Array<{ localId?: string; email?: string; emailVerified?: boolean; displayName?: string; providerUserInfo?: Array<{ providerId?: string }> }> };
     const identity = verified.users?.[0];
-    const provider = identity?.providerUserInfo?.[0]?.providerId ?? "";
+    const providers = identity?.providerUserInfo?.map(item => item.providerId) ?? [];
+    const provider = providers.includes("google.com") ? "google.com" : providers.includes("password") ? "password" : "";
     const firebaseUid = identity?.localId ?? "";
     const email = identity?.email?.trim().toLowerCase() ?? "";
     if (!firebaseUid || !email || identity?.emailVerified !== true || !["password", "google.com"].includes(provider)) {
