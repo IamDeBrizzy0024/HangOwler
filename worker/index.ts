@@ -1,0 +1,174 @@
+interface Env {
+  DB: D1Database;
+  ASSETS: Fetcher;
+  JWT_SECRET: string;
+}
+
+interface D1Database {
+  prepare(query: string): D1PreparedStatement;
+  batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]>;
+}
+interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<D1Result<T>>;
+  run<T = unknown>(): Promise<D1Result<T>>;
+}
+interface D1Result<T> { results: T[]; success: boolean; meta?: { changes?: number }; }
+
+type UserRow = { id: string; username: string; display_name: string; password_hash: string; password_salt: string; bio: string | null; created_at: string };
+type ConversationRow = { id: string; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
+type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string };
+
+const encoder = new TextEncoder();
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+});
+const error = (message: string, status = 400) => json({ error: message }, status);
+const id = () => crypto.randomUUID();
+const now = () => new Date().toISOString();
+
+async function passwordHash(password: string, salt: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: encoder.encode(salt), iterations: 120000, hash: "SHA-256" }, key, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = ""; bytes.forEach((b) => binary += String.fromCharCode(b));
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+async function signToken(user: UserRow, secret: string): Promise<string> {
+  const header = toBase64Url(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+  const payload = toBase64Url(encoder.encode(JSON.stringify({ sub: user.id, username: user.username, exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30 })));
+  const data = `${header}.${payload}`;
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(data)));
+  return `${data}.${toBase64Url(signature)}`;
+}
+async function authUser(request: Request, env: Env): Promise<UserRow | null> {
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  try {
+    const [header, payload, signature] = token.split(".");
+    if (!header || !payload || !signature) return null;
+    const key = await crypto.subtle.importKey("raw", encoder.encode(env.JWT_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    const data = `${header}.${payload}`;
+    const raw = atob(signature.replace(/-/g, "+").replace(/_/g, "/"));
+    const sig = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+    if (!await crypto.subtle.verify("HMAC", key, sig, encoder.encode(data))) return null;
+    const claims = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { sub: string; exp: number };
+    if (claims.exp < Date.now() / 1000) return null;
+    return await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(claims.sub).first<UserRow>();
+  } catch { return null; }
+}
+async function body(request: Request): Promise<Record<string, unknown> | null> {
+  try { const value = await request.json(); return value && typeof value === "object" ? value as Record<string, unknown> : null; }
+  catch { return null; }
+}
+function validUsername(value: unknown): value is string {
+  return typeof value === "string" && /^[a-zA-Z0-9_]{3,24}$/.test(value);
+}
+function publicUser(user: UserRow) {
+  return { id: user.id, username: user.username, displayName: user.display_name, bio: user.bio ?? "" };
+}
+
+async function route(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
+
+  if (request.method === "POST" && path === "/api/auth/register") {
+    const input = await body(request);
+    const username = typeof input?.username === "string" ? input.username.trim().toLowerCase() : "";
+    const displayName = typeof input?.displayName === "string" ? input.displayName.trim() : "";
+    const password = typeof input?.password === "string" ? input.password : "";
+    if (!validUsername(username)) return error("Username must be 3–24 characters: letters, numbers or underscores.");
+    if (displayName.length < 1 || displayName.length > 40) return error("Display name must be 1–40 characters.");
+    if (password.length < 10 || password.length > 128) return error("Password must be at least 10 characters.");
+    if (await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(username).first()) return error("That username is already taken.", 409);
+    const userId = id(); const salt = id(); const hash = await passwordHash(password, salt); const created = now();
+    await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(userId, username, displayName, hash, salt, created).run();
+    const user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
+    if (!user) return error("Could not create account.", 500);
+    return json({ token: await signToken(user, env.JWT_SECRET), user: publicUser(user) }, 201);
+  }
+
+  if (request.method === "POST" && path === "/api/auth/login") {
+    const input = await body(request);
+    const username = typeof input?.username === "string" ? input.username.trim().toLowerCase() : "";
+    const password = typeof input?.password === "string" ? input.password : "";
+    const user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
+    if (!user || !password || await passwordHash(password, user.password_salt) !== user.password_hash) return error("Incorrect username or password.", 401);
+    return json({ token: await signToken(user, env.JWT_SECRET), user: publicUser(user) });
+  }
+
+  const user = await authUser(request, env);
+  if (path.startsWith("/api/") && !user) return error("Please sign in to continue.", 401);
+
+  if (request.method === "GET" && path === "/api/auth/me") return json({ user: publicUser(user!) });
+
+  if (request.method === "PATCH" && path === "/api/auth/me") {
+    const input = await body(request);
+    const displayName = typeof input?.displayName === "string" ? input.displayName.trim() : user!.display_name;
+    const bio = typeof input?.bio === "string" ? input.bio.trim() : (user!.bio ?? "");
+    if (!displayName || displayName.length > 40 || bio.length > 160) return error("Please check your display name and bio lengths.");
+    await env.DB.prepare("UPDATE users SET display_name = ?, bio = ? WHERE id = ?").bind(displayName, bio, user!.id).run();
+    const updated = { ...user!, display_name: displayName, bio };
+    return json({ user: publicUser(updated) });
+  }
+
+  if (request.method === "GET" && path === "/api/conversations") {
+    const result = await env.DB.prepare("SELECT c.id, c.title, c.is_group, c.created_at, c.updated_at, c.last_message FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE m.user_id = ? ORDER BY c.updated_at DESC")
+      .bind(user!.id).all<ConversationRow>();
+    return json({ conversations: result.results ?? [] });
+  }
+
+  if (request.method === "POST" && path === "/api/conversations") {
+    const input = await body(request);
+    const title = typeof input?.title === "string" ? input.title.trim() : "";
+    const isGroup = input?.isGroup === true;
+    if (!title || title.length > 80) return error("Conversation name must be 1–80 characters.");
+    const conversationId = id(); const created = now();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO conversations (id, title, is_group, created_at, updated_at) VALUES (?, ?, ?, ?, ?)").bind(conversationId, title, isGroup ? 1 : 0, created, created),
+      env.DB.prepare("INSERT INTO conversation_members (conversation_id, user_id, role, joined_at) VALUES (?, ?, 'owner', ?)").bind(conversationId, user!.id, created)
+    ]);
+    return json({ conversation: { id: conversationId, title, isGroup, lastMessage: "Conversation started", messages: [] } }, 201);
+  }
+
+  const messagesMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages$/i);
+  if (messagesMatch) {
+    const conversationId = messagesMatch[1];
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
+    if (!member) return error("Conversation not found.", 404);
+    if (request.method === "GET") {
+      const result = await env.DB.prepare("SELECT id, conversation_id, sender_id, text, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at ASC LIMIT 500").bind(conversationId).all<MessageRow>();
+      return json({ messages: result.results ?? [] });
+    }
+    if (request.method === "POST") {
+      const input = await body(request);
+      const messageText = typeof input?.text === "string" ? input.text.trim() : "";
+      if (!messageText || messageText.length > 10000) return error("Message must be between 1 and 10,000 characters.");
+      const messageId = id(); const created = now();
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO messages (id, conversation_id, sender_id, text, created_at) VALUES (?, ?, ?, ?, ?)").bind(messageId, conversationId, user!.id, messageText, created),
+        env.DB.prepare("UPDATE conversations SET last_message = ?, updated_at = ? WHERE id = ?").bind(messageText.slice(0, 240), created, conversationId)
+      ]);
+      return json({ message: { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created } }, 201);
+    }
+  }
+
+  if (path.startsWith("/api/")) return error("API route not found.", 404);
+  return env.ASSETS.fetch(request);
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    try { return await route(request, env); }
+    catch (cause) {
+      console.error("HangOwler request failed", cause);
+      return error("Something went wrong. Please try again.", 500);
+    }
+  }
+};
