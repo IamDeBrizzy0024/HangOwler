@@ -425,6 +425,14 @@ export function HangOwlerApp() {
             {menuOpen && (
               <div className="chat-dropdown" role="menu">
                 {activeConversation.isGroup && <button type="button" role="menuitem" onClick={async () => {
+                  try {
+                    const data = await api(`/api/conversations/${activeConversation.id}/members`);
+                    const names = (data.members ?? []).map((member: { displayName: string; username: string }) => `${member.displayName} (@${member.username})`);
+                    window.alert(names.length ? `Group members:\\n${names.join("\\n")}` : "No members found.");
+                    setMenuOpen(false);
+                  } catch (error) { window.alert(error instanceof Error ? error.message : "Could not load group members."); }
+                }}>View members</button>}
+                {activeConversation.isGroup && <button type="button" role="menuitem" onClick={async () => {
                   const username = window.prompt("Enter the HangOwler @username to invite:");
                   if (!username) return;
                   try { await api(`/api/conversations/${activeConversation.id}/members`, { method: "POST", body: JSON.stringify({ username }) }); window.alert("Member added to the group."); setMenuOpen(false); }
