@@ -30,5 +30,22 @@
         "ChatRoom"
       ]
     }
-  ]
+  ],
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "hangowler-preview-db",
+        "database_id": "599263cd-4d5e-4e8b-b34a-140da8811a95"
+      }
+    ],
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "CHAT_ROOMS",
+          "class_name": "ChatRoom"
+        }
+      ]
+    }
+  }
 }
