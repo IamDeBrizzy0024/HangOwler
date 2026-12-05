@@ -107,7 +107,7 @@ jobs:
           const sub = await call('/api/push/subscribe',{method:'POST',token:tokenA,body:{endpoint:`https://push.example.invalid/${suffix}`,keys:{p256dh:'test-p256dh',auth:'test-auth'}}}); assert(sub.data.subscribed===true,'Push subscription failed');
           const unsub = await call('/api/push/unsubscribe',{method:'POST',token:tokenA,body:{endpoint:`https://push.example.invalid/${suffix}`}}); assert(unsub.data.unsubscribed===true,'Push unsubscribe failed'); console.log('PASS push subscription lifecycle');
           const badLocation = await fetch(base+`/api/conversations/${directId}/locations`,{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${tokenA}`},body:JSON.stringify({latitude:999,longitude:999})}); assert(badLocation.status===400,'Invalid GPS coordinates should be rejected');
-          const missing = await fetch(base+'/api/not-a-route'); assert(missing.status===404,'Unknown API route should return 404'); console.log('PASS invalid input and unknown route');
+          const missingUnauth = await fetch(base+'/api/not-a-route'); assert(missingUnauth.status===401,'Unknown API routes should still require authentication'); const missingAuth = await fetch(base+'/api/not-a-route',{headers:{authorization:`Bearer ${tokenA}`}}); assert(missingAuth.status===404,'Authenticated unknown API route should return 404'); console.log('PASS invalid input and unknown route handling');
           console.log('ALL STAGING API INTEGRATION TESTS PASSED');
           NODE
         env:
