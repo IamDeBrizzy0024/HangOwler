@@ -385,3 +385,20 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .bottom-nav .nav-tab.active{color:#a49aff;background:#222747;box-shadow:none;font-weight:800}
 .bottom-nav .nav-tab.active .nav-icon{filter:drop-shadow(0 0 5px #796aff55)}
 @media(max-width:360px){.bottom-nav{padding-left:6px;padding-right:6px;gap:3px}.bottom-nav .nav-tab{font-size:.64rem}.bottom-nav .nav-icon{width:25px;height:25px}.bottom-nav .nav-icon svg{width:23px;height:23px}}
+
+
+/* New conversation flow lives on Contacts and stacks controls vertically. */
+.contact-create-form{display:flex;flex-direction:column;gap:14px;margin:8px 18px 20px;padding:20px;border:1px solid #273247;border-radius:22px;background:#151d2d}
+.contact-create-form h2{margin:0;color:#f5f6ff;font-size:1.2rem}
+.contact-create-form>p{margin:0;color:#9da8bd;line-height:1.45}
+.chat-type-vertical{display:flex;flex-direction:column;gap:10px}
+.chat-type-vertical button{width:100%;min-height:54px;border:1px solid #35415a;border-radius:15px;background:#252d42;color:#e8ebf5;font-weight:700;text-align:center}
+.chat-type-vertical button.active{background:#5146d9;border-color:#746aff;color:#fff}
+.contact-create-label{display:grid;gap:8px;color:#cbd2e2;font-weight:650}
+.contact-create-label input{width:100%;min-height:54px;padding:0 16px;border:1px solid #35415a;border-radius:14px;background:#101722;color:#fff;font-size:1rem}
+.contact-start-button,.contact-cancel-button{width:100%;min-height:52px;border:0;border-radius:14px;font-weight:750}
+.contact-start-button{background:#5146d9;color:#fff}
+.contact-cancel-button{background:#252d42;color:#cbd2e2}
+.contact-create-form .user-search-results{display:grid;gap:8px}
+.contact-create-form .user-search-results button{display:flex;justify-content:space-between;gap:12px;width:100%;padding:13px;border:1px solid #35415a;border-radius:12px;background:#202a3d;color:#fff;text-align:left}
+.contact-create-form small{color:#aab4c8}
