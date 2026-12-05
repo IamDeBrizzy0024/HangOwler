@@ -778,7 +778,7 @@ export function HangOwlerApp() {
                   <button className="contact-start-button" type="submit">Create group</button>
                 </form>
               ) : (
-                <div className="contact-directory">
+                <form className="contact-directory" onSubmit={handleCreateConversation}>
                   <label className="contact-directory-search"><span>⌕</span><input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder="Search name or @username..." /></label>
                   {userSearchLoading && <p className="contact-picker-hint">Searching HangOwler…</p>}
                   {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>Find your people</strong><p>Type at least 2 letters to discover HangOwler users.</p></div>}
@@ -790,8 +790,8 @@ export function HangOwlerApp() {
                       <span className="contact-person-arrow">›</span>
                     </button>)}
                   </div>
-                  {userSearchResults.some(person => person.username === newChatName.replace(/^@/, "").toLowerCase()) && <button className="contact-start-button" type="button" onClick={(e) => { const form = document.createElement("form"); void form; handleCreateConversation({ preventDefault: () => {} } as React.FormEvent); }}>Start private chat</button>}
-                </div>
+                  {userSearchResults.some(person => person.username === newChatName.replace(/^@/, "").toLowerCase()) && <button className="contact-start-button" type="submit">Start private chat</button>}
+                </form>
               )}
               <button className="contact-cancel-button" type="button" onClick={() => { setCreatingChat(false); setNewChatName(""); }}>Cancel</button>
             </div>
