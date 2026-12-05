@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "hangowler",
+  "account_id": "316ef76f207f29f188b160485f538f9",
   "compatibility_date": "2026-12-04",
   "assets": {
     "directory": "./dist",
