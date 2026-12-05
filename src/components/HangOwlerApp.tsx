@@ -158,19 +158,14 @@ export function HangOwlerApp() {
     return data;
   }
 
-  function mapServerMessage(message: { id: string; sender_id?: string; senderId?: string; text: string; created_at?: string; createdAt?: string }): Conversation["messages"][number] {
-    const created = message.created_at ?? message.createdAt ?? new Date().toISOString();
-    return { id: message.id, sender: (message.sender_id ?? message.senderId) === profile.username ? "them" : "them", text: message.text, timestamp: new Date(created).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
-  }
-
-  async function loadRemoteConversations(token: string) {
+  async function loadRemoteConversations(token: string, currentUserId: string) {
     const response = await fetch("/api/conversations", { headers: { authorization: `Bearer ${token}` } });
     if (!response.ok) throw new Error("Could not load your conversations.");
     const data = await response.json();
     const remote = await Promise.all((data.conversations ?? []).map(async (item: { id: string; title: string; is_group: number; last_message?: string }) => {
       const messagesResponse = await fetch(`/api/conversations/${item.id}/messages`, { headers: { authorization: `Bearer ${token}` } });
       const messagesData = messagesResponse.ok ? await messagesResponse.json() : { messages: [] };
-      return { id: item.id, title: item.title, isGroup: !!item.is_group, lastMessage: item.last_message || "No messages yet", messages: (messagesData.messages ?? []).map((m: { id: string; text: string; created_at: string }) => ({ id: m.id, sender: "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) };
+      return { id: item.id, title: item.title, isGroup: !!item.is_group, lastMessage: item.last_message || "No messages yet", messages: (messagesData.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) };
     }));
     setConversations(remote);
   }
@@ -195,7 +190,7 @@ export function HangOwlerApp() {
     setConversations([]);
     setAuthToken(data.token); setUserId(data.user.id);
     setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
-    await loadRemoteConversations(data.token);
+    await loadRemoteConversations(data.token, data.user.id);
   }
 
   async function handleGoogleSignIn() {
@@ -242,7 +237,7 @@ export function HangOwlerApp() {
           setConversations([]);
           setAuthToken(legacy.token); setUserId(legacy.user.id);
           setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, status: "Online", isAuthenticated: true });
-          await loadRemoteConversations(legacy.token);
+          await loadRemoteConversations(legacy.token, legacy.user.id);
         } else throw firebaseError;
       }
     } catch (error) { setAuthError(describeEmailAuthError(error, "Could not sign in.")); }
@@ -261,7 +256,7 @@ export function HangOwlerApp() {
         setConversations([]);
         setUserId(data.user.id);
         setProfile(prev => ({ ...prev, displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, isAuthenticated: true }));
-        await loadRemoteConversations(authToken);
+        await loadRemoteConversations(authToken, data.user.id);
       } catch {
         window.localStorage.removeItem("hangowler_token");
         if (!cancelled) { setConversations([]); setAuthToken(""); setProfile(prev => ({ ...prev, isAuthenticated: false })); }
@@ -400,6 +395,12 @@ export function HangOwlerApp() {
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
+
+  useEffect(() => {
+    if (!authToken || activeChatId) return;
+    const match = window.location.hash.match(/^#chat-([a-f0-9-]+)$/i);
+    if (match && conversations.some(conv => conv.id === match[1])) setActiveChatId(match[1]);
+  }, [authToken, conversations, activeChatId]);
 
   const activeConversation = useMemo(
     () => conversations.find((c) => c.id === activeChatId) ?? null,
@@ -562,8 +563,12 @@ export function HangOwlerApp() {
     setMenuOpen(false);
   }
 
-  function handleDeleteConversation(conversationId: string) {
-    if (!window.confirm("Delete this conversation and its messages from this device?")) return;
+  async function handleDeleteConversation(conversationId: string) {
+    if (!window.confirm(authToken ? "Leave this conversation? It will be removed from your chats; other members keep their copy." : "Delete this conversation and its messages from this device?")) return;
+    if (authToken) {
+      try { await api(`/api/conversations/${conversationId}`, { method: "DELETE" }); }
+      catch (error) { alert(error instanceof Error ? error.message : "Could not leave this conversation."); return; }
+    }
     setConversations((prev) => prev.filter((conv) => conv.id !== conversationId));
     setMenuOpen(false);
     closeConversation();
@@ -700,7 +705,7 @@ export function HangOwlerApp() {
                   try {
                     const data = await api(`/api/conversations/${activeConversation.id}/members`);
                     const names = (data.members ?? []).map((member: { displayName: string; username: string }) => `${member.displayName} (@${member.username})`);
-                    alert(names.length ? `Group members:\\n${names.join("\\n")}` : "No members found.");
+                    alert(names.length ? `Group members:\n${names.join("\n")}` : "No members found.");
                     setMenuOpen(false);
                   } catch (error) { alert(error instanceof Error ? error.message : "Could not load group members."); }
                 }}>View members</button>}
@@ -710,19 +715,19 @@ export function HangOwlerApp() {
                   try { await api(`/api/conversations/${activeConversation.id}/members`, { method: "POST", body: JSON.stringify({ username }) }); alert("Member added to the group."); setMenuOpen(false); }
                   catch (error) { alert(error instanceof Error ? error.message : "Could not invite this person."); }
                 }}>Invite member</button>}
-                <button
+                {!authToken && <button
                   type="button"
                   role="menuitem"
                   onClick={() => handleClearMessages(activeConversation.id)}
                 >
                   Clear messages
-                </button>
+                </button>}
                 <button
                   type="button"
                   role="menuitem"
                   onClick={() => handleDeleteConversation(activeConversation.id)}
                 >
-                  Delete conversation
+                  {authToken ? "Leave conversation" : "Delete conversation"}
                 </button>
                 <button
                   type="button"

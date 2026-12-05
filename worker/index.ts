@@ -225,15 +225,18 @@ async function route(request: Request, env: Env): Promise<Response> {
     const query = (url.searchParams.get("q") ?? "").trim().replace(/^@/, "").toLowerCase();
     if (query.length < 2) return json({ users: [] });
     if (query.length > 40) return error("Search query is too long.");
-    const pattern = `%${query}%`;
-    const result = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND (username LIKE ? OR display_name LIKE ?) ORDER BY username LIMIT 10")
-      .bind(user!.id, pattern, pattern).all<UserRow>();
+    // Firebase accounts use their email as the username, so never reveal emails by partial match:
+    // handle-style usernames match by substring, email usernames only on an exact match.
+    const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+    const result = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND ((username NOT LIKE '%@%' AND (username LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')) OR username = ?) ORDER BY username LIMIT 10")
+      .bind(user!.id, pattern, pattern, query).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
   }
 
   if (request.method === "GET" && path === "/api/conversations") {
-    const result = await env.DB.prepare("SELECT c.id, c.title, c.is_group, c.created_at, c.updated_at, c.last_message FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE m.user_id = ? ORDER BY c.updated_at DESC")
-      .bind(user!.id).all<ConversationRow>();
+    // For private chats the stored title is the creator's view of the other person; show each member the *other* person's name.
+    const result = await env.DB.prepare("SELECT c.id, CASE WHEN c.is_group = 1 THEN c.title ELSE COALESCE((SELECT u.display_name FROM conversation_members om JOIN users u ON u.id = om.user_id WHERE om.conversation_id = c.id AND om.user_id != ? LIMIT 1), c.title) END AS title, c.is_group, c.created_at, c.updated_at, c.last_message FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE m.user_id = ? ORDER BY c.updated_at DESC")
+      .bind(user!.id, user!.id).all<ConversationRow>();
     return json({ conversations: result.results ?? [] });
   }
 
@@ -252,7 +255,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (recipient.id === user!.id) return error("You cannot start a chat with yourself.");
       title = recipient.display_name;
       const existing = await env.DB.prepare("SELECT c.id, c.title, c.is_group, c.last_message FROM conversations c JOIN conversation_members a ON a.conversation_id = c.id AND a.user_id = ? JOIN conversation_members b ON b.conversation_id = c.id AND b.user_id = ? WHERE c.is_group = 0 LIMIT 1").bind(user!.id, recipient.id).first<{id:string;title:string;is_group:number;last_message:string|null}>();
-      if (existing) return json({ conversation: { id: existing.id, title: existing.title, isGroup: false, lastMessage: existing.last_message || "No messages yet", messages: [] } });
+      if (existing) return json({ conversation: { id: existing.id, title: recipient.display_name, isGroup: false, lastMessage: existing.last_message || "No messages yet", messages: [] } });
     }
     const conversationId = id(); const created = now();
     const statements = [
@@ -287,6 +290,22 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (invited.id === user!.id) return error("You are already the group owner.");
     await env.DB.prepare("INSERT OR IGNORE INTO conversation_members (conversation_id, user_id, role, joined_at) VALUES (?, ?, 'member', ?)").bind(conversationId, invited.id, now()).run();
     return json({ member: publicUser(invited) }, 201);
+  }
+
+  const leaveMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)$/i);
+  if (leaveMatch && request.method === "DELETE") {
+    // "Delete" removes only the caller's membership; other members keep their history.
+    const conversationId = leaveMatch[1];
+    const membership = await env.DB.prepare("SELECT role FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first<{ role: string }>();
+    if (!membership) return error("Conversation not found.", 404);
+    await env.DB.prepare("DELETE FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).run();
+    const next = await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id = ? ORDER BY joined_at ASC LIMIT 1").bind(conversationId).first<{ user_id: string }>();
+    if (!next) {
+      await env.DB.prepare("DELETE FROM conversations WHERE id = ?").bind(conversationId).run(); // messages cascade
+    } else if (membership.role === "owner") {
+      await env.DB.prepare("UPDATE conversation_members SET role = 'owner' WHERE conversation_id = ? AND user_id = ?").bind(conversationId, next.user_id).run();
+    }
+    return json({ left: true });
   }
 
   const locationMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/locations$/i);
@@ -337,7 +356,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     if (request.method === "GET") {
-      const result = await env.DB.prepare("SELECT id, conversation_id, sender_id, text, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at ASC LIMIT 500").bind(conversationId).all<MessageRow>();
+      const result = await env.DB.prepare("SELECT id, conversation_id, sender_id, text, created_at FROM (SELECT id, conversation_id, sender_id, text, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) ORDER BY created_at ASC").bind(conversationId).all<MessageRow>();
       return json({ messages: result.results ?? [] });
     }
     if (request.method === "POST") {
@@ -351,7 +370,9 @@ async function route(request: Request, env: Env): Promise<Response> {
       ]);
       const roomId = env.CHAT_ROOMS.idFromName(conversationId);
       await env.CHAT_ROOMS.get(roomId).fetch("https://chat-room/broadcast", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created }) });
-      await sendConversationPushes(env, conversationId, user!.id, messageText);
+      // The message is already saved and broadcast; a push failure must not turn it into an error response.
+      try { await sendConversationPushes(env, conversationId, user!.id, messageText); }
+      catch (cause) { console.warn("Push notification step failed", cause); }
       return json({ message: { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created } }, 201);
     }
   }
