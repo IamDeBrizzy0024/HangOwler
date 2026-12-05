@@ -399,6 +399,12 @@ export function HangOwlerApp() {
             </button>
             {menuOpen && (
               <div className="chat-dropdown" role="menu">
+                {activeConversation.isGroup && <button type="button" role="menuitem" onClick={async () => {
+                  const username = window.prompt("Enter the HangOwler @username to invite:");
+                  if (!username) return;
+                  try { await api(`/api/conversations/${activeConversation.id}/members`, { method: "POST", body: JSON.stringify({ username }) }); window.alert("Member added to the group."); setMenuOpen(false); }
+                  catch (error) { window.alert(error instanceof Error ? error.message : "Could not invite this person."); }
+                }}>Invite member</button>}
                 <button
                   type="button"
                   role="menuitem"
@@ -528,7 +534,7 @@ export function HangOwlerApp() {
                 type="text"
                 value={newChatName}
                 onChange={(e) => setNewChatName(e.target.value)}
-                placeholder="Person or group name..."
+                placeholder={newChatIsGroup ? "Group name..." : "Their @username..."}
               />
               <div className="chat-type-choice" role="group" aria-label="Conversation type">
                 <button type="button" className={!newChatIsGroup ? "active" : ""} aria-pressed={!newChatIsGroup} onClick={() => setNewChatIsGroup(false)}>Private chat</button>
@@ -728,7 +734,11 @@ export function HangOwlerApp() {
                 e.preventDefault();
                 const cleaned = nameDraft.trim();
                 if (cleaned) {
-                  setProfile((prev) => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
+                  if (authToken) {
+                    api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim() }) })
+                      .then(() => setProfile((prev) => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() })))
+                      .catch((error) => window.alert(error instanceof Error ? error.message : "Profile could not be saved."));
+                  } else setProfile((prev) => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
                 }
                 setEditingProfile(false);
               }}
