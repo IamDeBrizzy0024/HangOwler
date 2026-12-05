@@ -10,6 +10,11 @@ import {
 type TabKey = "chats" | "calls" | "contacts" | "settings" | "profile";
 type FilterType = "all" | "private" | "group";
 type SettingsSubView = "menu" | "preferences" | "support";
+function decodeVapidKey(value: string): Uint8Array {
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4);
+  return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+}
+
 
 const EMOJIS = ["😀", "😂", "🔥", "❤️", "👍", "🎮", "😍", "🥳", "😭", "🙏", "💯", "✨", "👏", "🤔", "😎", "🎉"];
 
@@ -19,6 +24,27 @@ export function HangOwlerApp() {
   const [conversations, setConversations] = useState<Conversation[]>(
     initial.conversations
   );
+  async function setPushSubscription(token: string, enabled: boolean): Promise<void> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) throw new Error("Push notifications are not supported by this browser.");
+  const registration = await navigator.serviceWorker.register("/sw.js");
+  if (!enabled) {
+    const existing = await registration.pushManager.getSubscription();
+    if (existing) {
+      await fetch("/api/push/unsubscribe", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ endpoint: existing.endpoint }) });
+      await existing.unsubscribe();
+    }
+    return;
+  }
+  if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error("Notification permission was not granted.");
+  const keyResponse = await fetch("/api/push/public-key");
+  if (!keyResponse.ok) throw new Error("Background notifications are not configured yet.");
+  const { publicKey } = await keyResponse.json() as { publicKey: string };
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(publicKey) });
+  const response = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(subscription.toJSON()) });
+  if (!response.ok) throw new Error("Could not register this device for push notifications.");
+}
+
   const [preferences, setPreferences] = useState<AppPreferences>(
     initial.preferences
   );
@@ -816,7 +842,14 @@ export function HangOwlerApp() {
                       alert("This browser does not support notifications.");
                       return;
                     }
-                    setPreferences((prev) => ({ ...prev, notificationsEnabled: enabled }));
+                    try {
+                      if (!authToken) throw new Error("Sign in to enable device notifications.");
+                      await setPushSubscription(authToken, enabled);
+                      setPreferences((prev) => ({ ...prev, notificationsEnabled: enabled }));
+                    } catch (error) {
+                      setPreferences((prev) => ({ ...prev, notificationsEnabled: false }));
+                      alert(error instanceof Error ? error.message : "Notification setup failed.");
+                    }
                   }}
                 />
                 Message notifications
