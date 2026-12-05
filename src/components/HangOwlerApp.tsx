@@ -944,105 +944,31 @@ export function HangOwlerApp() {
       )}
 
       {activeTab === "settings" && (
-        <section className="settings-screen">
-          <header className="top-bar">
-            <h1>Settings</h1>
-          </header>
-
-          {settingsView === "menu" && (
-            <div className="settings-list">
-              <button
-                type="button"
-                onClick={() => setSettingsView("preferences")}
-              >
-                App Preferences
-              </button>
-              <button
-                type="button"
-                onClick={() => setSettingsView("support")}
-              >
-                Help and Support
-              </button>
-            </div>
-          )}
-
-          {settingsView === "preferences" && (
-            <div className="settings-detail">
-              <button type="button" onClick={() => setSettingsView("menu")}>
-                Back to Settings
-              </button>
-              <h2>App Preferences</h2>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={preferences.notificationsEnabled}
-                  onChange={async (e) => {
-                    const enabled = e.target.checked;
-                    if (enabled && "Notification" in window && Notification.permission !== "granted") {
-                      const permission = await Notification.requestPermission();
-                      if (permission !== "granted") {
-                        setPreferences((prev) => ({ ...prev, notificationsEnabled: false }));
-                        alert("Notifications were not allowed. You can enable them in your browser settings.");
-                        return;
-                      }
-                    }
-                    if (enabled && !("Notification" in window)) {
-                      alert("This browser does not support notifications.");
-                      return;
-                    }
-                    try {
-                      if (!authToken) throw new Error("Sign in to enable device notifications.");
-                      await setPushSubscription(authToken, enabled);
-                      setPreferences((prev) => ({ ...prev, notificationsEnabled: enabled }));
-                    } catch (error) {
-                      setPreferences((prev) => ({ ...prev, notificationsEnabled: false }));
-                      alert(error instanceof Error ? error.message : "Notification setup failed.");
-                    }
-                  }}
-                />
-                Message notifications
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={preferences.compactMode}
-                  onChange={(e) =>
-                    setPreferences((prev) => ({
-                      ...prev,
-                      compactMode: e.target.checked,
-                    }))
-                  }
-                />
-                Compact chat density
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={preferences.readReceipts}
-                  onChange={(e) =>
-                    setPreferences((prev) => ({
-                      ...prev,
-                      readReceipts: e.target.checked,
-                    }))
-                  }
-                />
-                Send read receipts
-              </label>
-            </div>
-          )}
-
-          {settingsView === "support" && (
-            <div className="settings-detail">
-              <button type="button" onClick={() => setSettingsView("menu")}>
-                Back to Settings
-              </button>
-              <h2>Help and Support</h2>
-              <p>Tell our support team what you need help with.</p>
-              <textarea rows={4} value={supportMessage} onChange={(e) => setSupportMessage(e.target.value)} placeholder="Describe the issue..." />
-              <a className="support-email" href={`mailto:support@hangowler.app?subject=${encodeURIComponent("HangOwler support")}&body=${encodeURIComponent(supportMessage || "Hello HangOwler support, I need help with...")}`}>Email HangOwler Support</a>
-              <p className="helper-text">If your email app is not set up, write to support@hangowler.app.</p>
-            </div>
-          )}
+        <section className="settings-screen settings-screen-premium" style={{ ["--settings-accent" as string]: preferences.accentColor } as React.CSSProperties}>
+          <header className="settings-heading"><div className="settings-heading-icon">⚙</div><div><h1>Settings</h1><p>Customize your HangOwler experience</p></div></header>
+          <div className="settings-content">
+            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♧</span><div><h2>Notifications</h2><p>Choose what you want to be notified about</p></div></div>
+              <div className="settings-option"><div><strong>Message notifications</strong><small>Get notified about new messages</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.notificationsEnabled} onChange={async e => { const enabled=e.target.checked; if(enabled && "Notification" in window && Notification.permission!=="granted"){const permission=await Notification.requestPermission();if(permission!=="granted"){setPreferences(p=>({...p,notificationsEnabled:false}));alert("Notifications were not allowed. You can enable them in browser settings.");return;}} if(enabled && !("Notification" in window)){alert("This browser does not support notifications.");return;} try{if(!authToken)throw new Error("Sign in to enable device notifications.");await setPushSubscription(authToken,enabled);setPreferences(p=>({...p,notificationsEnabled:enabled}));}catch(error){setPreferences(p=>({...p,notificationsEnabled:false}));alert(error instanceof Error?error.message:"Notification setup failed.");} }}/><span/></label></div>
+              <div className="settings-option settings-option-muted"><div><strong>Event reminders</strong><small>Hangout reminders will be available soon</small></div><span className="settings-soon">Coming soon</span></div>
+              <div className="settings-option settings-option-muted"><div><strong>New Hangout invites</strong><small>Invite alerts will be available soon</small></div><span className="settings-soon">Coming soon</span></div>
+              <div className="settings-option settings-option-muted"><div><strong>Marketing updates</strong><small>Optional product news and announcements</small></div><span className="settings-soon">Coming soon</span></div></section>
+            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♢</span><div><h2>Privacy &amp; Visibility</h2><p>Manage your messaging preferences</p></div></div>
+              <div className="settings-option"><div><strong>Send read receipts</strong><small>Save your read receipt preference</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.readReceipts} onChange={e=>setPreferences(p=>({...p,readReceipts:e.target.checked}))}/><span/></label></div>
+              <button className="settings-link-row" type="button" onClick={()=>setActiveTab("profile")}><span><strong>Online status</strong><small>Manage your availability on your profile</small></span><b>›</b></button>
+              <div className="settings-option settings-option-muted"><div><strong>Profile visibility</strong><small>Visibility controls are not available yet</small></div><span className="settings-soon">Coming soon</span></div></section>
+            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">▦</span><div><h2>Hangout Preferences</h2><p>Your default hangout settings</p></div></div>
+              <div className="settings-option settings-option-muted"><div><strong>Default hangout type</strong><small>Group hangout</small></div><span className="settings-soon">Coming soon</span></div>
+              <div className="settings-option settings-option-muted"><div><strong>Maximum participants</strong><small>Participant limits will be configurable later</small></div><span className="settings-soon">Coming soon</span></div></section>
+            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">◉</span><div><h2>Appearance</h2><p>Personalize the look and feel</p></div></div>
+              <div className="settings-theme-row"><strong>Theme</strong><div className="settings-theme-choice"><span className="selected">☾ Dark</span><span className="disabled">☀ Light</span><span className="disabled">▣ System</span></div></div>
+              <div className="settings-colour-row"><strong>Accent colour</strong><div className="settings-colours" role="group" aria-label="Accent colour">{["#8b5cf6","#3568ff","#08b69a","#a7c900","#ff922e","#e12b88"].map(color=><button key={color} type="button" aria-label={"Use "+color+" accent"} aria-pressed={preferences.accentColor===color} className={preferences.accentColor===color?"selected":""} style={{backgroundColor:color}} onClick={()=>setPreferences(p=>({...p,accentColor:color}))}/>)}</div></div><p className="settings-footnote">Your colour choice is saved automatically on this device.</p></section>
+            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">⚒</span><div><h2>Advanced</h2><p>Fine-tune your experience</p></div></div>
+              <div className="settings-option"><div><strong>Compact chat layout</strong><small>Show conversations with less spacing</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.compactMode} onChange={e=>setPreferences(p=>({...p,compactMode:e.target.checked}))}/><span/></label></div>
+              <button className="settings-action-row" type="button" onClick={()=>{const payload={exportedAt:new Date().toISOString(),conversations,preferences,profile};const file=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(file);const link=document.createElement("a");link.href=url;link.download="hangowler-data.json";link.click();URL.revokeObjectURL(url);}}><span><strong>Export your data</strong><small>Download a copy of your local HangOwler data</small></span><b>Export</b></button>
+              <button className="settings-action-row" type="button" onClick={handleExplicitSignOut}><span><strong>Sign out</strong><small>Sign out of this HangOwler account</small></span><b>Sign out</b></button></section>
+            <button className="settings-about" type="button" onClick={()=>setSettingsView("support")}><span className="settings-about-icon">♡</span><span><strong>About HangOwler</strong><small>Version 1.0.0 · Made with ♥ for our community</small></span><b>›</b></button>
+          </div>
+          {settingsView==="support" && <div className="settings-support-panel"><div className="settings-support-heading"><h2>Help &amp; Support</h2><button type="button" onClick={()=>setSettingsView("menu")}>Close</button></div><p>Tell our support team what you need help with.</p><textarea rows={4} value={supportMessage} onChange={e=>setSupportMessage(e.target.value)} placeholder="Describe the issue..."/><a className="support-email" href={"mailto:support@hangowler.app?subject="+encodeURIComponent("HangOwler support")+"&body="+encodeURIComponent(supportMessage||"Hello HangOwler support, I need help with...")}>Email HangOwler Support</a></div>}
         </section>
       )}
 

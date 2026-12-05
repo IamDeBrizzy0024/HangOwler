@@ -19,6 +19,7 @@ export interface AppPreferences {
   notificationsEnabled: boolean;
   compactMode: boolean;
   readReceipts: boolean;
+  accentColor: string;
 }
 
 export interface UserProfileData {
@@ -80,6 +81,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   notificationsEnabled: true,
   compactMode: false,
   readReceipts: true,
+  accentColor: "#8b5cf6",
 };
 
 export const DEFAULT_PROFILE: UserProfileData = {
