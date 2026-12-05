@@ -449,3 +449,49 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .google-provider-icon{background:#fff;color:#4285f4;font-family:Arial,sans-serif}
 .phone-provider-icon{background:#302d65;color:#b9adff;font-size:1.2rem}
 @media(max-width:360px){.auth-provider-options{grid-template-columns:1fr}.auth-provider-button{justify-content:flex-start;padding-left:18px}}
+
+
+/* Premium HangOwler authentication */
+.auth-premium{position:relative;isolation:isolate;overflow:hidden;align-items:center;justify-content:flex-start;padding:18px 24px max(76px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 22%,#17104b 0%,#08091e 42%,#050817 78%);color:#f8f7ff}
+.auth-orb{position:absolute;z-index:-1;border-radius:50%;pointer-events:none;filter:blur(1px)}
+.auth-orb-one{width:230px;height:230px;left:-145px;top:-120px;background:radial-gradient(circle at 70% 70%,#6c20ff,#180b68 65%,transparent 70%)}
+.auth-orb-two{width:270px;height:270px;right:-190px;top:260px;background:radial-gradient(circle at 35% 35%,#4813d9,#100b43 68%,transparent 72%)}
+.auth-language{align-self:flex-end;display:flex;align-items:center;gap:9px;padding:10px 16px;border:1px solid #6e36ff;border-radius:999px;background:#160e3d;color:#f5efff;font-weight:700;font-size:.88rem}
+.auth-brand{width:100%;max-width:440px;text-align:center;padding-top:25px}
+.auth-mascot{position:relative;display:grid;place-items:center;width:150px;height:142px;margin:0 auto 5px;border-radius:48% 48% 42% 42%;background:radial-gradient(circle at 50% 35%,#9a55ff 0%,#5420d8 42%,#130d45 74%);box-shadow:0 0 28px #722cff99,inset 0 0 22px #c69aff66}
+.auth-mascot span{font-size:6.3rem;line-height:1;filter:drop-shadow(0 8px 8px #09051f)}
+.auth-mascot i{position:absolute;right:-28px;top:28px;padding:10px 13px;border-radius:22px 22px 22px 5px;background:linear-gradient(135deg,#a34cff,#5715d8);font-style:normal;letter-spacing:3px;box-shadow:0 0 18px #782aff88}
+.auth-brand h1{margin:8px 0 0;font-size:clamp(2.7rem,12vw,4.2rem);font-weight:900;letter-spacing:-.065em}
+.auth-brand h1 span{color:#fff}.auth-brand h1 strong{color:#9b50ff;text-shadow:0 0 22px #782aff88}
+.auth-brand>p{margin:2px 0 0;color:#b8b6d3;font-size:1.05rem;letter-spacing:.02em}
+.auth-brand>p b{color:#9a5bff}
+.auth-main{width:100%;max-width:440px;margin:38px auto 0;text-align:center}
+.auth-main>h2{margin:0 0 9px;font-size:2rem;font-weight:850;letter-spacing:-.035em}
+.auth-intro{max-width:360px;margin:0 auto 25px;color:#b5b6d0;font-size:1.03rem;line-height:1.5}
+.auth-methods{padding:19px 16px 17px;border:1px solid #352078;border-radius:25px;background:linear-gradient(145deg,#17113dE8,#0d1029F2);box-shadow:0 16px 50px #02030d88,inset 0 1px #a17aff22}
+.auth-provider-divider{display:flex;align-items:center;gap:12px;margin:3px 0 18px;color:#b9b4d8;font-size:.92rem}
+.auth-provider-divider:before,.auth-provider-divider:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#65539e)}
+.auth-provider-divider:after{background:linear-gradient(90deg,#65539e,transparent)}
+.auth-provider-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.auth-provider-button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:66px;padding:9px;border:1px solid #5724c8;border-radius:20px;background:linear-gradient(145deg,#28105f,#17113e);color:#fff;font-size:.88rem;font-weight:750;box-shadow:0 5px 18px #4b13a633}
+.auth-provider-button b{font-size:1.55rem;color:#b88aff;font-weight:500}
+.auth-provider-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:50%;font-size:1.2rem;font-weight:900}
+.google-provider-icon{background:#fff;color:#4285f4;font-family:Arial,sans-serif}
+.phone-provider-icon{background:linear-gradient(135deg,#852dff,#4b12d5);color:#fff;box-shadow:0 0 14px #7c35ff88}
+.auth-or-divider{margin:19px 0}
+.auth-form-premium{display:grid;gap:12px}
+.auth-form-premium input{width:100%;min-width:0;min-height:56px;padding:0 16px;border:1px solid #39345e;border-radius:15px;background:#0b1024;color:#fff;font-size:1rem;outline:none}
+.auth-form-premium input:focus{border-color:#9855ff;box-shadow:0 0 0 3px #8b45ff22}
+.auth-form-premium input::placeholder{color:#8989a9}
+.auth-primary-button{display:flex;align-items:center;justify-content:space-between;min-height:65px;padding:0 22px;border:1px solid #9b4cff;border-radius:999px;background:linear-gradient(100deg,#4b13d7,#711cff 55%,#4d18c8);color:#fff;font-size:1.05rem;font-weight:800;box-shadow:0 0 22px #792cff66,inset 0 1px #ffffff44}
+.auth-primary-button b{font-size:2rem;font-weight:400}
+.auth-primary-button:disabled{opacity:.65}
+.auth-error{margin:0;color:#ff9daa;font-size:.88rem;text-align:left}
+.auth-back-button{margin-top:12px;background:transparent!important;border:0!important;color:#c5b6ff!important}
+.auth-switch-button{margin:23px 0 0;padding:10px 4px;border:0!important;background:transparent!important;color:#c2c1d8!important;font-size:.94rem}
+.auth-switch-button strong{margin-left:5px;color:#a85aff}
+.auth-wave{position:absolute;z-index:-1;left:-12%;width:124%;height:95px;border:2px solid #5420d6;border-bottom:0;border-radius:50% 50% 0 0;pointer-events:none}
+.auth-wave-one{bottom:-53px;background:linear-gradient(180deg,#3210a7,#0c0a2b);transform:rotate(-3deg);box-shadow:0 -8px 25px #5c20e955}
+.auth-wave-two{bottom:-78px;background:linear-gradient(180deg,#1b0b65,#07091c);transform:rotate(3deg);opacity:.9}
+@media(max-height:760px){.auth-brand{padding-top:12px}.auth-mascot{width:105px;height:100px}.auth-mascot span{font-size:4.6rem}.auth-main{margin-top:20px}.auth-intro{margin-bottom:15px}.auth-methods{padding:14px}.auth-provider-button{min-height:56px}}
+@media(max-width:370px){.auth-premium{padding-left:16px;padding-right:16px}.auth-provider-options{gap:7px}.auth-provider-button{gap:5px;font-size:.8rem;padding:7px}.auth-provider-icon{width:32px;height:32px;flex-basis:32px}}
