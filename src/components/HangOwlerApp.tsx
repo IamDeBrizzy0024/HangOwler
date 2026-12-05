@@ -60,6 +60,9 @@ export function HangOwlerApp() {
   const [authDisplayName, setAuthDisplayName] = useState("");
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [locationSharing, setLocationSharing] = useState(false);
+  const [sharedLocations, setSharedLocations] = useState<Array<{id:string;owner_id:string;display_name:string;latitude:number;longitude:number;accuracy:number|null;expires_at:string}>>([]);
+  const [locationStatus, setLocationStatus] = useState("");
 
   async function api(path: string, options: RequestInit = {}) {
     const response = await fetch(path, {
@@ -126,6 +129,56 @@ export function HangOwlerApp() {
     })();
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    if (!authToken || !activeChatId) { setSharedLocations([]); return; }
+    let cancelled = false;
+    const refreshLocations = async () => {
+      try {
+        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { authorization: `Bearer ${authToken}` } });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!cancelled) setSharedLocations(data.locations ?? []);
+      } catch { /* keep last known shares */ }
+    };
+    void refreshLocations();
+    const timer = window.setInterval(refreshLocations, 10000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [authToken, activeChatId]);
+
+  useEffect(() => {
+    if (!locationSharing || !authToken || !activeChatId) return;
+    if (!navigator.geolocation) { setLocationStatus("GPS is not available in this browser."); setLocationSharing(false); return; }
+    setLocationStatus("Waiting for GPS permission…");
+    const watchId = navigator.geolocation.watchPosition(async position => {
+      try {
+        await fetch(`/api/conversations/${activeChatId}/locations`, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${authToken}` },
+          body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy })
+        });
+        setLocationStatus("Live location is sharing in this chat (expires after 1 hour).");
+        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { authorization: `Bearer ${authToken}` } });
+        const data = await response.json();
+        setSharedLocations(data.locations ?? []);
+      } catch { setLocationStatus("Could not update location. Check your connection."); }
+    }, error => {
+      setLocationStatus(error.code === 1 ? "Location permission was denied." : "Could not get GPS location.");
+      setLocationSharing(false);
+    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [locationSharing, authToken, activeChatId]);
+
+  async function stopLocationSharing() {
+    if (authToken && activeChatId) {
+      try {
+        await fetch(`/api/conversations/${activeChatId}/locations`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${authToken}` }, body: JSON.stringify({ action: "stop" }) });
+        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { authorization: `Bearer ${authToken}` } });
+        const data = await response.json(); setSharedLocations(data.locations ?? []);
+      } catch { /* server expiry remains a safety limit */ }
+    }
+    setLocationSharing(false); setLocationStatus("Location sharing stopped.");
+  }
 
   useEffect(() => {
     if (!authToken || !activeChatId) return;
@@ -311,7 +364,7 @@ export function HangOwlerApp() {
         await api(`/api/conversations/${activeConversation.id}/messages`, { method: "POST", body: JSON.stringify({ text: trimmed }) });
         const response = await fetch(`/api/conversations/${activeConversation.id}/messages`, { headers: { authorization: `Bearer ${authToken}` } });
         const data = await response.json();
-        setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed, messages: (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === profile.username ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) } : conv));
+        setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed, messages: (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) } : conv));
         setDraftText(""); setEmojiOpen(false); return;
       } catch (error) { window.alert(error instanceof Error ? error.message : "Message could not be sent."); return; }
     }
@@ -489,6 +542,17 @@ export function HangOwlerApp() {
             )}
           </div>
         </header>
+
+        <div className="location-share-tools">
+          <button type="button" onClick={() => { setLocationStatus(""); setLocationSharing(true); }}>Share live location</button>
+          {locationSharing && <button type="button" onClick={stopLocationSharing}>Stop sharing</button>}
+          {locationStatus && <small role="status">{locationStatus}</small>}
+          {sharedLocations.map(location => <div key={location.id}>
+            <strong>{location.owner_id === userId ? "Your live location" : `${location.display_name}'s live location`}</strong>
+            <a href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`} target="_blank" rel="noreferrer">View on map</a>
+            <small>Expires {new Date(location.expires_at).toLocaleTimeString()}</small>
+          </div>)}
+        </div>
 
         <div className="chat-room-messages">
           {activeConversation.messages.map((msg) => (
