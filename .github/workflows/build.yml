@@ -86,7 +86,7 @@ jobs:
           // Remove PRAGMA before splitting so the first CREATE TABLE is retained.
           const schema = sql.replace(/^\s*PRAGMA\s+[^;]+;\s*/i, "");
           const statements = schema.split(";").map(s => s.trim()).filter(Boolean);
-          if (!statements.some(s => /^CREATE TABLE IF NOT EXISTS users\s*\\(/i.test(s))) {
+          if (!statements.some(s => /^CREATE TABLE IF NOT EXISTS users\s*\(/i.test(s))) {
             throw new Error("Schema parser did not find the users table; refusing deployment.");
           }
           console.log("Validated " + statements.length + " database schema statements.");
@@ -168,7 +168,13 @@ jobs:
         run: |
           set -euo pipefail
           EMAIL="deploy-check-${GITHUB_RUN_ID}@hangowler-test.invalid"
-          REGISTER=$(curl --silent --show-error --fail-with-body -X POST "https://hangowler.iamdebrizzy.workers.dev/api/auth/register" -H "Content-Type: application/json" --data "$(node -e 'process.stdout.write(JSON.stringify({username:process.argv[1],password:"SmokeTestPass123!",displayName:"Deploy Check"}))' "$EMAIL")")
+          REGISTER_STATUS=$(curl --silent --show-error -o /tmp/hangowler-register.json -w '%{http_code}' -X POST "https://hangowler.iamdebrizzy.workers.dev/api/auth/register" -H "Content-Type: application/json" --data "$(node -e 'process.stdout.write(JSON.stringify({username:process.argv[1],password:"SmokeTestPass123!",displayName:"Deploy Check"}))' "$EMAIL")")
+          if [ "$REGISTER_STATUS" != "201" ]; then
+            echo "Registration returned HTTP $REGISTER_STATUS. Safe response body:"
+            cat /tmp/hangowler-register.json
+            exit 1
+          fi
+          REGISTER=$(cat /tmp/hangowler-register.json)
           TOKEN=$(printf '%s' "$REGISTER" | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const d=JSON.parse(s);if(!d.token)throw new Error(JSON.stringify(d));process.stdout.write(d.token)})')
           LOGIN=$(curl --silent --show-error --fail-with-body -X POST "https://hangowler.iamdebrizzy.workers.dev/api/auth/login" -H "Content-Type: application/json" --data "$(node -e 'process.stdout.write(JSON.stringify({username:process.argv[1],password:"SmokeTestPass123!"}))' "$EMAIL")")
           printf '%s' "$LOGIN" | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const d=JSON.parse(s);if(!d.token)throw new Error(JSON.stringify(d));console.log("Live email registration and login passed.")})'
