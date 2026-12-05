@@ -1,4 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { initializeApp } from "firebase/app";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { firebaseConfig } from "../firebase";
+
+const firebaseApp = initializeApp(firebaseConfig);
+const firebaseAuth = getAuth(firebaseApp);
 import {
   type AppPreferences,
   type Conversation,
@@ -118,26 +124,68 @@ export function HangOwlerApp() {
     setConversations(remote);
   }
 
+  async function finishFirebaseSignIn(firebaseUser: import("firebase/auth").User) {
+    if (!firebaseUser.emailVerified) {
+      await sendEmailVerification(firebaseUser);
+      await signOut(firebaseAuth);
+      throw new Error("Please verify your email using the link we sent you, then sign in again.");
+    }
+    const idToken = await firebaseUser.getIdToken(true);
+    const response = await fetch("/api/auth/firebase", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not finish Firebase sign-in.");
+    window.localStorage.setItem("hangowler_token", data.token);
+    setAuthToken(data.token); setUserId(data.user.id);
+    setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
+    await loadRemoteConversations(data.token);
+  }
+
+  async function handleGoogleSignIn() {
+    setAuthBusy(true); setAuthError("");
+    try {
+      const result = await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
+      await finishFirebaseSignIn(result.user);
+    } catch (error) { setAuthError(error instanceof Error ? error.message : "Google sign-in failed."); }
+    finally { setAuthBusy(false); }
+  }
+
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (authMode === "register" && signupStep === 1) {
       const email = authUsername.trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setAuthError("Enter a valid email address to continue."); return; }
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { setAuthError("Enter a valid email address to continue."); return; }
       setAuthUsername(email); setAuthDisplayName(email.split("@")[0].slice(0, 40)); setSignupStep(2); setAuthError(""); return;
     }
     setAuthBusy(true); setAuthError("");
     try {
-      const data = await fetch(authMode === "register" ? "/api/auth/register" : "/api/auth/login", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ username: authUsername, password: authPassword, displayName: authDisplayName }),
-      }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
-      window.localStorage.setItem("hangowler_token", data.token);
-      setAuthToken(data.token);
-      setUserId(data.user.id);
-      setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
-      const response = await fetch("/api/conversations", { headers: { authorization: `Bearer ${data.token}` } });
-      const list = await response.json();
-      setConversations((list.conversations ?? []).map((item: { id: string; title: string; is_group: number; last_message?: string }) => ({ id: item.id, title: item.title, isGroup: !!item.is_group, lastMessage: item.last_message || "No messages yet", messages: [] })));
+      if (authMode === "register") {
+        const credential = await createUserWithEmailAndPassword(firebaseAuth, authUsername.trim().toLowerCase(), authPassword);
+        if (authDisplayName.trim()) await (await import("firebase/auth")).updateProfile(credential.user, { displayName: authDisplayName.trim() });
+        await sendEmailVerification(credential.user);
+        await signOut(firebaseAuth);
+        setAuthError("Account created! Check your inbox and verify your email, then sign in. You can return here after verification.");
+        setAuthMode("login"); setSignupStep(1); setAuthPassword("");
+        return;
+      }
+      try {
+        const credential = await signInWithEmailAndPassword(firebaseAuth, authUsername.trim().toLowerCase(), authPassword);
+        await finishFirebaseSignIn(credential.user);
+      } catch (firebaseError) {
+        const code = (firebaseError as {code?:string}).code ?? "";
+        if (code === "auth/email-not-verified") throw firebaseError;
+        if (code === "auth/user-not-found" || code === "auth/invalid-credential" || code === "auth/operation-not-allowed") {
+          const legacy = await fetch("/api/auth/login", {
+            method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ username: authUsername, password: authPassword })
+          }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
+          window.localStorage.setItem("hangowler_token", legacy.token);
+          setAuthToken(legacy.token); setUserId(legacy.user.id);
+          setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, status: "Online", isAuthenticated: true });
+          await loadRemoteConversations(legacy.token);
+        } else throw firebaseError;
+      }
     } catch (error) { setAuthError(error instanceof Error ? error.message : "Could not sign in."); }
     finally { setAuthBusy(false); }
   }
