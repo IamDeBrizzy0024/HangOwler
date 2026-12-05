@@ -81,6 +81,7 @@ export function HangOwlerApp() {
   const [authToken, setAuthToken] = useState<string>(() => window.localStorage.getItem("hangowler_token") ?? "");
   const [authLoading, setAuthLoading] = useState(true);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [authUsername, setAuthUsername] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authDisplayName, setAuthDisplayName] = useState("");
@@ -119,6 +120,11 @@ export function HangOwlerApp() {
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (authMode === "register" && signupStep === 1) {
+      const email = authUsername.trim().toLowerCase();
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { setAuthError("Enter a valid email address to continue."); return; }
+      setAuthUsername(email); setAuthDisplayName(email.split("@")[0].slice(0, 40)); setSignupStep(2); setAuthError(""); return;
+    }
     setAuthBusy(true); setAuthError("");
     try {
       const data = await fetch(authMode === "register" ? "/api/auth/register" : "/api/auth/login", {
@@ -497,15 +503,28 @@ export function HangOwlerApp() {
     return (
       <div className="hangowler-signed-out">
         <h2>{authMode === "register" ? "Create your HangOwler account" : "Welcome back"}</h2>
-        <p>{authMode === "register" ? "Join HangOwler with a username and password." : "Sign in to your account to see your cloud chats."}</p>
+        <p>{authMode === "register" ? (signupStep === 1 ? "Enter your email address to get started." : "Now create a password for your account.") : "Sign in with your email or username and password."}</p>
         <form onSubmit={handleAuthSubmit}>
-          {authMode === "register" && <input value={authDisplayName} onChange={e => setAuthDisplayName(e.target.value)} placeholder="Display name" maxLength={40} required />}
-          <input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Username (3–24 characters)" minLength={3} maxLength={24} required />
-          <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="Password (at least 10 characters)" minLength={10} required />
+          {authMode === "register" && signupStep === 1 ? (
+            <input type="email" inputMode="email" autoComplete="email" value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Email address" required />
+          ) : (
+            <>
+              {authMode === "login" && <input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Email or username" autoComplete="username" required />}
+              <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="Password (at least 10 characters)" minLength={10} autoComplete={authMode === "register" ? "new-password" : "current-password"} required />
+            </>
+          )}
           {authError && <p role="alert">{authError}</p>}
-          <button type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "register" ? "Create account" : "Sign in"}</button>
+          <button type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "register" ? (signupStep === 1 ? "Next" : "Create account") : "Sign in"}</button>
         </form>
-        <button type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setAuthError(""); }}>
+        {authMode === "register" && signupStep === 2 && (
+          <>
+            <p>Or continue with</p>
+            <button type="button" onClick={() => setAuthError("Google sign-in is not connected yet. It will be available after Google OAuth is configured.")}>Continue with Google</button>
+            <button type="button" onClick={() => setAuthError("Phone sign-in is not connected yet. It will be available after SMS verification is configured.")}>Continue with Phone Number</button>
+            <button type="button" onClick={() => { setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>Back</button>
+          </>
+        )}
+        <button type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>
           {authMode === "register" ? "Already have an account? Sign in" : "New to HangOwler? Create account"}
         </button>
       </div>
