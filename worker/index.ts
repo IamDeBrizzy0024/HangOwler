@@ -111,7 +111,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const username = typeof input?.username === "string" ? input.username.trim().toLowerCase() : "";
     const displayName = typeof input?.displayName === "string" ? input.displayName.trim() : "";
     const password = typeof input?.password === "string" ? input.password : "";
-    if (!validUsername(username)) return error("Username must be 3–24 characters: letters, numbers or underscores.");
+    if (!validUsername(username) || !username.includes("@")) return error("Enter a valid email address.");
     if (displayName.length < 1 || displayName.length > 40) return error("Display name must be 1–40 characters.");
     if (password.length < 8 || password.length > 128) return error("Password must be at least 8 characters.");
     if (await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(username).first()) return error("That username is already taken.", 409);
