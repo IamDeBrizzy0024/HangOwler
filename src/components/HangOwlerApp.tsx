@@ -32,6 +32,8 @@ export function HangOwlerApp() {
   const [creatingChat, setCreatingChat] = useState(false);
   const [newChatName, setNewChatName] = useState("");
   const [newChatIsGroup, setNewChatIsGroup] = useState(false);
+  const [userSearchResults, setUserSearchResults] = useState<Array<{ id: string; username: string; displayName: string }>>([]);
+  const [userSearchLoading, setUserSearchLoading] = useState(false);
 
   const [draftText, setDraftText] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -200,6 +202,29 @@ export function HangOwlerApp() {
       window.history.replaceState({}, "", window.location.pathname + window.location.search);
     }
   }
+
+  useEffect(() => {
+    const query = newChatName.trim().replace(/^@/, "");
+    if (!authToken || !creatingChat || newChatIsGroup || query.length < 2) {
+      setUserSearchResults([]);
+      setUserSearchLoading(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setUserSearchLoading(true);
+      try {
+        const response = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`, { headers: { authorization: `Bearer ${authToken}` } });
+        const data = response.ok ? await response.json() : { users: [] };
+        if (!cancelled) setUserSearchResults(data.users ?? []);
+      } catch {
+        if (!cancelled) setUserSearchResults([]);
+      } finally {
+        if (!cancelled) setUserSearchLoading(false);
+      }
+    }, 250);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [authToken, creatingChat, newChatIsGroup, newChatName]);
 
   async function handleCreateConversation(e: React.FormEvent) {
     e.preventDefault();
@@ -536,6 +561,17 @@ export function HangOwlerApp() {
                 onChange={(e) => setNewChatName(e.target.value)}
                 placeholder={newChatIsGroup ? "Group name..." : "Their @username..."}
               />
+              {!newChatIsGroup && userSearchResults.length > 0 && (
+                <div className="user-search-results" role="listbox" aria-label="Matching HangOwler users">
+                  {userSearchResults.map((person) => (
+                    <button key={person.id} type="button" role="option" aria-selected={false}
+                      onClick={() => { setNewChatName(person.username); setUserSearchResults([]); }}>
+                      <strong>{person.displayName}</strong><span>@{person.username}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!newChatIsGroup && userSearchLoading && <small>Searching HangOwler users…</small>}
               <div className="chat-type-choice" role="group" aria-label="Conversation type">
                 <button type="button" className={!newChatIsGroup ? "active" : ""} aria-pressed={!newChatIsGroup} onClick={() => setNewChatIsGroup(false)}>Private chat</button>
                 <button type="button" className={newChatIsGroup ? "active" : ""} aria-pressed={newChatIsGroup} onClick={() => setNewChatIsGroup(true)}>Group chat</button>
