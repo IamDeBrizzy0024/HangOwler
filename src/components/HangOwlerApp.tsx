@@ -523,9 +523,17 @@ export function HangOwlerApp() {
         </form>
         {authMode === "register" && signupStep === 2 && (
           <>
-            <p>Or continue with</p>
-            <button type="button" onClick={() => setAuthError("Google sign-in is not connected yet. It will be available after Google OAuth is configured.")}>Continue with Google</button>
-            <button type="button" onClick={() => setAuthError("Phone sign-in is not connected yet. It will be available after SMS verification is configured.")}>Continue with Phone Number</button>
+            <div className="auth-provider-divider"><span>Or continue with</span></div>
+            <div className="auth-provider-options">
+              <button className="auth-provider-button" type="button" onClick={() => setAuthError("Google sign-in is not connected yet. It will be available after Google OAuth is configured.")}>
+                <span className="auth-provider-icon google-provider-icon" aria-hidden="true">G</span>
+                <span>Google</span>
+              </button>
+              <button className="auth-provider-button" type="button" onClick={() => setAuthError("Phone sign-in is not connected yet. It will be available after SMS verification is configured.")}>
+                <span className="auth-provider-icon phone-provider-icon" aria-hidden="true">☎</span>
+                <span>Phone number</span>
+              </button>
+            </div>
             <button type="button" onClick={() => { setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>Back</button>
           </>
         )}
