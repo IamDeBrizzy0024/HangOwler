@@ -696,35 +696,27 @@ export function HangOwlerApp() {
       className={`hangowler-main ${preferences.compactMode ? "is-compact" : ""}`}
     >
       {activeTab === "chats" && (
-        <section className="chats-screen">
-          <header className="top-bar">
+        <section className="chats-screen chats-screen-redesign">
+          <header className="top-bar chats-top-redesign">
             <div><h1>Chats</h1><p>All active conversations</p></div>
-            <button
-              type="button"
-              onClick={() => setCreatingChat((prev) => !prev)}
-            >
-              + New chat
-            </button>
+            <button type="button" onClick={() => setCreatingChat(prev => !prev)}><span aria-hidden="true">＋</span> New chat</button>
           </header>
+
+          <div className="chat-search chat-search-redesign">
+            <span aria-hidden="true">⌕</span>
+            <input type="search" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="Search messages, people, or groups..." aria-label="Search chats and messages" />
+          </div>
+
+          <div className="filter-row chat-filter-redesign" role="group" aria-label="Chat filters">
+            <button type="button" aria-pressed={filterType === "all"} className={filterType === "all" ? "active" : ""} onClick={() => setFilterType("all")}>All <span>{conversations.length}</span></button>
+            <button type="button" aria-pressed={filterType === "private"} className={filterType === "private" ? "active" : ""} onClick={() => setFilterType("private")}>Private <span>{conversations.filter(chat => !chat.isGroup).length}</span></button>
+            <button type="button" aria-pressed={filterType === "group"} className={filterType === "group" ? "active" : ""} onClick={() => setFilterType("group")}>Group <span>{conversations.filter(chat => chat.isGroup).length}</span></button>
+          </div>
 
           {creatingChat && (
             <form className="new-chat-form" onSubmit={handleCreateConversation}>
-              <input
-                type="text"
-                value={newChatName}
-                onChange={(e) => setNewChatName(e.target.value)}
-                placeholder={newChatIsGroup ? "Group name..." : "Their @username..."}
-              />
-              {!newChatIsGroup && userSearchResults.length > 0 && (
-                <div className="user-search-results" role="listbox" aria-label="Matching HangOwler users">
-                  {userSearchResults.map((person) => (
-                    <button key={person.id} type="button" role="option" aria-selected={false}
-                      onClick={() => { setNewChatName(person.username); setUserSearchResults([]); }}>
-                      <strong>{person.displayName}</strong><span>@{person.username}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+              <input type="text" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={newChatIsGroup ? "Group name..." : "Their @username..."} />
+              {!newChatIsGroup && userSearchResults.length > 0 && <div className="user-search-results" role="listbox" aria-label="Matching HangOwler users">{userSearchResults.map(person => <button key={person.id} type="button" role="option" aria-selected={false} onClick={() => { setNewChatName(person.username); setUserSearchResults([]); }}><strong>{person.displayName}</strong><span>@{person.username}</span></button>)}</div>}
               {!newChatIsGroup && userSearchLoading && <small>Searching HangOwler users…</small>}
               <div className="chat-type-choice" role="group" aria-label="Conversation type">
                 <button type="button" className={!newChatIsGroup ? "active" : ""} aria-pressed={!newChatIsGroup} onClick={() => setNewChatIsGroup(false)}>Private chat</button>
@@ -734,59 +726,22 @@ export function HangOwlerApp() {
             </form>
           )}
 
-          <div className="chat-search">
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search messages, people, or groups..."
-              aria-label="Search chats and messages"
-            />
-          </div>
-
-          <div className="filter-row" role="group" aria-label="Chat filters">
-            <button
-              type="button"
-              aria-pressed={filterType === "private"}
-              className={filterType === "private" ? "active" : ""}
-              onClick={() =>
-                setFilterType((prev) => (prev === "private" ? "all" : "private"))
-              }
-            >
-              Private
-            </button>
-            <button
-              type="button"
-              aria-pressed={filterType === "group"}
-              className={filterType === "group" ? "active" : ""}
-              onClick={() =>
-                setFilterType((prev) => (prev === "group" ? "all" : "group"))
-              }
-            >
-              Group
-            </button>
-          </div>
-
           {filteredConversations.length === 0 ? (
-            <div className="empty-chats">
-              <strong>{searchTerm.trim() ? "No matches found" : "No conversations yet"}</strong>
-              <p>{searchTerm.trim() ? "Try another name or message." : "Start a new chat to get things going."}</p>
-            </div>
+            <div className="empty-chats"><strong>{searchTerm.trim() ? "No matches found" : "No conversations yet"}</strong><p>{searchTerm.trim() ? "Try another name or message." : "Start a new chat to get things going."}</p></div>
           ) : (
-          <ul className="thread-list">
-            {filteredConversations.map((conv) => (
-              <li key={conv.id}>
-                <button
-                  type="button"
-                  className="thread-item"
-                  onClick={() => openConversation(conv.id)}
-                >
-                  <strong>{conv.title}</strong>
-                  <span>{conv.lastMessage}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+            <ul className="thread-list thread-list-redesign">
+              {filteredConversations.map((conv, index) => {
+                const initials = conv.title.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("");
+                const latest = conv.messages[conv.messages.length - 1];
+                return <li key={conv.id}>
+                  <button type="button" className="thread-item thread-item-redesign" onClick={() => openConversation(conv.id)}>
+                    <span className={`thread-avatar thread-avatar-${index % 5}`}>{initials || "?"}{conv.isGroup && <small>GRP</small>}</span>
+                    <span className="thread-copy"><strong>{conv.title}</strong><span>{conv.lastMessage || "No messages yet"}</span></span>
+                    <span className="thread-meta">{latest?.timestamp ? <time>{latest.timestamp}</time> : null}</span>
+                  </button>
+                </li>;
+              })}
+            </ul>
           )}
         </section>
       )}
