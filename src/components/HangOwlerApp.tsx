@@ -533,6 +533,9 @@ export function HangOwlerApp() {
   }
 
   function handleExplicitSignOut() {
+    void signOut(firebaseAuth).catch(() => {
+      // The HangOwler session is cleared even if Firebase cleanup fails.
+    });
     window.localStorage.removeItem("hangowler_token");
     setAuthToken("");
     setUserId("");
