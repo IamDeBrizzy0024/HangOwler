@@ -40,7 +40,7 @@ export function HangOwlerApp() {
   if (!keyResponse.ok) throw new Error("Background notifications are not configured yet.");
   const { publicKey } = await keyResponse.json() as { publicKey: string };
   let subscription = await registration.pushManager.getSubscription();
-  if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(publicKey) });
+  if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(publicKey).buffer as ArrayBuffer });
   const response = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(subscription.toJSON()) });
   if (!response.ok) throw new Error("Could not register this device for push notifications.");
 }
