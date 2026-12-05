@@ -309,11 +309,6 @@ export default {
     try { return await route(request, env); }
     catch (cause) {
       console.error("HangOwler request failed", cause);
-      const isSignupStaging = new URL(request.url).hostname === "hangowler-signup-test.iamdebrizzy.workers.dev";
-      if (isSignupStaging) {
-        const detail = cause instanceof Error ? (cause.stack || cause.message) : String(cause);
-        return error("STAGING DIAGNOSTIC: " + detail.slice(0, 3000), 500);
-      }
       return error("Something went wrong. Please try again.", 500);
     }
   }
