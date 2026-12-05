@@ -113,7 +113,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const password = typeof input?.password === "string" ? input.password : "";
     if (!validUsername(username)) return error("Username must be 3–24 characters: letters, numbers or underscores.");
     if (displayName.length < 1 || displayName.length > 40) return error("Display name must be 1–40 characters.");
-    if (password.length < 10 || password.length > 128) return error("Password must be at least 10 characters.");
+    if (password.length < 8 || password.length > 128) return error("Password must be at least 8 characters.");
     if (await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(username).first()) return error("That username is already taken.", 409);
     const userId = id(); const salt = id(); const hash = await passwordHash(password, salt); const created = now();
     await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
