@@ -699,7 +699,7 @@ export function HangOwlerApp() {
         <section className="chats-screen chats-screen-redesign">
           <header className="top-bar chats-top-redesign">
             <div><h1>Chats</h1><p>All active conversations</p></div>
-            <button type="button" onClick={() => setCreatingChat(prev => !prev)}><span aria-hidden="true">＋</span> New chat</button>
+            <button type="button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); setActiveTab("contacts"); }}><span aria-hidden="true">＋</span> New chat</button>
           </header>
 
           <div className="chat-search chat-search-redesign">
@@ -713,18 +713,6 @@ export function HangOwlerApp() {
             <button type="button" aria-pressed={filterType === "group"} className={filterType === "group" ? "active" : ""} onClick={() => setFilterType("group")}>Group <span>{conversations.filter(chat => chat.isGroup).length}</span></button>
           </div>
 
-          {creatingChat && (
-            <form className="new-chat-form" onSubmit={handleCreateConversation}>
-              <input type="text" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={newChatIsGroup ? "Group name..." : "Their @username..."} />
-              {!newChatIsGroup && userSearchResults.length > 0 && <div className="user-search-results" role="listbox" aria-label="Matching HangOwler users">{userSearchResults.map(person => <button key={person.id} type="button" role="option" aria-selected={false} onClick={() => { setNewChatName(person.username); setUserSearchResults([]); }}><strong>{person.displayName}</strong><span>@{person.username}</span></button>)}</div>}
-              {!newChatIsGroup && userSearchLoading && <small>Searching HangOwler users…</small>}
-              <div className="chat-type-choice" role="group" aria-label="Conversation type">
-                <button type="button" className={!newChatIsGroup ? "active" : ""} aria-pressed={!newChatIsGroup} onClick={() => setNewChatIsGroup(false)}>Private chat</button>
-                <button type="button" className={newChatIsGroup ? "active" : ""} aria-pressed={newChatIsGroup} onClick={() => setNewChatIsGroup(true)}>Group chat</button>
-              </div>
-              <button type="submit">Start</button>
-            </form>
-          )}
 
           {filteredConversations.length === 0 ? (
             <div className="empty-chats"><strong>{searchTerm.trim() ? "No matches found" : "No conversations yet"}</strong><p>{searchTerm.trim() ? "Try another name or message." : "Start a new chat to get things going."}</p></div>
@@ -764,15 +752,32 @@ export function HangOwlerApp() {
             <div><h1>Contacts</h1><p>Find people to chat with</p></div>
             <span className="sync-pill">Contacts</span>
           </header>
-          <div className="contact-search"><input type="search" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} placeholder="Search contacts..." aria-label="Search contacts" /></div>
-          <p>{contactStatusMsg}</p>
-        <div className="feature-placeholder">
-          <strong>Find your people</strong>
-          <p>Contact selection depends on browser support. Selected contacts are not uploaded or added to chat yet.</p>
-        </div>
-          <button type="button" onClick={handleRequestContactsPermission}>
-            Request Phone Permission
-          </button>
+          {creatingChat ? (
+            <form className="new-chat-form contact-create-form" onSubmit={handleCreateConversation}>
+              <h2>Start a conversation</h2>
+              <p>Choose a chat type, then find a person or name your group.</p>
+              <div className="chat-type-choice chat-type-vertical" role="group" aria-label="Conversation type">
+                <button type="button" className={!newChatIsGroup ? "active" : ""} aria-pressed={!newChatIsGroup} onClick={() => { setNewChatIsGroup(false); setNewChatName(""); }}>Private chat</button>
+                <button type="button" className={newChatIsGroup ? "active" : ""} aria-pressed={newChatIsGroup} onClick={() => { setNewChatIsGroup(true); setNewChatName(""); }}>Group chat</button>
+              </div>
+              <label className="contact-create-label">{newChatIsGroup ? "Group name" : "Find a HangOwler user"}
+                <input type="text" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={newChatIsGroup ? "Enter group name..." : "Search by @username..."} />
+              </label>
+              {!newChatIsGroup && userSearchLoading && <small>Searching HangOwler users…</small>}
+              {!newChatIsGroup && userSearchResults.length > 0 && <div className="user-search-results" role="listbox" aria-label="Matching HangOwler users">{userSearchResults.map(person => <button key={person.id} type="button" role="option" aria-selected={newChatName === person.username} onClick={() => { setNewChatName(person.username); setUserSearchResults([]); }}><strong>{person.displayName}</strong><span>@{person.username}</span></button>)}</div>}
+              {newChatIsGroup && <small>You can invite members after creating the group.</small>}
+              <button className="contact-start-button" type="submit">Start {newChatIsGroup ? "group" : "private chat"}</button>
+              <button className="contact-cancel-button" type="button" onClick={() => { setCreatingChat(false); setNewChatName(""); }}>Cancel</button>
+            </form>
+          ) : (
+            <>
+              <div className="contact-search"><input type="search" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} placeholder="Search contacts..." aria-label="Search contacts" /></div>
+              <p>{contactStatusMsg}</p>
+              <div className="feature-placeholder"><strong>Find your people</strong><p>Contact selection depends on browser support. Selected contacts are not uploaded or added to chat yet.</p></div>
+              <button type="button" onClick={handleRequestContactsPermission}>Request Phone Permission</button>
+              <button type="button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); }}>New chat</button>
+            </>
+          )}
         </section>
       )}
 
