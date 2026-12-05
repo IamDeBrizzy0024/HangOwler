@@ -698,7 +698,7 @@ export function HangOwlerApp() {
       {activeTab === "chats" && (
         <section className="chats-screen">
           <header className="top-bar">
-            <h1>HangOwler</h1>
+            <div><h1>Chats</h1><p>All active conversations</p></div>
             <button
               type="button"
               onClick={() => setCreatingChat((prev) => !prev)}
@@ -739,7 +739,7 @@ export function HangOwlerApp() {
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search chats and messages..."
+              placeholder="Search messages, people, or groups..."
               aria-label="Search chats and messages"
             />
           </div>
@@ -805,9 +805,11 @@ export function HangOwlerApp() {
 
       {activeTab === "contacts" && (
         <section className="contacts-screen">
-          <header className="top-bar">
-            <h1>Contacts</h1>
+          <header className="top-bar contacts-top">
+            <div><h1>Contacts</h1><p>Find people to chat with</p></div>
+            <span className="sync-pill">Contacts</span>
           </header>
+          <div className="contact-search"><input type="search" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} placeholder="Search contacts..." aria-label="Search contacts" /></div>
           <p>{contactStatusMsg}</p>
         <div className="feature-placeholder">
           <strong>Find your people</strong>
@@ -924,11 +926,12 @@ export function HangOwlerApp() {
 
       {activeTab === "profile" && (
         <section className="profile-screen">
-          <header className="top-bar">
-            <h1>Profile</h1>
+          <header className="top-bar profile-top">
+            <div><h1>My Profile</h1><p>Manage your identity &amp; availability</p></div>
+            <button type="button" onClick={() => { setNameDraft(profile.displayName); setBioDraft(profile.bio ?? ""); setEditingProfile(true); }}>Edit Profile</button>
           </header>
 
-          <div className="profile-summary">
+          <div className="profile-summary profile-hero">
             <strong>{profile.displayName}</strong>
             <span>@{profile.username}</span>
             <span>Status: {profile.status}</span>
