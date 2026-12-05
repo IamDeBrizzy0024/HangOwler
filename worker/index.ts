@@ -162,6 +162,14 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
 
   const memberMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/members$/i);
+  if (memberMatch && request.method === "GET") {
+    const access = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(memberMatch[1], user!.id).first();
+    if (!access) return error("Conversation not found.", 404);
+    const result = await env.DB.prepare("SELECT u.id, u.username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM users u JOIN conversation_members m ON m.user_id = u.id WHERE m.conversation_id = ? ORDER BY CASE WHEN m.role = 'owner' THEN 0 ELSE 1 END, u.username")
+      .bind(memberMatch[1]).all<UserRow>();
+    return json({ members: (result.results ?? []).map(publicUser) });
+  }
+
   if (memberMatch && request.method === "POST") {
     const conversationId = memberMatch[1];
     const owner = await env.DB.prepare("SELECT role FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first<{role:string}>();
