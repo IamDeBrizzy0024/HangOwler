@@ -562,18 +562,15 @@ export function HangOwlerApp() {
           <h2>{authMode === "register" ? "Create Account" : "Welcome Back"}</h2>
           <p className="auth-intro">{authMode === "register" ? "Join HangOwler and start chatting with friends, family and more." : "Sign in to pick up where your conversations left off."}</p>
           <section className="auth-methods">
-            {authMode === "register" && signupStep === 2 && (
+            {(authMode === "login" || signupStep === 2) && (
               <>
-                <div className="auth-provider-divider"><span>Or continue with</span></div>
+                <div className="auth-provider-divider"><span>Continue with</span></div>
                 <div className="auth-provider-options">
-                  <button className="auth-provider-button" type="button" onClick={() => setAuthError("Google sign-in is not connected yet. It will be available after Google OAuth is configured.")}>
+                  <button className="auth-provider-button" type="button" disabled={authBusy} onClick={handleGoogleSignIn}>
                     <span className="auth-provider-icon google-provider-icon" aria-hidden="true">G</span><span>Google</span><b>›</b>
                   </button>
-                  <button className="auth-provider-button" type="button" onClick={() => setAuthError("Phone sign-in is not connected yet. It will be available after SMS verification is configured.")}>
-                    <span className="auth-provider-icon phone-provider-icon" aria-hidden="true">☎</span><span>Phone Number</span><b>›</b>
-                  </button>
                 </div>
-                <div className="auth-provider-divider auth-or-divider"><span>Or</span></div>
+                <div className="auth-provider-divider auth-or-divider"><span>Or use email</span></div>
               </>
             )}
             <form className="auth-form-premium" onSubmit={handleAuthSubmit}>
