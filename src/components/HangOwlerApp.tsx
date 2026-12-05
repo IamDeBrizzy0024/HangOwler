@@ -27,6 +27,7 @@ export function HangOwlerApp() {
   const [activeTab, setActiveTab] = useState<TabKey>("chats");
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<FilterType>("all");
+  const [searchTerm, setSearchTerm] = useState("");
 
   const [creatingChat, setCreatingChat] = useState(false);
   const [newChatName, setNewChatName] = useState("");
@@ -72,14 +73,18 @@ export function HangOwlerApp() {
   );
 
   const filteredConversations = useMemo(() => {
-    if (filterType === "private") {
-      return conversations.filter((c) => !c.isGroup);
-    }
-    if (filterType === "group") {
-      return conversations.filter((c) => c.isGroup);
-    }
-    return conversations;
-  }, [conversations, filterType]);
+    const query = searchTerm.trim().toLocaleLowerCase();
+    return conversations.filter((conversation) => {
+      const matchesType =
+        filterType === "all" ||
+        (filterType === "group" ? conversation.isGroup : !conversation.isGroup);
+      const matchesSearch =
+        !query ||
+        conversation.title.toLocaleLowerCase().includes(query) ||
+        conversation.lastMessage.toLocaleLowerCase().includes(query);
+      return matchesType && matchesSearch;
+    });
+  }, [conversations, filterType, searchTerm]);
 
   function openConversation(id: string) {
     window.history.pushState({ chatId: id }, "", `#chat-${id}`);
@@ -172,6 +177,7 @@ export function HangOwlerApp() {
   }
 
   function handleClearMessages(conversationId: string) {
+    if (!window.confirm("Clear all messages in this conversation?")) return;
     setConversations((prev) =>
       prev.map((conv) =>
         conv.id === conversationId
@@ -180,6 +186,13 @@ export function HangOwlerApp() {
       )
     );
     setMenuOpen(false);
+  }
+
+  function handleDeleteConversation(conversationId: string) {
+    if (!window.confirm("Delete this conversation and its messages from this device?")) return;
+    setConversations((prev) => prev.filter((conv) => conv.id !== conversationId));
+    setMenuOpen(false);
+    closeConversation();
   }
 
   async function handleRequestContactsPermission() {
@@ -266,6 +279,13 @@ export function HangOwlerApp() {
                   onClick={() => handleClearMessages(activeConversation.id)}
                 >
                   Clear messages
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleDeleteConversation(activeConversation.id)}
+                >
+                  Delete conversation
                 </button>
                 <button
                   type="button"
@@ -392,6 +412,16 @@ export function HangOwlerApp() {
             </form>
           )}
 
+          <div className="chat-search">
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search chats and messages..."
+              aria-label="Search chats and messages"
+            />
+          </div>
+
           <div className="filter-row" role="group" aria-label="Chat filters">
             <button
               type="button"
@@ -415,6 +445,12 @@ export function HangOwlerApp() {
             </button>
           </div>
 
+          {filteredConversations.length === 0 ? (
+            <div className="empty-chats">
+              <strong>{searchTerm.trim() ? "No matches found" : "No conversations yet"}</strong>
+              <p>{searchTerm.trim() ? "Try another name or message." : "Start a new chat to get things going."}</p>
+            </div>
+          ) : (
           <ul className="thread-list">
             {filteredConversations.map((conv) => (
               <li key={conv.id}>
@@ -429,6 +465,7 @@ export function HangOwlerApp() {
               </li>
             ))}
           </ul>
+          )}
         </section>
       )}
 
@@ -437,7 +474,10 @@ export function HangOwlerApp() {
           <header className="top-bar">
             <h1>Calls</h1>
           </header>
-          <p>Recent HangOwler voice and video call logs will appear here.</p>
+          <div className="feature-placeholder">
+          <strong>Calling is coming next</strong>
+          <p>Voice and video calls are not connected yet. Your call history will appear here once calling is enabled.</p>
+        </div>
         </section>
       )}
 
@@ -447,6 +487,10 @@ export function HangOwlerApp() {
             <h1>Contacts</h1>
           </header>
           <p>{contactStatusMsg}</p>
+        <div className="feature-placeholder">
+          <strong>Find your people</strong>
+          <p>Contact selection depends on browser support. Selected contacts are not uploaded or added to chat yet.</p>
+        </div>
           <button type="button" onClick={handleRequestContactsPermission}>
             Request Phone Permission
           </button>
@@ -568,9 +612,19 @@ export function HangOwlerApp() {
                 value={nameDraft}
                 onChange={(e) => setNameDraft(e.target.value)}
                 aria-label="Display name"
+                maxLength={40}
+                placeholder="Display name"
+              />
+              <textarea
+                rows={3}
+                value={bioDraft}
+                onChange={(e) => setBioDraft(e.target.value)}
+                aria-label="Profile bio"
+                maxLength={160}
+                placeholder="A little about you..."
               />
               <button type="submit">Save</button>
-              <button type="button" onClick={() => setEditingProfile(false)}>
+              <button type="button" onClick={() => { setNameDraft(profile.displayName); setBioDraft(profile.bio ?? ""); setEditingProfile(false); }}>
                 Cancel
               </button>
             </form>
