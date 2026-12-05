@@ -502,6 +502,11 @@ export function HangOwlerApp() {
   if (!profile.isAuthenticated) {
     return (
       <div className="hangowler-signed-out">
+        <div className="auth-welcome">
+          <p className="auth-tagline">A Little Closer, Everday</p>
+          <h1>Good To See You</h1>
+          <p className="auth-welcome-copy">Sign in to pick up where you conversation left off</p>
+        </div>
         <h2>{authMode === "register" ? "Create your HangOwler account" : "Welcome back"}</h2>
         <p>{authMode === "register" ? (signupStep === 1 ? "Enter your email address to get started." : "Now create a password for your account.") : "Sign in with your email or username and password."}</p>
         <form onSubmit={handleAuthSubmit}>
