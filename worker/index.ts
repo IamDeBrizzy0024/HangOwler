@@ -72,7 +72,7 @@ async function body(request: Request): Promise<Record<string, unknown> | null> {
   catch { return null; }
 }
 function validUsername(value: unknown): value is string {
-  return typeof value === "string" && /^[a-zA-Z0-9_]{3,24}$/.test(value);
+  return typeof value === "string" && (/^[a-zA-Z0-9_]{3,24}$/.test(value) || (value.length <= 254 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)));
 }
 function publicUser(user: UserRow) {
   return { id: user.id, username: user.username, displayName: user.display_name, bio: user.bio ?? "" };
