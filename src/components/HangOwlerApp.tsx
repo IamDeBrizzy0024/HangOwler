@@ -22,6 +22,16 @@ function decodeVapidKey(value: string): Uint8Array {
 }
 
 
+type AuthLanguage = "en" | "sw" | "fr" | "ar" | "pt" | "es";
+const AUTH_TRANSLATIONS: Record<AuthLanguage, Record<string, string>> = {
+  en: { language: "English", create: "Create Account", welcome: "Welcome Back", join: "Join HangOwler and start chatting with friends, family and more.", introLogin: "Sign in to pick up where your conversations left off.", continue: "Continue with", google: "Google", orEmail: "Or use email", email: "Email address", emailOrUsername: "Email or username", password: "Password (at least 8 characters)", wait: "Please wait…", continueEmail: "Continue with Email", createAccount: "Create Account", signIn: "Sign In", back: "Back", existing: "Already have an account?", newUser: "New to HangOwler?", verify: "Account created! Check your inbox and verify your email, then sign in.", verifyRequired: "Please verify your email using the link we sent, then sign in again.", invalidEmail: authText.invalidEmail },
+  sw: { language: "Kiswahili", create: "Fungua Akaunti", welcome: "Karibu Tena", join: "Jiunge na HangOwler na uanze kuzungumza na marafiki na familia.", introLogin: "Ingia ili kuendelea na mazungumzo yako.", continue: "Endelea kwa kutumia", google: "Google", orEmail: "Au tumia barua pepe", email: "Anwani ya barua pepe", emailOrUsername: "Barua pepe au jina la mtumiaji", password: "Nenosiri (angalau herufi 8)", wait: "Subiri tafadhali…", continueEmail: "Endelea kwa Barua Pepe", createAccount: "Fungua Akaunti", signIn: "Ingia", back: "Rudi", existing: "Tayari una akaunti?", newUser: "Huna akaunti ya HangOwler?", verify: "Akaunti imeundwa! Angalia kikasha chako na uthibitishe barua pepe, kisha ingia.", verifyRequired: "Tafadhali thibitisha barua pepe kupitia kiungo tulichotuma, kisha ingia tena.", invalidEmail: "Weka anwani sahihi ya barua pepe ili kuendelea." },
+  fr: { language: "Français", create: "Créer un compte", welcome: "Bon retour", join: "Rejoignez HangOwler et discutez avec vos amis et votre famille.", introLogin: "Connectez-vous pour retrouver vos conversations.", continue: "Continuer avec", google: "Google", orEmail: "Ou utiliser l’e-mail", email: "Adresse e-mail", emailOrUsername: "E-mail ou nom d’utilisateur", password: "Mot de passe (8 caractères minimum)", wait: "Veuillez patienter…", continueEmail: "Continuer avec l’e-mail", createAccount: "Créer un compte", signIn: "Se connecter", back: "Retour", existing: "Vous avez déjà un compte ?", newUser: "Nouveau sur HangOwler ?", verify: "Compte créé ! Vérifiez votre boîte de réception, puis connectez-vous.", verifyRequired: "Veuillez vérifier votre adresse e-mail avec le lien envoyé, puis reconnectez-vous.", invalidEmail: "Saisissez une adresse e-mail valide." },
+  ar: { language: "العربية", create: "إنشاء حساب", welcome: "مرحباً بعودتك", join: "انضم إلى HangOwler وابدأ الدردشة مع الأصدقاء والعائلة.", introLogin: "سجّل الدخول لمتابعة محادثاتك.", continue: "المتابعة باستخدام", google: "Google", orEmail: "أو استخدم البريد الإلكتروني", email: "عنوان البريد الإلكتروني", emailOrUsername: "البريد الإلكتروني أو اسم المستخدم", password: "كلمة المرور (8 أحرف على الأقل)", wait: "يرجى الانتظار…", continueEmail: "المتابعة بالبريد الإلكتروني", createAccount: "إنشاء حساب", signIn: "تسجيل الدخول", back: "رجوع", existing: "لديك حساب بالفعل؟", newUser: "جديد في HangOwler؟", verify: "تم إنشاء الحساب! تحقق من بريدك الإلكتروني ثم سجّل الدخول.", verifyRequired: "يرجى تأكيد بريدك الإلكتروني عبر الرابط المرسل ثم تسجيل الدخول مجدداً.", invalidEmail: "أدخل عنوان بريد إلكتروني صالحاً للمتابعة." },
+  pt: { language: "Português", create: "Criar conta", welcome: "Bem-vindo de volta", join: "Entre no HangOwler e converse com amigos e familiares.", introLogin: "Entre para continuar suas conversas.", continue: "Continuar com", google: "Google", orEmail: "Ou use e-mail", email: "Endereço de e-mail", emailOrUsername: "E-mail ou nome de usuário", password: "Senha (pelo menos 8 caracteres)", wait: "Aguarde…", continueEmail: "Continuar com e-mail", createAccount: "Criar conta", signIn: "Entrar", back: "Voltar", existing: "Já tem uma conta?", newUser: "Novo no HangOwler?", verify: "Conta criada! Verifique sua caixa de entrada e confirme seu e-mail.", verifyRequired: "Confirme seu e-mail pelo link enviado e entre novamente.", invalidEmail: "Digite um endereço de e-mail válido." },
+  es: { language: "Español", create: "Crear cuenta", welcome: "Bienvenido de nuevo", join: "Únete a HangOwler y charla con amigos y familiares.", introLogin: "Inicia sesión para continuar tus conversaciones.", continue: "Continuar con", google: "Google", orEmail: "O usa tu correo", email: "Correo electrónico", emailOrUsername: "Correo o nombre de usuario", password: "Contraseña (mínimo 8 caracteres)", wait: "Espera…", continueEmail: "Continuar con correo", createAccount: "Crear cuenta", signIn: "Iniciar sesión", back: "Atrás", existing: "¿Ya tienes una cuenta?", newUser: "¿Nuevo en HangOwler?", verify: "¡Cuenta creada! Revisa tu correo y verifica tu dirección.", verifyRequired: "Verifica tu correo con el enlace que enviamos e inicia sesión de nuevo.", invalidEmail: "Introduce un correo electrónico válido." }
+};
+
 const EMOJIS = ["😀", "😂", "🔥", "❤️", "👍", "🎮", "😍", "🥳", "😭", "🙏", "💯", "✨", "👏", "🤔", "😎", "🎉"];
 
 function describeGoogleSignInError(error: unknown): string {
@@ -138,6 +148,9 @@ export function HangOwlerApp() {
   const [authToken, setAuthToken] = useState<string>(() => window.localStorage.getItem("hangowler_token") ?? "");
   const [authLoading, setAuthLoading] = useState(true);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [authLanguage, setAuthLanguage] = useState<AuthLanguage>(() => (["en", "sw", "fr", "ar", "pt", "es"].includes(window.localStorage.getItem("hangowler_auth_language") ?? "") ? window.localStorage.getItem("hangowler_auth_language") as AuthLanguage : "en"));
+  const authText = AUTH_TRANSLATIONS[authLanguage];
+  function changeAuthLanguage(language: AuthLanguage) { setAuthLanguage(language); window.localStorage.setItem("hangowler_auth_language", language); }
   const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [authUsername, setAuthUsername] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -177,8 +190,8 @@ export function HangOwlerApp() {
       catch { resent = false; } // Firebase rate-limits verification emails; the earlier link still works.
       await signOut(firebaseAuth).catch(() => undefined);
       throw new Error(resent
-        ? "Please verify your email using the link we just sent (check spam too), then sign in again."
-        : "Please verify your email using the link we sent earlier (check spam too), then sign in again.");
+        ? authText.verifyRequired
+        : authText.verifyRequired);
     }
     const idToken = await firebaseUser.getIdToken(true);
     const response = await fetch("/api/auth/firebase", {
@@ -218,7 +231,7 @@ export function HangOwlerApp() {
         if (authDisplayName.trim()) await (await import("firebase/auth")).updateProfile(credential.user, { displayName: authDisplayName.trim() });
         await sendEmailVerification(credential.user);
         await signOut(firebaseAuth);
-        setAuthError("Account created! Check your inbox and verify your email, then sign in. You can return here after verification.");
+        setAuthError(authText.verify);
         setAuthMode("login"); setSignupStep(1); setAuthPassword("");
         return;
       }
@@ -632,45 +645,45 @@ export function HangOwlerApp() {
       <div className="hangowler-signed-out auth-premium">
         <div className="auth-orb auth-orb-one" />
         <div className="auth-orb auth-orb-two" />
-        <div className="auth-language"><span>◎</span> English <span>⌄</span></div>
+        <label className="auth-language" aria-label="Choose language"><span>◎</span><select value={authLanguage} onChange={e => changeAuthLanguage(e.target.value as AuthLanguage)}><option value="en">English</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="ar">العربية</option><option value="pt">Português</option><option value="es">Español</option></select><span>⌄</span></label>
         <header className="auth-brand">
           <div className="auth-mascot" aria-hidden="true"><span>🦉</span><i>•••</i></div>
           <h1><span>Hang</span><strong>Owler</strong></h1>
           <p>Connect <b>•</b> Chat <b>•</b> Belong</p>
         </header>
         <main className="auth-main">
-          <h2>{authMode === "register" ? "Create Account" : "Welcome Back"}</h2>
-          <p className="auth-intro">{authMode === "register" ? "Join HangOwler and start chatting with friends, family and more." : "Sign in to pick up where your conversations left off."}</p>
+          <h2>{authMode === "register" ? authText.create : authText.welcome}</h2>
+          <p className="auth-intro">{authMode === "register" ? authText.join : authText.introLogin}</p>
           <section className="auth-methods">
             {(authMode === "login" || signupStep === 2) && (
               <>
-                <div className="auth-provider-divider"><span>Continue with</span></div>
+                <div className="auth-provider-divider"><span>{authText.continue}</span></div>
                 <div className="auth-provider-options">
                   <button className="auth-provider-button" type="button" disabled={authBusy} onClick={handleGoogleSignIn}>
-                    <span className="auth-provider-icon google-provider-icon" aria-hidden="true">G</span><span>Google</span><b>›</b>
+                    <span className="auth-provider-icon google-provider-icon" aria-hidden="true">G</span><span>{authText.google}</span><b>›</b>
                   </button>
                 </div>
-                <div className="auth-provider-divider auth-or-divider"><span>Or use email</span></div>
+                <div className="auth-provider-divider auth-or-divider"><span>{authText.orEmail}</span></div>
               </>
             )}
             <form className="auth-form-premium" onSubmit={handleAuthSubmit}>
               {authMode === "register" && signupStep === 1 ? (
-                <input type="email" inputMode="email" autoComplete="email" value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Email address" required />
+                <input type="email" inputMode="email" autoComplete="email" value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.email} required />
               ) : (
                 <>
-                  {authMode === "login" && <input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Email or username" autoComplete="username" required />}
-                  <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="Password (at least 8 characters)" minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required />
+                  {authMode === "login" && <input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.emailOrUsername} autoComplete="username" required />}
+                  <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authText.password} minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required />
                 </>
               )}
               {authError && <p className="auth-error" role="alert">{authError}</p>}
               <button className="auth-primary-button" type="submit" disabled={authBusy}>
-                <span>{authBusy ? "Please wait…" : authMode === "register" ? (signupStep === 1 ? "Continue with Email" : "Create Account") : "Sign In"}</span><b>›</b>
+                <span>{authBusy ? authText.wait : authMode === "register" ? (signupStep === 1 ? authText.continueEmail : authText.createAccount) : authText.signIn}</span><b>›</b>
               </button>
             </form>
-            {authMode === "register" && signupStep === 2 && <button className="auth-back-button" type="button" onClick={() => { setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>Back</button>}
+            {authMode === "register" && signupStep === 2 && <button className="auth-back-button" type="button" onClick={() => { setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>{authText.back}</button>}
           </section>
           <button className="auth-switch-button" type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>
-            {authMode === "register" ? <>Already have an account? <strong>Sign in ›</strong></> : <>New to HangOwler? <strong>Create account ›</strong></>}
+            {authMode === "register" ? <>{authText.existing} <strong>{authText.signIn} ›</strong></> : <>{authText.newUser} <strong>{authText.createAccount} ›</strong></>}
           </button>
         </main>
         <div className="auth-wave auth-wave-one" /><div className="auth-wave auth-wave-two" />
