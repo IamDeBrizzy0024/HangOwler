@@ -155,7 +155,7 @@ export function HangOwlerApp() {
     e.preventDefault();
     if (authMode === "register" && signupStep === 1) {
       const email = authUsername.trim().toLowerCase();
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { setAuthError("Enter a valid email address to continue."); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setAuthError("Enter a valid email address to continue."); return; }
       setAuthUsername(email); setAuthDisplayName(email.split("@")[0].slice(0, 40)); setSignupStep(2); setAuthError(""); return;
     }
     setAuthBusy(true); setAuthError("");
