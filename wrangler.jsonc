@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "hangowler-db",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "18586ca8-72fd-4a6d-8deb-2d0dbb37b901"
     }
   ],
   "durable_objects": {
@@ -26,9 +26,7 @@
   "migrations": [
     {
       "tag": "v1",
-      "new_sqlite_classes": [
-        "ChatRoom"
-      ]
+      "new_sqlite_classes": ["ChatRoom"]
     }
   ],
   "previews": {
