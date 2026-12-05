@@ -2,7 +2,10 @@ interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   JWT_SECRET: string;
+  CHAT_ROOMS: DurableObjectNamespaceLike;
 }
+interface DurableObjectNamespaceLike { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> }; }
+interface DurableObjectStateLike { acceptWebSocket(socket: WebSocket): void; getWebSockets(): WebSocket[]; }
 
 interface D1Database {
   prepare(query: string): D1PreparedStatement;
@@ -186,6 +189,15 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ member: publicUser(invited) }, 201);
   }
 
+  const liveMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/live$/i);
+  if (liveMatch && request.method === "GET") {
+    if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return error("WebSocket upgrade required.", 426);
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(liveMatch[1], user!.id).first();
+    if (!member) return error("Conversation not found.", 404);
+    const roomId = env.CHAT_ROOMS.idFromName(liveMatch[1]);
+    return env.CHAT_ROOMS.get(roomId).fetch(request);
+  }
+
   const messagesMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages$/i);
   if (messagesMatch) {
     const conversationId = messagesMatch[1];
@@ -204,6 +216,8 @@ async function route(request: Request, env: Env): Promise<Response> {
         env.DB.prepare("INSERT INTO messages (id, conversation_id, sender_id, text, created_at) VALUES (?, ?, ?, ?, ?)").bind(messageId, conversationId, user!.id, messageText, created),
         env.DB.prepare("UPDATE conversations SET last_message = ?, updated_at = ? WHERE id = ?").bind(messageText.slice(0, 240), created, conversationId)
       ]);
+      const roomId = env.CHAT_ROOMS.idFromName(conversationId);
+      await env.CHAT_ROOMS.get(roomId).fetch("https://chat-room/broadcast", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created }) });
       return json({ message: { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created } }, 201);
     }
   }
@@ -221,3 +235,23 @@ export default {
     }
   }
 };
+
+export class ChatRoom {
+  constructor(private state: DurableObjectStateLike) {}
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (request.method === "POST" && url.pathname === "/broadcast") {
+      const payload = await request.text();
+      for (const socket of this.state.getWebSockets()) {
+        try { socket.send(payload); } catch { try { socket.close(1011, "Delivery failed"); } catch {} }
+      }
+      return json({ delivered: true });
+    }
+    if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return error("WebSocket upgrade required.", 426);
+    const pair = new WebSocketPair();
+    const client = pair[0];
+    const server = pair[1];
+    this.state.acceptWebSocket(server);
+    return new Response(null, { status: 101, webSocket: client, headers: { "Sec-WebSocket-Protocol": "hangowler" } } as ResponseInit);
+  }
+}
