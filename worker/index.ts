@@ -6,7 +6,7 @@ interface Env {
   VAPID_PRIVATE_KEY: string;
   CHAT_ROOMS: DurableObjectNamespaceLike;
 }
-interface DurableObjectNamespaceLike { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> }; }
+interface DurableObjectNamespaceLike { idFromName(name: string): unknown; get(id: unknown): { fetch(input: Request | string, init?: RequestInit): Promise<Response> }; }
 interface DurableObjectStateLike { acceptWebSocket(socket: WebSocket): void; getWebSockets(): WebSocket[]; }
 
 interface D1Database {
@@ -143,20 +143,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
 
   if (request.method === "POST" && path === "/api/auth/register") {
-    const input = await body(request);
-    const username = typeof input?.username === "string" ? input.username.trim().toLowerCase() : "";
-    const displayName = typeof input?.displayName === "string" ? input.displayName.trim() : "";
-    const password = typeof input?.password === "string" ? input.password : "";
-    if (!validUsername(username) || !username.includes("@")) return error("Enter a valid email address.");
-    if (displayName.length < 1 || displayName.length > 40) return error("Display name must be 1–40 characters.");
-    if (password.length < 8 || password.length > 128) return error("Password must be at least 8 characters.");
-    if (await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(username).first()) return error("That username is already taken.", 409);
-    const userId = id(); const salt = id(); const hash = await passwordHash(password, salt); const created = now();
-    await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(userId, username, displayName, hash, salt, created).run();
-    const user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
-    if (!user) return error("Could not create account.", 500);
-    return json({ token: await signToken(user, env.JWT_SECRET), user: publicUser(user) }, 201);
+    return error("New accounts must be created with Firebase sign-up and email verification.", 410);
   }
 
   if (request.method === "POST" && path === "/api/auth/login") {
