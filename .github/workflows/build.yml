@@ -139,11 +139,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACCOUNT_ID: ${{ env.CF_ACCOUNT_ID }}
           DB_ID: ${{ env.CF_DATABASE_ID }}
-      - name: Deploy HangOwler API and app
-        if: github.event_name == 'push'
-        run: npx wrangler deploy --config wrangler.jsonc
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: Initialize app signing secret if needed
         if: github.event_name == 'push'
         shell: bash
@@ -154,5 +149,10 @@ jobs:
           else
             echo "HangOwler signing secret already exists; keeping existing sessions valid."
           fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Deploy HangOwler API and app
+        if: github.event_name == 'push'
+        run: npx wrangler deploy --config wrangler.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
