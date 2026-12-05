@@ -151,7 +151,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .auth-welcome {
   width: min(100%, 440px);
   margin: 0 auto 26px;
-  text-align: center;
+  text-align: left;
 }
 .auth-tagline {
   margin: 0 0 18px;
@@ -171,6 +171,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .auth-welcome-copy {
   max-width: 310px;
   margin: 0 auto;
+  text-align: center;
   color: #b8c0d2;
   font-size: .98rem;
   line-height: 1.55;
