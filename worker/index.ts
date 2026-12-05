@@ -69,7 +69,10 @@ async function authUser(request: Request, env: Env): Promise<UserRow | null> {
     if (header.alg !== "HS256" || header.typ !== "JWT") return null;
     const key = await crypto.subtle.importKey("raw", encoder.encode(env.JWT_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
     const data = `${encodedHeader}.${payload}`;
-    if (!await crypto.subtle.verify("HMAC", key, fromBase64Url(signature), encoder.encode(data))) return null;
+    const signatureBytes = fromBase64Url(signature);
+    const signatureBuffer = new ArrayBuffer(signatureBytes.byteLength);
+    new Uint8Array(signatureBuffer).set(signatureBytes);
+    if (!await crypto.subtle.verify("HMAC", key, signatureBuffer, encoder.encode(data))) return null;
     const claims = JSON.parse(new TextDecoder().decode(fromBase64Url(payload))) as { sub?: unknown; exp?: unknown };
     if (typeof claims.sub !== "string" || !claims.sub || typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp <= Date.now() / 1000) return null;
     return await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(claims.sub).first<UserRow>();
