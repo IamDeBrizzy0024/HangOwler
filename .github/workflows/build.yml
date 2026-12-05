@@ -127,7 +127,7 @@ jobs:
           fi
           PUBLIC_CHECK=$(curl --fail-with-body --silent --show-error -X POST \
             -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" \
-            --data '{"sql":"SELECT value FROM app_settings WHERE key = 'vapid_public_key'"}' \
+            --data "$(node -e 'process.stdout.write(JSON.stringify({sql:"SELECT value FROM app_settings WHERE key = \\\'vapid_public_key\\\'"}))')" \
             "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/d1/database/$DB_ID/query")
           printf '%s' "$PUBLIC_CHECK" | node -e '
             let raw="";process.stdin.on("data",c=>raw+=c);process.stdin.on("end",()=>{
