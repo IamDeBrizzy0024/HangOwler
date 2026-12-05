@@ -753,31 +753,56 @@ export function HangOwlerApp() {
             <span className="sync-pill">Contacts</span>
           </header>
           {creatingChat ? (
-            <form className="new-chat-form contact-create-form" onSubmit={handleCreateConversation}>
-              <h2>Start a conversation</h2>
-              <p>Choose a chat type, then find a person or name your group.</p>
-              <div className="chat-type-choice chat-type-vertical" role="group" aria-label="Conversation type">
-                <button type="button" className={!newChatIsGroup ? "active" : ""} aria-pressed={!newChatIsGroup} onClick={() => { setNewChatIsGroup(false); setNewChatName(""); }}>Private chat</button>
-                <button type="button" className={newChatIsGroup ? "active" : ""} aria-pressed={newChatIsGroup} onClick={() => { setNewChatIsGroup(true); setNewChatName(""); }}>Group chat</button>
+            <div className="contact-picker">
+              <div className="contact-picker-heading">
+                <span className="contact-picker-kicker">HANGOWLER DIRECTORY</span>
+                <h2>Who do you want to talk to?</h2>
+                <p>Start a private conversation or bring people together.</p>
               </div>
-              <label className="contact-create-label">{newChatIsGroup ? "Group name" : "Find a HangOwler user"}
-                <input type="text" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={newChatIsGroup ? "Enter group name..." : "Search by @username..."} />
-              </label>
-              {!newChatIsGroup && userSearchLoading && <small>Searching HangOwler users…</small>}
-              {!newChatIsGroup && userSearchResults.length > 0 && <div className="user-search-results" role="listbox" aria-label="Matching HangOwler users">{userSearchResults.map(person => <button key={person.id} type="button" role="option" aria-selected={newChatName === person.username} onClick={() => { setNewChatName(person.username); setUserSearchResults([]); }}><strong>{person.displayName}</strong><span>@{person.username}</span></button>)}</div>}
-              {newChatIsGroup && <small>You can invite members after creating the group.</small>}
-              <button className="contact-start-button" type="submit">Start {newChatIsGroup ? "group" : "private chat"}</button>
+              <div className="contact-picker-actions">
+                <button type="button" className={newChatIsGroup ? "contact-action selected" : "contact-action"} onClick={() => { setNewChatIsGroup(true); setNewChatName(""); }}>
+                  <span className="contact-action-icon">＋</span>
+                  <span><strong>New group</strong><small>Create a space for your people</small></span>
+                  <span className="contact-action-arrow">›</span>
+                </button>
+                <button type="button" className={!newChatIsGroup ? "contact-action selected" : "contact-action"} onClick={() => { setNewChatIsGroup(false); setNewChatName(""); }}>
+                  <span className="contact-action-icon">◉</span>
+                  <span><strong>Private chat</strong><small>Message someone one-to-one</small></span>
+                  <span className="contact-action-arrow">›</span>
+                </button>
+              </div>
+              {newChatIsGroup ? (
+                <form className="contact-picker-form" onSubmit={handleCreateConversation}>
+                  <label>Group name<input type="text" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder="Give your group a name..." /></label>
+                  <p className="contact-picker-hint">You can invite people after creating the group.</p>
+                  <button className="contact-start-button" type="submit">Create group</button>
+                </form>
+              ) : (
+                <div className="contact-directory">
+                  <label className="contact-directory-search"><span>⌕</span><input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder="Search name or @username..." /></label>
+                  {userSearchLoading && <p className="contact-picker-hint">Searching HangOwler…</p>}
+                  {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>Find your people</strong><p>Type at least 2 letters to discover HangOwler users.</p></div>}
+                  {!userSearchLoading && newChatName.trim().length >= 2 && userSearchResults.length === 0 && <div className="contact-directory-empty"><strong>No people found</strong><p>Try another name or username.</p></div>}
+                  <div className="contact-directory-list">
+                    {userSearchResults.map(person => <button type="button" className="contact-person-row" key={person.id} onClick={() => { setNewChatName(person.username); }}>
+                      <span className="contact-person-avatar">{person.displayName.trim().charAt(0).toUpperCase()}</span>
+                      <span className="contact-person-info"><strong>{person.displayName}</strong><small>@{person.username}</small></span>
+                      <span className="contact-person-arrow">›</span>
+                    </button>)}
+                  </div>
+                  {userSearchResults.some(person => person.username === newChatName.replace(/^@/, "").toLowerCase()) && <button className="contact-start-button" type="button" onClick={(e) => { const form = document.createElement("form"); void form; handleCreateConversation({ preventDefault: () => {} } as React.FormEvent); }}>Start private chat</button>}
+                </div>
+              )}
               <button className="contact-cancel-button" type="button" onClick={() => { setCreatingChat(false); setNewChatName(""); }}>Cancel</button>
-            </form>
+            </div>
           ) : (
-            <>
-              <div className="contact-search"><input type="search" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} placeholder="Search contacts..." aria-label="Search contacts" /></div>
-              <p>{contactStatusMsg}</p>
-              <div className="feature-placeholder"><strong>Find your people</strong><p>Contact selection depends on browser support. Selected contacts are not uploaded or added to chat yet.</p></div>
-              <button type="button" onClick={handleRequestContactsPermission}>Request Phone Permission</button>
-              <button type="button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); }}>New chat</button>
-            </>
-          )}
+            <div className="contacts-welcome">
+              <div className="contacts-welcome-icon">✦</div>
+              <h2>Your HangOwler people</h2>
+              <p>Find someone to message or start a group conversation.</p>
+              <button type="button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); }}>＋ New chat</button>
+            </div>
+          )}}
         </section>
       )}
 
