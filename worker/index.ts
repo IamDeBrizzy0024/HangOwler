@@ -106,6 +106,41 @@ async function route(request: Request, env: Env): Promise<Response> {
     return setting?.value ? json({ publicKey: setting.value }) : error("Push notifications are not configured.", 503);
   }
 
+  if (request.method === "POST" && path === "/api/auth/firebase") {
+    const input = await body(request);
+    const idToken = typeof input?.idToken === "string" ? input.idToken : "";
+    if (!idToken || idToken.length > 10000) return error("A valid Firebase sign-in token is required.", 401);
+    const firebaseKey = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
+    const lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseKey}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
+    });
+    if (!lookup.ok) return error("Firebase sign-in could not be verified.", 401);
+    const verified = await lookup.json() as { users?: Array<{ localId?: string; email?: string; emailVerified?: boolean; displayName?: string; providerUserInfo?: Array<{ providerId?: string }> }> };
+    const identity = verified.users?.[0];
+    const provider = identity?.providerUserInfo?.[0]?.providerId ?? "";
+    const firebaseUid = identity?.localId ?? "";
+    const email = identity?.email?.trim().toLowerCase() ?? "";
+    if (!firebaseUid || !email || identity?.emailVerified !== true || !["password", "google.com"].includes(provider)) {
+      return error("Please use a Google account or verify your email address before continuing.", 403);
+    }
+    const linked = await env.DB.prepare("SELECT u.id, u.username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM firebase_identities f JOIN users u ON u.id = f.user_id WHERE f.firebase_uid = ?").bind(firebaseUid).first<UserRow>();
+    let user = linked;
+    if (!user) {
+      user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(email).first<UserRow>();
+      if (!user) {
+        const userId = id(); const salt = id(); const hash = await passwordHash(id() + id(), salt);
+        const displayName = (identity?.displayName || email.split("@")[0]).trim().slice(0, 40) || "HangOwler User";
+        await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+          .bind(userId, email, displayName, hash, salt, now()).run();
+        user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
+      }
+      if (!user) return error("Could not create your HangOwler account.", 500);
+      await env.DB.prepare("INSERT INTO firebase_identities (firebase_uid, user_id, email, provider, created_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(firebaseUid, user.id, email, provider, now()).run();
+    }
+    return json({ token: await signToken(user, env.JWT_SECRET), user: publicUser(user) });
+  }
+
   if (request.method === "POST" && path === "/api/auth/register") {
     const input = await body(request);
     const username = typeof input?.username === "string" ? input.username.trim().toLowerCase() : "";
