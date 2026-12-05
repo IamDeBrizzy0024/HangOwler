@@ -83,7 +83,13 @@ jobs:
           node <<'NODE'
           const fs = require("fs");
           const sql = fs.readFileSync("migrations/0001_initial.sql", "utf8");
-          const statements = sql.split(";").map(s => s.trim()).filter(s => s && !s.startsWith("PRAGMA"));
+          // Remove PRAGMA before splitting so the first CREATE TABLE is retained.
+          const schema = sql.replace(/^\\s*PRAGMA\\s+[^;]+;\\s*/i, "");
+          const statements = schema.split(";").map(s => s.trim()).filter(Boolean);
+          if (!statements.some(s => /^CREATE TABLE IF NOT EXISTS users\\s*\\(/i.test(s))) {
+            throw new Error("Schema parser did not find the users table; refusing deployment.");
+          }
+          console.log("Validated " + statements.length + " database schema statements.");
           (async () => {
             for (const statement of statements) {
               const url = "https://api.cloudflare.com/client/v4/accounts/" + process.env.ACCOUNT_ID + "/d1/database/" + process.env.DB_ID + "/query";
