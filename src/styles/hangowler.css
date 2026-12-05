@@ -374,3 +374,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .empty-chats{margin-top:24px;padding:26px;border:1px solid #202b40;border-radius:20px;background:#151d2d;color:#f4f5fb}
 .empty-chats p{color:#9aa5bb}
 @media(max-width:390px){.chats-screen-redesign{padding-left:14px;padding-right:14px}.chats-top-redesign{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}.thread-list-redesign{margin-left:-14px;margin-right:-14px}.thread-item-redesign{padding-left:14px;padding-right:14px;gap:11px}.thread-avatar{flex-basis:72px;width:72px;height:72px;border-radius:23px}.thread-meta{font-size:.75rem}}
+
+
+/* Icon-led bottom navigation */
+.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:5px;background:#141b2b;border-top:1px solid #29334a}
+.bottom-nav .nav-tab{min-height:66px;padding:7px 3px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:17px;background:transparent;color:#9aa7bd;font-size:.7rem;font-weight:600;line-height:1.1}
+.bottom-nav .nav-icon{width:27px;height:27px;display:grid;place-items:center;color:currentColor}
+.bottom-nav .nav-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bottom-nav .nav-label{display:block;white-space:nowrap}
+.bottom-nav .nav-tab.active{color:#a49aff;background:#222747;box-shadow:none;font-weight:800}
+.bottom-nav .nav-tab.active .nav-icon{filter:drop-shadow(0 0 5px #796aff55)}
+@media(max-width:360px){.bottom-nav{padding-left:6px;padding-right:6px;gap:3px}.bottom-nav .nav-tab{font-size:.64rem}.bottom-nav .nav-icon{width:25px;height:25px}.bottom-nav .nav-icon svg{width:23px;height:23px}}
