@@ -501,45 +501,54 @@ export function HangOwlerApp() {
 
   if (!profile.isAuthenticated) {
     return (
-      <div className="hangowler-signed-out">
-        <div className="auth-welcome">
-          <p className="auth-tagline">A Little Closer, Everday</p>
-          <h1>Good To See You</h1>
-          <p className="auth-welcome-copy">Sign in to pick up where you conversation left off</p>
-        </div>
-        <h2>{authMode === "register" ? "Create your HangOwler account" : "Welcome back"}</h2>
-        <p>{authMode === "register" ? (signupStep === 1 ? "Enter your email address to get started." : "Now create a password for your account.") : "Sign in with your email or username and password."}</p>
-        <form onSubmit={handleAuthSubmit}>
-          {authMode === "register" && signupStep === 1 ? (
-            <input type="email" inputMode="email" autoComplete="email" value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Email address" required />
-          ) : (
-            <>
-              {authMode === "login" && <input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Email or username" autoComplete="username" required />}
-              <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="Password (at least 8 characters)" minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required />
-            </>
-          )}
-          {authError && <p role="alert">{authError}</p>}
-          <button type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "register" ? (signupStep === 1 ? "Next" : "Create account") : "Sign in"}</button>
-        </form>
-        {authMode === "register" && signupStep === 2 && (
-          <>
-            <div className="auth-provider-divider"><span>Or continue with</span></div>
-            <div className="auth-provider-options">
-              <button className="auth-provider-button" type="button" onClick={() => setAuthError("Google sign-in is not connected yet. It will be available after Google OAuth is configured.")}>
-                <span className="auth-provider-icon google-provider-icon" aria-hidden="true">G</span>
-                <span>Google</span>
+      <div className="hangowler-signed-out auth-premium">
+        <div className="auth-orb auth-orb-one" />
+        <div className="auth-orb auth-orb-two" />
+        <div className="auth-language"><span>◎</span> English <span>⌄</span></div>
+        <header className="auth-brand">
+          <div className="auth-mascot" aria-hidden="true"><span>🦉</span><i>•••</i></div>
+          <h1><span>Hang</span><strong>Owler</strong></h1>
+          <p>Connect <b>•</b> Chat <b>•</b> Belong</p>
+        </header>
+        <main className="auth-main">
+          <h2>{authMode === "register" ? "Create Account" : "Welcome Back"}</h2>
+          <p className="auth-intro">{authMode === "register" ? "Join HangOwler and start chatting with friends, family and more." : "Sign in to pick up where your conversations left off."}</p>
+          <section className="auth-methods">
+            {authMode === "register" && signupStep === 2 && (
+              <>
+                <div className="auth-provider-divider"><span>Or continue with</span></div>
+                <div className="auth-provider-options">
+                  <button className="auth-provider-button" type="button" onClick={() => setAuthError("Google sign-in is not connected yet. It will be available after Google OAuth is configured.")}>
+                    <span className="auth-provider-icon google-provider-icon" aria-hidden="true">G</span><span>Google</span><b>›</b>
+                  </button>
+                  <button className="auth-provider-button" type="button" onClick={() => setAuthError("Phone sign-in is not connected yet. It will be available after SMS verification is configured.")}>
+                    <span className="auth-provider-icon phone-provider-icon" aria-hidden="true">☎</span><span>Phone Number</span><b>›</b>
+                  </button>
+                </div>
+                <div className="auth-provider-divider auth-or-divider"><span>Or</span></div>
+              </>
+            )}
+            <form className="auth-form-premium" onSubmit={handleAuthSubmit}>
+              {authMode === "register" && signupStep === 1 ? (
+                <input type="email" inputMode="email" autoComplete="email" value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Email address" required />
+              ) : (
+                <>
+                  {authMode === "login" && <input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Email or username" autoComplete="username" required />}
+                  <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="Password (at least 8 characters)" minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required />
+                </>
+              )}
+              {authError && <p className="auth-error" role="alert">{authError}</p>}
+              <button className="auth-primary-button" type="submit" disabled={authBusy}>
+                <span>{authBusy ? "Please wait…" : authMode === "register" ? (signupStep === 1 ? "Continue with Email" : "Create Account") : "Sign In"}</span><b>›</b>
               </button>
-              <button className="auth-provider-button" type="button" onClick={() => setAuthError("Phone sign-in is not connected yet. It will be available after SMS verification is configured.")}>
-                <span className="auth-provider-icon phone-provider-icon" aria-hidden="true">☎</span>
-                <span>Phone number</span>
-              </button>
-            </div>
-            <button type="button" onClick={() => { setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>Back</button>
-          </>
-        )}
-        <button type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>
-          {authMode === "register" ? "Already have an account? Sign in" : "New to HangOwler? Create account"}
-        </button>
+            </form>
+            {authMode === "register" && signupStep === 2 && <button className="auth-back-button" type="button" onClick={() => { setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>Back</button>}
+          </section>
+          <button className="auth-switch-button" type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>
+            {authMode === "register" ? <>Already have an account? <strong>Sign in ›</strong></> : <>New to HangOwler? <strong>Create account ›</strong></>}
+          </button>
+        </main>
+        <div className="auth-wave auth-wave-one" /><div className="auth-wave auth-wave-two" />
       </div>
     );
   }
