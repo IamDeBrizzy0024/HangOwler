@@ -64,18 +64,52 @@ jobs:
           echo "Isolated test Worker deployed."
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - name: Test registration, login, and authenticated session
+      - name: Test authentication, profiles, search, chats, messages, invites, locations, and push subscriptions
         shell: bash
         run: |
           set -euo pipefail
-          EMAIL="signup-check-${GITHUB_RUN_ID}@hangowler-test.invalid"
-          BODY=$(node -e 'process.stdout.write(JSON.stringify({username:process.argv[1],password:"StagingTestPass123!",displayName:"Signup Check"}))' "$EMAIL")
-          STATUS=$(curl --silent --show-error -o /tmp/register.json -w '%{http_code}' -X POST "$STAGING_URL/api/auth/register" -H 'Content-Type: application/json' --data "$BODY")
-          if [ "$STATUS" != 201 ]; then echo "Registration failed with HTTP $STATUS:"; cat /tmp/register.json; exit 1; fi
-          TOKEN=$(node -e 'const d=require("/tmp/register.json");if(!d.token)throw new Error("No session token returned");process.stdout.write(d.token)')
-          curl --silent --show-error --fail-with-body -X POST "$STAGING_URL/api/auth/login" -H 'Content-Type: application/json' --data "$(node -e 'process.stdout.write(JSON.stringify({username:process.argv[1],password:"StagingTestPass123!"}))' "$EMAIL")" >/tmp/login.json
-          node -e 'const d=require("/tmp/login.json");if(!d.token)throw new Error("Login returned no token");console.log("Staging registration and login passed.")'
-          curl --silent --show-error --fail-with-body "$STAGING_URL/api/auth/me" -H "Authorization: Bearer $TOKEN" >/tmp/me.json
-          node -e 'const d=require("/tmp/me.json");if(!d.user)throw new Error("Authenticated profile missing");console.log("Staging authenticated session passed.")'
+          node --input-type=module <<'NODE'
+          const base = process.env.STAGING_URL;
+          const assert = (condition, message) => { if (!condition) throw new Error(message); };
+          async function call(path, { method='GET', token, body } = {}) {
+            const response = await fetch(base + path, { method, headers: { ...(body ? {'content-type':'application/json'} : {}), ...(token ? {authorization:`Bearer ${token}`} : {}) }, ...(body ? {body:JSON.stringify(body)} : {}) });
+            const text = await response.text(); let data; try { data = text ? JSON.parse(text) : {}; } catch { throw new Error(`${method} ${path}: invalid JSON (${response.status}) ${text}`); }
+            if (!response.ok) throw new Error(`${method} ${path}: HTTP ${response.status} ${JSON.stringify(data)}`);
+            return { data, status: response.status };
+          }
+          const suffix = `${process.env.GITHUB_RUN_ID}-${Date.now()}`;
+          const emailA = `owner-${suffix}@hangowler-test.invalid`, emailB = `member-${suffix}@hangowler-test.invalid`, password = 'StagingTestPass123!';
+          const health = await call('/api/health'); assert(health.data.ok === true, 'Health check failed'); console.log('PASS health');
+          const unauth = await fetch(base + '/api/auth/me'); assert(unauth.status === 401, 'Unauthenticated profile should return 401'); console.log('PASS auth protection');
+          const regA = await call('/api/auth/register', {method:'POST', body:{username:emailA,password,displayName:'Staging Owner'}}); assert(regA.status===201 && regA.data.token && regA.data.user, 'Owner registration failed'); const tokenA=regA.data.token;
+          const regB = await call('/api/auth/register', {method:'POST', body:{username:emailB,password,displayName:'Staging Member'}}); assert(regB.status===201 && regB.data.token && regB.data.user, 'Member registration failed'); const tokenB=regB.data.token; console.log('PASS registration (2 accounts)');
+          const duplicate = await fetch(base+'/api/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:emailA,password,displayName:'Duplicate'})}); assert(duplicate.status===409,'Duplicate email should return 409');
+          const badPassword = await fetch(base+'/api/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:`bad-${suffix}@hangowler-test.invalid`,password:'short',displayName:'Bad'})}); assert(badPassword.status===400,'Short password should return 400'); console.log('PASS validation and duplicate protection');
+          const login = await call('/api/auth/login',{method:'POST',body:{username:emailA,password}}); assert(login.data.token,'Login did not return token');
+          const badLogin = await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:emailA,password:'WrongPassword123!'})}); assert(badLogin.status===401,'Wrong password should return 401'); console.log('PASS login');
+          let me = await call('/api/auth/me',{token:tokenA}); assert(me.data.user?.username===emailA,'Profile lookup failed');
+          const profile = await call('/api/auth/me',{method:'PATCH',token:tokenA,body:{displayName:'Updated Owner',bio:'Staging profile check'}}); assert(profile.data.user.displayName==='Updated Owner' && profile.data.user.bio==='Staging profile check','Profile update failed'); console.log('PASS profile read/update');
+          const search = await call('/api/users/search?q=Staging%20Member',{token:tokenA}); assert(search.data.users?.some(u=>u.username===emailB),'User search failed'); console.log('PASS user search');
+          const direct = await call('/api/conversations',{method:'POST',token:tokenA,body:{title:emailB,isGroup:false}}); const directId=direct.data.conversation?.id; assert(direct.status===201 && directId,'Direct conversation creation failed');
+          const directAgain = await call('/api/conversations',{method:'POST',token:tokenA,body:{title:emailB,isGroup:false}}); assert(directAgain.data.conversation?.id===directId,'Direct conversation should be reused');
+          const list = await call('/api/conversations',{token:tokenB}); assert(list.data.conversations?.some(c=>c.id===directId),'Conversation missing for recipient'); console.log('PASS direct conversation and listing');
+          const sent = await call(`/api/conversations/${directId}/messages`,{method:'POST',token:tokenA,body:{text:'Hello from staging'}}); assert(sent.status===201 && sent.data.message?.text==='Hello from staging','Message send failed');
+          const messages = await call(`/api/conversations/${directId}/messages`,{token:tokenB}); assert(messages.data.messages?.some(m=>m.text==='Hello from staging'),'Message read failed');
+          const denied = await fetch(base+`/api/conversations/${directId}/messages`,{headers:{authorization:`Bearer ${await (async()=>{const r=await call('/api/auth/register',{method:'POST',body:{username:`outsider-${suffix}@hangowler-test.invalid`,password,displayName:'Outsider'}});return r.data.token;})()}`}}); assert(denied.status===404,'Non-member should not access messages'); console.log('PASS message send/read and membership isolation');
+          const group = await call('/api/conversations',{method:'POST',token:tokenA,body:{title:'Staging Group',isGroup:true}}); const groupId=group.data.conversation?.id; assert(group.status===201 && groupId,'Group creation failed');
+          const invite = await call(`/api/conversations/${groupId}/members`,{method:'POST',token:tokenA,body:{username:emailB}}); assert(invite.status===201 && invite.data.member?.username===emailB,'Group invite failed');
+          const members = await call(`/api/conversations/${groupId}/members`,{token:tokenB}); assert(members.data.members?.length===2,'Group member list failed');
+          const forbiddenInvite = await fetch(base+`/api/conversations/${groupId}/members`,{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${tokenB}`},body:JSON.stringify({username:`outsider-${suffix}@hangowler-test.invalid`})}); assert(forbiddenInvite.status===403,'Non-owner should not invite'); console.log('PASS group creation, invites, member list, owner permissions');
+          const shared = await call(`/api/conversations/${directId}/locations`,{method:'POST',token:tokenA,body:{latitude:-6.1659,longitude:39.2026,accuracy:10}}); assert(shared.data.shared===true,'Location share failed');
+          const locations = await call(`/api/conversations/${directId}/locations`,{token:tokenB}); assert(locations.data.locations?.some(l=>l.owner_id===regA.data.user.id),'Shared location not visible to member');
+          const stopped = await call(`/api/conversations/${directId}/locations`,{method:'POST',token:tokenA,body:{action:'stop'}}); assert(stopped.data.stopped===true,'Stop location share failed');
+          const locationsAfter = await call(`/api/conversations/${directId}/locations`,{token:tokenB}); assert(!locationsAfter.data.locations?.some(l=>l.owner_id===regA.data.user.id),'Stopped location still visible'); console.log('PASS location share/read/stop');
+          const sub = await call('/api/push/subscribe',{method:'POST',token:tokenA,body:{endpoint:`https://push.example.invalid/${suffix}`,keys:{p256dh:'test-p256dh',auth:'test-auth'}}}); assert(sub.data.subscribed===true,'Push subscription failed');
+          const unsub = await call('/api/push/unsubscribe',{method:'POST',token:tokenA,body:{endpoint:`https://push.example.invalid/${suffix}`}}); assert(unsub.data.unsubscribed===true,'Push unsubscribe failed'); console.log('PASS push subscription lifecycle');
+          const badLocation = await fetch(base+`/api/conversations/${directId}/locations`,{method:'POST',headers:{'content-type':'application/json',authorization:`Bearer ${tokenA}`},body:JSON.stringify({latitude:999,longitude:999})}); assert(badLocation.status===400,'Invalid GPS coordinates should be rejected');
+          const missing = await fetch(base+'/api/not-a-route'); assert(missing.status===404,'Unknown API route should return 404'); console.log('PASS invalid input and unknown route');
+          console.log('ALL STAGING API INTEGRATION TESTS PASSED');
+          NODE
         env:
           STAGING_URL: ${{ env.STAGING_URL }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
