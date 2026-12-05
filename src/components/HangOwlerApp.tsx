@@ -49,6 +49,7 @@ export function HangOwlerApp() {
   const [profileBio, setProfileBio] = useState(initial.profile.bio ?? "");
   const [supportMessage, setSupportMessage] = useState("");
 
+  const [userId, setUserId] = useState("");
   const [authToken, setAuthToken] = useState<string>(() => window.localStorage.getItem("hangowler_token") ?? "");
   const [authLoading, setAuthLoading] = useState(true);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
@@ -95,6 +96,7 @@ export function HangOwlerApp() {
       }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
       window.localStorage.setItem("hangowler_token", data.token);
       setAuthToken(data.token);
+      setUserId(data.user.id);
       setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
       const response = await fetch("/api/conversations", { headers: { authorization: `Bearer ${data.token}` } });
       const list = await response.json();
@@ -112,6 +114,7 @@ export function HangOwlerApp() {
         if (!response.ok) throw new Error("Session expired");
         const data = await response.json();
         if (cancelled) return;
+        setUserId(data.user.id);
         setProfile(prev => ({ ...prev, displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, isAuthenticated: true }));
         await loadRemoteConversations(authToken);
       } catch {
@@ -121,6 +124,27 @@ export function HangOwlerApp() {
     })();
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    if (!authToken || !activeChatId) return;
+    let stopped = false;
+    const refresh = async () => {
+      try {
+        const response = await fetch(`/api/conversations/${activeChatId}/messages`, { headers: { authorization: `Bearer ${authToken}` } });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (stopped) return;
+        const messages = (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({
+          id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text,
+          timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        }));
+        setConversations(prev => prev.map(conv => conv.id === activeChatId ? { ...conv, messages, lastMessage: messages[messages.length - 1]?.text ?? "No messages yet" } : conv));
+      } catch { /* keep the last successfully loaded messages visible */ }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 4000);
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [authToken, activeChatId, userId]);
 
   useEffect(() => {
     saveHangOwlerState({ conversations, preferences, profile });
@@ -321,6 +345,7 @@ export function HangOwlerApp() {
   function handleExplicitSignOut() {
     window.localStorage.removeItem("hangowler_token");
     setAuthToken("");
+    setUserId("");
     setActiveChatId(null);
     setProfile((prev) => ({ ...prev, isAuthenticated: false }));
   }
