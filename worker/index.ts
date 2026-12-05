@@ -151,6 +151,23 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ conversation: { id: conversationId, title, isGroup, lastMessage: "Conversation started", messages: [] } }, 201);
   }
 
+  const memberMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/members$/i);
+  if (memberMatch && request.method === "POST") {
+    const conversationId = memberMatch[1];
+    const owner = await env.DB.prepare("SELECT role FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first<{role:string}>();
+    if (!owner || owner.role !== "owner") return error("Only the conversation owner can invite people.", 403);
+    const conversation = await env.DB.prepare("SELECT is_group FROM conversations WHERE id = ?").bind(conversationId).first<{is_group:number}>();
+    if (!conversation || !conversation.is_group) return error("People can only be invited to group chats.");
+    const input = await body(request);
+    const username = typeof input?.username === "string" ? input.username.trim().replace(/^@/, "").toLowerCase() : "";
+    if (!validUsername(username)) return error("Enter a valid HangOwler username.");
+    const invited = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
+    if (!invited) return error("No HangOwler account found with that username.", 404);
+    if (invited.id === user!.id) return error("You are already the group owner.");
+    await env.DB.prepare("INSERT OR IGNORE INTO conversation_members (conversation_id, user_id, role, joined_at) VALUES (?, ?, 'member', ?)").bind(conversationId, invited.id, now()).run();
+    return json({ member: publicUser(invited) }, 201);
+  }
+
   const messagesMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages$/i);
   if (messagesMatch) {
     const conversationId = messagesMatch[1];
