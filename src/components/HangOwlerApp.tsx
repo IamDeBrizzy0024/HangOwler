@@ -515,7 +515,7 @@ export function HangOwlerApp() {
           ) : (
             <>
               {authMode === "login" && <input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Email or username" autoComplete="username" required />}
-              <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="Password (at least 10 characters)" minLength={10} autoComplete={authMode === "register" ? "new-password" : "current-password"} required />
+              <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="Password (at least 8 characters)" minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required />
             </>
           )}
           {authError && <p role="alert">{authError}</p>}
