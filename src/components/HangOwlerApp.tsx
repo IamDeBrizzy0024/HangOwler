@@ -802,7 +802,7 @@ export function HangOwlerApp() {
               <p>Find someone to message or start a group conversation.</p>
               <button type="button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); }}>＋ New chat</button>
             </div>
-          )}}
+          )}
         </section>
       )}
 
