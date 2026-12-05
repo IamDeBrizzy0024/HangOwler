@@ -312,3 +312,34 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .profile-info-row{padding:16px;border:1px solid #29364d;border-radius:17px;background:#1d273b;display:grid;gap:8px}
 .profile-info-row small{color:#99a6bd;font-weight:700}.profile-signout{margin-top:2px!important;width:100%;text-align:center!important;padding:17px!important;border:1px solid #6b304b!important;border-radius:19px!important;background:#281725!important;color:#f07899!important;font-weight:800!important}
 @media(max-width:420px){.thread-item{grid-template-columns:60px minmax(0,1fr) auto;gap:10px}.thread-avatar,.contact-avatar{width:56px;height:56px}.device-contact{padding:11px}.device-contact>button{padding:11px 12px}}
+
+
+/* Profile screen: match the supplied dark profile preview */
+.profile-screen-redesign{gap:16px;padding:0 18px 24px;background:#090e18;overflow-y:auto}
+.profile-top-redesign{margin:0 -18px;padding:22px 18px;background:#090e18;position:sticky;top:0;z-index:6}
+.profile-top-redesign>div{min-width:0}
+.profile-top-redesign h1{font-size:1.55rem;font-weight:800;letter-spacing:-.035em}
+.profile-top-redesign>button{white-space:nowrap;border:0;border-radius:999px;padding:13px 18px;background:linear-gradient(120deg,#6655f4,#5141db);color:#fff;font-weight:800}
+.profile-stats-card{margin:0 0 12px;padding:22px 12px 24px;border:1px solid #342d5d;border-radius:0 0 28px 28px;background:linear-gradient(145deg,#211c42,#151a2c);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:6px}
+.profile-stats-card>div{display:grid;gap:7px;min-width:0}
+.profile-stats-card b{font-size:1.45rem;color:#f4f5fb}
+.profile-stats-card small{font-size:.85rem;color:#a1a9bd;white-space:nowrap}
+.profile-screen-redesign .profile-status-card{padding:19px;border:1px solid #273247;border-radius:22px;background:#151d2d}
+.profile-screen-redesign .profile-status-card>strong{margin-bottom:17px;color:#aab5ca;font-size:.83rem;letter-spacing:.06em}
+.profile-screen-redesign .profile-status-card>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.profile-screen-redesign .profile-status-card button{min-width:0;padding:13px 4px;border:1px solid #273247;border-radius:18px;background:transparent;color:#c3cad9;font-size:.88rem;font-weight:700;text-align:center}
+.profile-screen-redesign .profile-status-card button.selected{border-color:#268c78;background:#10302e;color:#5bdbb4}
+.profile-screen-redesign .status-dot{width:9px;height:9px;margin-right:6px}
+.profile-screen-redesign .status-dot.online{background:#20c99a}.profile-screen-redesign .status-dot.away{background:#f4a51c}.profile-screen-redesign .status-dot.busy{background:#f14e70}
+.profile-form-redesign{padding:20px;border:1px solid #273247;border-radius:23px;background:#151d2d;gap:19px}
+.profile-form-redesign label{gap:9px;color:#9da9bd;font-weight:700}
+.profile-form-redesign label>span{padding:0;border:0;background:transparent;color:#9da9bd;font-size:.95rem;font-weight:700}
+.profile-form-redesign input,.profile-form-redesign textarea{width:100%;min-width:0;padding:16px 17px;border:1px solid #29364d;border-radius:19px;background:#1d273b;color:#f5f6fb;font-size:1rem;font-weight:500}
+.profile-form-redesign input[readonly],.profile-form-redesign textarea[readonly]{opacity:1}
+.profile-form-redesign textarea{min-height:78px;resize:vertical}
+.profile-form-redesign .profile-info-row{padding:17px;border:1px solid #29364d;border-radius:18px;background:#1d273b;display:grid;gap:8px;overflow-wrap:anywhere}
+.profile-form-redesign .profile-info-row small{color:#99a6bd;font-size:.75rem;font-weight:800}
+.profile-form-redesign .profile-info-row strong{color:#f0f2fa;font-size:.98rem}
+.profile-screen-redesign .profile-signout{width:100%;margin:2px 0 0!important;padding:18px!important;border:1px solid #6b304b!important;border-radius:20px!important;background:#281725!important;color:#f07899!important;text-align:center!important;font-size:1rem;font-weight:800!important}
+.profile-form-redesign .profile-cancel{border:1px solid #39445a;border-radius:999px;background:#202a3e;color:#dce1ef;text-align:center}
+@media(max-width:380px){.profile-screen-redesign{padding-left:14px;padding-right:14px}.profile-top-redesign{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}.profile-top-redesign h1{font-size:1.35rem}.profile-top-redesign>button{padding:12px 13px;font-size:.86rem}.profile-screen-redesign .profile-status-card button{font-size:.8rem}}
