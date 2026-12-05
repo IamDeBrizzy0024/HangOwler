@@ -50,20 +50,28 @@ async function signToken(user: UserRow, secret: string): Promise<string> {
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(data)));
   return `${data}.${toBase64Url(signature)}`;
 }
+function fromBase64Url(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
 async function authUser(request: Request, env: Env): Promise<UserRow | null> {
   const protocolToken = request.headers.get("sec-websocket-protocol")?.split(",").map(x => x.trim()).find(x => x.startsWith("bearer."))?.slice(7);
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || protocolToken;
   if (!token) return null;
   try {
-    const [header, payload, signature] = token.split(".");
-    if (!header || !payload || !signature) return null;
+    const parts = token.split(".");
+    if (parts.length !== 3 || parts.some(part => !part)) return null;
+    const [encodedHeader, payload, signature] = parts;
+    const header = JSON.parse(new TextDecoder().decode(fromBase64Url(encodedHeader))) as { alg?: unknown; typ?: unknown };
+    if (header.alg !== "HS256" || header.typ !== "JWT") return null;
     const key = await crypto.subtle.importKey("raw", encoder.encode(env.JWT_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
-    const data = `${header}.${payload}`;
-    const raw = atob(signature.replace(/-/g, "+").replace(/_/g, "/"));
-    const sig = Uint8Array.from(raw, (c) => c.charCodeAt(0));
-    if (!await crypto.subtle.verify("HMAC", key, sig, encoder.encode(data))) return null;
-    const claims = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { sub: string; exp: number };
-    if (claims.exp < Date.now() / 1000) return null;
+    const data = `${encodedHeader}.${payload}`;
+    if (!await crypto.subtle.verify("HMAC", key, fromBase64Url(signature), encoder.encode(data))) return null;
+    const claims = JSON.parse(new TextDecoder().decode(fromBase64Url(payload))) as { sub?: unknown; exp?: unknown };
+    if (typeof claims.sub !== "string" || !claims.sub || typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp <= Date.now() / 1000) return null;
     return await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(claims.sub).first<UserRow>();
   } catch { return null; }
 }
@@ -111,12 +119,17 @@ async function route(request: Request, env: Env): Promise<Response> {
     const idToken = typeof input?.idToken === "string" ? input.idToken : "";
     if (!idToken || idToken.length > 10000) return error("A valid Firebase sign-in token is required.", 401);
     const firebaseKey = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
-    const lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseKey}`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
-    });
+    let lookup: Response;
+    try {
+      lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseKey}`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
+      });
+    } catch {
+      return error("Firebase verification is temporarily unavailable. Please try again.", 503);
+    }
     if (!lookup.ok) return error("Firebase sign-in could not be verified.", 401);
-    const verified = await lookup.json() as { users?: Array<{ localId?: string; email?: string; emailVerified?: boolean; displayName?: string; providerUserInfo?: Array<{ providerId?: string }> }> };
-    const identity = verified.users?.[0];
+    const verified = await lookup.json().catch(() => null) as { users?: Array<{ localId?: string; email?: string; emailVerified?: boolean; displayName?: string; providerUserInfo?: Array<{ providerId?: string }> }> } | null;
+    const identity = verified?.users?.[0];
     const providers = identity?.providerUserInfo?.map(item => item.providerId) ?? [];
     const provider = providers.includes("google.com") ? "google.com" : providers.includes("password") ? "password" : "";
     const firebaseUid = identity?.localId ?? "";
@@ -124,20 +137,22 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!firebaseUid || !email || identity?.emailVerified !== true || !["password", "google.com"].includes(provider)) {
       return error("Please use a Google account or verify your email address before continuing.", 403);
     }
-    const linked = await env.DB.prepare("SELECT u.id, u.username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM firebase_identities f JOIN users u ON u.id = f.user_id WHERE f.firebase_uid = ?").bind(firebaseUid).first<UserRow>();
+    const userSelect = "SELECT u.id, u.username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM users u";
+    const linked = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
     let user = linked;
     if (!user) {
+      const salt = id();
+      const hash = await passwordHash(id() + id(), salt);
+      const displayName = (identity.displayName || email.split("@")[0]).trim().slice(0, 40) || "HangOwler User";
+      await env.DB.prepare("INSERT OR IGNORE INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(id(), email, displayName, hash, salt, now()).run();
       user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(email).first<UserRow>();
-      if (!user) {
-        const userId = id(); const salt = id(); const hash = await passwordHash(id() + id(), salt);
-        const displayName = (identity?.displayName || email.split("@")[0]).trim().slice(0, 40) || "HangOwler User";
-        await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-          .bind(userId, email, displayName, hash, salt, now()).run();
-        user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
-      }
       if (!user) return error("Could not create your HangOwler account.", 500);
-      await env.DB.prepare("INSERT INTO firebase_identities (firebase_uid, user_id, email, provider, created_at) VALUES (?, ?, ?, ?, ?)")
+      await env.DB.prepare("INSERT OR IGNORE INTO firebase_identities (firebase_uid, user_id, email, provider, created_at) VALUES (?, ?, ?, ?, ?)")
         .bind(firebaseUid, user.id, email, provider, now()).run();
+      const mapped = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
+      if (!mapped) return error("This HangOwler account is already linked to another Firebase account. Sign in with its linked account or contact support.", 409);
+      user = mapped;
     }
     return json({ token: await signToken(user, env.JWT_SECRET), user: publicUser(user) });
   }

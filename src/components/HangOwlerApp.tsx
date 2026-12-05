@@ -47,6 +47,34 @@ function describeGoogleSignInError(error: unknown): string {
   }
 }
 
+function describeEmailAuthError(error: unknown, fallback: string): string {
+  const code = typeof error === "object" && error !== null && "code" in error
+    ? String((error as { code?: unknown }).code ?? "")
+    : "";
+  switch (code) {
+    case "auth/email-already-in-use":
+      return "An account with this email already exists. Sign in instead, or use Google if you signed up with Google.";
+    case "auth/weak-password":
+      return "Please choose a stronger password and try again.";
+    case "auth/invalid-email":
+      return "Enter a valid email address.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Please wait a few minutes and try again.";
+    case "auth/network-request-failed":
+      return "A network error occurred. Check your connection and try again.";
+    case "auth/user-disabled":
+      return "This account has been disabled.";
+    case "auth/operation-not-allowed":
+      return "Email sign-in is not enabled. Please try Google sign-in.";
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "The email or password is incorrect. Check your details and try again.";
+    default:
+      return error instanceof Error ? error.message : fallback;
+  }
+}
+
 export function HangOwlerApp() {
   const initial = useMemo(() => loadHangOwlerState(), []);
 
@@ -149,15 +177,19 @@ export function HangOwlerApp() {
 
   async function finishFirebaseSignIn(firebaseUser: import("firebase/auth").User) {
     if (!firebaseUser.emailVerified) {
-      await sendEmailVerification(firebaseUser);
-      await signOut(firebaseAuth);
-      throw new Error("Please verify your email using the link we sent you, then sign in again.");
+      let resent = true;
+      try { await sendEmailVerification(firebaseUser); }
+      catch { resent = false; } // Firebase rate-limits verification emails; the earlier link still works.
+      await signOut(firebaseAuth).catch(() => undefined);
+      throw new Error(resent
+        ? "Please verify your email using the link we just sent (check spam too), then sign in again."
+        : "Please verify your email using the link we sent earlier (check spam too), then sign in again.");
     }
     const idToken = await firebaseUser.getIdToken(true);
     const response = await fetch("/api/auth/firebase", {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
     });
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Could not finish Firebase sign-in.");
     window.localStorage.setItem("hangowler_token", data.token);
     setConversations([]);
@@ -213,7 +245,7 @@ export function HangOwlerApp() {
           await loadRemoteConversations(legacy.token);
         } else throw firebaseError;
       }
-    } catch (error) { setAuthError(error instanceof Error ? error.message : "Could not sign in."); }
+    } catch (error) { setAuthError(describeEmailAuthError(error, "Could not sign in.")); }
     finally { setAuthBusy(false); }
   }
 
