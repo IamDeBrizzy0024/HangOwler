@@ -24,6 +24,29 @@ function decodeVapidKey(value: string): Uint8Array {
 
 const EMOJIS = ["😀", "😂", "🔥", "❤️", "👍", "🎮", "😍", "🥳", "😭", "🙏", "💯", "✨", "👏", "🤔", "😎", "🎉"];
 
+function describeGoogleSignInError(error: unknown): string {
+  const code = typeof error === "object" && error !== null && "code" in error
+    ? String((error as { code?: unknown }).code ?? "")
+    : "";
+  switch (code) {
+    case "auth/popup-blocked":
+      return "Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.";
+    case "auth/popup-closed-by-user":
+      return "Google sign-in was closed before it finished. Please try again.";
+    case "auth/unauthorized-domain":
+      return "This website domain is not authorized for Firebase Google sign-in. Add the domain in Firebase Authentication settings.";
+    case "auth/operation-not-supported-in-this-environment":
+    case "auth/web-storage-unsupported":
+      return "This browser cannot complete Google sign-in. Try opening HangOwler in Chrome.";
+    case "auth/network-request-failed":
+      return "A network error interrupted Google sign-in. Check your connection and try again.";
+    case "auth/account-exists-with-different-credential":
+      return "An account already exists with this email. Sign in using the method you used first.";
+    default:
+      return error instanceof Error ? error.message : "Google sign-in failed. Please try again.";
+  }
+}
+
 export function HangOwlerApp() {
   const initial = useMemo(() => loadHangOwlerState(), []);
 
@@ -146,9 +169,11 @@ export function HangOwlerApp() {
   async function handleGoogleSignIn() {
     setAuthBusy(true); setAuthError("");
     try {
-      const result = await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const result = await signInWithPopup(firebaseAuth, provider);
       await finishFirebaseSignIn(result.user);
-    } catch (error) { setAuthError(error instanceof Error ? error.message : "Google sign-in failed."); }
+    } catch (error) { setAuthError(describeGoogleSignInError(error)); }
     finally { setAuthBusy(false); }
   }
 
