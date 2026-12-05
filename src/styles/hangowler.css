@@ -107,3 +107,22 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   .chat-input-bar button { padding: 9px 7px; font-size: .78rem; }
   .bottom-nav button { font-size: .68rem; }
 }
+
+/* Search, empty states, and mobile polish */
+.chat-search { padding: 12px 16px 0; background: #0b0e14; }
+.chat-search input {
+  width: 100%; min-width: 0; padding: 12px 14px; border: 1px solid #343d52;
+  border-radius: 12px; color: #fff; background: #141b28;
+}
+.empty-chats, .feature-placeholder {
+  margin: 18px 16px; padding: 20px; border: 1px solid #2b3447;
+  border-radius: 14px; background: #151c29; color: #e9ecf6;
+}
+.empty-chats p, .feature-placeholder p { margin: 7px 0 0; color: #aeb8ca; line-height: 1.5; }
+.profile-screen form textarea { width: 100%; min-width: 0; padding: 12px; border-radius: 10px; border: 1px solid #39445a; color: #fff; background: #0e1420; resize: vertical; }
+.chat-room-messages { overscroll-behavior: contain; }
+.chat-input-bar { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+@media (max-width: 360px) {
+  .chat-input-bar button { padding: 8px 5px; font-size: .7rem; }
+  .chat-input-bar input[type="text"] { padding: 9px; }
+}
