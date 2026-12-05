@@ -141,18 +141,34 @@ async function route(request: Request, env: Env): Promise<Response> {
     const linked = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
     let user = linked;
     if (!user) {
+      // Never auto-link to a pre-existing account that merely shares this email as its username.
+      // Legacy usernames were never verified, so a matching name is not proof of ownership.
+      const existing = await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(email).first<{ id: string }>();
+      if (existing) {
+        return error("An older HangOwler account already uses this email. Sign in to it with its original username and password, or contact support to link it.", 409);
+      }
       const salt = id();
       const hash = await passwordHash(id() + id(), salt);
       const displayName = (identity.displayName || email.split("@")[0]).trim().slice(0, 40) || "HangOwler User";
-      await env.DB.prepare("INSERT OR IGNORE INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-        .bind(id(), email, displayName, hash, salt, now()).run();
-      user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(email).first<UserRow>();
-      if (!user) return error("Could not create your HangOwler account.", 500);
-      await env.DB.prepare("INSERT OR IGNORE INTO firebase_identities (firebase_uid, user_id, email, provider, created_at) VALUES (?, ?, ?, ?, ?)")
-        .bind(firebaseUid, user.id, email, provider, now()).run();
-      const mapped = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
-      if (!mapped) return error("This HangOwler account is already linked to another Firebase account. Sign in with its linked account or contact support.", 409);
-      user = mapped;
+      const newUserId = id();
+      const created = now();
+      try {
+        await env.DB.batch([
+          env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(newUserId, email, displayName, hash, salt, created),
+          env.DB.prepare("INSERT INTO firebase_identities (firebase_uid, user_id, email, provider, created_at) VALUES (?, ?, ?, ?, ?)")
+            .bind(firebaseUid, newUserId, email, provider, created)
+        ]);
+      } catch {
+        // Lost a race (same uid or same email created concurrently): fall back to the verified mapping only.
+        const raced = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
+        if (!raced) return error("Could not create your HangOwler account. Please try again.", 409);
+        user = raced;
+      }
+      if (!user) {
+        user = await env.DB.prepare(`${userSelect} WHERE u.id = ?`).bind(newUserId).first<UserRow>();
+        if (!user) return error("Could not create your HangOwler account.", 500);
+      }
     }
     return json({ token: await signToken(user, env.JWT_SECRET), user: publicUser(user) });
   }
