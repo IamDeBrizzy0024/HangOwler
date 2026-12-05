@@ -246,7 +246,17 @@ export function HangOwlerApp() {
       setLocationStatus(error.code === 1 ? "Location permission was denied." : "Could not get GPS location.");
       setLocationSharing(false);
     }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
-    return () => navigator.geolocation.clearWatch(watchId);
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+      // Stop the previous chat's share when the user leaves the chat or disables sharing.
+      void fetch(`/api/conversations/${activeChatId}/locations`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ action: "stop" })
+      }).catch(() => {
+        // Server-side shares still expire automatically after one hour.
+      });
+    };
   }, [locationSharing, authToken, activeChatId]);
 
   async function stopLocationSharing() {
