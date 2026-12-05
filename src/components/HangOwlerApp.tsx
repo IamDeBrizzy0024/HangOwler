@@ -175,7 +175,7 @@ export function HangOwlerApp() {
       } catch (firebaseError) {
         const code = (firebaseError as {code?:string}).code ?? "";
         if (code === "auth/email-not-verified") throw firebaseError;
-        if (code === "auth/user-not-found" || code === "auth/invalid-credential" || code === "auth/operation-not-allowed") {
+        if (code === "auth/user-not-found" || code === "auth/operation-not-allowed") {
           const legacy = await fetch("/api/auth/login", {
             method: "POST", headers: { "content-type": "application/json" },
             body: JSON.stringify({ username: authUsername, password: authPassword })
