@@ -19,10 +19,41 @@ jobs:
         run: npx wrangler whoami
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Resolve Cloudflare account ID
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          RESPONSE=$(curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts")
+          ACCOUNT_ID=$(printf '%s' "$RESPONSE" | node -e '
+            let raw = "";
+            process.stdin.on("data", chunk => raw += chunk);
+            process.stdin.on("end", () => {
+              const data = JSON.parse(raw);
+              if (!data.success) {
+                console.error("Cloudflare account lookup failed:", JSON.stringify(data.errors || []));
+                process.exit(1);
+              }
+              const accounts = data.result || [];
+              const account = accounts.find(item => item.name === "Iamdebrizzy@gmail.com\x27s Account");
+              if (!account) {
+                console.error("Expected Cloudflare account was not found. Accounts returned:", accounts.map(item => item.name).join(", ") || "none");
+                process.exit(2);
+              }
+              process.stdout.write(account.id);
+            });
+          ')
+          if [ "${#ACCOUNT_ID}" -ne 32 ]; then
+            echo "Cloudflare returned an account ID with unexpected length: ${#ACCOUNT_ID}"
+            exit 1
+          fi
+          echo "CLOUDFLARE_ACCOUNT_ID=$ACCOUNT_ID" >> "$GITHUB_ENV"
+          echo "Resolved the Cloudflare account ID successfully."
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: Deploy to Cloudflare Workers
         if: github.event_name == 'push'
         run: npx wrangler deploy --config wrangler.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
