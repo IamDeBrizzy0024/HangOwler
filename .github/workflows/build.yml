@@ -35,7 +35,7 @@ jobs:
             process.stdin.on("end", () => {
               const data = JSON.parse(raw);
               if (!data.success) throw new Error(JSON.stringify(data.errors));
-              const account = (data.result || []).find(x => x.name === "Iamdebrizzy@gmail.com's Account");
+              const account = (data.result || []).find(x => x.name.startsWith("Iamdebrizzy"));
               if (!account) throw new Error("HangOwler Cloudflare account not found");
               process.stdout.write(account.id);
             });
