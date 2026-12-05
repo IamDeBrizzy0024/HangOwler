@@ -49,6 +49,79 @@ export function HangOwlerApp() {
   const [profileBio, setProfileBio] = useState(initial.profile.bio ?? "");
   const [supportMessage, setSupportMessage] = useState("");
 
+  const [authToken, setAuthToken] = useState<string>(() => window.localStorage.getItem("hangowler_token") ?? "");
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [authUsername, setAuthUsername] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authDisplayName, setAuthDisplayName] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+
+  async function api(path: string, options: RequestInit = {}) {
+    const response = await fetch(path, {
+      ...options,
+      headers: { "content-type": "application/json", ...(authToken ? { authorization: `Bearer ${authToken}` } : {}), ...(options.headers ?? {}) },
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Request failed. Please try again.");
+    return data;
+  }
+
+  function mapServerMessage(message: { id: string; sender_id?: string; senderId?: string; text: string; created_at?: string; createdAt?: string }): Conversation["messages"][number] {
+    const created = message.created_at ?? message.createdAt ?? new Date().toISOString();
+    return { id: message.id, sender: (message.sender_id ?? message.senderId) === profile.username ? "them" : "them", text: message.text, timestamp: new Date(created).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+  }
+
+  async function loadRemoteConversations(token: string) {
+    const response = await fetch("/api/conversations", { headers: { authorization: `Bearer ${token}` } });
+    if (!response.ok) throw new Error("Could not load your conversations.");
+    const data = await response.json();
+    const remote = await Promise.all((data.conversations ?? []).map(async (item: { id: string; title: string; is_group: number; last_message?: string }) => {
+      const messagesResponse = await fetch(`/api/conversations/${item.id}/messages`, { headers: { authorization: `Bearer ${token}` } });
+      const messagesData = messagesResponse.ok ? await messagesResponse.json() : { messages: [] };
+      return { id: item.id, title: item.title, isGroup: !!item.is_group, lastMessage: item.last_message || "No messages yet", messages: (messagesData.messages ?? []).map((m: { id: string; text: string; created_at: string }) => ({ id: m.id, sender: "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) };
+    }));
+    setConversations(remote);
+  }
+
+  async function handleAuthSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthBusy(true); setAuthError("");
+    try {
+      const data = await fetch(authMode === "register" ? "/api/auth/register" : "/api/auth/login", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username: authUsername, password: authPassword, displayName: authDisplayName }),
+      }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
+      window.localStorage.setItem("hangowler_token", data.token);
+      setAuthToken(data.token);
+      setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
+      const response = await fetch("/api/conversations", { headers: { authorization: `Bearer ${data.token}` } });
+      const list = await response.json();
+      setConversations((list.conversations ?? []).map((item: { id: string; title: string; is_group: number; last_message?: string }) => ({ id: item.id, title: item.title, isGroup: !!item.is_group, lastMessage: item.last_message || "No messages yet", messages: [] })));
+    } catch (error) { setAuthError(error instanceof Error ? error.message : "Could not sign in."); }
+    finally { setAuthBusy(false); }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!authToken) { setProfile(prev => ({ ...prev, isAuthenticated: false })); setAuthLoading(false); return; }
+      try {
+        const response = await fetch("/api/auth/me", { headers: { authorization: `Bearer ${authToken}` } });
+        if (!response.ok) throw new Error("Session expired");
+        const data = await response.json();
+        if (cancelled) return;
+        setProfile(prev => ({ ...prev, displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, isAuthenticated: true }));
+        await loadRemoteConversations(authToken);
+      } catch {
+        window.localStorage.removeItem("hangowler_token");
+        if (!cancelled) { setAuthToken(""); setProfile(prev => ({ ...prev, isAuthenticated: false })); }
+      } finally { if (!cancelled) setAuthLoading(false); }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   useEffect(() => {
     saveHangOwlerState({ conversations, preferences, profile });
   }, [conversations, preferences, profile]);
@@ -104,11 +177,18 @@ export function HangOwlerApp() {
     }
   }
 
-  function handleCreateConversation(e: React.FormEvent) {
+  async function handleCreateConversation(e: React.FormEvent) {
     e.preventDefault();
     const cleaned = newChatName.trim();
     if (!cleaned) return;
 
+    if (authToken) {
+      try {
+        const data = await api("/api/conversations", { method: "POST", body: JSON.stringify({ title: cleaned, isGroup: newChatIsGroup }) });
+        const newConv: Conversation = { ...data.conversation, messages: [] };
+        setConversations(prev => [newConv, ...prev]); setNewChatName(""); setNewChatIsGroup(false); setCreatingChat(false); openConversation(newConv.id); return;
+      } catch (error) { window.alert(error instanceof Error ? error.message : "Could not create chat."); return; }
+    }
     const newConv: Conversation = {
       id: `conv-${Date.now()}`,
       title: cleaned,
@@ -150,6 +230,16 @@ export function HangOwlerApp() {
       }
     }
 
+    if (authToken) {
+      if (!trimmed) { window.alert("Attachments are not supported on cloud chats yet. Please send a text message."); return; }
+      try {
+        await api(`/api/conversations/${activeConversation.id}/messages`, { method: "POST", body: JSON.stringify({ text: trimmed }) });
+        const response = await fetch(`/api/conversations/${activeConversation.id}/messages`, { headers: { authorization: `Bearer ${authToken}` } });
+        const data = await response.json();
+        setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed, messages: (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === profile.username ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) } : conv));
+        setDraftText(""); setEmojiOpen(false); return;
+      } catch (error) { window.alert(error instanceof Error ? error.message : "Message could not be sent."); return; }
+    }
     const nowTime = new Date().toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
@@ -229,6 +319,8 @@ export function HangOwlerApp() {
   }
 
   function handleExplicitSignOut() {
+    window.localStorage.removeItem("hangowler_token");
+    setAuthToken("");
     setActiveChatId(null);
     setProfile((prev) => ({ ...prev, isAuthenticated: false }));
   }
@@ -238,13 +330,22 @@ export function HangOwlerApp() {
     setActiveTab("chats");
   }
 
+  if (authLoading) return <div className="hangowler-signed-out"><h2>HangOwler</h2><p>Checking your secure session…</p></div>;
+
   if (!profile.isAuthenticated) {
     return (
       <div className="hangowler-signed-out">
-        <h2>Signed out of HangOwler</h2>
-        <p>You signed out intentionally. Back button presses will not log you out.</p>
-        <button type="button" onClick={handleSignBackIn}>
-          Sign back in as @{profile.username}
+        <h2>{authMode === "register" ? "Create your HangOwler account" : "Welcome back"}</h2>
+        <p>{authMode === "register" ? "Join HangOwler with a username and password." : "Sign in to your account to see your cloud chats."}</p>
+        <form onSubmit={handleAuthSubmit}>
+          {authMode === "register" && <input value={authDisplayName} onChange={e => setAuthDisplayName(e.target.value)} placeholder="Display name" maxLength={40} required />}
+          <input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Username (3–24 characters)" minLength={3} maxLength={24} required />
+          <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="Password (at least 10 characters)" minLength={10} required />
+          {authError && <p role="alert">{authError}</p>}
+          <button type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "register" ? "Create account" : "Sign in"}</button>
+        </form>
+        <button type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setAuthError(""); }}>
+          {authMode === "register" ? "Already have an account? Sign in" : "New to HangOwler? Create account"}
         </button>
       </div>
     );
