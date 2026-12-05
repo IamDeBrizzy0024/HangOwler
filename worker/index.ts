@@ -1,7 +1,9 @@
+import { buildPushPayload, type PushSubscription, type VapidKeys } from "@block65/webcrypto-web-push";
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   JWT_SECRET: string;
+  VAPID_PRIVATE_KEY: string;
   CHAT_ROOMS: DurableObjectNamespaceLike;
 }
 interface DurableObjectNamespaceLike { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> }; }
@@ -76,10 +78,33 @@ function publicUser(user: UserRow) {
   return { id: user.id, username: user.username, displayName: user.display_name, bio: user.bio ?? "" };
 }
 
+
+async function sendConversationPushes(env: Env, conversationId: string, senderId: string, messageText: string): Promise<void> {
+  const [keyRow, recipients] = await Promise.all([
+    env.DB.prepare("SELECT value FROM app_settings WHERE key = 'vapid_public_key'").first<{value:string}>(),
+    env.DB.prepare("SELECT p.id, p.endpoint, p.p256dh, p.auth FROM push_subscriptions p JOIN conversation_members m ON m.user_id = p.user_id WHERE m.conversation_id = ? AND p.user_id != ?").bind(conversationId, senderId).all<{id:string;endpoint:string;p256dh:string;auth:string}>()
+  ]);
+  if (!keyRow?.value || !env.VAPID_PRIVATE_KEY || !recipients.results?.length) return;
+  const vapid: VapidKeys = { subject: "mailto:support@hangowler.app", publicKey: keyRow.value, privateKey: env.VAPID_PRIVATE_KEY };
+  await Promise.all((recipients.results ?? []).map(async (row) => {
+    const subscription: PushSubscription = { endpoint: row.endpoint, expirationTime: null, keys: { p256dh: row.p256dh, auth: row.auth } };
+    try {
+      const payload = await buildPushPayload({ data: JSON.stringify({ title: "New HangOwler message", body: messageText.slice(0, 180), url: "/#chat-" + conversationId, tag: "hangowler-" + conversationId }) }, subscription, vapid);
+      const response = await fetch(row.endpoint, payload);
+      if (response.status === 404 || response.status === 410) await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?").bind(row.id).run();
+      else if (!response.ok) console.warn("Push provider returned", response.status);
+    } catch (cause) { console.warn("Push delivery failed", cause); }
+  }));
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
   if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
+  if (request.method === "GET" && path === "/api/push/public-key") {
+    const setting = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'vapid_public_key'").first<{value:string}>();
+    return setting?.value ? json({ publicKey: setting.value }) : error("Push notifications are not configured.", 503);
+  }
 
   if (request.method === "POST" && path === "/api/auth/register") {
     const input = await body(request);
@@ -109,6 +134,24 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   const user = await authUser(request, env);
   if (path.startsWith("/api/") && !user) return error("Please sign in to continue.", 401);
+
+  if (request.method === "POST" && path === "/api/push/subscribe") {
+    const input = await body(request);
+    const endpoint = typeof input?.endpoint === "string" ? input.endpoint : "";
+    const keys = input?.keys as Record<string, unknown> | undefined;
+    const p256dh = typeof keys?.p256dh === "string" ? keys.p256dh : "";
+    const auth = typeof keys?.auth === "string" ? keys.auth : "";
+    if (!endpoint.startsWith("https://") || endpoint.length > 2048 || !p256dh || !auth) return error("Invalid push subscription.");
+    await env.DB.prepare("INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, updated_at = excluded.updated_at")
+      .bind(id(), user!.id, endpoint, p256dh, auth, now(), now()).run();
+    return json({ subscribed: true });
+  }
+  if (request.method === "POST" && path === "/api/push/unsubscribe") {
+    const input = await body(request);
+    const endpoint = typeof input?.endpoint === "string" ? input.endpoint : "";
+    if (endpoint) await env.DB.prepare("DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?").bind(user!.id, endpoint).run();
+    return json({ unsubscribed: true });
+  }
 
   if (request.method === "GET" && path === "/api/auth/me") return json({ user: publicUser(user!) });
 
@@ -252,6 +295,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       ]);
       const roomId = env.CHAT_ROOMS.idFromName(conversationId);
       await env.CHAT_ROOMS.get(roomId).fetch("https://chat-room/broadcast", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created }) });
+      await sendConversationPushes(env, conversationId, user!.id, messageText);
       return json({ message: { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created } }, 201);
     }
   }
