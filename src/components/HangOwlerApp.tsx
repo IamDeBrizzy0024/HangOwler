@@ -211,6 +211,12 @@ export function HangOwlerApp() {
           const message = JSON.parse(String(event.data)) as { id: string; senderId: string; text: string; createdAt: string };
           if (!message.id || typeof message.text !== "string") return;
           const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+          if (message.senderId !== userId && document.visibilityState === "hidden" && preferences.notificationsEnabled && "Notification" in window && Notification.permission === "granted") {
+            navigator.serviceWorker?.ready.then(registration => registration.showNotification("New HangOwler message", {
+              body: message.text.slice(0, 120), icon: "/icon.svg", tag: "hangowler-" + message.id,
+              data: { url: "/#chat-" + activeChatId }
+            })).catch(() => {});
+          }
           setConversations(prev => prev.map(conv => conv.id === activeChatId
             ? { ...conv, lastMessage: mapped.text, messages: conv.messages.some(item => item.id === mapped.id) ? conv.messages : [...conv.messages, mapped] }
             : conv));
@@ -225,7 +231,7 @@ export function HangOwlerApp() {
       if (fallbackTimer !== undefined) window.clearInterval(fallbackTimer);
       socket?.close();
     };
-  }, [authToken, activeChatId, userId]);
+  }, [authToken, activeChatId, userId, preferences.notificationsEnabled]);
 
   useEffect(() => {
     saveHangOwlerState({ conversations, preferences, profile });
@@ -796,12 +802,22 @@ export function HangOwlerApp() {
                 <input
                   type="checkbox"
                   checked={preferences.notificationsEnabled}
-                  onChange={(e) =>
-                    setPreferences((prev) => ({
-                      ...prev,
-                      notificationsEnabled: e.target.checked,
-                    }))
-                  }
+                  onChange={async (e) => {
+                    const enabled = e.target.checked;
+                    if (enabled && "Notification" in window && Notification.permission !== "granted") {
+                      const permission = await Notification.requestPermission();
+                      if (permission !== "granted") {
+                        setPreferences((prev) => ({ ...prev, notificationsEnabled: false }));
+                        window.alert("Notifications were not allowed. You can enable them in your browser settings.");
+                        return;
+                      }
+                    }
+                    if (enabled && !("Notification" in window)) {
+                      window.alert("This browser does not support notifications.");
+                      return;
+                    }
+                    setPreferences((prev) => ({ ...prev, notificationsEnabled: enabled }));
+                  }}
                 />
                 Message notifications
               </label>
