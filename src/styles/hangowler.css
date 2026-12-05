@@ -126,3 +126,52 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   .chat-input-bar button { padding: 8px 5px; font-size: .7rem; }
   .chat-input-bar input[type="text"] { padding: 9px; }
 }
+
+
+/* Signup and sign-in welcome background */
+.hangowler-signed-out {
+  position: relative;
+  overflow: hidden;
+  justify-content: center;
+  padding: 34px 22px;
+  isolation: isolate;
+}
+.hangowler-signed-out::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 58%;
+  background:
+    radial-gradient(ellipse at 18% 18%, rgba(112, 91, 255, .32), transparent 55%),
+    radial-gradient(ellipse at 88% 40%, rgba(34, 190, 190, .17), transparent 48%),
+    linear-gradient(155deg, #171b35 0%, #101522 72%, #0b0e14 100%);
+  pointer-events: none;
+}
+.auth-welcome {
+  width: min(100%, 440px);
+  margin: 0 auto 26px;
+  text-align: center;
+}
+.auth-tagline {
+  margin: 0 0 18px;
+  color: #b7b2ff;
+  font-size: .9rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.auth-welcome h1 {
+  margin: 0 0 10px;
+  color: #fff;
+  font-size: clamp(2rem, 8vw, 2.8rem);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+.auth-welcome-copy {
+  max-width: 310px;
+  margin: 0 auto;
+  color: #b8c0d2;
+  font-size: .98rem;
+  line-height: 1.55;
+}
