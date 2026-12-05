@@ -130,6 +130,8 @@ export function HangOwlerApp() {
   useEffect(() => {
     if (!authToken || !activeChatId) return;
     let stopped = false;
+    let fallbackTimer: number | undefined;
+    let socket: WebSocket | undefined;
     const refresh = async () => {
       try {
         const response = await fetch(`/api/conversations/${activeChatId}/messages`, { headers: { authorization: `Bearer ${authToken}` } });
@@ -143,9 +145,33 @@ export function HangOwlerApp() {
         setConversations(prev => prev.map(conv => conv.id === activeChatId ? { ...conv, messages, lastMessage: messages[messages.length - 1]?.text ?? "No messages yet" } : conv));
       } catch { /* keep the last successfully loaded messages visible */ }
     };
-    refresh();
-    const timer = window.setInterval(refresh, 4000);
-    return () => { stopped = true; window.clearInterval(timer); };
+    const startFallback = () => {
+      if (!stopped && fallbackTimer === undefined) fallbackTimer = window.setInterval(refresh, 4000);
+    };
+    void refresh();
+    try {
+      const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
+      socket = new WebSocket(`${scheme}//${window.location.host}/api/conversations/${activeChatId}/live`, ["hangowler", `bearer.${authToken}`]);
+      socket.onmessage = event => {
+        if (stopped) return;
+        try {
+          const message = JSON.parse(String(event.data)) as { id: string; senderId: string; text: string; createdAt: string };
+          if (!message.id || typeof message.text !== "string") return;
+          const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+          setConversations(prev => prev.map(conv => conv.id === activeChatId
+            ? { ...conv, lastMessage: mapped.text, messages: conv.messages.some(item => item.id === mapped.id) ? conv.messages : [...conv.messages, mapped] }
+            : conv));
+        } catch { /* ignore malformed socket events */ }
+      };
+      socket.onopen = () => { if (fallbackTimer !== undefined) { window.clearInterval(fallbackTimer); fallbackTimer = undefined; } };
+      socket.onclose = startFallback;
+      socket.onerror = () => { try { socket?.close(); } catch {} };
+    } catch { startFallback(); }
+    return () => {
+      stopped = true;
+      if (fallbackTimer !== undefined) window.clearInterval(fallbackTimer);
+      socket?.close();
+    };
   }, [authToken, activeChatId, userId]);
 
   useEffect(() => {
