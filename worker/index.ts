@@ -128,12 +128,6 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ users: (result.results ?? []).map(publicUser) });
   }
 
-  if (request.method === "GET" && path === "/api/conversations") {")}%`;
-    const result = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND (username LIKE ? ESCAPE '\\\\' OR display_name LIKE ? ESCAPE '\\\\') ORDER BY username LIMIT 10")
-      .bind(user!.id, pattern, pattern).all<UserRow>();
-    return json({ users: (result.results ?? []).map(publicUser) });
-  }
-
   if (request.method === "GET" && path === "/api/conversations") {
     const result = await env.DB.prepare("SELECT c.id, c.title, c.is_group, c.created_at, c.updated_at, c.last_message FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE m.user_id = ? ORDER BY c.updated_at DESC")
       .bind(user!.id).all<ConversationRow>();
