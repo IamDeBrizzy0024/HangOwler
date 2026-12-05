@@ -122,7 +122,13 @@ async function route(request: Request, env: Env): Promise<Response> {
     const query = (url.searchParams.get("q") ?? "").trim().replace(/^@/, "").toLowerCase();
     if (query.length < 2) return json({ users: [] });
     if (query.length > 40) return error("Search query is too long.");
-    const pattern = `%${query.replace(/[\\%_]/g, "\\  if (request.method === "GET" && path === "/api/conversations") {")}%`;
+    const pattern = `%${query}%`;
+    const result = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND (username LIKE ? OR display_name LIKE ?) ORDER BY username LIMIT 10")
+      .bind(user!.id, pattern, pattern).all<UserRow>();
+    return json({ users: (result.results ?? []).map(publicUser) });
+  }
+
+  if (request.method === "GET" && path === "/api/conversations") {")}%`;
     const result = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND (username LIKE ? ESCAPE '\\\\' OR display_name LIKE ? ESCAPE '\\\\') ORDER BY username LIMIT 10")
       .bind(user!.id, pattern, pattern).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
