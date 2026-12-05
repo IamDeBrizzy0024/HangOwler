@@ -437,3 +437,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .contacts-welcome h2{margin:0 0 8px;color:#f5f6ff}
 .contacts-welcome p{color:#9ba8bd;line-height:1.5}
 .contacts-welcome button{width:100%;min-height:52px;border:0;border-radius:14px;background:#5548e8;color:white;font-weight:800}
+
+
+/* Icon-led signup provider options */
+.auth-provider-divider{display:flex;align-items:center;gap:12px;margin:18px 0 13px;color:#929db2;font-size:.86rem}
+.auth-provider-divider:before,.auth-provider-divider:after{content:"";height:1px;flex:1;background:#2b3549}
+.auth-provider-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.auth-provider-button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:10px 12px;border:1px solid #34415a;border-radius:16px;background:#171f30;color:#f4f6ff;font-size:.94rem;font-weight:750;transition:background .18s,border-color .18s}
+.auth-provider-button:active{background:#29264f;border-color:#8175ff}
+.auth-provider-icon{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:50%;font-weight:850;font-size:1.15rem}
+.google-provider-icon{background:#fff;color:#4285f4;font-family:Arial,sans-serif}
+.phone-provider-icon{background:#302d65;color:#b9adff;font-size:1.2rem}
+@media(max-width:360px){.auth-provider-options{grid-template-columns:1fr}.auth-provider-button{justify-content:flex-start;padding-left:18px}}
