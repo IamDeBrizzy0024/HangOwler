@@ -22,7 +22,7 @@ for (const u of users) tokens[u.key] = await signToken({ id: u.id, username: u.u
 async function api(path: string, options: { method?: string; token?: string; body?: unknown } = {}) {
   const response = await fetch(base + path, {
     method: options.method ?? "GET",
-    headers: { origin: base, ...(options.body ? { "content-type": "application/json" } : {}), ...(options.token ? { cookie: `hangowler_session=${options.token}` } : {}) },
+    headers: { origin: base, ...(options.body ? { "content-type": "application/json" } : {}), ...(options.token ? { cookie: `__Host-hangowler_session=${options.token}` } : {}) },
     ...(options.body ? { body: JSON.stringify(options.body) } : {})
   });
   const text = await response.text();
@@ -32,7 +32,7 @@ async function api(path: string, options: { method?: string; token?: string; bod
 function openSocket(conversationId: string, token?: string): Promise<WebSocket> {
   return new Promise((resolve, reject) => {
     const url = base.replace(/^http/, "ws") + `/api/conversations/${conversationId}/live`;
-    const socket = new WebSocket(url, ["hangowler"], { headers: token ? { Cookie: `hangowler_session=${token}` } : {} });
+    const socket = new WebSocket(url, ["hangowler"], { headers: token ? { Cookie: `__Host-hangowler_session=${token}` } : {} });
     const timer = setTimeout(() => { try { socket.close(); } catch {} reject(new Error("WebSocket did not open within 15s")); }, 15000);
     socket.onopen = () => { clearTimeout(timer); resolve(socket); };
     socket.onerror = () => { clearTimeout(timer); reject(new Error("WebSocket connection refused")); };
