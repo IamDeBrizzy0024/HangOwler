@@ -1,5 +1,5 @@
-const CACHE_NAME = "hangowler-shell-v3";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icon.svg"];
+const CACHE_NAME = "hangowler-shell-v4";
+const APP_SHELL = ["/", "/manifest.webmanifest", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
@@ -53,8 +53,8 @@ self.addEventListener("push", (event) => {
   try { if (event.data) payload = { ...payload, ...event.data.json() }; } catch {}
   event.waitUntil(self.registration.showNotification(payload.title || "HangOwler", {
     body: payload.body || "You have a new message.",
-    icon: "/icon.svg",
-    badge: "/icon.svg",
+    icon: "/icon-192.png",
+    badge: "/icon-192.png",
     tag: payload.tag || "hangowler-message",
     data: { url: payload.url || "/" },
     renotify: true

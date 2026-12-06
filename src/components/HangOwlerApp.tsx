@@ -492,7 +492,7 @@ export function HangOwlerApp() {
           const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined };
           if (message.senderId !== userId && document.visibilityState === "hidden" && preferences.notificationsEnabled && "Notification" in window && Notification.permission === "granted") {
             navigator.serviceWorker?.ready.then(registration => registration.showNotification("New HangOwler message", {
-              body: message.text.slice(0, 120), icon: "/icon.svg", tag: "hangowler-" + message.id,
+              body: message.text.slice(0, 120), icon: "/icon-192.png", tag: "hangowler-" + message.id,
               data: { url: "/#chat-" + activeChatId }
             })).catch(() => {});
           }
