@@ -975,7 +975,6 @@ export function HangOwlerApp() {
                   <button type="button" role="menuitem" onClick={() => handleClearMessages(activeConversation.id)}>Clear chat</button>
                   <button type="button" role="menuitem" onClick={() => exportConversation(activeConversation)}>Export chat</button>
                   <button type="button" role="menuitem" onClick={() => addGroupToList(activeConversation.id)}>Add to list</button>
-
                   {activeConversation.isGroup && <>
                     <button type="button" role="menuitem" onClick={async () => {
                       try {
@@ -993,7 +992,6 @@ export function HangOwlerApp() {
                     }}>Invite member</button>
                     <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>Leave group</button>
                   </>}
-
                   <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); setMoreMenuOpen(false); }}>Request location approval</button>
                   <button type="button" role="menuitem" onClick={() => { void shareCurrentLocation(); setMenuOpen(false); setMoreMenuOpen(false); }}>Share my location (after approval)</button>
                   {sharedLocations.some(location => location.owner_id === userId && Date.parse(location.expires_at) > Date.now()) && <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); setMoreMenuOpen(false); }}>Stop sharing my location</button>}
@@ -1002,23 +1000,6 @@ export function HangOwlerApp() {
                   <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); closeConversation(); setActiveTab("contacts"); setCreatingChat(true); setNewChatIsGroup(true); }}>New group</button>
                   <button type="button" role="menuitem" onClick={() => { const term = window.prompt("Search messages in this conversation:"); if (term?.trim()) { const matches = activeConversation.messages.filter(message => message.text.toLowerCase().includes(term.trim().toLowerCase())); alert(matches.length ? matches.map(message => `${message.timestamp}: ${message.text}`).join("\\n\\n") : "No matching messages found."); } }}>Search</button>
                   <button type="button" role="menuitem" aria-haspopup="true" aria-expanded={moreMenuOpen} onClick={() => setMoreMenuOpen(true)}>More ›</button>
-                  {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>{authToken ? "Leave conversation" : "Delete conversation"}</button>}
-                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>Close menu</button>
-                </>}
-
-                </> : <>
-                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); closeConversation(); setActiveTab("contacts"); setCreatingChat(true); setNewChatIsGroup(true); }}>New group</button>
-                  {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => { alert(`Contact: ${headerLabel}`); setMenuOpen(false); }}>View contact</button>}
-                  <button type="button" role="menuitem" onClick={() => { const term = window.prompt("Search messages in this conversation:"); if (term?.trim()) { const matches = activeConversation.messages.filter(message => message.text.toLowerCase().includes(term.trim().toLowerCase())); alert(matches.length ? matches.map(message => `${message.timestamp}: ${message.text}`).join("\\n\\n") : "No matching messages found."); } }}>Search</button>
-                  <button type="button" role="menuitem" onClick={() => { alert("Media, links and documents view is not available yet."); setMenuOpen(false); }}>Media, links and docs</button>
-                  <button type="button" role="menuitem" onClick={() => { alert("Mute notifications is not connected to per-conversation push preferences yet."); setMenuOpen(false); }}>Mute notifications · Coming soon</button>
-                  <button type="button" role="menuitem" onClick={() => { alert("Disappearing messages are not available yet."); setMenuOpen(false); }}>Disappearing messages · Coming soon</button>
-                  <button type="button" role="menuitem" onClick={() => { alert("Chat theme controls are not available yet."); setMenuOpen(false); }}>Chat theme · Coming soon</button>
-                  <button type="button" role="menuitem" aria-haspopup="true" aria-expanded={moreMenuOpen} onClick={() => setMoreMenuOpen(true)}>More ›</button>
-
-                  <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); }}>Request location approval</button>
-                  <button type="button" role="menuitem" onClick={() => { void shareCurrentLocation(); setMenuOpen(false); }}>Share my location (after approval)</button>
-                  {sharedLocations.some(location => location.owner_id === userId && Date.parse(location.expires_at) > Date.now()) && <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); }}>Stop sharing my location</button>}
                   {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>{authToken ? "Leave conversation" : "Delete conversation"}</button>}
                   <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>Close menu</button>
                 </>}
