@@ -263,7 +263,7 @@ test("call signalling requires conversation membership and an authorized convers
 test("call signalling rejects recipients outside the conversation", async () => {
   let membershipChecks = 0;
   const db = fakeDb([userRule,
-    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \\? AND user_id = \\?/, first: () => (++membershipChecks === 1 ? ({ ok: 1 }) : null) }
+    { match: /conversation_members/, first: () => (++membershipChecks === 1 ? ({ ok: 1 }) : null) }
   ]);
   const { env } = makeEnv(db);
   const response = await call(env, "/api/conversations/11111111-1111-4111-8111-111111111111/call-signal", await authed({
