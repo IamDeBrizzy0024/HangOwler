@@ -31,16 +31,20 @@ type MessageRow = { id: string; conversation_id: string; sender_id: string; text
 
 const DEFAULT_FIREBASE_API_KEY = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
 const DEFAULT_FIREBASE_PROJECT_ID = "nightowler-15dd5";
-const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS }
+const SESSION_COOKIE = "hangowler_session";
+const sessionCookie = (token: string, clear = false) => `${SESSION_COOKIE}=${clear ? "" : token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${clear ? 0 : 60 * 60 * 24 * 30}`;
+function cookieValue(request: Request, name: string): string {
+  return (request.headers.get("cookie") ?? "").split(";").map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1) ?? "";
+}
+const json = (data: unknown, status = 200, headers: Record<string,string> = {}) => new Response(JSON.stringify(data), {
+  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS, ...headers }
 });
 const error = (message: string, status = 400) => json({ error: message }, status);
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 
 async function authUser(request: Request, env: Env): Promise<UserRow | null> {
-  const protocolToken = request.headers.get("sec-websocket-protocol")?.split(",").map(x => x.trim()).find(x => x.startsWith("bearer."))?.slice(7);
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || protocolToken;
+  const token = cookieValue(request, SESSION_COOKIE);
   if (!token) return null;
   const userId = await verifyToken(token, env.JWT_SECRET);
   if (!userId) return null;
@@ -79,6 +83,10 @@ async function sendConversationPushes(env: Env, conversationId: string, senderId
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
+  if (path.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+    const origin = request.headers.get("origin");
+    if (!origin || origin !== url.origin) return error("Cross-origin request blocked.", 403);
+  }
   if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
   if (request.method === "GET" && path === "/api/push/public-key") {
     const setting = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'vapid_public_key'").first<{value:string}>();
@@ -143,7 +151,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         if (!user) return error("Could not create your HangOwler account.", 500);
       }
     }
-    return json({ token: await signToken(user, env.JWT_SECRET), user: publicUser(user) });
+    return json({ user: publicUser(user) }, 200, { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
   }
 
   if (request.method === "POST" && path === "/api/auth/register") {
@@ -181,6 +189,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (endpoint) await env.DB.prepare("DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?").bind(user!.id, endpoint).run();
     return json({ unsubscribed: true });
   }
+
+  if (request.method === "POST" && path === "/api/auth/logout") return json({ signedOut: true }, 200, { "set-cookie": sessionCookie("", true) });
 
   if (request.method === "GET" && path === "/api/auth/me") return json({ user: publicUser(user!) });
 
