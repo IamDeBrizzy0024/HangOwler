@@ -123,6 +123,8 @@ await check("push subscription lifecycle", async () => {
   expect((await api("/api/push/unsubscribe", { method: "POST", token: tokens.A, body: { endpoint } })).data.unsubscribed === true, "unsubscribe failed");
 });
 await check("leaving a conversation removes only the caller's membership", async () => {
+  // Register before DELETE: the server can complete the close handshake before
+  // the HTTP response reaches this test process.
   const socketClosed = new Promise<boolean>((resolve) => { groupSocketB!.onclose = () => resolve(true); setTimeout(() => resolve(false), 10000); });
   const left = await api(`/api/conversations/${groupId}`, { method: "DELETE", token: tokens.B });
   expect(left.data.left === true, "leave failed");
