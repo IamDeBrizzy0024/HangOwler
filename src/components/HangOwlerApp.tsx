@@ -950,7 +950,8 @@ export function HangOwlerApp() {
               ⋮
             </button>
             {menuOpen && (
-              <div className="chat-dropdown" role="menu">
+              <div className={`chat-dropdown${moreMenuOpen ? " chat-dropdown-more" : ""}`} role="menu">
+                <div className="chat-dropdown-heading">{moreMenuOpen ? "More options" : activeConversation.isGroup ? "Group options" : "Conversation options"}</div>
                 {moreMenuOpen ? <>
                   <button type="button" role="menuitem" onClick={() => setMoreMenuOpen(false)}>‹ Back</button>
                   <button type="button" role="menuitem" onClick={() => { if (activeConversation.isGroup) reportGroupLocally(activeConversation); else { alert("Report submission is not connected yet."); setMenuOpen(false); } }}>Report{activeConversation.isGroup ? " group" : " contact"}</button>
