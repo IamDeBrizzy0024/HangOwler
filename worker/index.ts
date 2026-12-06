@@ -209,7 +209,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === "POST" && path === "/api/contacts/match") {
     const input = await body(request);
     const emails = Array.isArray(input?.emails)
-      ? [...new Set(input.emails.filter((value: unknown): value is string => typeof value === "string").map((value: string) => value.trim().toLowerCase()).filter((value: string) => value.length <= 254 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)))].slice(0, 100)
+      ? [...new Set(input.emails.filter((value: unknown): value is string => typeof value === "string").map((value: string) => value.trim().toLowerCase()).filter((value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)))].slice(0, 100)
       : [];
     if (emails.length === 0) return json({ users: [] });
     const placeholders = emails.map(() => "?").join(", ");
