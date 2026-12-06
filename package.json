@@ -31,5 +31,6 @@
   },
   "overrides": {
     "@grpc/grpc-js": "^1.13.6"
-  }
+  },
+  "packageManager": "npm@11.19.1"
 }

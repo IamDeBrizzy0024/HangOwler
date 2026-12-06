@@ -19,10 +19,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # No package-lock.json is committed yet, so `npm ci` is not possible. Commit a lockfile
-      # (run `npm install` once locally) and switch this step to `npm ci` for reproducible builds.
+          cache: npm
       - name: Install dependencies
-        run: npm install --no-fund
+        run: npm ci --no-fund
       - name: Report dependency vulnerabilities (does not fail the build)
         run: |
           npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
