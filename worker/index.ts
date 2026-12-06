@@ -31,7 +31,7 @@ type MessageRow = { id: string; conversation_id: string; sender_id: string; text
 
 const DEFAULT_FIREBASE_API_KEY = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
 const DEFAULT_FIREBASE_PROJECT_ID = "nightowler-15dd5";
-const SESSION_COOKIE = "hangowler_session";
+const SESSION_COOKIE = "__Host-hangowler_session";
 const sessionCookie = (token: string, clear = false) => `${SESSION_COOKIE}=${clear ? "" : token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${clear ? 0 : 60 * 60 * 24 * 30}`;
 function cookieValue(request: Request, name: string): string {
   return (request.headers.get("cookie") ?? "").split(";").map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1) ?? "";
@@ -169,6 +169,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ user: publicUser(user) }, 200, { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
   }
 
+  // Logout must always clear a stale/expired cookie; it must not require a valid session.
+  if (request.method === "POST" && path === "/api/auth/logout") return json({ signedOut: true }, 200, { "set-cookie": sessionCookie("", true) });
+
   const user = await authUser(request, env);
   if (path.startsWith("/api/") && !user) return error("Please sign in to continue.", 401);
 
@@ -189,8 +192,6 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (endpoint) await env.DB.prepare("DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?").bind(user!.id, endpoint).run();
     return json({ unsubscribed: true });
   }
-
-  if (request.method === "POST" && path === "/api/auth/logout") return json({ signedOut: true }, 200, { "set-cookie": sessionCookie("", true) });
 
   if (request.method === "GET" && path === "/api/auth/me") return json({ user: publicUser(user!) });
 
