@@ -178,6 +178,10 @@ export function HangOwlerApp() {
   const [authDisplayName, setAuthDisplayName] = useState("");
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [usernameRequired, setUsernameRequired] = useState(false);
+  const [usernameDraft, setUsernameDraft] = useState("");
+  const [usernameSaving, setUsernameSaving] = useState(false);
+  const [usernameError, setUsernameError] = useState("");
   const [locationSharing, setLocationSharing] = useState(false);
   const [sharedLocations, setSharedLocations] = useState<Array<{id:string;owner_id:string;display_name:string;latitude:number;longitude:number;accuracy:number|null;expires_at:string}>>([]);
   const [locationStatus, setLocationStatus] = useState("");
@@ -272,7 +276,28 @@ export function HangOwlerApp() {
     setConversations([]);
     setAuthToken("cookie-session"); setUserId(data.user.id);
     setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
+    setUsernameRequired(Boolean(data.usernameRequired));
+    setUsernameDraft(data.user.username || "");
     await loadRemoteConversations(data.token, data.user.id);
+  }
+
+  async function handleSaveUsername(e: React.FormEvent) {
+    e.preventDefault();
+    const username = usernameDraft.trim().replace(/^@/, "");
+    if (!/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
+      setUsernameError("Choose 3–24 characters using letters, numbers or underscores.");
+      return;
+    }
+    setUsernameSaving(true);
+    setUsernameError("");
+    try {
+      const data = await api("/api/profile/username", { method: "PATCH", body: JSON.stringify({ username }) });
+      setProfile(prev => ({ ...prev, username: data.user.username }));
+      setUsernameRequired(false);
+      setUsernameDraft(data.user.username);
+    } catch (error) {
+      setUsernameError(error instanceof Error ? error.message : "Could not save your username.");
+    } finally { setUsernameSaving(false); }
   }
 
   async function handleGoogleSignIn() {
@@ -321,6 +346,7 @@ export function HangOwlerApp() {
           setConversations([]);
           setAuthToken("cookie-session"); setUserId(legacy.user.id);
           setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, status: "Online", isAuthenticated: true });
+          setUsernameRequired(false);
           await loadRemoteConversations(legacy.token, legacy.user.id);
         } else throw firebaseError;
       }
@@ -346,6 +372,8 @@ export function HangOwlerApp() {
         setConversations([]);
         setUserId(data.user.id);
         setProfile(prev => ({ ...prev, displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, isAuthenticated: true }));
+        setUsernameRequired(Boolean(data.usernameRequired));
+        setUsernameDraft(data.user.username || "");
         await loadRemoteConversations(authToken, data.user.id);
       } catch {
         // Offline, timeout or a temporary server error must never sign the user out:
@@ -768,6 +796,29 @@ export function HangOwlerApp() {
           <button className="auth-switch-button" type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>
             {authMode === "register" ? <>{authText.existing} <strong>{authText.signIn} ›</strong></> : <>{authText.newUser} <strong>{authText.createAccount} ›</strong></>}
           </button>
+        </main>
+        <div className="auth-wave auth-wave-one" /><div className="auth-wave auth-wave-two" />
+      </div>
+    );
+  }
+
+  if (profile.isAuthenticated && usernameRequired) {
+    return (
+      <div className="hangowler-signed-out auth-premium username-required-screen">
+        <div className="auth-orb auth-orb-one" />
+        <div className="auth-orb auth-orb-two" />
+        <header className="auth-brand"><div className="auth-mascot" aria-hidden="true"><span>🦉</span><i>•••</i></div><h1><span>Hang</span><strong>Owler</strong></h1><p>One last step to join the conversation</p></header>
+        <main className="auth-main username-required-card">
+          <h2>Choose your username</h2>
+          <p className="auth-intro">Your username is required to use HangOwler. Friends can find you with this public handle. Your email stays private.</p>
+          <form className="auth-form-premium" onSubmit={handleSaveUsername}>
+            <label className="username-handle-label" htmlFor="required-hangowler-username">Public username</label>
+            <input id="required-hangowler-username" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} minLength={3} pattern="[A-Za-z0-9_]{3,24}" value={usernameDraft} onChange={e => setUsernameDraft(e.target.value)} placeholder="e.g. owl_friend" required />
+            <small className="username-handle-help">3–24 letters, numbers or underscores. You can change it later.</small>
+            {usernameError && <p className="auth-error" role="alert">{usernameError}</p>}
+            <button className="auth-primary-button" type="submit" disabled={usernameSaving}><span>{usernameSaving ? "Saving…" : "Create username"}</span><b>›</b></button>
+          </form>
+          <button className="auth-back-button" type="button" onClick={handleExplicitSignOut}>Sign out</button>
         </main>
         <div className="auth-wave auth-wave-one" /><div className="auth-wave auth-wave-two" />
       </div>
