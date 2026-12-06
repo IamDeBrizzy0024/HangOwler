@@ -155,7 +155,7 @@ export function HangOwlerApp() {
   const [supportMessage, setSupportMessage] = useState("");
 
   const [userId, setUserId] = useState("");
-  const [authToken, setAuthToken] = useState<string>(() => window.localStorage.getItem("hangowler_token") ?? "");
+  const [authToken, setAuthToken] = useState<string>("cookie-session");
   const [authLoading, setAuthLoading] = useState(true);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [authLanguage, setAuthLanguage] = useState<AuthLanguage>(() => (["en", "sw", "fr", "ar", "pt", "es"].includes(window.localStorage.getItem("hangowler_auth_language") ?? "") ? window.localStorage.getItem("hangowler_auth_language") as AuthLanguage : "en"));
@@ -215,9 +215,9 @@ export function HangOwlerApp() {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Could not finish Firebase sign-in.");
-    window.localStorage.setItem("hangowler_token", data.token);
+    window.localStorage.removeItem("hangowler_token");
     setConversations([]);
-    setAuthToken(data.token); setUserId(data.user.id);
+    setAuthToken("cookie-session"); setUserId(data.user.id);
     setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
     await loadRemoteConversations(data.token, data.user.id);
   }
@@ -262,9 +262,9 @@ export function HangOwlerApp() {
             method: "POST", headers: { "content-type": "application/json" },
             body: JSON.stringify({ username: authUsername, password: authPassword })
           }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
-          window.localStorage.setItem("hangowler_token", legacy.token);
+          window.localStorage.removeItem("hangowler_token");
           setConversations([]);
-          setAuthToken(legacy.token); setUserId(legacy.user.id);
+          setAuthToken("cookie-session"); setUserId(legacy.user.id);
           setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, status: "Online", isAuthenticated: true });
           await loadRemoteConversations(legacy.token, legacy.user.id);
         } else throw firebaseError;
@@ -385,7 +385,7 @@ export function HangOwlerApp() {
     void refresh();
     try {
       const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
-      socket = new WebSocket(`${scheme}//${window.location.host}/api/conversations/${activeChatId}/live`, ["hangowler", `bearer.${authToken}`]);
+      socket = new WebSocket(`${scheme}//${window.location.host}/api/conversations/${activeChatId}/live`, ["hangowler"]);
       socket.onmessage = event => {
         if (stopped) return;
         try {
@@ -644,6 +644,7 @@ export function HangOwlerApp() {
   }
 
   function handleExplicitSignOut() {
+    void fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
     void signOut(firebaseAuth).catch(() => {
       // The HangOwler session is cleared even if Firebase cleanup fails.
     });
