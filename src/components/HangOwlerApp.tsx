@@ -952,7 +952,7 @@ export function HangOwlerApp() {
       {activeTab === "contacts" && (
         <section className="contacts-screen">
           <header className="top-bar contacts-top">
-            <div><h1>{appText.contacts}</h1><p>{appText.findPeople}</p></div>
+            <div><h1>{appText.contactsHeading}</h1><p>{appText.contactsSubtitle}</p></div>
             <span className="sync-pill">{appText.contacts}</span>
           </header>
           {creatingChat ? (
@@ -982,7 +982,7 @@ export function HangOwlerApp() {
                 </form>
               ) : (
                 <form className="contact-directory" onSubmit={handleCreateConversation}>
-                  <label className="contact-directory-search"><span>⌕</span><input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder="Search name or @username..." /></label>
+                  <label className="contact-directory-search"><span>⌕</span><input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={appText.searchPeople} /></label>
                   {userSearchLoading && <p className="contact-picker-hint">{appText.searching}</p>}
                   {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>Find your people</strong><p>{appText.typeTwo}</p></div>}
                   {!userSearchLoading && newChatName.trim().length >= 2 && userSearchResults.length === 0 && <div className="contact-directory-empty"><strong>{appText.noPeople}</strong><p>{appText.tryName}</p></div>}
@@ -1007,23 +1007,24 @@ export function HangOwlerApp() {
               </div>
               <label className="contact-directory-search contacts-home-search">
                 <span aria-hidden="true">⌕</span>
-                <input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder="Search name or @username..." aria-label="Search HangOwler people" />
+                <input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={appText.searchPeople} aria-label="Search HangOwler people" />
               </label>
-              {userSearchLoading && <p className="contact-picker-hint">{appText.searching}</p>}
-              {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>{appText.contactsWelcomeTitle}</strong><p>{appText.typeTwo}</p></div>}
-              {!userSearchLoading && newChatName.trim().length >= 2 && userSearchResults.length === 0 && <div className="contact-directory-empty"><strong>{appText.noPeople}</strong><p>{appText.tryName}</p></div>}
-              <div className="contact-directory-list">
-                {userSearchResults.map(person => <button type="button" className="contact-person-row" key={person.id} onClick={() => { setCreatingChat(true); setNewChatIsGroup(false); setNewChatName(person.username); }}>
-                  <span className="contact-person-avatar">{person.displayName.trim().charAt(0).toUpperCase()}</span>
-                  <span className="contact-person-info"><strong>{person.displayName}</strong><small>@{person.username}</small></span>
-                  <span className="contact-person-arrow">›</span>
-                </button>)}
-              </div>
               <button className="contacts-group-cta" type="button" onClick={() => { setCreatingChat(true); setNewChatIsGroup(true); setNewChatName(""); }}>
                 <span className="contacts-group-cta-icon">＋</span>
-                <span><strong>{appText.newGroup}</strong><small>{appText.createSpace}</small></span>
+                <span><strong>{appText.groupCtaTitle}</strong><small>{appText.groupCtaBody}</small></span>
                 <b>›</b>
               </button>
+              <div className="contacts-people-heading"><h2>{appText.people}</h2><span>{newChatName.trim().length >= 2 ? userSearchResults.length : ""}</span></div>
+              {userSearchLoading && <p className="contact-picker-hint">{appText.searching}</p>}
+              {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>{appText.contactsWelcomeTitle}</strong><p>{appText.findPrompt}</p></div>}
+              {!userSearchLoading && newChatName.trim().length >= 2 && userSearchResults.length === 0 && <div className="contact-directory-empty"><strong>{appText.noPeople}</strong><p>{appText.tryName}</p></div>}
+              <div className="contact-directory-list">
+                {userSearchResults.map(person => <div className="contact-person-row" key={person.id}>
+                  <span className="contact-person-avatar">{person.displayName.trim().charAt(0).toUpperCase()}</span>
+                  <span className="contact-person-info"><strong>{person.displayName}</strong><small>@{person.username}</small></span>
+                  <button type="button" className="contact-person-message" onClick={() => { setCreatingChat(true); setNewChatIsGroup(false); setNewChatName(person.username); }}>{appText.messageAction}</button>
+                </div>)}
+              </div>
             </div>
           )}
         </section>
