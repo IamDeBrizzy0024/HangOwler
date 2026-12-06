@@ -36,7 +36,7 @@ jobs:
       - name: Generate Cloudflare Worker runtime types
         run: npx wrangler types worker-configuration.d.ts --config wrangler.jsonc
       - name: Type-check Cloudflare Worker
-        run: npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM --skipLibCheck --strict worker/index.ts worker-configuration.d.ts
+        run: npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM --skipLibCheck --strict --allowImportingTsExtensions worker/index.ts worker-configuration.d.ts
       - name: Verify Wrangler supports Worker Previews
         run: |
           VERSION=$(npx wrangler --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -n 1)
