@@ -34,8 +34,8 @@ export function AppUpdatePrompt() {
       });
     };
 
-    navigator.serviceWorker.getRegistration().then((reg) => {
-      if (reg) watch(reg);
+    navigator.serviceWorker.register("/sw.js").then((reg) => {
+      if (active) watch(reg);
     }).catch(() => setError("Update checks are temporarily unavailable."));
 
     const onControllerChange = () => {
