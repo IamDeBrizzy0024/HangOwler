@@ -51,6 +51,11 @@ jobs:
           node -e 'const v=process.argv[1].split(".").map(Number); if (v[0] < 4 || (v[0] === 4 && v[1] < 135)) { console.error("Wrangler 4.135.0 or newer is required for Worker Previews."); process.exit(1); }' "$VERSION"
       - name: Validate Worker bundle without deploying
         run: npx wrangler deploy --dry-run --config wrangler.jsonc
+      - name: Worker bundle dry-run from a CLEAN tree (config build command must create dist/)
+        run: |
+          rm -rf dist
+          npx wrangler deploy --dry-run --config wrangler.jsonc
+          test -f dist/index.html
       - name: Apply every D1 migration to a throwaway LOCAL database
         # --local uses a temporary on-disk SQLite file on this runner. No Cloudflare credentials are used.
         run: |

@@ -2,6 +2,9 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "hangowler",
   "main": "worker/index.ts",
+  // Build the frontend (dist/) whenever Wrangler deploys or previews, so the result does not depend on the
+  // build command configured in the Cloudflare dashboard.
+  "build": { "command": "npm run build" },
   "compatibility_date": "2026-12-04",
   "preview_urls": true,
   "observability": { "enabled": true },

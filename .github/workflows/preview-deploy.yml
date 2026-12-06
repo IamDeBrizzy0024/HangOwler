@@ -51,7 +51,10 @@ jobs:
           NODE
       - run: npm ci --no-fund
       - run: npm test
-      - run: npm run build
+      # Deliberately NO "npm run build" here: wrangler.jsonc "build.command" must produce dist/ by itself,
+      # exactly as Cloudflare Workers Builds would with an empty dashboard build command.
+      - name: Confirm there is no dist/ before deploying
+        run: test ! -d dist && echo "dist/ absent, as intended"
       - name: Deploy the Preview (wrangler preview)
         id: deploy
         env:
