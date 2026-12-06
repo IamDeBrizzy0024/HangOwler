@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { HangOwlerApp } from "./components/HangOwlerApp";
+import { AppUpdatePrompt } from "./components/AppUpdatePrompt";
 import "./styles/hangowler.css";
 
 class AppErrorBoundary extends React.Component<
@@ -70,7 +71,10 @@ if (!root) throw new Error("HangOwler root element was not found.");
 ReactDOM.createRoot(root).render(
   <React.StrictMode>
     <AppErrorBoundary>
-      <HangOwlerApp />
+      <>
+        <HangOwlerApp />
+        <AppUpdatePrompt />
+      </>
     </AppErrorBoundary>
   </React.StrictMode>
 );
