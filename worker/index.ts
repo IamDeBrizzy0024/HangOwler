@@ -352,7 +352,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ left: true, evicted: eviction.evicted, open: eviction.open, ...(eviction.closing ? { closing: eviction.closing } : {}) });
   }
 
-  const locationMatch = path.match(/^\\/api\\/conversations\\/([a-f0-9-]+)\\/locations(?:\\/(requests)(?:\\/([a-f0-9-]+))?)?$/i);
+  const locationMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/locations(?:\/(requests)(?:\/([a-f0-9-]+))?)?$/i);
   if (locationMatch) {
     const conversationId = locationMatch[1];
     const isRequests = locationMatch[2] === "requests";
@@ -463,7 +463,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const attachmentDataUrl = typeof input?.attachmentDataUrl === "string" ? input.attachmentDataUrl : "";
       if (!messageText && !attachmentDataUrl) return error("Write a message or attach a file.");
       if (messageText.length > 10000) return error("Message must be no more than 10,000 characters.");
-      if (attachmentDataUrl && (!attachmentName || attachmentDataUrl.length > 1400000 || !/^data:[\\w.+-]+\\/[\\w.+-]+;base64,[A-Za-z0-9+/]+=*$/.test(attachmentDataUrl))) return error("Attachment is invalid or exceeds the 1 MB limit.");
+      if (attachmentDataUrl && (!attachmentName || attachmentDataUrl.length > 1400000 || !/^data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/]+=*$/.test(attachmentDataUrl))) return error("Attachment is invalid or exceeds the 1 MB limit.");
       if (attachmentDataUrl && !["image/png","image/jpeg","image/gif","image/webp","application/pdf","text/plain"].includes(attachmentDataUrl.slice(5, attachmentDataUrl.indexOf(";")))) return error("This file type is not supported.");
       const previewText = messageText || `Attachment: ${attachmentName}`;
       const messageId = id(); const created = now();
