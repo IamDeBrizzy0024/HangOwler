@@ -190,11 +190,26 @@ await check("calling someone who is offline reports it honestly", async () => {
 });
 
 await check("a denied microphone/camera permission shows a clear message and sends no call", async () => {
-  const a = await newUser("A", { denyMedia: true });
+  const a = await newUser("A");
   await openChatWith(a, nameOf("B"));
+  // Install the denial after the app has loaded so browser permission grants and
+  // page-init ordering cannot accidentally bypass the simulated device failure.
+  await a.evaluate(() => {
+    (window as any).__deniedMediaCalls = 0;
+    Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+      configurable: true,
+      value: async () => {
+        (window as any).__deniedMediaCalls += 1;
+        throw new DOMException("Permission denied by test", "NotAllowedError");
+      }
+    });
+  });
   await a.getByRole("button", { name: "Video call" }).click();
   await waitPhase(a, "ended", 10000);
+  expect(await a.evaluate(() => (window as any).__deniedMediaCalls === 1), "the denied-media simulation was not invoked");
+  await a.locator(".call-error").waitFor({ state: "visible", timeout: 5000 });
   expect((await a.locator(".call-error").textContent())?.startsWith("Microphone or camera permission was denied"), "no permission message");
+  expect((await a.locator(".call-status").textContent()) === "Call ended", "call did not end after permission denial");
 });
 
 await check("incoming-call UI follows the selected language (Arabic, right-to-left)", async () => {
