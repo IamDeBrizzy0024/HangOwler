@@ -1,26 +1,18 @@
+import { registerPlugin } from "@capacitor/core";
+
 type NativeApkUpdatePlugin = {
   getVersion(): Promise<{ versionCode: number; versionName: string }>;
   installUpdate(options: { url: string; sha256: string }): Promise<{ needsPermission?: boolean }>;
 };
 
-declare global {
-  interface Window {
-    Capacitor?: {
-      isNativePlatform?: () => boolean;
-      Plugins?: { ApkUpdate?: NativeApkUpdatePlugin };
-    };
-  }
-}
-
+const ApkUpdate = registerPlugin<NativeApkUpdatePlugin>("ApkUpdate");
 export type AvailableApkUpdate = { versionName: string; versionCode: number; url: string; sha256: string };
 
 const RELEASE_API = "https://api.github.com/repos/IamDeBrizzy0024/HangOwler/releases/latest";
 
 export async function checkNativeApkUpdate(): Promise<AvailableApkUpdate | null> {
-  if (!window.Capacitor?.isNativePlatform?.()) return null;
-  const plugin = window.Capacitor.Plugins?.ApkUpdate;
-  if (!plugin) return null;
-  const installed = await plugin.getVersion();
+  if (!Capacitor.isNativePlatform()) return null;
+  const installed = await ApkUpdate.getVersion();
   const response = await fetch(RELEASE_API, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
   if (!response.ok) throw new Error("Could not check for app updates.");
   const release = await response.json() as { assets?: Array<{ name: string; browser_download_url: string }> };
@@ -37,8 +29,7 @@ export async function checkNativeApkUpdate(): Promise<AvailableApkUpdate | null>
 }
 
 export async function installNativeApkUpdate(update: AvailableApkUpdate): Promise<boolean> {
-  const plugin = window.Capacitor?.Plugins?.ApkUpdate;
-  if (!plugin) throw new Error("Native app updates are unavailable in this build.");
-  const result = await plugin.installUpdate({ url: update.url, sha256: update.sha256 });
+  if (!Capacitor.isNativePlatform()) throw new Error("Native app updates are unavailable in this build.");
+  const result = await ApkUpdate.installUpdate({ url: update.url, sha256: update.sha256 });
   return Boolean(result.needsPermission);
 }

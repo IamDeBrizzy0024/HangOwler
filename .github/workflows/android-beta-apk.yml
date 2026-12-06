@@ -37,17 +37,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Test and build web app
+      - name: Install dependencies and Capacitor tooling
         run: |
           npm ci --no-fund
+          npm install --no-save --no-package-lock @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+      - name: Test and build web app
+        run: |
           npm run typecheck
           npm test
           npm run build
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - name: Install Capacitor Android tooling
-        run: npm install --no-save --no-package-lock @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
       - name: Generate Android project and add native updater
         run: |
           npx cap add android
