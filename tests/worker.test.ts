@@ -71,7 +71,7 @@ test("protected routes require an HttpOnly cookie and reject JavaScript bearer t
 
 test("cross-origin state-changing requests are blocked", async () => {
   const { env } = makeEnv(fakeDb());
-  const response = await call(env, "/api/auth/logout", { method: "POST", headers: { origin: "https://attacker.example" } });
+  const response = await worker.fetch(new Request("https://hangowler.test/api/auth/logout", { method: "POST", headers: { origin: "https://attacker.example" } }), env);
   assert.equal(response.status, 403);
 });
 
