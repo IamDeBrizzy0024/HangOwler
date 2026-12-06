@@ -929,14 +929,16 @@ export function HangOwlerApp() {
       )}
 
       {activeTab === "calls" && (
-        <section className="calls-screen">
-          <header className="top-bar">
-            <h1>{appText.calls}</h1>
+        <section className="calls-screen calls-screen-redesign">
+          <header className="calls-heading-redesign">
+            <div><h1>{appText.calls}</h1><p>{appText.callingInfo}</p></div>
+            <span className="calls-heading-icon" aria-hidden="true">☎</span>
           </header>
-          <div className="feature-placeholder">
-          <strong>{appText.callingNext}</strong>
-          <p>{appText.callingInfo}</p>
-        </div>
+          <div className="calls-empty-state">
+            <span className="calls-empty-icon" aria-hidden="true">◔</span>
+            <strong>{appText.callingNext}</strong>
+            <p>{appText.callingInfo}</p>
+          </div>
         </section>
       )}
 
@@ -1052,6 +1054,14 @@ export function HangOwlerApp() {
               }
             }}>{editingProfile ? appText.saveProfile : appText.editProfile}</button>
           </header>
+
+          <div className="profile-identity-card">
+            <div className="profile-identity-avatar" aria-hidden="true">{profile.displayName.trim().charAt(0).toUpperCase() || "H"}</div>
+            <strong>{profile.displayName || profile.username}</strong>
+            <span>@{profile.username}</span>
+            {profile.bio?.trim() && <p>{profile.bio}</p>}
+            <span className={`profile-availability-badge ${profile.status.toLowerCase()}`}><i />{profile.status}</span>
+          </div>
 
           <div className="profile-stats-card">
             <div><b>{conversations.length}</b><small>{appText.activeChats}</small></div>
