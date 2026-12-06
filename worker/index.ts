@@ -166,7 +166,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!user || !password || !safeEqual(await passwordHash(password, user.password_salt), user.password_hash)) return error("Incorrect username or password.", 401);
     const firebaseIdentity = await env.DB.prepare("SELECT firebase_uid FROM firebase_identities WHERE user_id = ?").bind(user.id).first<{ firebase_uid: string }>();
     if (firebaseIdentity) return error("This account now uses Firebase sign-in. Use your Firebase email and password or Google account.", 401);
-    return json({ token: await signToken(user, env.JWT_SECRET), user: publicUser(user) });
+    return json({ user: publicUser(user) }, 200, { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
   }
 
   const user = await authUser(request, env);
