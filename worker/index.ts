@@ -203,6 +203,9 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   const user = await authUser(request, env);
   if (path.startsWith("/api/") && !user) return error("Please sign in to continue.", 401);
+  if (user && !validUsername(user.public_username) && !(request.method === "GET" && path === "/api/auth/me") && !(request.method === "PATCH" && path === "/api/profile/username")) {
+    return error("Create your HangOwler username before using the app.", 428);
+  }
 
   if (request.method === "POST" && path === "/api/push/subscribe") {
     const input = await body(request);
