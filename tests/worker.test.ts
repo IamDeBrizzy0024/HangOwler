@@ -343,8 +343,9 @@ test("ChatRoom closes only the named user's sockets on /evict and still broadcas
   const evicted = await room.fetch(new Request("https://chat-room/evict", { method: "POST", body: JSON.stringify({ userId: "u1" }) }));
   assert.deepEqual(await evicted.json(), { evicted: 2, open: 3 });
   assert.deepEqual(sockets.map((s) => s.log), [["close:4403"], [], ["close:4403"]]);
-  await room.fetch(new Request("https://chat-room/broadcast", { method: "POST", body: "hi" }));
-  assert.ok(sockets.every((s) => s.log.includes("send:hi")), "broadcast reaches every open socket");
+  const chatPayload = JSON.stringify({ id: "message-1", senderId: "u2", text: "hi" });
+  await room.fetch(new Request("https://chat-room/broadcast", { method: "POST", body: chatPayload }));
+  assert.ok(sockets.every((s) => s.log.includes("send:" + chatPayload)), "broadcast reaches every open socket");
   assert.equal((await room.fetch(new Request("https://chat-room/evict", { method: "POST", body: "{}" }))).status, 400);
 });
 
