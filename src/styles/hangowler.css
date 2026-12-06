@@ -637,3 +637,58 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   .calls-screen-redesign{padding-left:14px;padding-right:14px}
   .calls-empty-state{padding:24px 16px}
 }
+
+
+/* Signup visual alignment: keep the existing Firebase two-step registration and
+   Google sign-in handlers, while adopting the approved compact Figma styling. */
+.auth-premium{
+  background:radial-gradient(ellipse at 50% 8%,#211638 0%,#100d19 48%,#100d19 100%);
+  color:#f8f6fc;
+}
+.auth-premium .auth-brand{padding-top:14px}
+.auth-premium .auth-mascot{display:none}
+.auth-premium .auth-brand h1{
+  display:inline-flex;align-items:center;gap:0;margin:0;
+  font-size:1.65rem;letter-spacing:-.045em;text-shadow:none;
+}
+.auth-premium .auth-brand h1:before{
+  content:"H";display:grid;place-items:center;width:42px;height:42px;
+  margin-right:11px;border-radius:14px;background:#8b5cf6;
+  color:#fff;font-size:1.35rem;letter-spacing:0;
+}
+.auth-premium .auth-brand h1 strong{color:#f2c14e;text-shadow:none}
+.auth-premium .auth-brand>p{margin-top:5px;color:#a7a0b5;font-size:.82rem}
+.auth-premium .auth-brand>p b{color:#8b5cf6}
+.auth-premium .auth-main{margin-top:27px}
+.auth-premium .auth-main>h2{font-size:1.75rem;letter-spacing:-.04em}
+.auth-premium .auth-intro{margin-bottom:18px;color:#a7a0b5;font-size:.9rem}
+.auth-premium .auth-methods{
+  padding:18px 16px;border:1px solid #332b43;border-radius:21px;
+  background:#1b1726;box-shadow:none;
+}
+.auth-premium .auth-form-premium input{
+  min-height:54px;border:1px solid #332b43;border-radius:14px;
+  background:#261f35;color:#f8f6fc;font-size:.94rem;
+}
+.auth-premium .auth-form-premium input:focus{
+  border-color:#8b5cf6;box-shadow:0 0 0 3px #8b5cf622;
+}
+.auth-premium .auth-primary-button{
+  min-height:54px;justify-content:center;gap:10px;padding:0 18px;
+  border:0;border-radius:15px;background:#8b5cf6;
+  box-shadow:none;font-size:.96rem;
+}
+.auth-premium .auth-primary-button b{display:none}
+.auth-premium .auth-provider-button{
+  min-height:52px;border:1px solid #332b43;border-radius:15px;
+  background:#261f35;box-shadow:none;font-size:.9rem;
+}
+.auth-premium .auth-provider-button b{color:#f2c14e}
+.auth-premium .auth-provider-divider{color:#a7a0b5;font-size:.8rem}
+.auth-premium .auth-switch-button{margin-top:15px;color:#a7a0b5!important;font-size:.86rem}
+.auth-premium .auth-switch-button strong{color:#f2c14e}
+.auth-premium .auth-back-button{color:#f2c14e!important}
+@media(max-height:760px){
+  .auth-premium .auth-brand{padding-top:8px}
+  .auth-premium .auth-main{margin-top:18px}
+}
