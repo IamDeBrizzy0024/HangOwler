@@ -185,13 +185,17 @@ export function HangOwlerApp() {
 
   async function finishFirebaseSignIn(firebaseUser: import("firebase/auth").User) {
     if (!firebaseUser.emailVerified) {
-      let resent = true;
+      const signedInWithGoogle = firebaseUser.providerData.some(
+        (provider) => provider.providerId === "google.com"
+      );
+      if (signedInWithGoogle) {
+        await signOut(firebaseAuth).catch(() => undefined);
+        throw new Error("Google has not confirmed this email address. Please verify it with Google and try again.");
+      }
       try { await sendEmailVerification(firebaseUser); }
-      catch { resent = false; } // Firebase rate-limits verification emails; the earlier link still works.
+      catch { /* The existing verification link remains valid if Firebase rate-limits a resend. */ }
       await signOut(firebaseAuth).catch(() => undefined);
-      throw new Error(resent
-        ? authText.verifyRequired
-        : authText.verifyRequired);
+      throw new Error(authText.verifyRequired);
     }
     const idToken = await firebaseUser.getIdToken(true);
     const response = await fetch("/api/auth/firebase", {
