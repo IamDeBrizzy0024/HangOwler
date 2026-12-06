@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { initializeApp } from "firebase/app";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup, signOut, inMemoryPersistence, setPersistence } from "firebase/auth";
 import { firebaseConfig } from "../firebase";
 
 const firebaseApp = initializeApp(firebaseConfig);
 const firebaseAuth = getAuth(firebaseApp);
+// Keep Firebase refresh credentials in memory; the app session itself is held in an HttpOnly cookie.
+const firebasePersistenceReady = setPersistence(firebaseAuth, inMemoryPersistence);
 import {
   type AppPreferences,
   type Conversation,
@@ -225,6 +227,7 @@ export function HangOwlerApp() {
   async function handleGoogleSignIn() {
     setAuthBusy(true); setAuthError("");
     try {
+      await firebasePersistenceReady;
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
       const result = await signInWithPopup(firebaseAuth, provider);
@@ -242,6 +245,7 @@ export function HangOwlerApp() {
     }
     setAuthBusy(true); setAuthError("");
     try {
+      await firebasePersistenceReady;
       if (authMode === "register") {
         const credential = await createUserWithEmailAndPassword(firebaseAuth, authUsername.trim().toLowerCase(), authPassword);
         if (authDisplayName.trim()) await (await import("firebase/auth")).updateProfile(credential.user, { displayName: authDisplayName.trim() });
