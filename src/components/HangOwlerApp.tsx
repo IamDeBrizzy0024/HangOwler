@@ -892,7 +892,7 @@ export function HangOwlerApp() {
       {activeTab === "chats" && (
         <section className="chats-screen chats-screen-redesign">
           <header className="top-bar chats-top-redesign">
-            <div><h1>{appText.chats}</h1><p>Your people, all in one place</p></div>
+            <div><h1>{appText.chats}</h1><p>{appText.chatsSubtitle}</p></div>
             <button type="button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); setActiveTab("contacts"); }}><span aria-hidden="true">＋</span> {appText.newChat}</button>
           </header>
 
@@ -901,7 +901,7 @@ export function HangOwlerApp() {
             <input type="search" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder={appText.search} aria-label={appText.search} />
           </div>
 
-          <div className="chats-section-label">YOUR CONVERSATIONS</div>
+          <div className="chats-section-label">{appText.chatsSection}</div>
           <div className="filter-row chat-filter-redesign" role="group" aria-label="Chat filters">
             <button type="button" aria-pressed={filterType === "all"} className={filterType === "all" ? "active" : ""} onClick={() => setFilterType("all")}>{appText.all} <span>{conversations.length}</span></button>
             <button type="button" aria-pressed={filterType === "private"} className={filterType === "private" ? "active" : ""} onClick={() => setFilterType("private")}>{appText.private} <span>{conversations.filter(chat => !chat.isGroup).length}</span></button>
@@ -932,14 +932,14 @@ export function HangOwlerApp() {
       {activeTab === "calls" && (
         <section className="calls-screen calls-screen-redesign calls-screen-figma">
           <header className="calls-heading-redesign">
-            <div><h1>{appText.calls}</h1><p>Stay connected, wherever you are</p></div>
-            <button type="button" className="calls-new-button" disabled aria-disabled="true" title="Voice and video calling are not available yet">New call · Soon</button>
+            <div><h1>{appText.calls}</h1><p>{appText.callsSubtitle}</p></div>
+            <button type="button" className="calls-new-button" disabled aria-disabled="true" title="Voice and video calling are not available yet">{appText.newCallSoon}</button>
           </header>
           <div className="calls-filter-row" aria-label="Call history filters">
-            <span className="selected">All calls</span><span aria-disabled="true">Missed</span><span aria-disabled="true">Recent</span>
+            <span className="selected">{appText.allCalls}</span><span aria-disabled="true">{appText.missedCalls}</span><span aria-disabled="true">{appText.recentCalls}</span>
           </div>
           <div className="calls-history-empty">
-            <div className="calls-history-section">TODAY</div>
+            <div className="calls-history-section">{appText.today}</div>
             <div className="calls-empty-state">
               <span className="calls-empty-icon" aria-hidden="true">◔</span>
               <strong>{appText.callingNext}</strong>
@@ -1032,13 +1032,13 @@ export function HangOwlerApp() {
 
       {activeTab === "settings" && (
         <section className="settings-screen settings-screen-premium" style={{ ["--settings-accent" as string]: preferences.accentColor } as React.CSSProperties}>
-          <header className="settings-heading"><div className="settings-heading-icon">⚙</div><div><h1>{appText.settings}</h1><p>Make HangOwler feel like yours</p></div></header>
+          <header className="settings-heading"><div className="settings-heading-icon">⚙</div><div><h1>{appText.settings}</h1><p>{appText.settingsSubtitle}</p></div></header>
           <button type="button" className="settings-profile-shortcut" onClick={() => setActiveTab("profile")}>
             <span className="settings-profile-avatar">{profile.displayName.trim().charAt(0).toUpperCase() || "H"}</span>
             <span><strong>{profile.displayName || profile.username}</strong><small>@{profile.username}</small></span>
             <b>›</b>
           </button>
-          <div className="settings-preferences-label">PREFERENCES</div>
+          <div className="settings-preferences-label">{appText.preferencesLabel}</div>
           <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">◎</span><div><h2>{appText.language}</h2><p>{appText.language}</p></div></div><label className="settings-option"><strong>{appText.language}</strong><select aria-label={appText.language} value={authLanguage} onChange={e => changeLanguage(e.target.value as AuthLanguage)}><option value="en">English</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="ar">العربية</option><option value="pt">Português</option><option value="es">Español</option></select></label></section>
             <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♧</span><div><h2>{appText.notifications}</h2><p>{appText.notificationInfo}</p></div></div>
               <div className="settings-option"><div><strong>{appText.messageNotifications}</strong><small>{appText.newMessages}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.notificationsEnabled} onChange={async e => { const enabled=e.target.checked; if(enabled && "Notification" in window && Notification.permission!=="granted"){const permission=await Notification.requestPermission();if(permission!=="granted"){setPreferences(p=>({...p,notificationsEnabled:false}));alert("Notifications were not allowed. You can enable them in browser settings.");return;}} if(enabled && !("Notification" in window)){alert("This browser does not support notifications.");return;} try{if(!authToken)throw new Error("Sign in to enable device notifications.");await setPushSubscription(authToken,enabled);setPreferences(p=>({...p,notificationsEnabled:enabled}));}catch(error){setPreferences(p=>({...p,notificationsEnabled:false}));alert(error instanceof Error?error.message:"Notification setup failed.");} }}/><span/></label></div>
@@ -1068,7 +1068,7 @@ export function HangOwlerApp() {
       {activeTab === "profile" && (
         <section className="profile-screen profile-screen-redesign profile-screen-figma">
           <header className="top-bar profile-top profile-top-redesign">
-            <div><h1>Your profile</h1><p>Your space, your people</p></div>
+            <div><h1>{appText.profileHeading}</h1><p>{appText.profileSubtitle}</p></div>
             <button type="button" onClick={() => { setNameDraft(profile.displayName); setBioDraft(profile.bio ?? ""); setEditingProfile(v => !v); }}>{editingProfile ? appText.cancelEditing : appText.editProfile}</button>
           </header>
           <div className="profile-identity-card">
