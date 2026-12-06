@@ -349,7 +349,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ left: true, evicted: eviction.evicted, open: eviction.open, ...(eviction.closing ? { closing: eviction.closing } : {}) });
   }
 
-  const locationMatch = path.match(/^\\/api\\/conversations\\/([a-f0-9-]+)\\/locations$/i);
+  const locationMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/locations$/i);
   if (locationMatch) {
     const conversationId = locationMatch[1];
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
