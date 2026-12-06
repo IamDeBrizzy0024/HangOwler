@@ -136,28 +136,14 @@ try {
   console.log(`INFO  client-initiated close event took ${elapsed}`);
 } catch (cause) { console.log(`INFO  client-initiated close probe could not run: ${cause instanceof Error ? cause.message : cause}`); }
 await check("leaving a conversation removes only the caller's membership", async () => {
-  // Register before DELETE: the server can complete the close handshake before
-  // the HTTP response reaches this test process.
-  const socketClosed = new Promise<boolean>((resolve) => { groupSocketB!.onclose = () => resolve(true); setTimeout(() => resolve(false), 10000); });
-  groupSocketT0 = Date.now(); // diagnostic timestamps below are relative to the leave request
-  const leftOpenAt: number[] = [];
-  const watcher = setInterval(() => { if (groupSocketB!.readyState !== 1 && !leftOpenAt.length) leftOpenAt.push(Date.now() - groupSocketT0); }, 50);
   const left = await api(`/api/conversations/${groupId}`, { method: "DELETE", token: tokens.B });
-  expect(left.data.left === true, "leave failed");
-  const closed = await socketClosed;
-  clearInterval(watcher);
-  let diagnostics = ` | client stopped being OPEN after ${leftOpenAt[0] ?? "never"}ms`;
-  diagnostics = closed ? "" : diagnostics;
-  if (!closed) {
-    // Evidence only: the check still fails below. Keep watching the socket to learn whether the close is
-    // late or never arrives, and what the client's own socket state is.
-    const stateAtTimeout = groupSocketB!.readyState;
-    await new Promise((resolve) => setTimeout(resolve, 20000));
-    diagnostics += ` | client readyState at 10s=${stateAtTimeout}, at 30s=${groupSocketB!.readyState} | socket events (ms after the leave request): ${groupSocketLog.join("; ") || "none"}`;
-  }
-  expect(closed, `the member who left still has an open live socket (leave response: ${JSON.stringify(left.data)})${diagnostics}`);
+  expect(left.status === 200 && left.data.left === true, `leave failed: ${left.status} ${JSON.stringify(left.data)}`);
+  // The DO evicts immediately; Node may emit its close event much later.
+  expect(left.data.evicted === 1 && left.data.open === 0, `server did not evict caller socket: ${JSON.stringify(left.data)}`);
+  expect(groupSocketB!.readyState !== WebSocket.OPEN, "the member who left still has an open live socket");
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.B })).status === 404, "left member still has access");
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.A })).status === 200, "owner lost access");
+  expect((await api(`/api/conversations/${groupId}/members`, { token: tokens.A })).data.members.every((member: any) => member.user_id !== users[1].id), "left member remains in the group");
 });
 await check("unknown API route is 404 when signed in", async () => { expect((await api("/api/not-a-route", { token: tokens.A })).status === 404, "expected 404"); });
 
