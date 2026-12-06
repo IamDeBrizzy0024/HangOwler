@@ -477,7 +477,7 @@ export function HangOwlerApp() {
 
   useEffect(() => {
     const query = newChatName.trim().replace(/^@/, "");
-    if (!authToken || !creatingChat || newChatIsGroup || query.length < 2) {
+    if (!authToken || newChatIsGroup || query.length < 2) {
       setUserSearchResults([]);
       setUserSearchLoading(false);
       return;
@@ -932,10 +932,10 @@ export function HangOwlerApp() {
         <section className="calls-screen calls-screen-redesign calls-screen-figma">
           <header className="calls-heading-redesign">
             <div><h1>{appText.calls}</h1><p>Stay connected, wherever you are</p></div>
-            <button type="button" className="calls-new-button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); setActiveTab("contacts"); }}>＋ New call</button>
+            <button type="button" className="calls-new-button" disabled aria-disabled="true" title="Voice and video calling are not available yet">New call · Soon</button>
           </header>
-          <div className="calls-filter-row" role="group" aria-label="Call history filters">
-            <span className="selected">All calls</span><span>Missed</span><span>Recent</span>
+          <div className="calls-filter-row" aria-label="Call history filters">
+            <span className="selected">All calls</span><span aria-disabled="true">Missed</span><span aria-disabled="true">Recent</span>
           </div>
           <div className="calls-history-empty">
             <div className="calls-history-section">TODAY</div>
@@ -998,11 +998,31 @@ export function HangOwlerApp() {
               <button className="contact-cancel-button" type="button" onClick={() => { setCreatingChat(false); setNewChatName(""); }}>{appText.cancel}</button>
             </div>
           ) : (
-            <div className="contacts-welcome">
-              <div className="contacts-welcome-icon">✦</div>
-              <h2>{appText.contactsWelcomeTitle}</h2>
-              <p>{appText.contactsWelcomeBody}</p>
-              <button type="button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); }}>＋ {appText.newChat}</button>
+            <div className="contacts-directory-home">
+              <div className="contacts-directory-kicker">{appText.directory}</div>
+              <div className="contacts-directory-intro">
+                <h2>{appText.who}</h2>
+                <p>{appText.findPeople}</p>
+              </div>
+              <label className="contact-directory-search contacts-home-search">
+                <span aria-hidden="true">⌕</span>
+                <input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder="Search name or @username..." aria-label="Search HangOwler people" />
+              </label>
+              {userSearchLoading && <p className="contact-picker-hint">{appText.searching}</p>}
+              {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>{appText.contactsWelcomeTitle}</strong><p>{appText.typeTwo}</p></div>}
+              {!userSearchLoading && newChatName.trim().length >= 2 && userSearchResults.length === 0 && <div className="contact-directory-empty"><strong>{appText.noPeople}</strong><p>{appText.tryName}</p></div>}
+              <div className="contact-directory-list">
+                {userSearchResults.map(person => <button type="button" className="contact-person-row" key={person.id} onClick={() => { setCreatingChat(true); setNewChatIsGroup(false); setNewChatName(person.username); }}>
+                  <span className="contact-person-avatar">{person.displayName.trim().charAt(0).toUpperCase()}</span>
+                  <span className="contact-person-info"><strong>{person.displayName}</strong><small>@{person.username}</small></span>
+                  <span className="contact-person-arrow">›</span>
+                </button>)}
+              </div>
+              <button className="contacts-group-cta" type="button" onClick={() => { setCreatingChat(true); setNewChatIsGroup(true); setNewChatName(""); }}>
+                <span className="contacts-group-cta-icon">＋</span>
+                <span><strong>{appText.newGroup}</strong><small>{appText.createSpace}</small></span>
+                <b>›</b>
+              </button>
             </div>
           )}
         </section>
@@ -1051,9 +1071,9 @@ export function HangOwlerApp() {
             <span className={`profile-availability-badge ${profile.status.toLowerCase()}`}><i />{profile.status}</span>
           </div>
           <div className="profile-stats-card">
-            <div><b>{conversations.length}</b><small>Chats</small></div>
+            <div><b>—</b><small>Contacts</small></div>
             <div><b>{conversations.filter(chat => chat.isGroup).length}</b><small>Groups</small></div>
-            <div><b>{conversations.reduce((sum, chat) => sum + chat.messages.length, 0)}</b><small>Messages</small></div>
+            <div><b>{conversations.filter(chat => !chat.isGroup).length}</b><small>Chats</small></div>
           </div>
           {editingProfile ? (
             <form className="profile-form-card profile-form-redesign profile-edit-panel" onSubmit={async (e) => {
