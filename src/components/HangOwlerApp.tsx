@@ -951,43 +951,45 @@ export function HangOwlerApp() {
             </button>
             {menuOpen && (
               <div className="chat-dropdown" role="menu">
-                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); closeConversation(); setActiveTab("contacts"); setCreatingChat(true); setNewChatIsGroup(true); }}>New group</button>
-                {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => { alert(`Contact: ${headerLabel}`); setMenuOpen(false); }}>View contact</button>}
-                <button type="button" role="menuitem" onClick={() => { const term = window.prompt("Search messages in this conversation:"); if (term?.trim()) { const matches = activeConversation.messages.filter(message => message.text.toLowerCase().includes(term.trim().toLowerCase())); alert(matches.length ? matches.map(message => `${message.timestamp}: ${message.text}`).join("\\n\\n") : "No matching messages found."); } }}>Search</button>
-                <button type="button" role="menuitem" onClick={() => { alert("Media, links and documents view is not available yet."); setMenuOpen(false); }}>Media, links and docs</button>
-                <button type="button" role="menuitem" onClick={() => { alert("Mute notifications is not connected to per-conversation push preferences yet."); setMenuOpen(false); }}>Mute notifications · Coming soon</button>
-                <button type="button" role="menuitem" onClick={() => { alert("Disappearing messages are not available yet."); setMenuOpen(false); }}>Disappearing messages · Coming soon</button>
-                <button type="button" role="menuitem" onClick={() => { alert("Chat theme controls are not available yet."); setMenuOpen(false); }}>Chat theme · Coming soon</button>
-                <button type="button" role="menuitem" aria-haspopup="true" aria-expanded={moreMenuOpen} onClick={() => setMoreMenuOpen(value => !value)}>More ›</button>
-                {moreMenuOpen && <div className="chat-dropdown-submenu" role="group" aria-label="More conversation options">
+                {moreMenuOpen ? <>
+                  <button type="button" role="menuitem" onClick={() => setMoreMenuOpen(false)}>‹ Back</button>
                   <button type="button" role="menuitem" onClick={() => { if (activeConversation.isGroup) reportGroupLocally(activeConversation); else { alert("Report submission is not connected yet."); setMenuOpen(false); } }}>Report{activeConversation.isGroup ? " group" : " contact"}</button>
                   {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => { alert("Blocking is not available until server-side block controls are implemented."); setMenuOpen(false); }}>Block · Coming soon</button>}
                   <button type="button" role="menuitem" onClick={() => handleClearMessages(activeConversation.id)}>Clear chat</button>
                   <button type="button" role="menuitem" onClick={() => exportConversation(activeConversation)}>Export chat</button>
                   <button type="button" role="menuitem" onClick={() => { alert("Add shortcut is not supported by this browser/app build."); setMenuOpen(false); }}>Add shortcut · Coming soon</button>
                   <button type="button" role="menuitem" onClick={() => addGroupToList(activeConversation.id)}>Add to list</button>
-                </div>}
-                {activeConversation.isGroup && <>
-                  <button type="button" role="menuitem" onClick={async () => {
-                    try {
-                      const data = await api(`/api/conversations/${activeConversation.id}/members`);
-                      const names = (data.members ?? []).map((member: { displayName: string; username: string }) => `${member.displayName} (@${member.username})`);
-                      alert(names.length ? `Group members:\\n${names.join("\\n")}` : "No members found.");
-                      setMenuOpen(false);
-                    } catch (error) { alert(error instanceof Error ? error.message : "Could not load group members."); }
-                  }}>View members</button>
-                  <button type="button" role="menuitem" onClick={async () => {
-                    const username = window.prompt("Enter the HangOwler @username to invite:");
-                    if (!username) return;
-                    try { await api(`/api/conversations/${activeConversation.id}/members`, { method: "POST", body: JSON.stringify({ username }) }); alert("Member added to the group."); setMenuOpen(false); }
-                    catch (error) { alert(error instanceof Error ? error.message : "Could not invite this person."); }
-                  }}>Invite member</button>
+                </> : <>
+                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); closeConversation(); setActiveTab("contacts"); setCreatingChat(true); setNewChatIsGroup(true); }}>New group</button>
+                  {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => { alert(`Contact: ${headerLabel}`); setMenuOpen(false); }}>View contact</button>}
+                  <button type="button" role="menuitem" onClick={() => { const term = window.prompt("Search messages in this conversation:"); if (term?.trim()) { const matches = activeConversation.messages.filter(message => message.text.toLowerCase().includes(term.trim().toLowerCase())); alert(matches.length ? matches.map(message => `${message.timestamp}: ${message.text}`).join("\\n\\n") : "No matching messages found."); } }}>Search</button>
+                  <button type="button" role="menuitem" onClick={() => { alert("Media, links and documents view is not available yet."); setMenuOpen(false); }}>Media, links and docs</button>
+                  <button type="button" role="menuitem" onClick={() => { alert("Mute notifications is not connected to per-conversation push preferences yet."); setMenuOpen(false); }}>Mute notifications · Coming soon</button>
+                  <button type="button" role="menuitem" onClick={() => { alert("Disappearing messages are not available yet."); setMenuOpen(false); }}>Disappearing messages · Coming soon</button>
+                  <button type="button" role="menuitem" onClick={() => { alert("Chat theme controls are not available yet."); setMenuOpen(false); }}>Chat theme · Coming soon</button>
+                  <button type="button" role="menuitem" aria-haspopup="true" aria-expanded={moreMenuOpen} onClick={() => setMoreMenuOpen(true)}>More ›</button>
+                  {activeConversation.isGroup && <>
+                    <button type="button" role="menuitem" onClick={async () => {
+                      try {
+                        const data = await api(`/api/conversations/${activeConversation.id}/members`);
+                        const names = (data.members ?? []).map((member: { displayName: string; username: string }) => `${member.displayName} (@${member.username})`);
+                        alert(names.length ? `Group members:\\n${names.join("\\n")}` : "No members found.");
+                        setMenuOpen(false);
+                      } catch (error) { alert(error instanceof Error ? error.message : "Could not load group members."); }
+                    }}>View members</button>
+                    <button type="button" role="menuitem" onClick={async () => {
+                      const username = window.prompt("Enter the HangOwler @username to invite:");
+                      if (!username) return;
+                      try { await api(`/api/conversations/${activeConversation.id}/members`, { method: "POST", body: JSON.stringify({ username }) }); alert("Member added to the group."); setMenuOpen(false); }
+                      catch (error) { alert(error instanceof Error ? error.message : "Could not invite this person."); }
+                    }}>Invite member</button>
+                  </>}
+                  <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); }}>Request location approval</button>
+                  <button type="button" role="menuitem" onClick={() => { void shareCurrentLocation(); setMenuOpen(false); }}>Share my location (after approval)</button>
+                  {sharedLocations.some(location => location.owner_id === userId && Date.parse(location.expires_at) > Date.now()) && <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); }}>Stop sharing my location</button>}
+                  <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>{authToken ? (activeConversation.isGroup ? "Leave group" : "Leave conversation") : "Delete conversation"}</button>
+                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>Close menu</button>
                 </>}
-                <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); }}>Request location approval</button>
-                <button type="button" role="menuitem" onClick={() => { void shareCurrentLocation(); setMenuOpen(false); }}>Share my location (after approval)</button>
-                {sharedLocations.some(location => location.owner_id === userId && Date.parse(location.expires_at) > Date.now()) && <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); }}>Stop sharing my location</button>}
-                <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>{authToken ? (activeConversation.isGroup ? "Leave group" : "Leave conversation") : "Delete conversation"}</button>
-                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>Close menu</button>
               </div>
             )}
           </div>
