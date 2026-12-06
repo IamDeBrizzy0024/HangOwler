@@ -330,7 +330,7 @@ test("call signalling rejects recipients outside the conversation", async () => 
 
 test("contact matching returns only exact registered email matches and public profiles", async () => {
   const contact = { id: "22222222-2222-4222-8222-222222222222", username: "friend@example.com", public_username: "friend_owl", display_name: "Friend", password_hash: "SECRET", password_salt: "SECRET", bio: "", created_at: "2026-01-01T00:00:00.000Z" };
-  const db = fakeDb([userRule, { match: /FROM users WHERE id != \? AND username IN/, all: (args) => {
+  const db = fakeDb([userRule, { match: /firebase_identities f JOIN users u/ROM users WHERE id != \? AND username IN/, all: (args) => {
     assert.deepEqual(args, [owl.id, "friend@example.com"]);
     return [contact];
   } }]);
