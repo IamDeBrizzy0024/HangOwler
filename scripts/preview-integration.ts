@@ -140,9 +140,15 @@ try {
 await check("leaving a conversation removes only the caller's membership", async () => {
   const left = await api(`/api/conversations/${groupId}`, { method: "DELETE", token: tokens.B });
   expect(left.status === 200 && left.data.left === true, `leave failed: ${left.status} ${JSON.stringify(left.data)}`);
-  // The DO evicts immediately; Node may emit its close event much later.
-  expect(left.data.evicted === 1 && left.data.open === 0, `server did not evict caller socket: ${JSON.stringify(left.data)}`);
-  expect(groupSocketB!.readyState !== WebSocket.OPEN, "the member who left still has an open live socket");
+  // The DO starts the close handshake immediately; the remote client observes it asynchronously.
+  expect(left.data.evicted === 1, `server did not initiate caller socket eviction: ${JSON.stringify(left.data)}`);
+  if (groupSocketB!.readyState === WebSocket.OPEN) {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("evicted WebSocket did not complete its close handshake within 5s")), 5000);
+      groupSocketB!.once("close", () => { clearTimeout(timer); resolve(); });
+    });
+  }
+  expect(groupSocketB!.readyState === WebSocket.CLOSED, "the member who left still has a live WebSocket");
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.B })).status === 404, "left member still has access");
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.A })).status === 200, "owner lost access");
   expect((await api(`/api/conversations/${groupId}/members`, { token: tokens.A })).data.members.every((member: any) => member.user_id !== users[1].id), "left member remains in the group");
