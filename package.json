@@ -28,5 +28,8 @@
   },
   "engines": {
     "node": ">=22.18"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.13.6"
   }
 }
