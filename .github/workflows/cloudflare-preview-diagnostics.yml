@@ -39,7 +39,18 @@ jobs:
             echo "Then add it under GitHub > Settings > Secrets and variables > Actions > New repository secret named CLOUDFLARE_API_TOKEN."
             exit 1
           fi
-          api() { curl --silent --show-error --fail-with-body -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}$1"; }
+          # Prints Cloudflare's own error message (never the token) when a call fails.
+          api() {
+            local out code
+            out=$(curl --silent --show-error -w '\n%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}$1") || return 1
+            code=${out##*$'\n'}; out=${out%$'\n'*}
+            if [ "$code" -ge 400 ]; then
+              echo "::error::Cloudflare API $1 returned HTTP $code: $(printf '%s' "$out" | jq -c '.errors // .' 2>/dev/null | cut -c1-300)" >&2
+              if [ "$code" = "403" ] || [ "$code" = "401" ]; then echo "The token is valid but lacks permission. The Builds API needs a USER token (not account-owned) with 'Workers Builds Configuration: Edit'." >&2; fi
+              return 1
+            fi
+            printf '%s' "$out"
+          }
 
           if [ -z "${BUILD_ID:-}" ]; then
             echo "Resolving the Worker tag for '${WORKER_NAME}'..."
