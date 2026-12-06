@@ -145,7 +145,16 @@ export class CallController {
   }
 
   private failToStart(error: unknown) {
-    const code = (error as { code?: CallErrorCode } | null)?.code ?? mediaErrorCode(error);
+    // DOMException also exposes a numeric legacy `code` (often 0). Only trust
+    // our own string error codes; otherwise classify the browser error by name.
+    const suppliedCode = (error as { code?: unknown } | null)?.code;
+    const knownCodes: CallErrorCode[] = [
+      "permission-denied", "no-device", "device-busy", "insecure", "unsupported",
+      "offline", "no-answer", "rejected", "busy", "connection-failed", "signalling-failed", "peer-left"
+    ];
+    const code = typeof suppliedCode === "string" && knownCodes.includes(suppliedCode as CallErrorCode)
+      ? suppliedCode as CallErrorCode
+      : mediaErrorCode(error);
     this.finish(code, false);
   }
 
