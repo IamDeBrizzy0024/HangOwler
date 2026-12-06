@@ -750,3 +750,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .hangowler-main[data-theme="light"] .contacts-directory-intro h2{color:#202235}
 .hangowler-main[data-theme="light"] .contacts-directory-intro p{color:#626b80}
 .hangowler-main[data-theme="light"] .contacts-group-cta{background:#fff!important;border-color:#dce0eb!important;color:#202235!important}
+
+
+/* Chats and Settings hierarchy from the six-screen Figma workstation. */
+.chats-section-label,.settings-preferences-label{padding:1px 17px;color:#9b91ad;font-size:.68rem;font-weight:850;letter-spacing:.13em}
+.chats-screen-redesign .chats-section-label{margin-top:2px}
+.settings-profile-shortcut{display:flex;align-items:center;gap:12px;margin:0 16px;padding:13px 14px;border:1px solid #332b43!important;border-radius:17px!important;background:#1b1726!important;color:#f8f6fc!important;text-align:left}
+.settings-profile-avatar{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#49316d;color:#fff;font-weight:800}
+.settings-profile-shortcut>span:nth-child(2){display:grid;gap:4px;flex:1}
+.settings-profile-shortcut strong{font-size:.88rem}
+.settings-profile-shortcut small{color:#a7a0b5;font-size:.75rem}
+.settings-profile-shortcut>b{color:#a995d1;font-size:1.35rem;font-weight:400}
+.settings-preferences-label{margin:3px 0 -5px}
+.hangowler-main[data-theme="light"] .settings-profile-shortcut{background:#fff!important;border-color:#dce0eb!important;color:#202235!important}
+.hangowler-main[data-theme="light"] .settings-profile-shortcut small{color:#626b80}
