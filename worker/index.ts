@@ -206,6 +206,18 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ user: publicUser(updated) });
   }
 
+  if (request.method === "POST" && path === "/api/contacts/match") {
+    const input = await body(request);
+    const emails = Array.isArray(input?.emails)
+      ? [...new Set(input.emails.filter((value: unknown): value is string => typeof value === "string").map((value: string) => value.trim().toLowerCase()).filter((value: string) => value.length <= 254 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)))].slice(0, 100)
+      : [];
+    if (emails.length === 0) return json({ users: [] });
+    const placeholders = emails.map(() => "?").join(", ");
+    const result = await env.DB.prepare(`SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND username IN (${placeholders}) ORDER BY display_name LIMIT 100`)
+      .bind(user!.id, ...emails).all<UserRow>();
+    return json({ users: (result.results ?? []).map(publicUser) });
+  }
+
   if (request.method === "GET" && path === "/api/users/search") {
     const query = (url.searchParams.get("q") ?? "").trim().replace(/^@/, "").toLowerCase();
     if (query.length < 2) return json({ users: [] });
