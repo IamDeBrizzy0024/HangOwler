@@ -61,12 +61,28 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .chat-room-menu { position: relative; }
 .chat-room-menu > button { min-width: 42px; font-size: 1.3rem; }
 .chat-dropdown {
-  position: absolute; right: 0; top: calc(100% + 8px); min-width: 180px;
-  z-index: 20; padding: 6px; border: 1px solid #3b455c; border-radius: 12px;
-  background: #1b2231; box-shadow: 0 12px 30px #0008;
+  position: absolute; right: 0; top: calc(100% + 8px);
+  width: min(320px, calc(100vw - 32px)); max-height: min(72dvh, 620px);
+  overflow-y: auto; overscroll-behavior: contain;
+  z-index: 20; padding: 8px; border: 1px solid #3b455c; border-radius: 16px;
+  background: #1b2231; box-shadow: 0 16px 38px #0009;
+  scrollbar-width: thin; scrollbar-color: #56627a transparent;
 }
-.chat-dropdown button { width: 100%; text-align: left; border: 0; border-radius: 8px; padding: 11px; color: #fff; background: transparent; }
+.chat-dropdown-heading {
+  padding: 9px 12px 8px; margin: 0 2px 5px;
+  color: #aeb9ce; font-size: .76rem; font-weight: 700;
+  letter-spacing: .07em; text-transform: uppercase;
+  border-bottom: 1px solid #30394c;
+}
+.chat-dropdown button {
+  display: flex; align-items: center; width: 100%; min-height: 44px;
+  text-align: left; border: 0; border-radius: 10px;
+  padding: 10px 12px; color: #f7f8fc; background: transparent;
+  font-size: .94rem; line-height: 1.28; overflow-wrap: anywhere;
+}
 .chat-dropdown button:active { background: #303a52; }
+.chat-dropdown button:focus-visible { outline: 2px solid #8d83ff; outline-offset: -2px; }
+.chat-dropdown-more { width: min(320px, calc(100vw - 32px)); }
 .chat-room-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .bubble { max-width: min(82%, 520px); padding: 11px 13px; border-radius: 15px 15px 15px 4px; background: #1e2635; overflow-wrap: anywhere; }
 .bubble p { margin: 0 0 5px; white-space: pre-wrap; }
