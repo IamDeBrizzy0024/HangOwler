@@ -516,3 +516,81 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 @media(max-width:360px){.settings-screen-premium{padding-left:12px;padding-right:12px}.settings-card{padding:14px 12px}.settings-card-heading h2{font-size:.96rem}.settings-option strong{font-size:.84rem}.settings-colours{gap:6px}.settings-colours button{width:24px;height:24px;flex-basis:24px}}
 
 .auth-language select{min-width:0;max-width:130px;border:0;outline:0;background:transparent;color:inherit;font:inherit;appearance:none;cursor:pointer}.auth-language select option{background:#160e3d;color:#f5efff}
+
+
+/* Functional appearance preferences */
+.hangowler-main { --app-accent: #8b5cf6; }
+.hangowler-main button:focus-visible,
+.hangowler-main input:focus-visible,
+.hangowler-main textarea:focus-visible { outline-color: var(--app-accent); }
+.hangowler-main .settings-theme-choice button {
+  display:grid;place-items:center;min-height:49px;padding:7px 4px;
+  border:1px solid #44345f;border-radius:12px;color:#cfc4e8;
+  background:transparent;font-size:.78rem;
+}
+.hangowler-main .settings-theme-choice button.selected {
+  border-color:var(--settings-accent,var(--app-accent));
+  background:color-mix(in srgb,var(--settings-accent,var(--app-accent)) 28%,#1b1236);color:#fff;
+}
+.hangowler-main .settings-theme-choice button:active { transform:translateY(1px); }
+.hangowler-main .settings-heading-icon { background:linear-gradient(145deg,var(--app-accent),#4314a8); }
+.hangowler-main .top-bar button,
+.hangowler-main .chat-input-bar button[type="submit"],
+.hangowler-main .chats-top-redesign>button,
+.hangowler-main .contacts-welcome button { background:var(--app-accent);border-color:var(--app-accent); }
+.hangowler-main .bottom-nav button.active { box-shadow:inset 0 2px var(--app-accent); }
+.hangowler-main[data-theme="light"] {
+  color-scheme:light;background:#f5f6fb;color:#202235;
+  --surface:#fff;--surface-soft:#eef0f7;--line:#dce0eb;--muted:#626b80;--fg:#202235;
+}
+.hangowler-main[data-theme="light"] .chats-screen,
+.hangowler-main[data-theme="light"] .calls-screen,
+.hangowler-main[data-theme="light"] .contacts-screen,
+.hangowler-main[data-theme="light"] .settings-screen,
+.hangowler-main[data-theme="light"] .profile-screen { background:#f5f6fb;color:#202235; }
+.hangowler-main[data-theme="light"] .top-bar,
+.hangowler-main[data-theme="light"] .bottom-nav,
+.hangowler-main[data-theme="light"] .chat-input-bar { background:#fff;border-color:#dce0eb; }
+.hangowler-main[data-theme="light"] .top-bar h1,
+.hangowler-main[data-theme="light"] .settings-heading h1,
+.hangowler-main[data-theme="light"] .settings-card-heading h2,
+.hangowler-main[data-theme="light"] .settings-option strong,
+.hangowler-main[data-theme="light"] .settings-theme-row>strong,
+.hangowler-main[data-theme="light"] .settings-colour-row>strong { color:#202235; }
+.hangowler-main[data-theme="light"] .top-bar p,
+.hangowler-main[data-theme="light"] .settings-heading p,
+.hangowler-main[data-theme="light"] .settings-card-heading p,
+.hangowler-main[data-theme="light"] .settings-option small,
+.hangowler-main[data-theme="light"] .settings-footnote { color:#626b80; }
+.hangowler-main[data-theme="light"] .settings-card,
+.hangowler-main[data-theme="light"] .profile-summary,
+.hangowler-main[data-theme="light"] .profile-details,
+.hangowler-main[data-theme="light"] .empty-chats,
+.hangowler-main[data-theme="light"] .feature-placeholder { background:#fff;border-color:#dce0eb;color:#202235; }
+.hangowler-main[data-theme="light"] .settings-screen-premium { background:#f5f6fb; }
+.hangowler-main[data-theme="light"] .settings-heading { background:transparent; }
+.hangowler-main[data-theme="light"] .settings-theme-choice button { color:#4c5265;border-color:#d1d6e4; }
+.hangowler-main[data-theme="light"] .settings-theme-choice button.selected { color:#fff;background:var(--app-accent);border-color:var(--app-accent); }
+.hangowler-main[data-theme="light"] .settings-switch span { background:#c8ccda; }
+.hangowler-main[data-theme="light"] .settings-option,
+.hangowler-main[data-theme="light"] .settings-link-row,
+.hangowler-main[data-theme="light"] .settings-action-row { border-color:#e4e7ef; }
+.hangowler-main[data-theme="light"] .thread-list,
+.hangowler-main[data-theme="light"] .chat-search { background:#f5f6fb; }
+.hangowler-main[data-theme="light"] .thread-item { color:#202235;border-color:#e1e4ed; }
+.hangowler-main[data-theme="light"] .thread-item span,
+.hangowler-main[data-theme="light"] .helper-text { color:#626b80; }
+.hangowler-main[data-theme="light"] .chat-search input,
+.hangowler-main[data-theme="light"] .chat-input-bar input[type="text"],
+.hangowler-main[data-theme="light"] .profile-screen input,
+.hangowler-main[data-theme="light"] .profile-screen textarea,
+.hangowler-main[data-theme="light"] .settings-screen textarea { background:#fff;color:#202235;border-color:#d4d9e6; }
+.hangowler-main[data-theme="light"] .filter-row button,
+.hangowler-main[data-theme="light"] .bottom-nav button { color:#626b80; }
+.hangowler-main[data-theme="light"] .bottom-nav button.active { color:var(--app-accent);background:#f0edff; }
+.hangowler-main[data-theme="light"] .bubble:not(.bubble-me) { background:#e8ebf3;color:#202235; }
+.hangowler-main[data-theme="light"] .settings-link-row strong,
+.hangowler-main[data-theme="light"] .settings-about strong { color:#202235; }
+@media (prefers-color-scheme: light) {
+  .hangowler-main[data-theme="system"] { color-scheme:light;background:#f5f6fb;color:#202235; }
+}
