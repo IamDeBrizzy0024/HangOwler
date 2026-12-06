@@ -375,9 +375,13 @@ export class CallController {
     this.facing = "user";
     this.state = { ...this.state, phase: "ended", error, localStream: null, remoteStream: null, connectedAt: this.state.connectedAt };
     this.listeners.forEach((l) => l(this.state));
-    // Keep the "ended" card (with any error) visible briefly, then return to idle.
+    // Keep actionable error details visible until the user dismisses them.
+    // Normal hang-ups still clear automatically after a short pause.
     clearTimeout(this.endedReset);
-    this.endedReset = setTimeout(() => { if (this.state.phase === "ended") this.set({ ...idle() }); }, error ? 6000 : 1500);
+    this.endedReset = undefined;
+    if (!error) {
+      this.endedReset = setTimeout(() => { if (this.state.phase === "ended") this.set({ ...idle() }); }, 1500);
+    }
   }
 
   dismissEnded(): void { if (this.state.phase === "ended") { clearTimeout(this.endedReset); this.set({ ...idle() }); } }
