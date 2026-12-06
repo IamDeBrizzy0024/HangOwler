@@ -86,7 +86,7 @@ async function body(request: Request): Promise<Record<string, unknown> | null> {
   catch { return null; }
 }
 function publicUser(user: UserRow) {
-  return { id: user.id, username: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.username) ? "" : user.username, displayName: user.display_name, bio: user.bio ?? "" };
+  return { id: user.id, username: user.public_username ?? "", displayName: user.display_name, bio: user.bio ?? "" };
 }
 
 
