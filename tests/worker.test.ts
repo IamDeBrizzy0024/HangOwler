@@ -45,8 +45,8 @@ function makeEnv(db: ReturnType<typeof fakeDb>, overrides: Record<string, unknow
   };
 }
 
-const call = (env: never, path: string, init: RequestInit = {}) => worker.fetch(new Request(`https://hangowler.test${path}`, init), env);
-const authed = async (extra: RequestInit = {}) => ({ ...extra, headers: { authorization: `Bearer ${await signToken({ id: owl.id as string, username: owl.username as string }, SECRET)}`, ...(extra.headers ?? {}) } });
+const call = (env: never, path: string, init: RequestInit = {}) => worker.fetch(new Request(`https://hangowler.test${path}`, { ...init, headers: { ...(init.headers ?? {}), ...(init.method && init.method !== "GET" ? { origin: "https://hangowler.test" } : {}) } }), env);
+const authed = async (extra: RequestInit = {}) => ({ ...extra, headers: { cookie: `hangowler_session=${await signToken({ id: owl.id as string, username: owl.username as string }, SECRET)}`, ...(extra.headers ?? {}) } });
 const userRule: Rule = { match: /FROM users WHERE id = \?/, first: () => owl };
 
 test("health endpoint works without auth and sets security headers", async () => {
@@ -69,9 +69,9 @@ test("protected routes require a token", async () => {
 
 test("garbage and expired tokens are rejected with 401", async () => {
   const { env } = makeEnv(fakeDb([userRule]));
-  assert.equal((await call(env, "/api/auth/me", { headers: { authorization: "Bearer nope" } })).status, 401);
+  assert.equal((await call(env, "/api/auth/me", { headers: { cookie: "hangowler_session=nope" } })).status, 401);
   const expired = await signToken({ id: owl.id as string, username: "x" }, SECRET, 1000);
-  assert.equal((await call(env, "/api/auth/me", { headers: { authorization: `Bearer ${expired}` } })).status, 401);
+  assert.equal((await call(env, "/api/auth/me", { headers: { cookie: `hangowler_session=${expired}` } })).status, 401);
 });
 
 test("/api/auth/me returns the public profile and never leaks password material", async () => {
@@ -107,7 +107,7 @@ test("legacy login rejects wrong passwords and Firebase-linked accounts", async 
   assert.equal((await call(makeEnv(plain).env, "/api/auth/login", body("wrong-password"))).status, 401);
   const ok = await call(makeEnv(plain).env, "/api/auth/login", body("right-password"));
   assert.equal(ok.status, 200);
-  assert.equal(await verifyToken(((await ok.json()) as { token: string }).token, SECRET), owl.id);
+  assert.equal(await verifyToken(ok.headers.get("set-cookie")?.match(/hangowler_session=([^;]+)/)?.[1] ?? "", SECRET), owl.id);
 });
 
 function stubFirebase(user: Record<string, unknown> | null, status = 200) {
@@ -157,11 +157,11 @@ test("a verified firebase user gets an account, a lower-cased email username and
     ]);
     const response = await firebaseCall(makeEnv(db).env, idTokenFor(PROJECT));
     assert.equal(response.status, 200);
-    const data = await response.json() as { token: string; user: { username: string } };
+    const data = await response.json() as { user: { username: string } };
     assert.equal(data.user.username, "new.owl@example.com");
     assert.ok(db.writes.some((w) => /INSERT INTO users/.test(w.sql) && w.args.includes("new.owl@example.com")));
     assert.ok(db.writes.some((w) => /INSERT INTO firebase_identities/.test(w.sql) && w.args.includes("fb-uid-1")));
-    assert.equal(await verifyToken(data.token, SECRET), "created-id");
+    assert.equal(await verifyToken(response.headers.get("set-cookie")?.match(/hangowler_session=([^;]+)/)?.[1] ?? "", SECRET), "created-id");
   } finally { stub.restore(); }
 });
 
