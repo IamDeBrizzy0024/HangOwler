@@ -959,6 +959,7 @@ export function HangOwlerApp() {
                   <button type="button" role="menuitem" onClick={() => exportConversation(activeConversation)}>Export chat</button>
                   <button type="button" role="menuitem" onClick={() => { alert("Add shortcut is not supported by this browser/app build."); setMenuOpen(false); }}>Add shortcut · Coming soon</button>
                   <button type="button" role="menuitem" onClick={() => addGroupToList(activeConversation.id)}>Add to list</button>
+
                 </> : <>
                   <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); closeConversation(); setActiveTab("contacts"); setCreatingChat(true); setNewChatIsGroup(true); }}>New group</button>
                   {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => { alert(`Contact: ${headerLabel}`); setMenuOpen(false); }}>View contact</button>}
