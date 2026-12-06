@@ -929,15 +929,21 @@ export function HangOwlerApp() {
       )}
 
       {activeTab === "calls" && (
-        <section className="calls-screen calls-screen-redesign">
+        <section className="calls-screen calls-screen-redesign calls-screen-figma">
           <header className="calls-heading-redesign">
-            <div><h1>{appText.calls}</h1></div>
-            <span className="calls-heading-icon" aria-hidden="true">☎</span>
+            <div><h1>{appText.calls}</h1><p>Stay connected, wherever you are</p></div>
+            <button type="button" className="calls-new-button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); setActiveTab("contacts"); }}>＋ New call</button>
           </header>
-          <div className="calls-empty-state">
-            <span className="calls-empty-icon" aria-hidden="true">◔</span>
-            <strong>{appText.callingNext}</strong>
-            <p>{appText.callingInfo}</p>
+          <div className="calls-filter-row" role="group" aria-label="Call history filters">
+            <span className="selected">All calls</span><span>Missed</span><span>Recent</span>
+          </div>
+          <div className="calls-history-empty">
+            <div className="calls-history-section">TODAY</div>
+            <div className="calls-empty-state">
+              <span className="calls-empty-icon" aria-hidden="true">◔</span>
+              <strong>{appText.callingNext}</strong>
+              <p>{appText.callingInfo}</p>
+            </div>
           </div>
         </section>
       )}
@@ -1032,29 +1038,11 @@ export function HangOwlerApp() {
       )}
 
       {activeTab === "profile" && (
-        <section className="profile-screen profile-screen-redesign">
+        <section className="profile-screen profile-screen-redesign profile-screen-figma">
           <header className="top-bar profile-top profile-top-redesign">
-            <div><h1>{appText.myProfile}</h1><p>{appText.identity}</p></div>
-            <button type="button" onClick={() => {
-              if (editingProfile) {
-                const cleaned = nameDraft.trim();
-                if (!cleaned) return;
-                const save = async () => {
-                  try {
-                    if (authToken) await api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim() }) });
-                    setProfile(prev => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
-                    setEditingProfile(false);
-                  } catch (error) { alert(error instanceof Error ? error.message : "Profile could not be saved."); }
-                };
-                void save();
-              } else {
-                setNameDraft(profile.displayName);
-                setBioDraft(profile.bio ?? "");
-                setEditingProfile(true);
-              }
-            }}>{editingProfile ? appText.saveProfile : appText.editProfile}</button>
+            <div><h1>Your profile</h1><p>Your space, your people</p></div>
+            <button type="button" onClick={() => { setNameDraft(profile.displayName); setBioDraft(profile.bio ?? ""); setEditingProfile(v => !v); }}>{editingProfile ? appText.cancelEditing : appText.editProfile}</button>
           </header>
-
           <div className="profile-identity-card">
             <div className="profile-identity-avatar" aria-hidden="true">{profile.displayName.trim().charAt(0).toUpperCase() || "H"}</div>
             <strong>{profile.displayName || profile.username}</strong>
@@ -1062,41 +1050,37 @@ export function HangOwlerApp() {
             {profile.bio?.trim() && <p>{profile.bio}</p>}
             <span className={`profile-availability-badge ${profile.status.toLowerCase()}`}><i />{profile.status}</span>
           </div>
-
           <div className="profile-stats-card">
-            <div><b>{conversations.length}</b><small>{appText.activeChats}</small></div>
-            <div><b>{conversations.reduce((sum, chat) => sum + chat.messages.length, 0)}</b><small>{appText.messages}</small></div>
-            <div><b>{conversations.filter(chat => chat.isGroup).length}</b><small>{appText.groups}</small></div>
+            <div><b>{conversations.length}</b><small>Chats</small></div>
+            <div><b>{conversations.filter(chat => chat.isGroup).length}</b><small>Groups</small></div>
+            <div><b>{conversations.reduce((sum, chat) => sum + chat.messages.length, 0)}</b><small>Messages</small></div>
           </div>
-
-          <div className="profile-status-card">
-            <strong>{appText.availability}</strong>
-            <div>
-              {(["Online", "Away", "Busy"] as const).map(status => (
-                <button key={status} type="button" className={profile.status === status ? "selected" : ""} onClick={() => setProfile(prev => ({ ...prev, status }))}>
-                  <span className={`status-dot ${status.toLowerCase()}`}/>{status}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <form className="profile-form-card profile-form-redesign" onSubmit={async (e) => {
-            e.preventDefault();
-            const cleaned = nameDraft.trim();
-            if (!cleaned) return;
-            try {
-              if (authToken) await api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim() }) });
-              setProfile(prev => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
-              setEditingProfile(false);
-            } catch (error) { alert(error instanceof Error ? error.message : "Profile could not be saved."); }
-          }}>
-            <label><span>{appText.displayName}</span><input type="text" value={editingProfile ? nameDraft : profile.displayName} onChange={e => setNameDraft(e.target.value)} readOnly={!editingProfile} maxLength={40} /></label>
-            <label><span>{appText.username}</span><input type="text" value={`@${profile.username}`} readOnly /></label>
-            <label><span>{appText.bio}</span><textarea rows={3} value={editingProfile ? bioDraft : (profile.bio ?? "")} onChange={e => setBioDraft(e.target.value)} readOnly={!editingProfile} maxLength={160} placeholder={appText.addBio} /></label>
-            <div className="profile-info-row"><small>{appText.accountEmail}</small><strong>{profile.username.includes("@") ? profile.username : "Email not added"}</strong></div>
-            {editingProfile && <button className="profile-cancel" type="button" onClick={() => { setNameDraft(profile.displayName); setBioDraft(profile.bio ?? ""); setEditingProfile(false); }}>{appText.cancelEditing}</button>}
-          </form>
-
+          {editingProfile ? (
+            <form className="profile-form-card profile-form-redesign profile-edit-panel" onSubmit={async (e) => {
+              e.preventDefault();
+              const cleaned = nameDraft.trim();
+              if (!cleaned) return;
+              try {
+                if (authToken) await api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim() }) });
+                setProfile(prev => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
+                setEditingProfile(false);
+              } catch (error) { alert(error instanceof Error ? error.message : "Profile could not be saved."); }
+            }}>
+              <label><span>{appText.displayName}</span><input type="text" value={nameDraft} onChange={e => setNameDraft(e.target.value)} maxLength={40} /></label>
+              <label><span>{appText.bio}</span><textarea rows={3} value={bioDraft} onChange={e => setBioDraft(e.target.value)} maxLength={160} placeholder={appText.addBio} /></label>
+              <button className="contact-start-button" type="submit">{appText.saveProfile}</button>
+            </form>
+          ) : (
+            <>
+              <div className="profile-account-heading">ACCOUNT</div>
+              <div className="profile-account-menu">
+                <button type="button" onClick={() => setEditingProfile(true)}><span><strong>Personal information</strong><small>Update your name and details</small></span><b>›</b></button>
+                <button type="button" onClick={() => setActiveTab("settings")}><span><strong>Privacy and security</strong><small>Manage who can reach you</small></span><b>›</b></button>
+                <button type="button" onClick={() => setActiveTab("settings")}><span><strong>Notifications</strong><small>Choose what you hear about</small></span><b>›</b></button>
+                <button type="button" onClick={() => { setSettingsView("support"); setActiveTab("settings"); }}><span><strong>Help and support</strong><small>We are here if you need us</small></span><b>›</b></button>
+              </div>
+            </>
+          )}
           <button type="button" className="profile-signout" onClick={handleExplicitSignOut}>⇥ &nbsp; {appText.signOutProfile}</button>
         </section>
       )}
