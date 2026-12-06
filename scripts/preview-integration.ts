@@ -43,6 +43,7 @@ const nextMessage = (socket: WebSocket) => new Promise<any>((resolve, reject) =>
 });
 
 let directId = "", groupId = "";
+let groupSocketB: WebSocket | undefined;
 
 await check("health endpoint returns ok", async () => {
   const r = await api("/api/health"); expect(r.status === 200 && r.data.ok === true, `status ${r.status} ${JSON.stringify(r.data)}`);
@@ -107,6 +108,7 @@ await check("group chat: create, invite, list members, owner-only invites", asyn
   expect((await api(`/api/conversations/${groupId}/members`, { method: "POST", token: tokens.A, body: { username: users[1].username } })).status === 201, "invite failed");
   expect((await api(`/api/conversations/${groupId}/members`, { token: tokens.B })).data.members.length === 2, "member list wrong");
   expect((await api(`/api/conversations/${groupId}/members`, { method: "POST", token: tokens.B, body: { username: users[2].username } })).status === 403, "non-owner could invite");
+  groupSocketB = await openSocket(groupId, tokens.B);
 });
 await check("location sharing: share, see, stop", async () => {
   expect((await api(`/api/conversations/${directId}/locations`, { method: "POST", token: tokens.A, body: { latitude: -6.1659, longitude: 39.2026, accuracy: 10 } })).data.shared === true, "share failed");
@@ -121,7 +123,9 @@ await check("push subscription lifecycle", async () => {
   expect((await api("/api/push/unsubscribe", { method: "POST", token: tokens.A, body: { endpoint } })).data.unsubscribed === true, "unsubscribe failed");
 });
 await check("leaving a conversation removes only the caller's membership", async () => {
+  const socketClosed = new Promise<boolean>((resolve) => { groupSocketB!.onclose = () => resolve(true); setTimeout(() => resolve(false), 10000); });
   expect((await api(`/api/conversations/${groupId}`, { method: "DELETE", token: tokens.B })).data.left === true, "leave failed");
+  expect(await socketClosed, "the member who left still has an open live socket");
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.B })).status === 404, "left member still has access");
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.A })).status === 200, "owner lost access");
 });

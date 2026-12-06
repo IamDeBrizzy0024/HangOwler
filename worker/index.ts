@@ -11,7 +11,7 @@ interface Env {
   CHAT_ROOMS: DurableObjectNamespaceLike;
 }
 interface DurableObjectNamespaceLike { idFromName(name: string): unknown; get(id: unknown): { fetch(input: Request | string, init?: RequestInit): Promise<Response> }; }
-interface DurableObjectStateLike { acceptWebSocket(socket: WebSocket): void; getWebSockets(): WebSocket[]; }
+interface DurableObjectStateLike { acceptWebSocket(socket: WebSocket, tags?: string[]): void; getWebSockets(tag?: string): WebSocket[]; }
 
 interface D1Database {
   prepare(query: string): D1PreparedStatement;
@@ -272,6 +272,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     const membership = await env.DB.prepare("SELECT role FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first<{ role: string }>();
     if (!membership) return error("Conversation not found.", 404);
     await env.DB.prepare("DELETE FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).run();
+    // Stop delivering live messages to someone who just left. The membership is already gone, so a failure here is only logged.
+    try { await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/evict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId: user!.id }) }); }
+    catch (cause) { console.warn("Could not evict live sockets", cause); }
     const next = await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id = ? ORDER BY joined_at ASC LIMIT 1").bind(conversationId).first<{ user_id: string }>();
     if (!next) {
       await env.DB.prepare("DELETE FROM conversations WHERE id = ?").bind(conversationId).run(); // messages cascade
@@ -320,7 +323,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(liveMatch[1], user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     const roomId = env.CHAT_ROOMS.idFromName(liveMatch[1]);
-    return env.CHAT_ROOMS.get(roomId).fetch(request);
+    // Tell the room who this is. set() overwrites any client-supplied value, so it cannot be spoofed.
+    const forwarded = new Request(request);
+    forwarded.headers.set("x-hangowler-user", user!.id);
+    return env.CHAT_ROOMS.get(roomId).fetch(forwarded);
   }
 
   const messagesMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages$/i);
@@ -376,11 +382,23 @@ export class ChatRoom {
       }
       return json({ delivered: true });
     }
+    if (request.method === "POST" && url.pathname === "/evict") {
+      const input = await request.json().catch(() => null) as { userId?: unknown } | null;
+      const userId = typeof input?.userId === "string" ? input.userId : "";
+      if (!userId) return error("userId required.", 400);
+      let closed = 0;
+      for (const socket of this.state.getWebSockets(userId)) {
+        try { socket.close(4403, "Removed from conversation"); closed++; } catch { /* already closed */ }
+      }
+      return json({ evicted: closed });
+    }
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return error("WebSocket upgrade required.", 426);
+    const socketOwner = request.headers.get("x-hangowler-user") ?? "";
+    if (!socketOwner) return error("Unauthorized.", 401);
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
-    this.state.acceptWebSocket(server);
+    this.state.acceptWebSocket(server, [socketOwner]);
     return new Response(null, { status: 101, webSocket: client, headers: { "Sec-WebSocket-Protocol": "hangowler" } } as ResponseInit);
   }
 }

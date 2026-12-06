@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../worker/index.ts";
+import worker, { ChatRoom } from "../worker/index.ts";
 import { signToken, toBase64Url, verifyToken } from "../worker/auth.ts";
 
 const SECRET = "worker-test-secret";
@@ -32,13 +32,14 @@ function fakeDb(rules: Rule[] = []) {
 }
 
 function makeEnv(db: ReturnType<typeof fakeDb>, overrides: Record<string, unknown> = {}) {
-  const broadcasts: string[] = [];
+  const calls: Array<{ url: string; body?: string }> = [];
   return {
-    broadcasts,
+    calls,
+    get broadcasts() { return calls.filter((c) => c.url.endsWith("/broadcast") && c.body).map((c) => c.body as string); },
     env: {
       DB: db, JWT_SECRET: SECRET, VAPID_PRIVATE_KEY: "",
       ASSETS: { fetch: async () => new Response("<html>spa</html>", { headers: { "content-type": "text/html" } }) },
-      CHAT_ROOMS: { idFromName: (name: string) => name, get: () => ({ fetch: async (_input: unknown, init?: RequestInit) => { if (init?.body) broadcasts.push(String(init.body)); return new Response("{}"); } }) },
+      CHAT_ROOMS: { idFromName: (name: string) => name, get: () => ({ fetch: async (input: unknown, init?: RequestInit) => { calls.push({ url: input instanceof Request ? input.url : String(input), body: init?.body ? String(init.body) : undefined }); return new Response("{}"); } }) },
       ...overrides
     } as never
   };
@@ -204,15 +205,15 @@ test("non-members cannot read or write messages", async () => {
 
 test("members can send messages, which are stored and broadcast", async () => {
   const db = fakeDb([userRule, { match: /FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) }]);
-  const { env, broadcasts } = makeEnv(db);
+  const harness = makeEnv(db); const { env } = harness;
   const id = "22222222-2222-4222-8222-222222222222";
   const response = await call(env, `/api/conversations/${id}/messages`, await authed({ method: "POST", body: JSON.stringify({ text: "  hello  " }) }));
   assert.equal(response.status, 201);
   assert.equal(((await response.json()) as { message: { text: string } }).message.text, "hello");
   assert.ok(db.writes.some((w) => /INSERT INTO messages/.test(w.sql) && w.args.includes("hello")), "message must be persisted");
   assert.ok(db.writes.some((w) => /UPDATE conversations SET last_message/.test(w.sql)), "conversation preview must be updated");
-  assert.equal(broadcasts.length, 1);
-  assert.equal(JSON.parse(broadcasts[0]).text, "hello");
+  assert.equal(harness.broadcasts.length, 1);
+  assert.equal(JSON.parse(harness.broadcasts[0]).text, "hello");
 });
 
 test("empty and oversized messages are rejected", async () => {
@@ -248,4 +249,40 @@ test("authenticated unknown API routes are 404 and other paths fall through to t
   const page = await call(env, "/some/spa/route");
   assert.equal(page.status, 200);
   assert.match(await page.text(), /spa/);
+});
+
+test("leaving a conversation evicts the leaver's live sockets and keeps the others", async () => {
+  const db = fakeDb([userRule, { match: /SELECT role FROM conversation_members/, first: () => ({ role: "member" }) }, { match: /SELECT user_id FROM conversation_members/, first: () => ({ user_id: "someone-else" }) }]);
+  const harness = makeEnv(db);
+  const id = "22222222-2222-4222-8222-222222222222";
+  const response = await call(harness.env, `/api/conversations/${id}`, await authed({ method: "DELETE" }));
+  assert.equal(response.status, 200);
+  const evict = harness.calls.find((c) => c.url === "https://chat-room/evict");
+  assert.ok(evict, "the chat room must be told to evict the leaver");
+  assert.deepEqual(JSON.parse(evict.body as string), { userId: owl.id });
+});
+
+test("a failure to evict never turns a successful leave into an error", async () => {
+  const db = fakeDb([userRule, { match: /SELECT role FROM conversation_members/, first: () => ({ role: "member" }) }, { match: /SELECT user_id FROM conversation_members/, first: () => ({ user_id: "x" }) }]);
+  const { env } = makeEnv(db, { CHAT_ROOMS: { idFromName: (n: string) => n, get: () => ({ fetch: async () => { throw new Error("room unavailable"); } }) } });
+  const originalWarn = console.warn; console.warn = () => {};
+  try { assert.equal((await call(env, "/api/conversations/22222222-2222-4222-8222-222222222222", await authed({ method: "DELETE" }))).status, 200); }
+  finally { console.warn = originalWarn; }
+});
+
+test("ChatRoom closes only the named user's sockets on /evict and still broadcasts to everyone", async () => {
+  const sockets = [{ tag: "u1", log: [] as string[] }, { tag: "u2", log: [] as string[] }, { tag: "u1", log: [] as string[] }].map((s) => ({ ...s, send(m: string) { s.log.push("send:" + m); }, close(code: number) { s.log.push("close:" + code); } }));
+  const room = new ChatRoom({ acceptWebSocket() {}, getWebSockets: (tag?: string) => sockets.filter((s) => !tag || s.tag === tag) as never });
+  const evicted = await room.fetch(new Request("https://chat-room/evict", { method: "POST", body: JSON.stringify({ userId: "u1" }) }));
+  assert.deepEqual(await evicted.json(), { evicted: 2 });
+  assert.deepEqual(sockets.map((s) => s.log), [["close:4403"], [], ["close:4403"]]);
+  await room.fetch(new Request("https://chat-room/broadcast", { method: "POST", body: "hi" }));
+  assert.ok(sockets.every((s) => s.log.includes("send:hi")), "broadcast reaches every open socket");
+  assert.equal((await room.fetch(new Request("https://chat-room/evict", { method: "POST", body: "{}" }))).status, 400);
+});
+
+test("a live-socket request that did not come through the authenticated Worker route is refused", async () => {
+  const room = new ChatRoom({ acceptWebSocket() {}, getWebSockets: () => [] });
+  const response = await room.fetch(new Request("https://chat-room/api/conversations/x/live", { headers: { upgrade: "websocket" } }));
+  assert.equal(response.status, 401);
 });
