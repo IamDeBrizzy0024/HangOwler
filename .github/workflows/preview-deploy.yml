@@ -135,7 +135,7 @@ jobs:
           done
           source "$GITHUB_ENV"
           NOW=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
-          SQL="INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES ('$USER_A_ID','$USER_A_NAME','CI Owl A','x','x','$NOW'),('$USER_B_ID','$USER_B_NAME','CI Owl B','x','x','$NOW'),('$USER_C_ID','$USER_C_NAME','CI Owl C','x','x','$NOW');"
+          SQL="INSERT INTO users (id, username, public_username, display_name, password_hash, password_salt, created_at) VALUES ('$USER_A_ID','$USER_A_NAME','$USER_A_NAME','CI Owl A','x','x','$NOW'),('$USER_B_ID','$USER_B_NAME','$USER_B_NAME','CI Owl B','x','x','$NOW'),('$USER_C_ID','$USER_C_NAME','$USER_C_NAME','CI Owl C','x','x','$NOW');"
           npx wrangler d1 execute PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc --command "$SQL" >/dev/null
           echo "Seeded 3 throwaway users into the Preview database."
       - name: Integration tests against the Preview (API, auth, live chat over WebSocket)
