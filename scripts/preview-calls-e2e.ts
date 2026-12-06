@@ -62,6 +62,12 @@ async function openChatWith(page: Page, displayName: string) {
   await page.getByText(displayName, { exact: true }).first().click();
   await page.locator(".hangowler-chat-room").waitFor({ timeout: 10000 });
 }
+// The artifact host is not reachable from every review environment, so small JPEGs are also echoed to the log.
+async function shot(page: Page, name: string) {
+  await page.screenshot({ path: `${OUT}/${name}.png` });
+  const jpeg = await page.screenshot({ type: "jpeg", quality: 55 });
+  console.log(`SHOT ${name} ${jpeg.toString("base64")}`);
+}
 const phase = (page: Page) => page.locator(".call-overlay").getAttribute("data-call-phase", { timeout: 1000 }).catch(() => null);
 async function waitPhase(page: Page, wanted: string, timeout = 30000) {
   const deadline = Date.now() + timeout; let last: string | null = null;
@@ -236,12 +242,12 @@ await check("every screen renders at 390x844 in English and Arabic (screenshots 
       await page.locator(".bottom-nav .nav-tab").nth(i).click();
       await sleep(400);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${tabs[i]} (${language}) scrolls horizontally`);
-      await page.screenshot({ path: `${OUT}/screen-${language}-${i + 1}-${tabs[i]}.png` });
+      await shot(page, `screen-${language}-${i + 1}-${tabs[i]}`);
     }
     await page.locator(".bottom-nav .nav-tab").nth(3).click();
     await page.locator(".settings-menu-row").first().click();
     await sleep(300);
-    await page.screenshot({ path: `${OUT}/screen-${language}-settings-detail.png` });
+    await shot(page, `screen-${language}-settings-detail`);
     expect(await page.evaluate((lang) => document.documentElement.dir === (lang === "ar" ? "rtl" : "ltr"), language), `document direction wrong for ${language}`);
     await contexts.pop()!.close();
   }
@@ -250,10 +256,10 @@ await check("every screen renders at 390x844 in English and Arabic (screenshots 
   const page = await context.newPage();
   await page.goto(base + "/");
   await page.locator(".auth-figma").waitFor({ timeout: 20000 });
-  await page.screenshot({ path: `${OUT}/screen-signin.png` });
+  await shot(page, "screen-signin");
   await page.locator(".auth-figma-switch").click();
   await sleep(300);
-  await page.screenshot({ path: `${OUT}/screen-signup.png` });
+  await shot(page, "screen-signup");
 });
 
 await check("Permissions-Policy allows microphone and camera for the app origin", async () => {
