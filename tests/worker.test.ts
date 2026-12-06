@@ -245,6 +245,34 @@ test("empty and oversized messages are rejected", async () => {
   }
 });
 
+test("call signalling requires conversation membership and an authorized conversation recipient", async () => {
+  const memberDb = fakeDb([userRule,
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
+    { match: /INSERT INTO|UPDATE conversations/, run: () => ({ changes: 1 }) }
+  ]);
+  const { env } = makeEnv(memberDb);
+  const response = await call(env, "/api/conversations/11111111-1111-4111-8111-111111111111/call-signal", await authed({
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ targetId: "22222222-2222-4222-8222-222222222222", signal: { type: "offer", sdp: "v=0" } })
+  }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { sent: true });
+});
+
+test("call signalling rejects recipients outside the conversation", async () => {
+  const db = fakeDb([userRule,
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => null }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/conversations/11111111-1111-4111-8111-111111111111/call-signal", await authed({
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ targetId: "33333333-3333-4333-8333-333333333333", signal: { type: "offer" } })
+  }));
+  assert.equal(response.status, 403);
+});
+
 test("contact matching returns only exact registered email matches and public profiles", async () => {
   const contact = { id: "22222222-2222-4222-8222-222222222222", username: "friend@example.com", display_name: "Friend", password_hash: "SECRET", password_salt: "SECRET", bio: "", created_at: "2026-01-01T00:00:00.000Z" };
   const db = fakeDb([userRule, { match: /FROM users WHERE id != \? AND username IN/, all: (args) => {
