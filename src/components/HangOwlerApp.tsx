@@ -120,7 +120,7 @@ export function HangOwlerApp() {
   const { publicKey } = await keyResponse.json() as { publicKey: string };
   let subscription = await registration.pushManager.getSubscription();
   if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(publicKey).buffer as ArrayBuffer });
-  const response = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(subscription.toJSON()) });
+  const response = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(subscription.toJSON()) });
   if (!response.ok) throw new Error("Could not register this device for push notifications.");
 }
 
@@ -238,7 +238,7 @@ export function HangOwlerApp() {
     if (!response.ok) throw new Error("Could not load your conversations.");
     const data = await response.json();
     const remote = await Promise.all((data.conversations ?? []).map(async (item: { id: string; title: string; is_group: number; last_message?: string }) => {
-      const messagesResponse = await fetch(`/api/conversations/${item.id}/messages`, { headers: { authorization: `Bearer ${token}` } });
+      const messagesResponse = await fetch(`/api/conversations/${item.id}/messages`, { headers: { } });
       const messagesData = messagesResponse.ok ? await messagesResponse.json() : { messages: [] };
       return { id: item.id, title: item.title, isGroup: !!item.is_group, lastMessage: item.last_message || "No messages yet", messages: (messagesData.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) };
     }));
@@ -358,7 +358,7 @@ export function HangOwlerApp() {
     let cancelled = false;
     const refreshLocations = async () => {
       try {
-        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { authorization: `Bearer ${authToken}` } });
+        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { } });
         if (!response.ok) return;
         const data = await response.json();
         if (!cancelled) setSharedLocations(data.locations ?? []);
@@ -381,7 +381,7 @@ export function HangOwlerApp() {
           body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy })
         });
         setLocationStatus("Live location is sharing in this chat (expires after 1 hour).");
-        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { authorization: `Bearer ${authToken}` } });
+        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { } });
         const data = await response.json();
         setSharedLocations(data.locations ?? []);
       } catch { setLocationStatus("Could not update location. Check your connection."); }
@@ -394,7 +394,7 @@ export function HangOwlerApp() {
       // Stop the previous chat's share when the user leaves the chat or disables sharing.
       void fetch(`/api/conversations/${activeChatId}/locations`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${authToken}` },
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "stop" })
       }).catch(() => {
         // Server-side shares still expire automatically after one hour.
@@ -405,8 +405,8 @@ export function HangOwlerApp() {
   async function stopLocationSharing() {
     if (authToken && activeChatId) {
       try {
-        await fetch(`/api/conversations/${activeChatId}/locations`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${authToken}` }, body: JSON.stringify({ action: "stop" }) });
-        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { authorization: `Bearer ${authToken}` } });
+        await fetch(`/api/conversations/${activeChatId}/locations`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "stop" }) });
+        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { } });
         const data = await response.json(); setSharedLocations(data.locations ?? []);
       } catch { /* server expiry remains a safety limit */ }
     }
@@ -420,7 +420,7 @@ export function HangOwlerApp() {
     let socket: WebSocket | undefined;
     const refresh = async () => {
       try {
-        const response = await fetch(`/api/conversations/${activeChatId}/messages`, { headers: { authorization: `Bearer ${authToken}` } });
+        const response = await fetch(`/api/conversations/${activeChatId}/messages`, { headers: { } });
         if (!response.ok) return;
         const data = await response.json();
         if (stopped) return;
@@ -538,7 +538,7 @@ export function HangOwlerApp() {
     const timer = window.setTimeout(async () => {
       setUserSearchLoading(true);
       try {
-        const response = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`, { headers: { authorization: `Bearer ${authToken}` } });
+        const response = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`, { headers: { } });
         const data = response.ok ? await response.json() : { users: [] };
         if (!cancelled) setUserSearchResults(data.users ?? []);
       } catch {
@@ -607,7 +607,7 @@ export function HangOwlerApp() {
       if (!trimmed) { alert("Attachments are not supported on cloud chats yet. Please send a text message."); return; }
       try {
         await api(`/api/conversations/${activeConversation.id}/messages`, { method: "POST", body: JSON.stringify({ text: trimmed }) });
-        const response = await fetch(`/api/conversations/${activeConversation.id}/messages`, { headers: { authorization: `Bearer ${authToken}` } });
+        const response = await fetch(`/api/conversations/${activeConversation.id}/messages`, { headers: { } });
         const data = await response.json();
         setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed, messages: (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) } : conv));
         setDraftText(""); setEmojiOpen(false); return;
