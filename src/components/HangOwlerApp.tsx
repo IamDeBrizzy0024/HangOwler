@@ -959,6 +959,8 @@ export function HangOwlerApp() {
                   <button type="button" role="menuitem" onClick={() => exportConversation(activeConversation)}>Export chat</button>
                   <button type="button" role="menuitem" onClick={() => { alert("Add shortcut is not supported by this browser/app build."); setMenuOpen(false); }}>Add shortcut · Coming soon</button>
                   <button type="button" role="menuitem" onClick={() => addGroupToList(activeConversation.id)}>Add to list</button>
+                  <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>Leave group</button>
+
                   {activeConversation.isGroup && <>
                     <button type="button" role="menuitem" onClick={async () => {
                       try {
@@ -989,7 +991,7 @@ export function HangOwlerApp() {
                   <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); }}>Request location approval</button>
                   <button type="button" role="menuitem" onClick={() => { void shareCurrentLocation(); setMenuOpen(false); }}>Share my location (after approval)</button>
                   {sharedLocations.some(location => location.owner_id === userId && Date.parse(location.expires_at) > Date.now()) && <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); }}>Stop sharing my location</button>}
-                  <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>{authToken ? (activeConversation.isGroup ? "Leave group" : "Leave conversation") : "Delete conversation"}</button>
+                  {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>{authToken ? "Leave conversation" : "Delete conversation"}</button>}
                   <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>Close menu</button>
                 </>}
               </div>
