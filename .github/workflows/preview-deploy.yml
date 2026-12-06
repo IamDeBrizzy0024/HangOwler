@@ -101,7 +101,7 @@ jobs:
               publicKey: Buffer.concat([Buffer.from([4]), Buffer.from(pub.x, "base64url"), Buffer.from(pub.y, "base64url")]).toString("base64url"),
               privateKey: priv.d
             }));
-            NODE
+NODE
             PUBLIC_KEY=$(node -e 'const k=require(process.argv[1]);process.stdout.write(k.publicKey)' "$RUNNER_TEMP/vapid.json")
             PRIVATE_KEY=$(node -e 'const k=require(process.argv[1]);process.stdout.write(k.privateKey)' "$RUNNER_TEMP/vapid.json")
             echo "::add-mask::$PRIVATE_KEY"
