@@ -1,5 +1,5 @@
 name: Deploy HangOwler Preview and run integration tests (never production)
-# Uses `wrangler preview` only. `wrangler deploy` (production) is never run here, and every job
+# Pushes to this workflow file intentionally allow a safe Preview refresh. Uses `wrangler preview` only. `wrangler deploy` (production) is never run here, and every job
 # refuses to run on any ref other than the test branch. Test data is written ONLY to the Preview D1
 # database and removed afterwards.
 on:
