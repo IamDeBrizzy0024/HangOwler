@@ -192,10 +192,20 @@ export function HangOwlerApp() {
   async function api(path: string, options: RequestInit = {}) {
     const response = await fetch(path, {
       ...options,
-      credentials: "same-origin",
+      // The Worker authenticates API calls with its HttpOnly session cookie.
+      // Include it explicitly so browser/Preview contexts do not silently omit it.
+      credentials: "include",
       headers: { "content-type": "application/json", ...(options.headers ?? {}) },
     });
     const data = await response.json().catch(() => ({}));
+    if (response.status === 401) {
+      window.localStorage.removeItem("hangowler_token");
+      setConversations([]);
+      setAuthToken("");
+      setUserId("");
+      setProfile(prev => ({ ...prev, isAuthenticated: false }));
+      throw new Error("Your sign-in session is missing or has expired. Please sign in again.");
+    }
     if (!response.ok) throw new Error(data.error || "Request failed. Please try again.");
     return data;
   }
@@ -244,7 +254,7 @@ export function HangOwlerApp() {
   }
 
   async function loadRemoteConversations(token: string, currentUserId: string) {
-    const response = await fetch("/api/conversations", { credentials: "same-origin" });
+    const response = await fetch("/api/conversations", { credentials: "include" });
     if (!response.ok) throw new Error("Could not load your conversations.");
     const data = await response.json();
     const remote = await Promise.all((data.conversations ?? []).map(async (item: { id: string; title: string; is_group: number; peer_id?: string | null; last_message?: string }) => {
@@ -271,7 +281,7 @@ export function HangOwlerApp() {
     }
     const idToken = await firebaseUser.getIdToken(true);
     const response = await fetch("/api/auth/firebase", {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
+      method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Could not finish Firebase sign-in.");
@@ -362,7 +372,7 @@ export function HangOwlerApp() {
     (async () => {
       if (!authToken) { setProfile(prev => ({ ...prev, isAuthenticated: false })); setAuthLoading(false); return; }
       try {
-        const response = await fetch("/api/auth/me", { credentials: "same-origin" });
+        const response = await fetch("/api/auth/me", { credentials: "include" });
         if (response.status === 401) {
           // Only a definitive "not signed in" answer from the server ends the session.
           window.localStorage.removeItem("hangowler_token");
