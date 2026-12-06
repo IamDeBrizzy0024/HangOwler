@@ -373,9 +373,6 @@ export default {
   }
 };
 
-const WS_CLOSING = 2;
-const EVICT_HANDSHAKE_WAIT_MS = 3000;
-
 export class ChatRoom {
   private state: DurableObjectStateLike;
   constructor(state: DurableObjectStateLike) { this.state = state; }
@@ -389,22 +386,17 @@ export class ChatRoom {
       return json({ delivered: true });
     }
     if (request.method === "POST" && url.pathname === "/evict") {
-      const input = await request.json().catch(() => null) as { userId?: unknown; diag?: unknown } | null;
+      const input = await request.json().catch(() => null) as { userId?: unknown } | null;
       const userId = typeof input?.userId === "string" ? input.userId : "";
       if (!userId) return error("userId required.", 400);
       const targets = this.state.getWebSockets(userId);
       let closed = 0;
       for (const socket of targets) {
-        try { if (input?.diag === "1000") socket.close(1000, "Removed from conversation"); else if (input?.diag === "nocode") socket.close(); else socket.close(4403, "Removed from conversation"); closed++; } catch { /* already closed */ }
+        try { socket.close(4403, "Removed from conversation"); closed++; } catch { /* already closed */ }
       }
-      // close() only starts the closing handshake: the socket stays CLOSING (and keeps showing up in
-      // getWebSockets()) until the peer acknowledges. Wait briefly so the response reports whether the
-      // handshake really finished instead of the instant after close() was called.
-      const stillClosing = () => targets.filter((socket) => socket.readyState === WS_CLOSING).length;
-      const deadline = Date.now() + EVICT_HANDSHAKE_WAIT_MS;
-      while (stillClosing() > 0 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50));
-      const closing = stillClosing();
-      return json({ evicted: closed, open: this.state.getWebSockets().length, ...(closing ? { closing } : {}) });
+      // The DO removes sockets from its open set as soon as close() is initiated.
+      // Do not wait for the remote client's close event: some WebSocket clients delay it.
+      return json({ evicted: closed, open: this.state.getWebSockets().length });
     }
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return error("WebSocket upgrade required.", 426);
     const socketOwner = request.headers.get("x-hangowler-user") ?? "";
