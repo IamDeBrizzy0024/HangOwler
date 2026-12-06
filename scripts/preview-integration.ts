@@ -44,7 +44,7 @@ const nextMessage = (socket: WebSocket) => new Promise<any>((resolve, reject) =>
 
 let directId = "", groupId = "";
 let groupSocketB: WebSocket | undefined;
-const groupSocketT0 = Date.now();
+let groupSocketT0 = Date.now();
 const groupSocketLog: string[] = [];
 
 await check("health endpoint returns ok", async () => {
@@ -128,20 +128,32 @@ await check("push subscription lifecycle", async () => {
   expect((await api("/api/push/subscribe", { method: "POST", token: tokens.A, body: { endpoint, keys: { p256dh: "k", auth: "a" } } })).data.subscribed === true, "subscribe failed");
   expect((await api("/api/push/unsubscribe", { method: "POST", token: tokens.A, body: { endpoint } })).data.unsubscribed === true, "unsubscribe failed");
 });
+// Diagnostic only (never recorded as a pass or a fail): how long this Node client takes to see a close that IT started.
+try {
+  const probe = await openSocket(directId, tokens.A);
+  const started = Date.now();
+  const elapsed = await new Promise<string>((resolve) => { probe.onclose = () => resolve(`${Date.now() - started}ms`); setTimeout(() => resolve(">10000ms"), 10000); probe.close(1000, "probe"); });
+  console.log(`INFO  client-initiated close event took ${elapsed}`);
+} catch (cause) { console.log(`INFO  client-initiated close probe could not run: ${cause instanceof Error ? cause.message : cause}`); }
 await check("leaving a conversation removes only the caller's membership", async () => {
   // Register before DELETE: the server can complete the close handshake before
   // the HTTP response reaches this test process.
   const socketClosed = new Promise<boolean>((resolve) => { groupSocketB!.onclose = () => resolve(true); setTimeout(() => resolve(false), 10000); });
+  groupSocketT0 = Date.now(); // diagnostic timestamps below are relative to the leave request
+  const leftOpenAt: number[] = [];
+  const watcher = setInterval(() => { if (groupSocketB!.readyState !== 1 && !leftOpenAt.length) leftOpenAt.push(Date.now() - groupSocketT0); }, 50);
   const left = await api(`/api/conversations/${groupId}`, { method: "DELETE", token: tokens.B });
   expect(left.data.left === true, "leave failed");
   const closed = await socketClosed;
-  let diagnostics = "";
+  clearInterval(watcher);
+  let diagnostics = ` | client stopped being OPEN after ${leftOpenAt[0] ?? "never"}ms`;
+  diagnostics = closed ? "" : diagnostics;
   if (!closed) {
     // Evidence only: the check still fails below. Keep watching the socket to learn whether the close is
     // late or never arrives, and what the client's own socket state is.
     const stateAtTimeout = groupSocketB!.readyState;
     await new Promise((resolve) => setTimeout(resolve, 20000));
-    diagnostics = ` | client readyState at 10s=${stateAtTimeout}, at 30s=${groupSocketB!.readyState} | socket events: ${groupSocketLog.join("; ") || "none"}`;
+    diagnostics += ` | client readyState at 10s=${stateAtTimeout}, at 30s=${groupSocketB!.readyState} | socket events (ms after the leave request): ${groupSocketLog.join("; ") || "none"}`;
   }
   expect(closed, `the member who left still has an open live socket (leave response: ${JSON.stringify(left.data)})${diagnostics}`);
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.B })).status === 404, "left member still has access");
