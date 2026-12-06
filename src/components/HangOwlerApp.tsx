@@ -109,7 +109,7 @@ export function HangOwlerApp() {
   if (!enabled) {
     const existing = await registration.pushManager.getSubscription();
     if (existing) {
-      await fetch("/api/push/unsubscribe", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ endpoint: existing.endpoint }) });
+      await fetch("/api/push/unsubscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: existing.endpoint }) });
       await existing.unsubscribe();
     }
     return;
@@ -139,6 +139,10 @@ export function HangOwlerApp() {
   const [newChatIsGroup, setNewChatIsGroup] = useState(false);
   const [userSearchResults, setUserSearchResults] = useState<Array<{ id: string; username: string; displayName: string }>>([]);
   const [userSearchLoading, setUserSearchLoading] = useState(false);
+  const [contactMatches, setContactMatches] = useState<Array<{ id: string; username: string; displayName: string; bio?: string }>>([]);
+  const [unmatchedContacts, setUnmatchedContacts] = useState<Array<{ name: string; email?: string }>>([]);
+  const [contactImportBusy, setContactImportBusy] = useState(false);
+  const [contactImportMessage, setContactImportMessage] = useState("");
 
   const [draftText, setDraftText] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -178,15 +182,59 @@ export function HangOwlerApp() {
   async function api(path: string, options: RequestInit = {}) {
     const response = await fetch(path, {
       ...options,
-      headers: { "content-type": "application/json", ...(authToken ? { authorization: `Bearer ${authToken}` } : {}), ...(options.headers ?? {}) },
+      credentials: "same-origin",
+      headers: { "content-type": "application/json", ...(options.headers ?? {}) },
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Request failed. Please try again.");
     return data;
   }
 
+  async function handleImportContacts() {
+    const picker = navigator as Navigator & {
+      contacts?: { select: (properties: string[], options?: { multiple?: boolean }) => Promise<Array<{ name?: string[]; email?: string[]; tel?: string[] }>> };
+    };
+    if (!picker.contacts?.select) {
+      setContactImportMessage("Contact import is supported in compatible mobile browsers. You can still search by name or username below.");
+      return;
+    }
+    setContactImportBusy(true);
+    setContactImportMessage("");
+    try {
+      const selected = await picker.contacts.select(["name", "email"], { multiple: true });
+      const contacts = selected.map(contact => ({ name: contact.name?.[0]?.trim() || "Friend", emails: (contact.email ?? []).map(email => email.trim().toLowerCase()).filter(Boolean) }));
+      const emails = [...new Set(contacts.flatMap(contact => contact.emails))];
+      const data = emails.length ? await api("/api/contacts/match", { method: "POST", body: JSON.stringify({ emails }) }) : { users: [] };
+      const matches = (data.users ?? []) as Array<{ id: string; username: string; displayName: string; bio?: string }>;
+      const matchedEmails = new Set(matches.map(person => person.username.toLowerCase()));
+      const unmatched = contacts.filter(contact => !contact.emails.some(email => matchedEmails.has(email))).map(contact => ({ name: contact.name, email: contact.emails[0] }));
+      setContactMatches(matches);
+      setUnmatchedContacts(unmatched);
+      setContactImportMessage(matches.length
+        ? `Found ${matches.length} HangOwler contact${matches.length === 1 ? "" : "s"}.`
+        : "No selected contacts are registered yet. You can invite them below.");
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setContactImportMessage(error instanceof Error ? error.message : "Could not read your contacts.");
+    } finally {
+      setContactImportBusy(false);
+    }
+  }
+
+  async function handleInviteContact(name: string) {
+    const inviteUrl = window.location.origin;
+    const message = `Join me on HangOwler so we can chat: ${inviteUrl}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "Join me on HangOwler", text: message, url: inviteUrl });
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(message); setContactImportMessage("Invite link copied. Send it to your contact."); }
+      else window.prompt(`Copy this invite for ${name}:`, message);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setContactImportMessage("Could not open the share sheet. Please copy the invite link manually.");
+    }
+  }
+
   async function loadRemoteConversations(token: string, currentUserId: string) {
-    const response = await fetch("/api/conversations", { headers: { authorization: `Bearer ${token}` } });
+    const response = await fetch("/api/conversations", { credentials: "same-origin" });
     if (!response.ok) throw new Error("Could not load your conversations.");
     const data = await response.json();
     const remote = await Promise.all((data.conversations ?? []).map(async (item: { id: string; title: string; is_group: number; last_message?: string }) => {
@@ -282,7 +330,7 @@ export function HangOwlerApp() {
     (async () => {
       if (!authToken) { setProfile(prev => ({ ...prev, isAuthenticated: false })); setAuthLoading(false); return; }
       try {
-        const response = await fetch("/api/auth/me", { headers: { authorization: `Bearer ${authToken}` } });
+        const response = await fetch("/api/auth/me", { credentials: "same-origin" });
         if (response.status === 401) {
           // Only a definitive "not signed in" answer from the server ends the session.
           window.localStorage.removeItem("hangowler_token");
@@ -329,7 +377,7 @@ export function HangOwlerApp() {
       try {
         await fetch(`/api/conversations/${activeChatId}/locations`, {
           method: "POST",
-          headers: { "content-type": "application/json", authorization: `Bearer ${authToken}` },
+          headers: { "content-type": "application/json" },
           body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy })
         });
         setLocationStatus("Live location is sharing in this chat (expires after 1 hour).");
@@ -961,7 +1009,7 @@ export function HangOwlerApp() {
         <section className="contacts-screen">
           <header className="top-bar contacts-top">
             <div><h1>{appText.contactsHeading}</h1><p>{appText.contactsSubtitle}</p></div>
-            <span className="sync-pill">{appText.contacts}</span>
+            <button type="button" className="sync-pill" onClick={handleImportContacts} disabled={contactImportBusy}>{contactImportBusy ? "Loading…" : appText.contacts}</button>
           </header>
           {creatingChat ? (
             <div className="contact-picker">
@@ -1012,6 +1060,28 @@ export function HangOwlerApp() {
                 <span aria-hidden="true">⌕</span>
                 <input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={appText.searchPeople} aria-label={appText.searchPeople} />
               </label>
+              {contactImportMessage && <p className="contact-picker-hint" role="status">{contactImportMessage}</p>}
+              {contactMatches.length > 0 && <div className="contact-directory-list">
+                {contactMatches.map(person => <div className="contact-person-row" key={person.id}>
+                  <span className="contact-person-avatar">{person.displayName.trim().charAt(0).toUpperCase()}</span>
+                  <span className="contact-person-info"><strong>{person.displayName}</strong><small>@{person.username}</small></span>
+                  <button type="button" className="contact-person-message" onClick={async () => {
+                    try {
+                      const data = await api("/api/conversations", { method: "POST", body: JSON.stringify({ title: person.username, isGroup: false }) });
+                      const conversation = { ...data.conversation, messages: [] } as Conversation;
+                      setConversations(prev => [conversation, ...prev.filter(item => item.id !== conversation.id)]);
+                      openConversation(conversation.id);
+                    } catch (error) { alert(error instanceof Error ? error.message : "Could not start chat."); }
+                  }}>{appText.messageAction}</button>
+                </div>)}
+              </div>}
+              {unmatchedContacts.length > 0 && <div className="contact-directory-list">
+                {unmatchedContacts.map((person, index) => <div className="contact-person-row" key={`${person.name}-${person.email ?? index}`}>
+                  <span className="contact-person-avatar">{person.name.charAt(0).toUpperCase()}</span>
+                  <span className="contact-person-info"><strong>{person.name}</strong><small>{person.email || "Not registered yet"}</small></span>
+                  <button type="button" className="contact-person-message" onClick={() => void handleInviteContact(person.name)}>Invite</button>
+                </div>)}
+              </div>}
               <div className="contacts-directory-kicker">{appText.directory}</div>
               <div className="contacts-directory-intro">
                 <h2>{appText.who}</h2>
