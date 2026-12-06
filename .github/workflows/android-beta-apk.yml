@@ -49,8 +49,10 @@ jobs:
           npm test
           npm run build
 
-      - name: Install Android platform tools
+      - name: Install Android SDK packages
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Install Capacitor Android tooling
         run: npm install --no-save --no-package-lock @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
