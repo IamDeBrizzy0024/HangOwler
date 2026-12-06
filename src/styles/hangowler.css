@@ -692,3 +692,38 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   .auth-premium .auth-brand{padding-top:8px}
   .auth-premium .auth-main{margin-top:18px}
 }
+
+
+/* Latest Figma workstation alignment: Calls and Profile (390 × 844 mobile frames). */
+.calls-screen-figma{gap:18px;padding:28px 16px 20px;background:#100d19;color:#f8f6fc}
+.calls-screen-figma .calls-heading-redesign{align-items:center}
+.calls-screen-figma .calls-heading-redesign p{margin:5px 0 0;color:#a7a0b5;font-size:.82rem}
+.calls-new-button{min-height:40px;padding:0 13px;border:1px solid #7950c8;border-radius:13px;background:#35264f;color:#f8f6fc;font-size:.8rem;font-weight:750;white-space:nowrap}
+.calls-filter-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;border:1px solid #332b43;border-radius:14px;background:#1b1726}
+.calls-filter-row span{display:grid;place-items:center;min-height:31px;border-radius:10px;color:#aaa2b8;font-size:.78rem;font-weight:650}
+.calls-filter-row span.selected{background:#49316d;color:#fff}
+.calls-history-empty{display:grid;gap:12px;min-height:0}
+.calls-history-section,.profile-account-heading{padding:2px 1px;color:#9b91ad;font-size:.7rem;font-weight:800;letter-spacing:.12em}
+.calls-history-empty .calls-empty-state{min-height:230px;margin:0}
+.profile-screen-figma{gap:14px;padding:24px 16px 20px;background:#100d19;color:#f8f6fc;overflow-y:auto}
+.profile-screen-figma .profile-top-redesign{padding:0;background:transparent}
+.profile-screen-figma .profile-identity-card{min-height:193px;align-content:center;margin:0;padding:18px;border:1px solid #332b43;border-radius:21px;background:#1b1726}
+.profile-screen-figma .profile-stats-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0;padding:13px 8px;border:1px solid #332b43;border-radius:17px;background:#1b1726}
+.profile-screen-figma .profile-stats-card>div{display:grid;justify-items:center;gap:4px}
+.profile-screen-figma .profile-account-menu{display:grid;gap:0;overflow:hidden;border:1px solid #332b43;border-radius:17px;background:#1b1726}
+.profile-account-menu button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;padding:10px 15px;border:0;border-bottom:1px solid #ffffff0d;background:transparent;color:#f8f6fc;text-align:left}
+.profile-account-menu button:last-child{border-bottom:0}
+.profile-account-menu button>span{display:grid;gap:4px;min-width:0}
+.profile-account-menu strong{font-size:.88rem;font-weight:700}
+.profile-account-menu small{color:#a7a0b5;font-size:.75rem}
+.profile-account-menu button>b{color:#a995d1;font-size:1.45rem;font-weight:400}
+.profile-edit-panel{display:grid;gap:12px;padding:16px;border:1px solid #332b43;border-radius:17px;background:#1b1726}
+.profile-edit-panel label{display:grid;gap:7px}
+.profile-edit-panel label>span{color:#a7a0b5;font-size:.8rem}
+.profile-edit-panel input,.profile-edit-panel textarea{width:100%;padding:12px;border:1px solid #332b43;border-radius:12px;background:#261f35;color:#f8f6fc;font:inherit}
+@media(max-width:380px){.calls-screen-figma,.profile-screen-figma{padding-left:14px;padding-right:14px}.calls-new-button{padding:0 10px;font-size:.75rem}}
+.hangowler-main[data-theme="light"] .calls-screen-figma,.hangowler-main[data-theme="light"] .profile-screen-figma{background:#f5f6fb;color:#202235}
+.hangowler-main[data-theme="light"] .calls-screen-figma .calls-heading-redesign h1,.hangowler-main[data-theme="light"] .profile-screen-figma .profile-top-redesign h1{color:#202235}
+.hangowler-main[data-theme="light"] .calls-filter-row,.hangowler-main[data-theme="light"] .profile-screen-figma .profile-identity-card,.hangowler-main[data-theme="light"] .profile-screen-figma .profile-stats-card,.hangowler-main[data-theme="light"] .profile-account-menu,.hangowler-main[data-theme="light"] .profile-edit-panel{background:#fff;border-color:#dce0eb}
+.hangowler-main[data-theme="light"] .profile-account-menu button{color:#202235;border-color:#e4e7ef}
+.hangowler-main[data-theme="light"] .profile-account-menu small,.hangowler-main[data-theme="light"] .profile-edit-panel label>span{color:#626b80}
