@@ -853,18 +853,19 @@ export function HangOwlerApp() {
     );
   }
 
-  const effectiveTheme = preferences.theme === "system"
-    ? (window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark")
-    : preferences.theme;
+  const [systemTheme, setSystemTheme] = useState<"dark" | "light">(() =>
+    window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark"
+  );
+  const effectiveTheme = preferences.theme === "system" ? systemTheme : preferences.theme;
 
   useEffect(() => {
-    if (preferences.theme !== "system" || !window.matchMedia) return;
+    if (!window.matchMedia) return;
     const media = window.matchMedia("(prefers-color-scheme: light)");
-    const update = () => document.documentElement.dataset.theme = media.matches ? "light" : "dark";
+    const update = () => setSystemTheme(media.matches ? "light" : "dark");
     update();
     media.addEventListener?.("change", update);
     return () => media.removeEventListener?.("change", update);
-  }, [preferences.theme]);
+  }, []);
 
   return (
     <div
