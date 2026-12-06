@@ -853,8 +853,23 @@ export function HangOwlerApp() {
     );
   }
 
+  const effectiveTheme = preferences.theme === "system"
+    ? (window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark")
+    : preferences.theme;
+
+  useEffect(() => {
+    if (preferences.theme !== "system" || !window.matchMedia) return;
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const update = () => document.documentElement.dataset.theme = media.matches ? "light" : "dark";
+    update();
+    media.addEventListener?.("change", update);
+    return () => media.removeEventListener?.("change", update);
+  }, [preferences.theme]);
+
   return (
     <div
+      data-theme={effectiveTheme}
+      style={{ ["--app-accent" as string]: preferences.accentColor } as React.CSSProperties}
       className={`hangowler-main ${preferences.compactMode ? "is-compact" : ""}`}
     >
       {activeTab === "chats" && (
@@ -985,7 +1000,7 @@ export function HangOwlerApp() {
               <div className="settings-option settings-option-muted"><div><strong>Default hangout type</strong><small>Group hangout</small></div><span className="settings-soon">Coming soon</span></div>
               <div className="settings-option settings-option-muted"><div><strong>Maximum participants</strong><small>Participant limits will be configurable later</small></div><span className="settings-soon">Coming soon</span></div></section>
             <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">◉</span><div><h2>Appearance</h2><p>Personalize the look and feel</p></div></div>
-              <div className="settings-theme-row"><strong>Theme</strong><div className="settings-theme-choice"><span className="selected">☾ Dark</span><span className="disabled">☀ Light</span><span className="disabled">▣ System</span></div></div>
+              <div className="settings-theme-row"><strong>Theme</strong><div className="settings-theme-choice" role="group" aria-label="Theme">{([{value:"dark",label:"☾ Dark"},{value:"light",label:"☀ Light"},{value:"system",label:"▣ System"}] as const).map(option=><button key={option.value} type="button" aria-pressed={preferences.theme===option.value} className={preferences.theme===option.value?"selected":""} onClick={()=>setPreferences(p=>({...p,theme:option.value}))}>{option.label}</button>)}</div></div>
               <div className="settings-colour-row"><strong>Accent colour</strong><div className="settings-colours" role="group" aria-label="Accent colour">{["#8b5cf6","#3568ff","#08b69a","#a7c900","#ff922e","#e12b88"].map(color=><button key={color} type="button" aria-label={"Use "+color+" accent"} aria-pressed={preferences.accentColor===color} className={preferences.accentColor===color?"selected":""} style={{backgroundColor:color}} onClick={()=>setPreferences(p=>({...p,accentColor:color}))}/>)}</div></div><p className="settings-footnote">Your colour choice is saved automatically on this device.</p></section>
             <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">⚒</span><div><h2>Advanced</h2><p>Fine-tune your experience</p></div></div>
               <div className="settings-option"><div><strong>Compact chat layout</strong><small>Show conversations with less spacing</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.compactMode} onChange={e=>setPreferences(p=>({...p,compactMode:e.target.checked}))}/><span/></label></div>
