@@ -11,7 +11,7 @@ const idTokenFor = (project: string) => `${b64({ alg: "RS256" })}.${b64({ aud: p
 
 type Row = Record<string, unknown>;
 type Rule = { match: RegExp; first?: (args: unknown[]) => Row | null | never; all?: (args: unknown[]) => Row[]; run?: (args: unknown[]) => void };
-const owl: Row = { id: "11111111-1111-4111-8111-111111111111", username: "owl@example.com", display_name: "Owl", password_hash: "SECRET-HASH", password_salt: "SECRET-SALT", bio: "hi", created_at: "2026-01-01T00:00:00.000Z" };
+const owl: Row = { id: "11111111-1111-4111-8111-111111111111", username: "owl@example.com", public_username: "owl_one", display_name: "Owl", password_hash: "SECRET-HASH", password_salt: "SECRET-SALT", bio: "hi", created_at: "2026-01-01T00:00:00.000Z" };
 
 /** A tiny in-memory stand-in for D1 that routes statements by regular expression and records writes. */
 function fakeDb(rules: Rule[] = []) {
@@ -97,7 +97,8 @@ test("/api/auth/me returns the public profile and never leaks password material"
   assert.equal(response.status, 200);
   const text = await response.text();
   assert.doesNotMatch(text, /SECRET-HASH|SECRET-SALT|password/i);
-  assert.deepEqual(JSON.parse(text).user, { id: owl.id, username: owl.username, displayName: "Owl", bio: "hi" });
+  assert.deepEqual(JSON.parse(text).user, { id: owl.id, username: "owl_one", displayName: "Owl", bio: "hi" });
+  assert.doesNotMatch(text, /owl@example\.com/);
 });
 
 test("a database outage is a 500, never a 401 that would sign users out", async () => {
@@ -166,10 +167,10 @@ test("unverifiable tokens (Google says no) are refused", async () => {
   finally { stub.restore(); }
 });
 
-test("a verified firebase user gets an account, a lower-cased email username and a session", async () => {
+test("a verified firebase user gets a private email identity, no public username, and a session", async () => {
   const stub = stubFirebase(verified);
   try {
-    const created: Row = { ...owl, id: "created-id", username: "new.owl@example.com", display_name: "New Owl" };
+    const created: Row = { ...owl, id: "created-id", username: "new.owl@example.com", public_username: null, display_name: "New Owl" };
     const db = fakeDb([
       { match: /JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid/, first: () => null },
       { match: /SELECT id FROM users WHERE username/, first: () => null },
@@ -177,8 +178,9 @@ test("a verified firebase user gets an account, a lower-cased email username and
     ]);
     const response = await firebaseCall(makeEnv(db).env, idTokenFor(PROJECT));
     assert.equal(response.status, 200);
-    const data = await response.json() as { user: { username: string } };
-    assert.equal(data.user.username, "new.owl@example.com");
+    const data = await response.json() as { user: { username: string }; usernameRequired?: boolean };
+    assert.equal(data.user.username, "");
+    assert.equal(data.usernameRequired, true);
     assert.ok(db.writes.some((w) => /INSERT INTO users/.test(w.sql) && w.args.includes("new.owl@example.com")));
     assert.ok(db.writes.some((w) => /INSERT INTO firebase_identities/.test(w.sql) && w.args.includes("fb-uid-1")));
     assert.equal(await verifyToken(response.headers.get("set-cookie")?.match(/__Host-hangowler_session=([^;]+)/)?.[1] ?? "", SECRET), "created-id");
@@ -327,7 +329,7 @@ test("call signalling rejects recipients outside the conversation", async () => 
 });
 
 test("contact matching returns only exact registered email matches and public profiles", async () => {
-  const contact = { id: "22222222-2222-4222-8222-222222222222", username: "friend@example.com", display_name: "Friend", password_hash: "SECRET", password_salt: "SECRET", bio: "", created_at: "2026-01-01T00:00:00.000Z" };
+  const contact = { id: "22222222-2222-4222-8222-222222222222", username: "friend@example.com", public_username: "friend_owl", display_name: "Friend", password_hash: "SECRET", password_salt: "SECRET", bio: "", created_at: "2026-01-01T00:00:00.000Z" };
   const db = fakeDb([userRule, { match: /FROM users WHERE id != \? AND username IN/, all: (args) => {
     assert.deepEqual(args, [owl.id, "friend@example.com"]);
     return [contact];
@@ -337,7 +339,8 @@ test("contact matching returns only exact registered email matches and public pr
   assert.equal(response.status, 200);
   const text = await response.text();
   assert.doesNotMatch(text, /SECRET|password_hash|password_salt/i);
-  assert.deepEqual(JSON.parse(text).users, [{ id: contact.id, username: contact.username, displayName: "Friend", bio: "" }]);
+  assert.deepEqual(JSON.parse(text).users, [{ id: contact.id, username: "friend_owl", displayName: "Friend", bio: "" }]);
+  assert.doesNotMatch(text, /friend@example\.com/);
 });
 
 test("contact matching is unavailable without a signed-in session", async () => {
@@ -352,15 +355,16 @@ test("user search ignores one-character queries and rejects absurdly long ones",
   assert.equal((await call(env, `/api/users/search?q=${"a".repeat(41)}`, await authed())).status, 400);
 });
 
-test("invalid GPS coordinates are rejected", async () => {
+test("legacy location writes fail closed until recipient consent is implemented", async () => {
   const db = fakeDb([userRule, { match: /FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) }]);
   const { env } = makeEnv(db);
   const id = "22222222-2222-4222-8222-222222222222";
-  const post = async (payload: unknown) => (await call(env, `/api/conversations/${id}/locations`, await authed({ method: "POST", body: JSON.stringify(payload) }))).status;
-  assert.equal(await post({ latitude: 999, longitude: 0 }), 400);
-  assert.equal(await post({ latitude: 0, longitude: 181 }), 400);
-  assert.equal(await post({ latitude: "x", longitude: 0 }), 400);
-  assert.equal(await post({ latitude: -6.1659, longitude: 39.2026, accuracy: 10 }), 200);
+  const post = await call(env, `/api/conversations/${id}/locations`, await authed({ method: "POST", body: JSON.stringify({ latitude: -6.1659, longitude: 39.2026, accuracy: 10 }) }));
+  assert.equal(post.status, 423);
+  assert.match(await post.text(), /recipient explicitly approves/i);
+  const get = await call(env, `/api/conversations/${id}/locations`, await authed());
+  assert.equal(get.status, 200);
+  assert.deepEqual(await get.json(), { locations: [], sharingDisabled: true });
 });
 
 test("authenticated unknown API routes are 404 and other paths fall through to the static assets", async () => {
