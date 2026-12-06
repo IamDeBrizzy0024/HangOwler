@@ -46,7 +46,7 @@ function makeEnv(db: ReturnType<typeof fakeDb>, overrides: Record<string, unknow
 }
 
 const call = (env: never, path: string, init: RequestInit = {}) => worker.fetch(new Request(`https://hangowler.test${path}`, { ...init, headers: { ...(init.headers ?? {}), ...(init.method && init.method !== "GET" ? { origin: "https://hangowler.test" } : {}) } }), env);
-const authed = async (extra: RequestInit = {}) => ({ ...extra, headers: { cookie: `hangowler_session=${await signToken({ id: owl.id as string, username: owl.username as string }, SECRET)}`, ...(extra.headers ?? {}) } });
+const authed = async (extra: RequestInit = {}) => ({ ...extra, headers: { cookie: `__Host-hangowler_session=${await signToken({ id: owl.id as string, username: owl.username as string }, SECRET)}`, ...(extra.headers ?? {}) } });
 const userRule: Rule = { match: /FROM users WHERE id = \?/, first: () => owl };
 
 test("health endpoint works without auth and sets security headers", async () => {
@@ -58,6 +58,14 @@ test("health endpoint works without auth and sets security headers", async () =>
   assert.equal(data.service, "HangOwler API");
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+
+test("logout clears a stale session cookie without requiring authentication", async () => {
+  const response = await worker.fetch(new Request("https://hangowler.test/api/auth/logout", { method: "POST", headers: { origin: "https://hangowler.test", cookie: "__Host-hangowler_session=expired" } }), env);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("set-cookie") ?? "", /__Host-hangowler_session=;/);
+  assert.match(response.headers.get("set-cookie") ?? "", /Max-Age=0/);
 });
 
 test("protected routes require an HttpOnly cookie and reject JavaScript bearer tokens", async () => {
@@ -77,9 +85,9 @@ test("cross-origin state-changing requests are blocked", async () => {
 
 test("garbage and expired tokens are rejected with 401", async () => {
   const { env } = makeEnv(fakeDb([userRule]));
-  assert.equal((await call(env, "/api/auth/me", { headers: { cookie: "hangowler_session=nope" } })).status, 401);
+  assert.equal((await call(env, "/api/auth/me", { headers: { cookie: "__Host-hangowler_session=nope" } })).status, 401);
   const expired = await signToken({ id: owl.id as string, username: "x" }, SECRET, 1000);
-  assert.equal((await call(env, "/api/auth/me", { headers: { cookie: `hangowler_session=${expired}` } })).status, 401);
+  assert.equal((await call(env, "/api/auth/me", { headers: { cookie: `__Host-hangowler_session=${expired}` } })).status, 401);
 });
 
 test("/api/auth/me returns the public profile and never leaks password material", async () => {
@@ -118,7 +126,7 @@ test("legacy login rejects wrong passwords and Firebase-linked accounts", async 
   assert.match(ok.headers.get("set-cookie") ?? "", /HttpOnly/);
   assert.match(ok.headers.get("set-cookie") ?? "", /Secure/);
   assert.match(ok.headers.get("set-cookie") ?? "", /SameSite=Strict/);
-  assert.equal(await verifyToken(ok.headers.get("set-cookie")?.match(/hangowler_session=([^;]+)/)?.[1] ?? "", SECRET), owl.id);
+  assert.equal(await verifyToken(ok.headers.get("set-cookie")?.match(/__Host-hangowler_session=([^;]+)/)?.[1] ?? "", SECRET), owl.id);
 });
 
 function stubFirebase(user: Record<string, unknown> | null, status = 200) {
@@ -172,7 +180,7 @@ test("a verified firebase user gets an account, a lower-cased email username and
     assert.equal(data.user.username, "new.owl@example.com");
     assert.ok(db.writes.some((w) => /INSERT INTO users/.test(w.sql) && w.args.includes("new.owl@example.com")));
     assert.ok(db.writes.some((w) => /INSERT INTO firebase_identities/.test(w.sql) && w.args.includes("fb-uid-1")));
-    assert.equal(await verifyToken(response.headers.get("set-cookie")?.match(/hangowler_session=([^;]+)/)?.[1] ?? "", SECRET), "created-id");
+    assert.equal(await verifyToken(response.headers.get("set-cookie")?.match(/__Host-hangowler_session=([^;]+)/)?.[1] ?? "", SECRET), "created-id");
   } finally { stub.restore(); }
 });
 
