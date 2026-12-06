@@ -971,13 +971,10 @@ export function HangOwlerApp() {
                 <div className="chat-dropdown-heading">{moreMenuOpen ? "More" : activeConversation.isGroup ? "Group options" : "Conversation options"}</div>
                 {moreMenuOpen ? <>
                   <button type="button" role="menuitem" onClick={() => setMoreMenuOpen(false)}>‹ Back</button>
-                  <button type="button" role="menuitem" onClick={() => { if (activeConversation.isGroup) reportGroupLocally(activeConversation); else { alert("Report submission is not connected yet."); setMenuOpen(false); } }}>Report{activeConversation.isGroup ? " group" : " contact"}</button>
-                  {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => { alert("Blocking is not available until server-side block controls are implemented."); setMenuOpen(false); }}>Block · Coming soon</button>}
+                  {activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => reportGroupLocally(activeConversation)}>Report group</button>}
                   <button type="button" role="menuitem" onClick={() => handleClearMessages(activeConversation.id)}>Clear chat</button>
                   <button type="button" role="menuitem" onClick={() => exportConversation(activeConversation)}>Export chat</button>
-                  <button type="button" role="menuitem" onClick={() => { alert("Add shortcut is not supported by this browser/app build."); setMenuOpen(false); }}>Add shortcut · Coming soon</button>
                   <button type="button" role="menuitem" onClick={() => addGroupToList(activeConversation.id)}>Add to list</button>
-                  <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>Leave group</button>
 
                   {activeConversation.isGroup && <>
                     <button type="button" role="menuitem" onClick={async () => {
@@ -994,7 +991,20 @@ export function HangOwlerApp() {
                       try { await api(`/api/conversations/${activeConversation.id}/members`, { method: "POST", body: JSON.stringify({ username }) }); alert("Member added to the group."); setMenuOpen(false); setMoreMenuOpen(false); }
                       catch (error) { alert(error instanceof Error ? error.message : "Could not invite this person."); }
                     }}>Invite member</button>
+                    <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>Leave group</button>
                   </>}
+
+                  <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); setMoreMenuOpen(false); }}>Request location approval</button>
+                  <button type="button" role="menuitem" onClick={() => { void shareCurrentLocation(); setMenuOpen(false); setMoreMenuOpen(false); }}>Share my location (after approval)</button>
+                  {sharedLocations.some(location => location.owner_id === userId && Date.parse(location.expires_at) > Date.now()) && <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); setMoreMenuOpen(false); }}>Stop sharing my location</button>}
+                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>Close menu</button>
+                </> : <>
+                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); closeConversation(); setActiveTab("contacts"); setCreatingChat(true); setNewChatIsGroup(true); }}>New group</button>
+                  <button type="button" role="menuitem" onClick={() => { const term = window.prompt("Search messages in this conversation:"); if (term?.trim()) { const matches = activeConversation.messages.filter(message => message.text.toLowerCase().includes(term.trim().toLowerCase())); alert(matches.length ? matches.map(message => `${message.timestamp}: ${message.text}`).join("\\n\\n") : "No matching messages found."); } }}>Search</button>
+                  <button type="button" role="menuitem" aria-haspopup="true" aria-expanded={moreMenuOpen} onClick={() => setMoreMenuOpen(true)}>More ›</button>
+                  {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>{authToken ? "Leave conversation" : "Delete conversation"}</button>}
+                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>Close menu</button>
+                </>}
 
                 </> : <>
                   <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); closeConversation(); setActiveTab("contacts"); setCreatingChat(true); setNewChatIsGroup(true); }}>New group</button>
