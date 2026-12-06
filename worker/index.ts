@@ -27,7 +27,7 @@ interface D1Result<T> { results: T[]; success: boolean; meta?: { changes?: numbe
 
 type UserRow = { id: string; username: string; public_username?: string | null; display_name: string; password_hash: string; password_salt: string; bio: string | null; created_at: string };
 type ConversationRow = { id: string; peer_id?: string | null; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
-type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string };
+type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string; attachment_name?: string | null; attachment_data_url?: string | null };
 
 const DEFAULT_FIREBASE_API_KEY = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
 const DEFAULT_FIREBASE_PROJECT_ID = "nightowler-15dd5";
@@ -352,14 +352,54 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ left: true, evicted: eviction.evicted, open: eviction.open, ...(eviction.closing ? { closing: eviction.closing } : {}) });
   }
 
-  const locationMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/locations$/i);
+  const locationMatch = path.match(/^\\/api\\/conversations\\/([a-f0-9-]+)\\/locations(?:\\/(requests)(?:\\/([a-f0-9-]+))?)?$/i);
   if (locationMatch) {
     const conversationId = locationMatch[1];
+    const isRequests = locationMatch[2] === "requests";
+    const ownerId = locationMatch[3] ?? "";
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
-    // Legacy location API has no recipient-consent record: fail closed.
-    if (request.method === "GET") return json({ locations: [], sharingDisabled: true });
-    if (request.method === "POST") return error("Location sharing is disabled until the recipient explicitly approves a request.", 423);
+    if (isRequests && request.method === "POST" && !ownerId) {
+      const others = await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id = ? AND user_id != ?").bind(conversationId, user!.id).all<{user_id:string}>();
+      if (!others.results?.length) return error("Invite someone to this conversation before sharing a location.");
+      const created = now();
+      await env.DB.batch(others.results.map(row => env.DB.prepare("INSERT INTO location_share_consents (conversation_id, owner_id, recipient_id, status, requested_at, decided_at) VALUES (?, ?, ?, 'pending', ?, NULL) ON CONFLICT(conversation_id, owner_id, recipient_id) DO UPDATE SET status = 'pending', requested_at = excluded.requested_at, decided_at = NULL").bind(conversationId, user!.id, row.user_id, created)));
+      return json({ requested: others.results.length });
+    }
+    if (isRequests && request.method === "GET") {
+      const pending = await env.DB.prepare("SELECT c.owner_id, u.display_name, u.public_username, c.requested_at FROM location_share_consents c JOIN users u ON u.id = c.owner_id WHERE c.conversation_id = ? AND c.recipient_id = ? AND c.status = 'pending' ORDER BY c.requested_at DESC").bind(conversationId, user!.id).all<{owner_id:string;display_name:string;public_username:string|null;requested_at:string}>();
+      return json({ requests: pending.results ?? [] });
+    }
+    if (isRequests && request.method === "POST" && ownerId) {
+      const input = await body(request);
+      const decision = input?.decision === "approve" ? "approved" : input?.decision === "decline" ? "declined" : "";
+      if (!decision) return error("Choose approve or decline.");
+      const result = await env.DB.prepare("UPDATE location_share_consents SET status = ?, decided_at = ? WHERE conversation_id = ? AND owner_id = ? AND recipient_id = ? AND status = 'pending'").bind(decision, now(), conversationId, ownerId, user!.id).run();
+      if (!result.meta?.changes) return error("This location request is no longer pending.", 404);
+      return json({ decision });
+    }
+    if (!isRequests && request.method === "GET") {
+      const result = await env.DB.prepare("SELECT s.owner_id, u.display_name, u.public_username, s.latitude, s.longitude, s.accuracy, s.expires_at, s.updated_at FROM location_shares s JOIN location_share_consents c ON c.conversation_id = s.conversation_id AND c.owner_id = s.owner_id AND c.recipient_id = ? AND c.status = 'approved' JOIN users u ON u.id = s.owner_id WHERE s.conversation_id = ? AND s.is_active = 1 AND s.expires_at > ? ORDER BY s.updated_at DESC").bind(user!.id, conversationId, now()).all<Record<string,unknown>>();
+      return json({ locations: result.results ?? [] });
+    }
+    if (!isRequests && request.method === "POST") {
+      const input = await body(request);
+      const latitude = Number(input?.latitude); const longitude = Number(input?.longitude);
+      const accuracy = input?.accuracy == null ? null : Number(input.accuracy);
+      const durationMinutes = Number(input?.durationMinutes ?? 60);
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180 || (accuracy !== null && (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 10000))) return error("Invalid location coordinates.");
+      if (![15, 60, 240, 480].includes(durationMinutes)) return error("Choose a valid sharing duration.");
+      const approved = await env.DB.prepare("SELECT COUNT(*) AS total FROM location_share_consents WHERE conversation_id = ? AND owner_id = ? AND status = 'approved'").bind(conversationId, user!.id).first<{total:number}>();
+      if (!approved?.total) return error("No recipient has approved your location request yet.", 423);
+      const updated = now(); const expires = new Date(Date.now() + durationMinutes * 60000).toISOString();
+      await env.DB.prepare("UPDATE location_shares SET is_active = 0 WHERE conversation_id = ? AND owner_id = ?").bind(conversationId, user!.id).run();
+      await env.DB.prepare("INSERT INTO location_shares (id, conversation_id, owner_id, latitude, longitude, accuracy, expires_at, updated_at, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)").bind(id(), conversationId, user!.id, latitude, longitude, accuracy, expires, updated).run();
+      return json({ shared: true, expiresAt: expires });
+    }
+    if (!isRequests && request.method === "DELETE") {
+      await env.DB.prepare("UPDATE location_shares SET is_active = 0 WHERE conversation_id = ? AND owner_id = ?").bind(conversationId, user!.id).run();
+      return json({ stopped: true });
+    }
   }
 
   // Per-user call inbox: one authenticated socket per signed-in client, so an incoming call
@@ -413,24 +453,28 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     if (request.method === "GET") {
-      const result = await env.DB.prepare("SELECT id, conversation_id, sender_id, text, created_at FROM (SELECT id, conversation_id, sender_id, text, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) ORDER BY created_at ASC").bind(conversationId).all<MessageRow>();
+      const result = await env.DB.prepare("SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url FROM (SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) ORDER BY created_at ASC").bind(conversationId).all<MessageRow>();
       return json({ messages: result.results ?? [] });
     }
     if (request.method === "POST") {
       const input = await body(request);
       const messageText = typeof input?.text === "string" ? input.text.trim() : "";
-      if (!messageText || messageText.length > 10000) return error("Message must be between 1 and 10,000 characters.");
+      const attachmentName = typeof input?.attachmentName === "string" ? input.attachmentName.trim().slice(0, 180) : "";
+      const attachmentDataUrl = typeof input?.attachmentDataUrl === "string" ? input.attachmentDataUrl : "";
+      if (!messageText && !attachmentDataUrl) return error("Write a message or attach a file.");
+      if (messageText.length > 10000) return error("Message must be no more than 10,000 characters.");
+      if (attachmentDataUrl && (!attachmentName || attachmentDataUrl.length > 1400000 || !/^data:[\\w.+-]+\\/[\\w.+-]+;base64,[A-Za-z0-9+/]+=*$/.test(attachmentDataUrl))) return error("Attachment is invalid or exceeds the 1 MB limit.");
+      if (attachmentDataUrl && !["image/png","image/jpeg","image/gif","image/webp","application/pdf","text/plain"].includes(attachmentDataUrl.slice(5, attachmentDataUrl.indexOf(";")))) return error("This file type is not supported.");
+      const previewText = messageText || `Attachment: ${attachmentName}`;
       const messageId = id(); const created = now();
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO messages (id, conversation_id, sender_id, text, created_at) VALUES (?, ?, ?, ?, ?)").bind(messageId, conversationId, user!.id, messageText, created),
-        env.DB.prepare("UPDATE conversations SET last_message = ?, updated_at = ? WHERE id = ?").bind(messageText.slice(0, 240), created, conversationId)
+        env.DB.prepare("INSERT INTO messages (id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(messageId, conversationId, user!.id, messageText, created, attachmentName || null, attachmentDataUrl || null),
+        env.DB.prepare("UPDATE conversations SET last_message = ?, updated_at = ? WHERE id = ?").bind(previewText.slice(0, 240), created, conversationId)
       ]);
-      const roomId = env.CHAT_ROOMS.idFromName(conversationId);
-      await env.CHAT_ROOMS.get(roomId).fetch("https://chat-room/broadcast", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created }) });
-      // The message is already saved and broadcast; a push failure must not turn it into an error response.
-      try { await sendConversationPushes(env, conversationId, user!.id, messageText); }
-      catch (cause) { console.warn("Push notification step failed", cause); }
-      return json({ message: { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created } }, 201);
+      const message = { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created, attachmentName: attachmentName || null, attachmentDataUrl: attachmentDataUrl || null };
+      await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(message) });
+      try { await sendConversationPushes(env, conversationId, user!.id, previewText); } catch (cause) { console.warn("Push notification step failed", cause); }
+      return json({ message }, 201);
     }
   }
 
