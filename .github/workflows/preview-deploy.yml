@@ -104,7 +104,7 @@ jobs:
             PRIVATE_KEY=$(node -e 'const k=require(process.argv[1]);process.stdout.write(k.privateKey)' "$RUNNER_TEMP/vapid.json")
             echo "::add-mask::$PRIVATE_KEY"
             printf '%s' "$PRIVATE_KEY" | npx wrangler preview secret put VAPID_PRIVATE_KEY --name "$NAME" >/dev/null
-            SQL="INSERT INTO app_settings (key, value) VALUES ('vapid_public_key', '$PUBLIC_KEY') ON CONFLICT(key) DO UPDATE SET value = excluded.value;"
+            SQL="INSERT INTO app_settings (key, value, updated_at) VALUES ('vapid_public_key', '$PUBLIC_KEY', strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at;"
             npx wrangler d1 execute PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc --command "$SQL" >/dev/null
             rm -f "$RUNNER_TEMP/vapid.json"
             echo "Created a persistent Preview VAPID key pair; private key is a Worker secret and public key is in Preview D1."
