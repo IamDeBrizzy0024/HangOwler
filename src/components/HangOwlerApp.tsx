@@ -278,7 +278,7 @@ export function HangOwlerApp() {
     setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
     setUsernameRequired(Boolean(data.usernameRequired));
     setUsernameDraft(data.user.username || "");
-    await loadRemoteConversations(data.token, data.user.id);
+    if (!data.usernameRequired) await loadRemoteConversations(data.token, data.user.id);
   }
 
   async function handleSaveUsername(e: React.FormEvent) {
@@ -374,7 +374,7 @@ export function HangOwlerApp() {
         setProfile(prev => ({ ...prev, displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, isAuthenticated: true }));
         setUsernameRequired(Boolean(data.usernameRequired));
         setUsernameDraft(data.user.username || "");
-        await loadRemoteConversations(authToken, data.user.id);
+        if (!data.usernameRequired) await loadRemoteConversations(authToken, data.user.id);
       } catch {
         // Offline, timeout or a temporary server error must never sign the user out:
         // keep the saved token and the cached profile, and let the next request retry.
