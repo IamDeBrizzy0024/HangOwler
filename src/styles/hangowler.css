@@ -775,3 +775,79 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .hangowler-main[data-theme="light"] .contacts-people-heading h2{color:#202235}
 .hangowler-main[data-theme="light"] .contacts-directory-home .contact-person-row{border-color:#e7e9f0;color:#202235}
 .hangowler-main[data-theme="light"] .contact-person-message{background:#f0eaff!important;border-color:#d9cafa!important;color:#51338c!important}
+
+/* Final six-frame Figma alignment pass — mobile-first 390 × 844 layout. */
+.hangowler-main{min-height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.hangowler-main>section{min-height:0;flex:1 1 auto}
+.chats-screen-redesign,.contacts-screen,.calls-screen-figma,.profile-screen-figma{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+.chats-top-redesign{padding-top:max(22px,calc(env(safe-area-inset-top) + 12px));padding-bottom:18px}
+.chats-top-redesign h1,.calls-screen-figma h1,.profile-screen-figma h1{margin:0;color:#f8f6fc;font-size:1.55rem;line-height:1.2;letter-spacing:-.04em}
+.chats-top-redesign p,.profile-screen-figma .profile-top-redesign p{margin:6px 0 0;color:#a7a0b5;font-size:.82rem}
+.chats-screen-redesign .chats-section-label{padding:0 0 12px}
+.chat-filter-redesign{margin-bottom:14px}
+.thread-item-redesign{min-height:88px;padding-top:12px;padding-bottom:12px}
+.thread-avatar{flex-basis:54px;width:54px;height:54px;border-radius:18px;font-size:1rem}
+.thread-copy{gap:5px}
+.thread-copy strong{font-size:.92rem}
+.thread-copy>span{font-size:.8rem}
+.thread-meta{font-size:.72rem}
+.contacts-screen{padding:0;background:#100d19;color:#f8f6fc;overflow-y:auto}
+.contacts-screen>.contacts-top{padding:max(24px,calc(env(safe-area-inset-top) + 12px)) 16px 12px;background:transparent}
+.contacts-top h1{font-size:1.55rem;letter-spacing:-.04em}
+.contacts-top p{margin:6px 0 0;color:#a7a0b5;font-size:.82rem}
+.contacts-directory-home{padding:10px 16px 22px;gap:15px}
+.contacts-home-search{min-height:50px;padding:0 14px;border-color:#332b43;border-radius:14px;background:#1b1726}
+.contacts-home-search input{min-height:48px;border:0!important;background:transparent!important;color:#f8f6fc}
+.contacts-directory-kicker{font-size:.66rem}
+.contacts-directory-intro h2{font-size:1.25rem}
+.contacts-group-cta{min-height:68px}
+.contacts-people-heading h2{margin:0;color:#f8f6fc;font-size:1rem}
+.contacts-directory-home .contact-directory-empty{padding:20px 14px;border-color:#332b43;border-radius:15px;background:#1b1726}
+.contact-person-row{min-height:66px;padding:10px 2px;border-color:#332b43}
+.contact-person-avatar{width:42px;height:42px;flex-basis:42px;border-radius:14px}
+.contact-person-message{min-height:34px;padding:0 12px;border:1px solid #6d50a4!important;border-radius:10px!important;background:#35264f!important;color:#f8f6fc!important;font-size:.76rem;font-weight:750}
+.settings-screen-premium{padding-top:max(20px,calc(env(safe-area-inset-top) + 8px))}
+.settings-heading{padding-top:8px}
+.settings-content{display:flex;flex-direction:column;gap:12px}
+.settings-content>.settings-card:nth-child(1){order:4}
+.settings-content>.settings-card:nth-child(2){order:1}
+.settings-content>.settings-card:nth-child(3){order:2}
+.settings-content>.settings-card:nth-child(4){order:6}
+.settings-content>.settings-card:nth-child(5){order:3}
+.settings-content>.settings-card:nth-child(6){order:5}
+.settings-content>.settings-about{order:7}
+.settings-preferences-label{margin:10px 0 8px;padding:0 16px}
+.settings-card{border-radius:17px}
+.calls-screen-figma{padding-top:max(26px,calc(env(safe-area-inset-top) + 12px))}
+.calls-screen-figma .calls-heading-redesign h1{font-size:1.55rem}
+.calls-screen-figma .calls-history-section{padding-top:8px}
+.calls-screen-figma .calls-empty-state{border:1px solid #332b43;border-radius:18px;background:#1b1726}
+.profile-screen-figma{padding-top:max(24px,calc(env(safe-area-inset-top) + 12px))}
+.profile-screen-figma .profile-identity-card{min-height:176px}
+.profile-screen-figma .profile-stats-card b{font-size:1.2rem;color:#f8f6fc}
+.profile-screen-figma .profile-stats-card small{color:#a7a0b5;font-size:.7rem}
+.profile-screen-figma .profile-account-heading{padding-top:7px}
+.auth-premium{min-height:100dvh;overflow-y:auto;justify-content:flex-start;padding:0 20px max(28px,env(safe-area-inset-bottom))}
+.auth-premium .auth-language{top:max(14px,env(safe-area-inset-top));right:18px}
+.auth-premium .auth-brand{padding-top:max(48px,calc(env(safe-area-inset-top) + 34px))}
+.auth-premium .auth-main{width:min(100%,420px);margin:22px auto 0}
+.auth-premium .auth-main>h2{font-size:1.65rem}
+.auth-premium .auth-methods{padding:18px;border-radius:20px}
+.auth-premium .auth-form-premium{display:grid;gap:12px}
+.auth-premium .auth-form-premium input{width:100%;min-height:52px;padding:0 15px}
+.auth-premium .auth-primary-button{width:100%;margin-top:3px}
+.auth-premium .auth-provider-options{grid-template-columns:1fr}
+.auth-premium .auth-switch-button{width:100%;text-align:center}
+.hangowler-main[data-theme="light"] .contacts-screen{background:#f5f6fb;color:#202235}
+.hangowler-main[data-theme="light"] .contacts-top h1,.hangowler-main[data-theme="light"] .contacts-directory-intro h2,.hangowler-main[data-theme="light"] .contacts-people-heading h2{color:#202235}
+.hangowler-main[data-theme="light"] .contacts-top p,.hangowler-main[data-theme="light"] .contacts-directory-intro p{color:#626b80}
+.hangowler-main[data-theme="light"] .contacts-home-search,.hangowler-main[data-theme="light"] .contacts-directory-home .contact-directory-empty{background:#fff;border-color:#dce0eb}
+.hangowler-main[data-theme="light"] .contacts-home-search input{color:#202235}
+.hangowler-main[data-theme="light"] .calls-screen-figma .calls-empty-state{background:#fff;border-color:#dce0eb}
+.hangowler-main[data-theme="light"] .profile-screen-figma .profile-stats-card b{color:#202235}
+@media(max-width:380px){
+ .chats-top-redesign h1,.contacts-top h1,.calls-screen-figma h1,.profile-screen-figma h1{font-size:1.4rem}
+ .contacts-directory-home{padding-left:14px;padding-right:14px}
+ .auth-premium{padding-left:15px;padding-right:15px}
+}
+
