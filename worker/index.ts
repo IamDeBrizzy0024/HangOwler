@@ -180,7 +180,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         if (!user) return error("Could not create your HangOwler account.", 500);
       }
     }
-    return json({ user: publicUser(user) }, 200, { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
+    return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username) }, 200, { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
   }
 
   if (request.method === "POST" && path === "/api/auth/register") {
