@@ -344,6 +344,29 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
   }
 
+  const callSignalMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/call-signal$/i);
+  if (callSignalMatch && request.method === "POST") {
+    const conversationId = callSignalMatch[1];
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
+    if (!member) return error("Conversation not found.", 404);
+    const input = await body(request);
+    const targetId = typeof input?.targetId === "string" ? input.targetId : "";
+    const signal = input?.signal as Record<string, unknown> | undefined;
+    const type = typeof signal?.type === "string" ? signal.type : "";
+    if (!targetId || targetId === user!.id || !["offer", "answer", "ice-candidate", "reject", "hangup", "busy"].includes(type)) return error("Invalid call signal.", 400);
+    const target = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, targetId).first();
+    if (!target) return error("Call recipient is not in this conversation.", 403);
+    const serialized = JSON.stringify(signal);
+    if (serialized.length > 16000) return error("Call signal is too large.", 413);
+    const roomId = env.CHAT_ROOMS.idFromName(conversationId);
+    await env.CHAT_ROOMS.get(roomId).fetch("https://chat-room/broadcast", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind: "call-signal", conversationId, senderId: user!.id, targetId, signal })
+    });
+    return json({ sent: true });
+  }
+
   const liveMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/live$/i);
   if (liveMatch && request.method === "GET") {
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return error("WebSocket upgrade required.", 426);
