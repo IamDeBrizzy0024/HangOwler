@@ -245,6 +245,25 @@ test("empty and oversized messages are rejected", async () => {
   }
 });
 
+test("contact matching returns only exact registered email matches and public profiles", async () => {
+  const contact = { id: "22222222-2222-4222-8222-222222222222", username: "friend@example.com", display_name: "Friend", password_hash: "SECRET", password_salt: "SECRET", bio: "", created_at: "2026-01-01T00:00:00.000Z" };
+  const db = fakeDb([userRule, { match: /FROM users WHERE id != \? AND username IN/, all: (args) => {
+    assert.deepEqual(args, [owl.id, "friend@example.com"]);
+    return [contact];
+  } }]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/contacts/match", await authed({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ emails: ["FRIEND@example.com", "invalid", "friend@example.com"] }) }));
+  assert.equal(response.status, 200);
+  const text = await response.text();
+  assert.doesNotMatch(text, /SECRET|password_hash|password_salt/i);
+  assert.deepEqual(JSON.parse(text).users, [{ id: contact.id, username: contact.username, displayName: "Friend", bio: "" }]);
+});
+
+test("contact matching is unavailable without a signed-in session", async () => {
+  const { env } = makeEnv(fakeDb());
+  assert.equal((await call(env, "/api/contacts/match", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ emails: ["friend@example.com"] }) })).status, 401);
+});
+
 test("user search ignores one-character queries and rejects absurdly long ones", async () => {
   const { env } = makeEnv(fakeDb([userRule]));
   const short = await call(env, "/api/users/search?q=a", await authed());
