@@ -359,8 +359,8 @@ test("location sharing requires explicit per-recipient approval and can be stopp
   const recipient = "22222222-2222-4222-8222-222222222222";
   const db = fakeDb([
     userRule,
-    { match: /FROM conversation_members WHERE conversation_id = \\? AND user_id = \\?/, first: () => ({ ok: 1 }) },
-    { match: /SELECT user_id FROM conversation_members WHERE conversation_id = \\? AND user_id != \\?/, all: () => [{ user_id: recipient }] },
+    { match: /FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
+    { match: /SELECT user_id FROM conversation_members WHERE conversation_id = \? AND user_id != \?/, all: () => [{ user_id: recipient }] },
     { match: /SELECT COUNT\\(\\*\\) AS total FROM location_share_consents/, first: () => ({ total: 1 }) },
     { match: /SELECT s.owner_id, u.display_name/, all: () => [{ owner_id: owl.id, display_name: "Owl", latitude: -6.1, longitude: 39.2, accuracy: 10, expires_at: "2099-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z" }] }
   ]);
@@ -377,7 +377,7 @@ test("location sharing requires explicit per-recipient approval and can be stopp
 });
 
 test("cloud messages accept bounded supported attachments and reject invalid data URLs", async () => {
-  const db = fakeDb([userRule, { match: /FROM conversation_members WHERE conversation_id = \\? AND user_id = \\?/, first: () => ({ ok: 1 }) }]);
+  const db = fakeDb([userRule, { match: /FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) }]);
   const { env } = makeEnv(db);
   const id = "33333333-3333-4333-8333-333333333333";
   const good = await call(env, `/api/conversations/${id}/messages`, await authed({ method: "POST", body: JSON.stringify({ text: "Here", attachmentName: "note.txt", attachmentDataUrl: "data:text/plain;base64,SGVsbG8=" }) }));
