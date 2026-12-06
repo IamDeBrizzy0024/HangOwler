@@ -355,16 +355,35 @@ test("user search ignores one-character queries and rejects absurdly long ones",
   assert.equal((await call(env, `/api/users/search?q=${"a".repeat(41)}`, await authed())).status, 400);
 });
 
-test("legacy location writes fail closed until recipient consent is implemented", async () => {
-  const db = fakeDb([userRule, { match: /FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) }]);
+test("location sharing requires explicit per-recipient approval and can be stopped", async () => {
+  const recipient = "22222222-2222-4222-8222-222222222222";
+  const db = fakeDb([
+    userRule,
+    { match: /FROM conversation_members WHERE conversation_id = \\? AND user_id = \\?/, first: () => ({ ok: 1 }) },
+    { match: /SELECT user_id FROM conversation_members WHERE conversation_id = \\? AND user_id != \\?/, all: () => [{ user_id: recipient }] },
+    { match: /SELECT COUNT\\(\\*\\) AS total FROM location_share_consents/, first: () => ({ total: 1 }) },
+    { match: /SELECT s.owner_id, u.display_name/, all: () => [{ owner_id: owl.id, display_name: "Owl", latitude: -6.1, longitude: 39.2, accuracy: 10, expires_at: "2099-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z" }] }
+  ]);
   const { env } = makeEnv(db);
-  const id = "22222222-2222-4222-8222-222222222222";
-  const post = await call(env, `/api/conversations/${id}/locations`, await authed({ method: "POST", body: JSON.stringify({ latitude: -6.1659, longitude: 39.2026, accuracy: 10 }) }));
-  assert.equal(post.status, 423);
-  assert.match(await post.text(), /recipient explicitly approves/i);
-  const get = await call(env, `/api/conversations/${id}/locations`, await authed());
-  assert.equal(get.status, 200);
-  assert.deepEqual(await get.json(), { locations: [], sharingDisabled: true });
+  const id = "33333333-3333-4333-8333-333333333333";
+  const request = await call(env, `/api/conversations/${id}/locations/requests`, await authed({ method: "POST", body: "{}" }));
+  assert.equal(request.status, 200);
+  assert.deepEqual(await request.json(), { requested: 1 });
+  const share = await call(env, `/api/conversations/${id}/locations`, await authed({ method: "POST", body: JSON.stringify({ latitude: -6.1, longitude: 39.2, accuracy: 10, durationMinutes: 60 }) }));
+  assert.equal(share.status, 200);
+  assert.equal((await share.json() as { shared: boolean }).shared, true);
+  const stop = await call(env, `/api/conversations/${id}/locations`, await authed({ method: "DELETE" }));
+  assert.deepEqual(await stop.json(), { stopped: true });
+});
+
+test("cloud messages accept bounded supported attachments and reject invalid data URLs", async () => {
+  const db = fakeDb([userRule, { match: /FROM conversation_members WHERE conversation_id = \\? AND user_id = \\?/, first: () => ({ ok: 1 }) }]);
+  const { env } = makeEnv(db);
+  const id = "33333333-3333-4333-8333-333333333333";
+  const good = await call(env, `/api/conversations/${id}/messages`, await authed({ method: "POST", body: JSON.stringify({ text: "Here", attachmentName: "note.txt", attachmentDataUrl: "data:text/plain;base64,SGVsbG8=" }) }));
+  assert.equal(good.status, 201);
+  const bad = await call(env, `/api/conversations/${id}/messages`, await authed({ method: "POST", body: JSON.stringify({ text: "", attachmentName: "bad.exe", attachmentDataUrl: "data:application/x-msdownload;base64,SGVsbG8=" }) }));
+  assert.equal(bad.status, 400);
 });
 
 test("authenticated unknown API routes are 404 and other paths fall through to the static assets", async () => {
