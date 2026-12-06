@@ -1023,3 +1023,34 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .hangowler-main[data-theme="dark"] .bottom-nav,.hangowler-main:not([data-theme="light"]) .bottom-nav{background:var(--fg-card)}
 .chats-screen,.contacts-screen,.calls-screen,.profile-screen,.settings-screen{padding-bottom:96px}
 @media(max-width:360px){.bottom-nav .nav-tab{font-size:9px}.bottom-nav .nav-label{font-size:9px}}
+
+/* ===== Sign up / sign in (Figma frame 06, tokens #a7a0b5 muted and #f2c14e gold as in that frame) ===== */
+.auth-figma{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:15px;width:100%;max-width:438px;margin:0 auto;padding:max(42px,calc(env(safe-area-inset-top) + 20px)) 24px max(28px,env(safe-area-inset-bottom));background:#100d19;text-align:left;min-height:100dvh;overflow-y:auto}
+.auth-figma::before{display:none}
+.auth-figma-brand{display:flex;flex-direction:column;gap:8px}
+.auth-figma-mark{width:48px;height:48px;border-radius:16px;background:#8b5cf6;color:#f8f6fc;display:grid;place-items:center;font-size:25px;font-weight:600}
+.auth-figma-brand h1{margin:0;font-size:27px;font-weight:600;color:#f8f6fc;letter-spacing:0;line-height:1.2}
+.auth-figma-brand p{margin:0;font-size:13px;color:#a7a0b5}
+.auth-figma-form{display:flex;flex-direction:column;gap:12px}
+.auth-figma-field{display:flex;flex-direction:column;gap:8px}
+.auth-figma-field span{font-size:12px;font-weight:600;color:#a7a0b5}
+.auth-figma-field input{width:100%;height:54px;padding:0 16px;border:1px solid transparent;border-radius:14px;background:#1b1726;color:#f8f6fc;font-size:14px}
+.auth-figma-field input::placeholder{color:#a7a0b5}
+.auth-figma-field input:focus{outline:none;border-color:#8b5cf6}
+.auth-figma-hint{display:flex;align-items:center;gap:6px;margin:0;font-size:11px;color:#a7a0b5}
+.auth-figma-hint i{font-style:normal;font-size:7px;color:#f2c14e}
+.auth-figma .auth-error{margin:0;font-size:12px;color:#ff9aa8;text-align:left}
+.auth-figma .auth-error.auth-success{color:#a7e7c5}
+.hangowler-signed-out .auth-figma-primary{width:100%;height:54px;border:0;border-radius:16px;background:#8b5cf6;color:#f8f6fc;font-size:15px;font-weight:600;margin-top:3px}
+.auth-figma-primary:disabled,.auth-figma-google:disabled{opacity:.6}
+.auth-figma-divider{display:flex;align-items:center;gap:10px;height:18px;color:#a7a0b5;font-size:10px;font-weight:600}
+.auth-figma-divider::before,.auth-figma-divider::after{content:"";flex:1;height:1px;background:#332b43}
+.hangowler-signed-out .auth-figma-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;border:0;border-radius:16px;background:#1b1726;color:#f8f6fc;font-size:13px;font-weight:600}
+.auth-figma-google span{font-size:17px}
+.auth-figma-note{display:flex;align-items:center;gap:7px;margin:0;font-size:10px;color:#a7a0b5}
+.auth-figma-note i{font-style:normal;font-size:14px;color:#8b5cf6}
+.hangowler-signed-out .auth-figma-switch{width:100%;border:0;background:transparent;color:#a7a0b5;font-size:12px;padding:4px 0;text-align:center}
+.auth-figma-switch strong{margin-inline-start:4px;color:#f2c14e;font-weight:600}
+.auth-language-figma{position:absolute;top:max(12px,env(safe-area-inset-top));inset-inline-end:16px;padding:6px 10px;border:1px solid #332b43;border-radius:999px;background:#1b1726;color:#f8f6fc;font-size:12px}
+.auth-language-figma select{background:transparent;color:inherit;border:0;font-size:12px}
+.auth-figma .auth-forgot-button{align-self:flex-start;border:0;background:transparent;color:#f2c14e;font-size:12px;padding:0}

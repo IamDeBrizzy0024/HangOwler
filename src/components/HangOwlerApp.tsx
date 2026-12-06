@@ -38,6 +38,14 @@ const AUTH_TRANSLATIONS: Record<AuthLanguage, Record<string, string>> = {
 };
 
 
+const AUTH_EXTRA: Record<AuthLanguage, Record<string, string>> = {
+  en: { nameLabel: "Your name", emailLabel: "Email address", passwordLabel: "Password", hint8: "Use at least 8 characters", verifyNote: "We'll send you a link to verify your email.", or: "OR" },
+  sw: { nameLabel: "Jina lako", emailLabel: "Barua pepe", passwordLabel: "Nenosiri", hint8: "Tumia angalau herufi 8", verifyNote: "Tutakutumia kiungo cha kuthibitisha barua pepe yako.", or: "AU" },
+  fr: { nameLabel: "Votre nom", emailLabel: "Adresse e-mail", passwordLabel: "Mot de passe", hint8: "Utilisez au moins 8 caractères", verifyNote: "Nous vous enverrons un lien pour vérifier votre e-mail.", or: "OU" },
+  ar: { nameLabel: "اسمك", emailLabel: "البريد الإلكتروني", passwordLabel: "كلمة المرور", hint8: "استخدم 8 أحرف على الأقل", verifyNote: "سنرسل لك رابطًا لتأكيد بريدك الإلكتروني.", or: "أو" },
+  pt: { nameLabel: "Seu nome", emailLabel: "Endereço de e-mail", passwordLabel: "Senha", hint8: "Use pelo menos 8 caracteres", verifyNote: "Enviaremos um link para verificar seu e-mail.", or: "OU" },
+  es: { nameLabel: "Tu nombre", emailLabel: "Correo electrónico", passwordLabel: "Contraseña", hint8: "Usa al menos 8 caracteres", verifyNote: "Te enviaremos un enlace para verificar tu correo.", or: "O" },
+};
 const APP_TRANSLATIONS: Record<AuthLanguage, Record<string, string>> = {
   en: { chats:"Chats", calls:"Calls", contacts:"Contacts", settings:"Settings", profile:"Profile", newChat:"New chat",contactsWelcomeTitle:"Your HangOwler people",contactsWelcomeBody:"Find someone to message or start a group conversation.", activeConversations:"All active conversations", search:"Search messages, people, or groups...", all:"All", private:"Private", group:"Group", noMatches:"No matches found", noConversations:"No conversations yet", tryAnother:"Try another name or message.", startChat:"Start a new chat.", callingNext:"Calls are coming soon", callingInfo:"Voice and video calls are not connected yet.", contactsHeading:"Find your people",contactsSubtitle:"Start a conversation or bring everyone together",searchPeople:"Search name or @username...",people:"People",messageAction:"Message",groupCtaTitle:"Bring your people together",groupCtaBody:"Create a group space for shared plans.",findPrompt:"Search for someone by name or @username to start a conversation.",chatsSubtitle:"Your people, all in one place",chatsSection:"YOUR CONVERSATIONS",callsSubtitle:"Stay connected, wherever you are",newCallSoon:"New call · Soon",allCalls:"All calls",missedCalls:"Missed",recentCalls:"Recent",today:"TODAY",profileHeading:"Your profile",profileSubtitle:"Your space, your people",settingsSubtitle:"Make HangOwler feel like yours",preferencesLabel:"PREFERENCES",accountLabel:"ACCOUNT",personalInfo:"Personal information",personalInfoHint:"Update your name and details",privacySecurity:"Privacy and security",privacySecurityHint:"Manage who can reach you",notificationSettings:"Notifications",notificationSettingsHint:"Choose what you hear about",helpSupport:"Help and support",helpSupportHint:"We are here if you need us",findPeople:"Find people to chat with", directory:"HANGOWLER DIRECTORY", who:"Who do you want to talk to?", privateOrGroup:"Start a private conversation or bring people together.", newGroup:"New group", createSpace:"Create a space for your people", privateChat:"Private chat", oneToOne:"Message someone one-to-one", groupName:"Group name", groupPlaceholder:"Give your group a name...", inviteLater:"You can invite people after creating the group.", createGroup:"Create group", searching:"Searching HangOwler…", typeTwo:"Type at least 2 letters to search.", noPeople:"No people found", tryName:"Try another name or username.", startPrivate:"Start private chat", cancel:"Cancel", customize:"Customize your HangOwler experience", notifications:"Notifications", notificationInfo:"Choose what you want to be notified about", messageNotifications:"Message notifications", newMessages:"Get notified about new messages", eventReminders:"Event reminders", remindersSoon:"Hangout reminders will be available soon", invites:"New Hangout invites", invitesSoon:"Invite alerts will be available soon", marketing:"Marketing updates", marketingInfo:"Optional product news and announcements", comingSoon:"Coming soon", privacy:"Privacy & Visibility", privacyInfo:"Manage your messaging preferences", readReceipts:"Send read receipts", saveReceipts:"Save your read receipt preference", onlineStatus:"Online status", manageAvailability:"Manage your availability on your profile", visibility:"Profile visibility", visibilitySoon:"Visibility controls are not available yet", hangoutPrefs:"Hangout Preferences", hangoutInfo:"Your default hangout settings", hangoutType:"Default hangout type", groupHangout:"Group hangout", maxParticipants:"Maximum participants", participantInfo:"Participant limits will be configurable later", appearance:"Appearance", appearanceInfo:"Personalize the look and feel", theme:"Theme", dark:"☾ Dark", light:"☀ Light", system:"▣ System", accent:"Accent colour", colourSaved:"Your selected colour is saved on this device.", advanced:"Advanced", advancedInfo:"Fine-tune your experience", compact:"Compact chat layout", compactInfo:"Show conversations with less spacing", export:"Export your data", exportInfo:"Download a copy of your local HangOwler data", signOut:"Sign out", signOutInfo:"Sign out of this HangOwler account", about:"About HangOwler", version:"Version 1.0.0 · Made with ♥ for our community", help:"Help & Support", supportInfo:"Tell our support team what you need help with.", describeIssue:"Describe the issue...", emailSupport:"Email HangOwler Support", myProfile:"My Profile", identity:"Manage your identity & availability", editProfile:"Edit Profile", saveProfile:"Save Profile", activeChats:"Active Chats", messages:"Messages", groups:"Groups", availability:"AVAILABILITY STATUS", online:"Online", away:"Away", busy:"Busy", displayName:"Display Name", username:"Username Handle", bio:"Bio / Custom Status", addBio:"Add a little about yourself...", accountEmail:"ACCOUNT EMAIL", cancelEditing:"Cancel Editing", signOutProfile:"Sign Out of HangOwler", back:"Back", conversationOptions:"Conversation options", viewMembers:"View members", inviteMember:"Invite member", clearMessages:"Clear messages", leaveConversation:"Leave conversation", deleteConversation:"Delete conversation", closeMenu:"Close menu", shareLocation:"Share live location", stopSharing:"Stop sharing", yourLocation:"Your live location", viewMap:"View on map", openDownload:"Open / Download file", remove:"Remove", attach:"Attach", emoji:"Emoji", send:"Send", sendMessage:"Message", language:"Language" },
   sw: { chats:"Gumzo", calls:"Simu", contacts:"Mawasiliano", settings:"Mipangilio", profile:"Wasifu", newChat:"Gumzo jipya",contactsWelcomeTitle:"Watu wako wa HangOwler",contactsWelcomeBody:"Tafuta mtu wa kumtumia ujumbe au anzisha mazungumzo ya kikundi.", activeConversations:"Mazungumzo yote yanayoendelea", search:"Tafuta ujumbe, watu au vikundi...", all:"Yote", private:"Binafsi", group:"Kikundi", noMatches:"Hakuna matokeo", noConversations:"Bado hakuna mazungumzo", tryAnother:"Jaribu jina au ujumbe mwingine.", startChat:"Anzisha gumzo jipya.", callingNext:"Kupiga simu kunakuja hivi karibuni", callingInfo:"Simu za sauti na video bado hazijaunganishwa. Historia ya simu itaonekana huduma ikiwashwa.", contactsHeading:"Tafuta watu wako",contactsSubtitle:"Anzisha mazungumzo au wakusanye wote pamoja",searchPeople:"Tafuta jina au @jina-la-mtumiaji...",people:"Watu",messageAction:"Ujumbe",groupCtaTitle:"Kusanya watu wako pamoja",groupCtaBody:"Unda kikundi kwa mipango ya pamoja.",findPrompt:"Tafuta mtu kwa jina au @jina-la-mtumiaji ili kuanza mazungumzo.",chatsSubtitle:"Watu wako, wote sehemu moja",chatsSection:"MAZUNGUMZO YAKO",callsSubtitle:"Endelea kuwasiliana popote ulipo",newCallSoon:"Simu mpya · Hivi karibuni",allCalls:"Simu zote",missedCalls:"Zilizokosa",recentCalls:"Za hivi karibuni",today:"LEO",profileHeading:"Wasifu wako",profileSubtitle:"Nafasi yako, watu wako",settingsSubtitle:"Fanya HangOwler iwe yako",preferencesLabel:"MAPENDELEO",accountLabel:"AKAUNTI",personalInfo:"Taarifa binafsi",personalInfoHint:"Sasisha jina na maelezo yako",privacySecurity:"Faragha na usalama",privacySecurityHint:"Dhibiti wanaoweza kukufikia",notificationSettings:"Arifa",notificationSettingsHint:"Chagua arifa unazotaka",helpSupport:"Msaada na usaidizi",helpSupportHint:"Tupo kukusaidia unapohitaji",findPeople:"Tafuta watu wa kuzungumza nao", directory:"SARAKA YA HANGOWLER", who:"Unataka kuzungumza na nani?", privateOrGroup:"Anzisha mazungumzo binafsi au unda kikundi.", newGroup:"Kikundi kipya", createSpace:"Tengeneza nafasi ya watu wako", privateChat:"Gumzo binafsi", oneToOne:"Mtumie mtu ujumbe binafsi", groupName:"Jina la kikundi", groupPlaceholder:"Weka jina la kikundi...", inviteLater:"Unaweza kuwaalika watu baada ya kuunda kikundi.", createGroup:"Unda kikundi", searching:"Inatafuta HangOwler…", typeTwo:"Andika angalau herufi 2 kutafuta watumiaji.", noPeople:"Hakuna watu waliopatikana", tryName:"Jaribu jina au jina la mtumiaji jingine.", startPrivate:"Anzisha gumzo binafsi", cancel:"Ghairi", customize:"Badilisha matumizi yako ya HangOwler", notifications:"Arifa", notificationInfo:"Chagua arifa unazotaka kupokea", messageNotifications:"Arifa za ujumbe", newMessages:"Pata arifa za ujumbe mpya", eventReminders:"Vikumbusho vya matukio", remindersSoon:"Vikumbusho vya Hangout vitapatikana baadaye", invites:"Mialiko mipya ya Hangout", invitesSoon:"Arifa za mialiko zitapatikana baadaye", marketing:"Taarifa za matangazo", marketingInfo:"Habari na matangazo ya hiari ya bidhaa", comingSoon:"Inakuja hivi karibuni", privacy:"Faragha na Mwonekano", privacyInfo:"Dhibiti mapendeleo ya ujumbe", readReceipts:"Tuma risiti za kusoma", saveReceipts:"Hifadhi chaguo la risiti za kusoma", onlineStatus:"Hali ya mtandaoni", manageAvailability:"Dhibiti upatikanaji wako kwenye wasifu", visibility:"Mwonekano wa wasifu", visibilitySoon:"Mipangilio ya mwonekano bado haipatikani", hangoutPrefs:"Mapendeleo ya Hangout", hangoutInfo:"Mipangilio yako ya kawaida ya Hangout", hangoutType:"Aina ya kawaida ya Hangout", groupHangout:"Hangout ya kikundi", maxParticipants:"Idadi ya juu ya washiriki", participantInfo:"Vikomo vya washiriki vitawekwa baadaye", appearance:"Muonekano", appearanceInfo:"Binafsisha mwonekano wa programu", theme:"Mandhari", dark:"☾ Nyeusi", light:"☀ Nyeupe", system:"▣ Mfumo", accent:"Rangi ya msisitizo", colourSaved:"Rangi uliyochagua imehifadhiwa kwenye kifaa hiki.", advanced:"Ya Juu", advancedInfo:"Rekebisha matumizi yako", compact:"Muundo mfupi wa gumzo", compactInfo:"Onyesha mazungumzo kwa nafasi ndogo", export:"Hamisha data yako", exportInfo:"Pakua nakala ya data yako ya HangOwler", signOut:"Toka", signOutInfo:"Toka kwenye akaunti hii ya HangOwler", about:"Kuhusu HangOwler", version:"Toleo 1.0.0 · Imetengenezwa kwa ♥ kwa jamii yetu", help:"Msaada na Usaidizi", supportInfo:"Eleza timu yetu ya usaidizi unachohitaji.", describeIssue:"Eleza tatizo...", emailSupport:"Tuma barua kwa Usaidizi", myProfile:"Wasifu Wangu", identity:"Dhibiti utambulisho na upatikanaji wako", editProfile:"Hariri Wasifu", saveProfile:"Hifadhi Wasifu", activeChats:"Magumzo Hai", messages:"Ujumbe", groups:"Vikundi", availability:"HALI YA UPATIKANAJI", online:"Mtandaoni", away:"Sipo", busy:"Nina shughuli", displayName:"Jina la Kuonyesha", username:"Jina la Mtumiaji", bio:"Wasifu / Hali", addBio:"Andika machache kukuhusu...", accountEmail:"BARUA PEPE YA AKAUNTI", cancelEditing:"Ghairi Kuhariri", signOutProfile:"Toka HangOwler", back:"Rudi", conversationOptions:"Chaguo za mazungumzo", viewMembers:"Tazama wanachama", inviteMember:"Alika mwanachama", clearMessages:"Futa ujumbe", leaveConversation:"Ondoka kwenye mazungumzo", deleteConversation:"Futa mazungumzo", closeMenu:"Funga menyu", shareLocation:"Shiriki eneo la moja kwa moja", stopSharing:"Acha kushiriki", yourLocation:"Eneo lako la moja kwa moja", viewMap:"Tazama ramani", openDownload:"Fungua / Pakua faili", remove:"Ondoa", attach:"Ambatisha", emoji:"Emoji", send:"Tuma", sendMessage:"Ujumbe", language:"Lugha" },
@@ -177,7 +185,7 @@ export function HangOwlerApp() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [authLanguage, setAuthLanguage] = useState<AuthLanguage>(() => (["en", "sw", "fr", "ar", "pt", "es"].includes(window.localStorage.getItem("hangowler_auth_language") ?? "") ? window.localStorage.getItem("hangowler_auth_language") as AuthLanguage : "en"));
-  const authText = AUTH_TRANSLATIONS[authLanguage];
+  const authText = { ...AUTH_TRANSLATIONS[authLanguage], ...AUTH_EXTRA[authLanguage] };
   const appText = APP_TRANSLATIONS[authLanguage];
   const changeLanguage = changeAuthLanguage;
   function changeAuthLanguage(language: AuthLanguage) { setAuthLanguage(language); window.localStorage.setItem("hangowler_auth_language", language); }
@@ -350,10 +358,9 @@ export function HangOwlerApp() {
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (authMode === "register" && signupStep === 1) {
+    if (authMode === "register") {
       const email = authUsername.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setAuthError(authText.invalidEmail); return; }
-      setAuthUsername(email); if (!authDisplayName.trim()) setAuthDisplayName(email.split("@")[0].slice(0, 40)); setSignupStep(2); setAuthError(""); return;
     }
     setAuthBusy(true); setAuthError("");
     try {
@@ -862,55 +869,30 @@ export function HangOwlerApp() {
 
   if (!profile.isAuthenticated) {
     return (
-      <div className="hangowler-signed-out auth-premium">
-        <div className="auth-orb auth-orb-one" />
-        <div className="auth-orb auth-orb-two" />
-        <label className="auth-language" aria-label="Choose language"><span>◎</span><select value={authLanguage} onChange={e => changeAuthLanguage(e.target.value as AuthLanguage)}><option value="en">English</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="ar">العربية</option><option value="pt">Português</option><option value="es">Español</option></select><span>⌄</span></label>
-        <header className="auth-brand">
-          <div className="auth-mascot" aria-hidden="true"><span>🦉</span><i>•••</i></div>
-          <h1><span>Hang</span><strong>Owler</strong></h1>
-          <p>Connect <b>•</b> Chat <b>•</b> Belong</p>
+      <div className="hangowler-signed-out auth-figma">
+        <label className="auth-language auth-language-figma" aria-label="Choose language"><span>◎</span><select value={authLanguage} onChange={e => changeAuthLanguage(e.target.value as AuthLanguage)}><option value="en">English</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="ar">العربية</option><option value="pt">Português</option><option value="es">Español</option></select><span>⌄</span></label>
+        <header className="auth-figma-brand">
+          <div className="auth-figma-mark" aria-hidden="true">H</div>
+          <h1>{authMode === "register" ? authText.create : authText.welcome}</h1>
+          <p>{authMode === "register" ? authText.join : authText.introLogin}</p>
         </header>
-        <main className="auth-main">
-          <h2>{authMode === "register" ? authText.create : authText.welcome}</h2>
-          <p className="auth-intro">{authMode === "register" ? authText.join : authText.introLogin}</p>
-          <section className="auth-methods">
-            {(authMode === "login" || signupStep === 2) && (
-              <>
-                <div className="auth-provider-divider"><span>{authText.continue}</span></div>
-                <div className="auth-provider-options">
-                  <button className="auth-provider-button" type="button" disabled={authBusy} onClick={handleGoogleSignIn}>
-                    <span className="auth-provider-icon google-provider-icon" aria-hidden="true">G</span><span>{authText.google}</span><b>›</b>
-                  </button>
-                </div>
-                <div className="auth-provider-divider auth-or-divider"><span>{authText.orEmail}</span></div>
-              </>
-            )}
-            <form className="auth-form-premium" onSubmit={handleAuthSubmit}>
-              {authMode === "register" && signupStep === 1 ? (
-                <>
-                  <input type="text" autoComplete="name" value={authDisplayName} onChange={e => setAuthDisplayName(e.target.value)} placeholder={authText.name} maxLength={40} required />
-                  <input type="email" inputMode="email" autoComplete="email" value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.email} required />
-                </>
-              ) : (
-                <>
-                  {authMode === "login" && <input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.emailOrUsername} autoComplete="username" required />}
-                  <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authText.password} minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required />
-                </>
-              )}
-              {authError && <p className={`auth-error${authError === authText.resetSent ? " auth-success" : ""}`} role="alert">{authError}</p>}
-              <button className="auth-primary-button" type="submit" disabled={authBusy}>
-                <span>{authBusy ? authText.wait : authMode === "register" ? (signupStep === 1 ? authText.continueEmail : authText.createAccount) : authText.signIn}</span><b>›</b>
-              </button>
-            </form>
-            {authMode === "login" && authError && <button className="auth-forgot-button" type="button" disabled={authBusy} onClick={handleForgotPassword}><span>{authText.forgotPassword}</span><b aria-hidden="true">›</b></button>}
-            {authMode === "register" && signupStep === 2 && <button className="auth-back-button" type="button" onClick={() => { setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>{authText.back}</button>}
-          </section>
-          <button className="auth-switch-button" type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>
-            {authMode === "register" ? <>{authText.existing} <strong>{authText.signIn} ›</strong></> : <>{authText.newUser} <strong>{authText.createAccount} ›</strong></>}
-          </button>
-        </main>
-        <div className="auth-wave auth-wave-one" /><div className="auth-wave auth-wave-two" />
+        <form className="auth-figma-form" onSubmit={handleAuthSubmit}>
+          {authMode === "register" && <label className="auth-figma-field"><span>{authText.nameLabel}</span><input type="text" autoComplete="name" value={authDisplayName} onChange={e => setAuthDisplayName(e.target.value)} placeholder={authText.name} maxLength={40} required /></label>}
+          {authMode === "register"
+            ? <label className="auth-figma-field"><span>{authText.emailLabel}</span><input type="email" inputMode="email" autoComplete="email" value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.email} required /></label>
+            : <label className="auth-figma-field"><span>{authText.emailLabel}</span><input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.emailOrUsername} autoComplete="username" required /></label>}
+          <label className="auth-figma-field"><span>{authText.passwordLabel}</span><input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authText.password} minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required /></label>
+          {authMode === "register" && <p className="auth-figma-hint"><i aria-hidden="true">●</i>{authText.hint8}</p>}
+          {authError && <p className={`auth-error${authError === authText.resetSent || authError === authText.verify ? " auth-success" : ""}`} role="alert">{authError}</p>}
+          <button className="auth-figma-primary" type="submit" disabled={authBusy}>{authBusy ? authText.wait : authMode === "register" ? authText.createAccount : authText.signIn}</button>
+        </form>
+        {authMode === "login" && authError && authError !== authText.verify && authError !== authText.resetSent && <button className="auth-forgot-button" type="button" disabled={authBusy} onClick={handleForgotPassword}><span>{authText.forgotPassword}</span><b aria-hidden="true">›</b></button>}
+        <div className="auth-figma-divider" role="separator"><span>{authText.or}</span></div>
+        <button className="auth-figma-google" type="button" disabled={authBusy} onClick={handleGoogleSignIn}><span aria-hidden="true">G</span>{authText.google}</button>
+        {authMode === "register" && <p className="auth-figma-note"><i aria-hidden="true">✉</i>{authText.verifyNote}</p>}
+        <button className="auth-figma-switch" type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>
+          {authMode === "register" ? <>{authText.existing} <strong>{authText.signIn}</strong></> : <>{authText.newUser} <strong>{authText.createAccount}</strong></>}
+        </button>
       </div>
     );
   }
