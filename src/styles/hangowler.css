@@ -1068,3 +1068,25 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .profile-screen-figma .profile-account-menu{gap:14px;border:0;border-radius:0;background:transparent;overflow:visible}
 .profile-screen-figma .profile-account-menu>*{min-height:62px;padding:0 14px!important;border:0!important;border-radius:14px!important;background:#1b1726!important}
 .profile-screen-figma .profile-account-heading{font-size:11px;font-weight:600;color:#f2c14e}
+/* fixes from the rendered Preview screenshots */
+.chats-screen-redesign .thread-list-redesign{margin:0;padding:0 0 12px}
+.chats-screen-redesign .thread-list-redesign li{border:0}
+.chats-screen-redesign .thread-list-redesign .thread-item-redesign{display:flex!important;flex-direction:row!important;align-items:center;width:100%;min-height:91px;padding:0 24px!important;gap:14px;text-align:start;border:0!important;border-radius:0!important;background:transparent!important}
+.thread-item-redesign .thread-avatar{flex:none;display:grid;place-items:center;margin:0}
+.thread-item-redesign .thread-avatar small{display:none}
+.thread-item-redesign .thread-copy{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.thread-item-redesign .thread-meta{align-self:flex-start;margin-top:3px;display:block;color:var(--fg-muted);font-size:10px}
+.thread-item-redesign .thread-meta time{color:var(--fg-muted)}
+.chats-screen-redesign .chats-top-redesign,.chats-screen-redesign .chat-search-redesign,.chats-screen-redesign .chats-section-label,.chats-screen-redesign .chat-filter-redesign{margin-inline:0;padding-inline:24px}
+.chats-screen-redesign .chat-search-redesign{margin-inline:20px;padding-inline:18px}
+.chats-screen-redesign .chats-section-label{text-transform:none;letter-spacing:0;font-size:18px;font-weight:600;color:var(--fg-text)}
+.chats-screen-redesign .filter-row.chat-filter-redesign{display:flex;justify-content:flex-start;gap:20px}
+.chats-screen-redesign .filter-row.chat-filter-redesign button{flex:none!important;border:0;border-radius:0;background:transparent;color:var(--fg-gold);padding:4px 0;font-size:12px;font-weight:600}
+.chats-screen-redesign .filter-row.chat-filter-redesign button.active{background:transparent;box-shadow:inset 0 -2px var(--fg-gold)}
+.contacts-screen .contacts-home-search,.contacts-screen .contact-directory-search{margin-inline:20px}
+.settings-screen-premium{background:transparent!important}
+.hangowler-main[data-theme="light"] .settings-screen-premium{background:#f5f6fb!important}
+.profile-screen-figma .profile-top-redesign{margin:0;padding:0 2px;position:static}
+.profile-screen-figma .profile-top-redesign>button{flex:none;padding:10px 14px;border:0;border-radius:18px;background:#1b1726;color:#f8f6fc;font-size:12px;font-weight:600;white-space:nowrap}
+.bottom-nav .nav-tab{min-width:0;overflow:hidden}
+.bottom-nav .nav-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:9.5px}
