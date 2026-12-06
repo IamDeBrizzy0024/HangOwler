@@ -25,7 +25,7 @@ interface D1PreparedStatement {
 }
 interface D1Result<T> { results: T[]; success: boolean; meta?: { changes?: number }; }
 
-type UserRow = { id: string; username: string; display_name: string; password_hash: string; password_salt: string; bio: string | null; created_at: string };
+type UserRow = { id: string; username: string; public_username?: string | null; display_name: string; password_hash: string; password_salt: string; bio: string | null; created_at: string };
 type ConversationRow = { id: string; peer_id?: string | null; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
 type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string };
 
@@ -79,7 +79,7 @@ async function authUser(request: Request, env: Env): Promise<UserRow | null> {
   if (!userId) return null;
   // A database failure must surface as a 500 (handled by the top-level catch), not as a 401:
   // clients treat 401 as "signed out" and would drop a perfectly valid session.
-  return await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
+  return await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
 }
 async function body(request: Request): Promise<Record<string, unknown> | null> {
   try { const value = await request.json(); return value && typeof value === "object" ? value as Record<string, unknown> : null; }
@@ -147,13 +147,13 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!firebaseUid || !email || identity?.emailVerified !== true || !["password", "google.com"].includes(provider)) {
       return error("Please use a Google account or verify your email address before continuing.", 403);
     }
-    const userSelect = "SELECT u.id, u.username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM users u";
+    const userSelect = "SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM users u";
     const linked = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
     let user = linked;
     if (!user) {
       // Never auto-link to a pre-existing account that merely shares this email as its username.
       // Legacy usernames were never verified, so a matching name is not proof of ownership.
-      const existing = await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(email).first<{ id: string }>();
+      const existing = await env.DB.prepare("SELECT id FROM users WHERE public_username = ?").bind(email).first<{ id: string }>();
       if (existing) {
         return error("An older HangOwler account already uses this email. Sign in to it with its original username and password, or contact support to link it.", 409);
       }
@@ -191,7 +191,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const input = await body(request);
     const username = typeof input?.username === "string" ? input.username.trim().toLowerCase() : "";
     const password = typeof input?.password === "string" ? input.password : "";
-    const user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
+    const user = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at undefined").bind(username).first<UserRow>();
     if (!user || !password || !safeEqual(await passwordHash(password, user.password_salt), user.password_hash)) return error("Incorrect username or password.", 401);
     const firebaseIdentity = await env.DB.prepare("SELECT firebase_uid FROM firebase_identities WHERE user_id = ?").bind(user.id).first<{ firebase_uid: string }>();
     if (firebaseIdentity) return error("This account now uses Firebase sign-in. Use your Firebase email and password or Google account.", 401);
@@ -228,9 +228,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     const input = await body(request);
     const username = typeof input?.username === "string" ? input.username.trim().replace(/^@/, "") : "";
     if (!validUsername(username)) return error("Choose a username with 3–24 letters, numbers or underscores. Email addresses are not usernames.");
-    try { await env.DB.prepare("UPDATE users SET username = ? WHERE id = ?").bind(username, user!.id).run(); }
+    try { await env.DB.prepare("UPDATE users SET public_username = ? WHERE id = ?").bind(username, user!.id).run(); }
     catch { return error("That username is already taken. Choose another one.", 409); }
-    const updated = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(user!.id).first<UserRow>();
+    const updated = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(user!.id).first<UserRow>();
     return updated ? json({ user: publicUser(updated), usernameRequired: false }) : error("Could not update username.", 500);
   }
 
@@ -251,7 +251,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       : [];
     if (emails.length === 0) return json({ users: [] });
     const placeholders = emails.map(() => "?").join(", ");
-    const result = await env.DB.prepare(`SELECT u.id, u.username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM firebase_identities f JOIN users u ON u.id = f.user_id WHERE u.id != ? AND f.email IN (${placeholders}) AND u.username NOT LIKE '%@%' ORDER BY u.display_name LIMIT 100`)
+    const result = await env.DB.prepare(`SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM firebase_identities f JOIN users u ON u.id = f.user_id WHERE u.id != ? AND f.email IN (${placeholders}) AND u.public_username IS NOT NULL ORDER BY u.display_name LIMIT 100`)
       .bind(user!.id, ...emails).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
   }
@@ -263,7 +263,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     // Firebase accounts use their email as the username, so never reveal emails by partial match:
     // handle-style usernames match by substring, email usernames only on an exact match.
     const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
-    const result = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND ((username NOT LIKE '%@%' AND (username LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')) ) ORDER BY username LIMIT 10")
+    const result = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND ((public_username IS NOT NULL AND (public_username LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')) ) ORDER BY username LIMIT 10")
       .bind(user!.id, pattern, pattern).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
   }
@@ -285,7 +285,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!isGroup) {
       const username = requested.replace(/^@/, "").toLowerCase();
       if (!validUsername(username)) return error("Enter the other person's @username (3–24 letters, numbers or underscores).");
-      recipient = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
+      recipient = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
       if (!recipient) return error("No HangOwler account found with that username.", 404);
       if (recipient.id === user!.id) return error("You cannot start a chat with yourself.");
       title = recipient.display_name;
@@ -306,7 +306,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (memberMatch && request.method === "GET") {
     const access = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(memberMatch[1], user!.id).first();
     if (!access) return error("Conversation not found.", 404);
-    const result = await env.DB.prepare("SELECT u.id, u.username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM users u JOIN conversation_members m ON m.user_id = u.id WHERE m.conversation_id = ? ORDER BY CASE WHEN m.role = 'owner' THEN 0 ELSE 1 END, u.username")
+    const result = await env.DB.prepare("SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM users u JOIN conversation_members m ON m.user_id = u.id WHERE m.conversation_id = ? ORDER BY CASE WHEN m.role = 'owner' THEN 0 ELSE 1 END, u.username")
       .bind(memberMatch[1]).all<UserRow>();
     return json({ members: (result.results ?? []).map(publicUser) });
   }
@@ -320,7 +320,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const input = await body(request);
     const username = typeof input?.username === "string" ? input.username.trim().replace(/^@/, "").toLowerCase() : "";
     if (!validUsername(username)) return error("Enter a valid HangOwler username.");
-    const invited = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
+    const invited = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = ?").bind(username).first<UserRow>();
     if (!invited) return error("No HangOwler account found with that username.", 404);
     if (invited.id === user!.id) return error("You are already the group owner.");
     await env.DB.prepare("INSERT OR IGNORE INTO conversation_members (conversation_id, user_id, role, joined_at) VALUES (?, ?, 'member', ?)").bind(conversationId, invited.id, now()).run();
