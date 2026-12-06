@@ -47,7 +47,7 @@ const APP_TRANSLATIONS: Record<AuthLanguage, Record<string, string>> = {
   es: { chats:"Chats", calls:"Llamadas", contacts:"Contactos", settings:"Ajustes", profile:"Perfil", newChat:"Nuevo chat",contactsWelcomeTitle:"Tu gente de HangOwler",contactsWelcomeBody:"Encuentra a alguien para escribirle o inicia una conversación grupal.", activeConversations:"Todas las conversaciones activas", search:"Buscar mensajes, personas o grupos...", all:"Todo", private:"Privado", group:"Grupo", noMatches:"No se encontraron resultados", noConversations:"Aún no hay conversaciones", tryAnother:"Prueba con otro nombre o mensaje.", startChat:"Inicia un nuevo chat.", callingNext:"Las llamadas llegarán pronto", callingInfo:"Las llamadas de voz y vídeo aún no están conectadas. El historial aparecerá cuando estén disponibles.", contactsHeading:"Encuentra a tu gente",contactsSubtitle:"Inicia una conversación o reúne a todos",searchPeople:"Buscar nombre o @usuario...",people:"Personas",messageAction:"Mensaje",groupCtaTitle:"Reúne a tu gente",groupCtaBody:"Crea un grupo para compartir planes.",findPrompt:"Busca por nombre o @usuario para iniciar una conversación.",chatsSubtitle:"Tu gente, toda en un solo lugar",chatsSection:"TUS CONVERSACIONES",callsSubtitle:"Mantente conectado donde estés",newCallSoon:"Nueva llamada · Pronto",allCalls:"Todas las llamadas",missedCalls:"Perdidas",recentCalls:"Recientes",today:"HOY",profileHeading:"Tu perfil",profileSubtitle:"Tu espacio, tu gente",settingsSubtitle:"Haz que HangOwler sea tuyo",preferencesLabel:"PREFERENCIAS",accountLabel:"CUENTA",personalInfo:"Información personal",personalInfoHint:"Actualiza tu nombre y tus datos",privacySecurity:"Privacidad y seguridad",privacySecurityHint:"Administra quién puede contactarte",notificationSettings:"Notificaciones",notificationSettingsHint:"Elige qué notificaciones recibes",helpSupport:"Ayuda y soporte",helpSupportHint:"Estamos aquí para ayudarte",findPeople:"Encuentra personas para chatear", directory:"DIRECTORIO HANGOWLER", who:"¿Con quién quieres hablar?", privateOrGroup:"Inicia una conversación privada o crea un grupo.", newGroup:"Nuevo grupo", createSpace:"Crea un espacio para tu gente", privateChat:"Chat privado", oneToOne:"Envía un mensaje individual", groupName:"Nombre del grupo", groupPlaceholder:"Pon nombre a tu grupo...", inviteLater:"Podrás invitar a personas después de crearlo.", createGroup:"Crear grupo", searching:"Buscando en HangOwler…", typeTwo:"Escribe al menos 2 letras para buscar.", noPeople:"No se encontraron personas", tryName:"Prueba otro nombre o usuario.", startPrivate:"Iniciar chat privado", cancel:"Cancelar", customize:"Personaliza tu experiencia HangOwler", notifications:"Notificaciones", notificationInfo:"Elige qué notificaciones quieres recibir", messageNotifications:"Notificaciones de mensajes", newMessages:"Recibe avisos de mensajes nuevos", eventReminders:"Recordatorios de eventos", remindersSoon:"Los recordatorios de Hangout estarán disponibles pronto", invites:"Nuevas invitaciones de Hangout", invitesSoon:"Las alertas de invitación estarán disponibles pronto", marketing:"Novedades de marketing", marketingInfo:"Noticias y anuncios opcionales", comingSoon:"Próximamente", privacy:"Privacidad y visibilidad", privacyInfo:"Administra tus preferencias de mensajes", readReceipts:"Confirmaciones de lectura", saveReceipts:"Guardar preferencia de lectura", onlineStatus:"Estado en línea", manageAvailability:"Administra tu disponibilidad en el perfil", visibility:"Visibilidad del perfil", visibilitySoon:"Los controles de visibilidad aún no están disponibles", hangoutPrefs:"Preferencias de Hangout", hangoutInfo:"Configuración predeterminada de Hangout", hangoutType:"Tipo de Hangout predeterminado", groupHangout:"Hangout grupal", maxParticipants:"Máximo de participantes", participantInfo:"Los límites se podrán configurar más adelante", appearance:"Apariencia", appearanceInfo:"Personaliza el aspecto", theme:"Tema", dark:"☾ Oscuro", light:"☀ Claro", system:"▣ Sistema", accent:"Color de acento", colourSaved:"Tu color se guarda en este dispositivo.", advanced:"Avanzado", advancedInfo:"Ajusta tu experiencia", compact:"Diseño compacto del chat", compactInfo:"Mostrar conversaciones con menos espacio", export:"Exportar tus datos", exportInfo:"Descarga una copia de tus datos de HangOwler", signOut:"Cerrar sesión", signOutInfo:"Cerrar sesión en esta cuenta", about:"Acerca de HangOwler", version:"Versión 1.0.0 · Hecho con ♥ para nuestra comunidad", help:"Ayuda y soporte", supportInfo:"Cuéntale al equipo de soporte qué necesitas.", describeIssue:"Describe el problema...", emailSupport:"Enviar correo al soporte", myProfile:"Mi perfil", identity:"Administra tu identidad y disponibilidad", editProfile:"Editar perfil", saveProfile:"Guardar perfil", activeChats:"Chats activos", messages:"Mensajes", groups:"Grupos", availability:"ESTADO DE DISPONIBILIDAD", online:"En línea", away:"Ausente", busy:"Ocupado", displayName:"Nombre visible", username:"Nombre de usuario", bio:"Bio / Estado", addBio:"Cuéntanos un poco sobre ti...", accountEmail:"CORREO DE LA CUENTA", cancelEditing:"Cancelar edición", signOutProfile:"Salir de HangOwler", back:"Atrás", conversationOptions:"Opciones de conversación", viewMembers:"Ver miembros", inviteMember:"Invitar miembro", clearMessages:"Borrar mensajes", leaveConversation:"Salir de la conversación", deleteConversation:"Eliminar conversación", closeMenu:"Cerrar menú", shareLocation:"Compartir ubicación en directo", stopSharing:"Dejar de compartir", yourLocation:"Tu ubicación en directo", viewMap:"Ver mapa", openDownload:"Abrir / Descargar archivo", remove:"Quitar", attach:"Adjuntar", emoji:"Emoji", send:"Enviar", sendMessage:"Mensaje", language:"Idioma" }
 };
 
-const EMOJIS = ["😀", "😂", "🔥", "❤️", "👍", "🎮", "😍", "🥳", "😭", "🙏", "💯", "✨", "👏", "🤔", "😎", "🎉"];
+const EMOJIS = ["😀","😃","😄","😁","😆","😅","🤣","😂","🙂","🙃","😉","😊","😍","🥰","😘","😋","😛","😜","🤪","🤗","🤭","🤔","😐","😏","🙄","😌","😔","😪","😴","😷","🤒","🤢","🥵","🥶","😵","🤯","🥳","😎","🤓","😕","😟","🙁","😮","😳","🥺","😨","😰","😥","😢","😭","😱","😣","😞","😩","😫","😤","😡","🤬","😈","💀","🤡","👻","🤖","🎃","😺","😸","😹","😻","🙀","❤️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","💔","💕","💞","💓","💗","💖","💘","💝","💯","💥","💫","💦","🔥","✨","⭐","🌟","🎉","🎊","🎈","🎁","🏆","⚽","🏀","🎮","🎵","👍","👎","👌","✌️","🤞","🤟","👏","🙌","🙏","💪","🫶","👋","🤝","👀","🌍","🌴","☀️","🌙","🍕","🍔","🍟","🍿","☕","🍰","🍫","🍉","🍓","🚀","✈️","🚗","🏝️"];
 
 function describeGoogleSignInError(error: unknown): string {
   const code = typeof error === "object" && error !== null && "code" in error
@@ -185,6 +185,7 @@ export function HangOwlerApp() {
   const [locationSharing, setLocationSharing] = useState(false);
   const [sharedLocations, setSharedLocations] = useState<Array<{id:string;owner_id:string;display_name:string;latitude:number;longitude:number;accuracy:number|null;expires_at:string}>>([]);
   const [locationStatus, setLocationStatus] = useState("");
+  const [locationRequests, setLocationRequests] = useState<Array<{owner_id:string;display_name:string;public_username:string|null}>>([]);
 
   async function api(path: string, options: RequestInit = {}) {
     const response = await fetch(path, {
@@ -247,7 +248,7 @@ export function HangOwlerApp() {
     const remote = await Promise.all((data.conversations ?? []).map(async (item: { id: string; title: string; is_group: number; peer_id?: string | null; last_message?: string }) => {
       const messagesResponse = await fetch(`/api/conversations/${item.id}/messages`, { headers: { } });
       const messagesData = messagesResponse.ok ? await messagesResponse.json() : { messages: [] };
-      return { id: item.id, title: item.title, isGroup: !!item.is_group, peerId: item.peer_id ?? undefined, lastMessage: item.last_message || "No messages yet", messages: (messagesData.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) };
+      return { id: item.id, title: item.title, isGroup: !!item.is_group, peerId: item.peer_id ?? undefined, lastMessage: item.last_message || "No messages yet", messages: (messagesData.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined })) };
     }));
     setConversations(remote);
   }
@@ -389,10 +390,8 @@ export function HangOwlerApp() {
     let cancelled = false;
     const refreshLocations = async () => {
       try {
-        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { } });
-        if (!response.ok) return;
-        const data = await response.json();
-        if (!cancelled) setSharedLocations(data.locations ?? []);
+        const [locations, requests] = await Promise.all([api(`/api/conversations/${activeChatId}/locations`), api(`/api/conversations/${activeChatId}/locations/requests`)]);
+        if (!cancelled) { setSharedLocations(locations.locations ?? []); setLocationRequests(requests.requests ?? []); }
       } catch { /* keep last known shares */ }
     };
     void refreshLocations();
@@ -400,11 +399,29 @@ export function HangOwlerApp() {
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [authToken, activeChatId]);
 
-  // Location collection is intentionally disabled until the recipient-consent
-  // request/approval protocol is wired end-to-end. Never call watchPosition here.
+  async function requestLocationApproval() {
+    if (!activeConversation || !authToken) return;
+    try { const data = await api(`/api/conversations/${activeConversation.id}/locations/requests`, { method: "POST", body: JSON.stringify({}) }); setLocationStatus(`Approval request sent to ${data.requested} member(s). Share again after they approve.`); }
+    catch (error) { setLocationStatus(error instanceof Error ? error.message : "Could not request location approval."); }
+  }
+  async function shareCurrentLocation() {
+    if (!activeConversation || !authToken) return;
+    if (!navigator.geolocation) { setLocationStatus("Location is not supported by this browser."); return; }
+    try {
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }));
+      await api(`/api/conversations/${activeConversation.id}/locations`, { method: "POST", body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy, durationMinutes: 60 }) });
+      setLocationSharing(true); setLocationStatus("Your location is shared with members who approved. It expires in 1 hour.");
+    } catch (error) { setLocationStatus(error instanceof Error ? error.message : "Could not share your location."); }
+  }
   async function stopLocationSharing() {
-    setLocationSharing(false);
-    setLocationStatus("Location sharing is paused until recipient approval is available.");
+    if (!activeConversation || !authToken) return;
+    try { await api(`/api/conversations/${activeConversation.id}/locations`, { method: "DELETE" }); setLocationSharing(false); setLocationStatus("Location sharing stopped."); }
+    catch (error) { setLocationStatus(error instanceof Error ? error.message : "Could not stop location sharing."); }
+  }
+  async function decideLocationRequest(ownerId: string, decision: "approve" | "decline") {
+    if (!activeConversation) return;
+    try { await api(`/api/conversations/${activeConversation.id}/locations/requests/${ownerId}`, { method: "POST", body: JSON.stringify({ decision }) }); setLocationRequests(prev => prev.filter(item => item.owner_id !== ownerId)); setLocationStatus(decision === "approve" ? "Location request approved." : "Location request declined."); }
+    catch (error) { setLocationStatus(error instanceof Error ? error.message : "Could not update location request."); }
   }
 
   useEffect(() => {
@@ -435,9 +452,9 @@ export function HangOwlerApp() {
       socket.onmessage = event => {
         if (stopped) return;
         try {
-          const message = JSON.parse(String(event.data)) as { id: string; senderId: string; text: string; createdAt: string };
+          const message = JSON.parse(String(event.data)) as { id: string; senderId: string; text: string; createdAt: string; attachmentName?: string|null; attachmentDataUrl?: string|null };
           if (!message.id || typeof message.text !== "string") return;
-          const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+          const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined };
           if (message.senderId !== userId && document.visibilityState === "hidden" && preferences.notificationsEnabled && "Notification" in window && Notification.permission === "granted") {
             navigator.serviceWorker?.ready.then(registration => registration.showNotification("New HangOwler message", {
               body: message.text.slice(0, 120), icon: "/icon.svg", tag: "hangowler-" + message.id,
@@ -577,8 +594,8 @@ export function HangOwlerApp() {
 
     const trimmed = draftText.trim();
     if (!trimmed && !attachedFile) return;
-    if (attachedFile && attachedFile.size > 3 * 1024 * 1024) {
-      alert("Please choose a file smaller than 3 MB for now.");
+    if (attachedFile && attachedFile.size > (authToken ? 1024 * 1024 : 3 * 1024 * 1024)) {
+      alert(authToken ? "Cloud attachments are limited to 1 MB." : "Please choose a file smaller than 3 MB for now.");
       return;
     }
 
@@ -598,13 +615,13 @@ export function HangOwlerApp() {
     }
 
     if (authToken) {
-      if (!trimmed) { alert("Attachments are not supported on cloud chats yet. Please send a text message."); return; }
+      if (attachedFile && attachedFile.size > 1024 * 1024) { alert("Cloud attachments are limited to 1 MB."); return; }
       try {
-        await api(`/api/conversations/${activeConversation.id}/messages`, { method: "POST", body: JSON.stringify({ text: trimmed }) });
-        const response = await fetch(`/api/conversations/${activeConversation.id}/messages`, { headers: { } });
-        const data = await response.json();
-        setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed, messages: (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) } : conv));
-        setDraftText(""); setEmojiOpen(false); return;
+        const data = await api(`/api/conversations/${activeConversation.id}/messages`, { method: "POST", body: JSON.stringify({ text: trimmed, ...(attachedFile ? { attachmentName: attachedFile.name, attachmentDataUrl } : {}) }) });
+        const message = data.message;
+        const mapped = { id: message.id, sender: "me" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined };
+        setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed || `Attachment: ${attachedFile?.name}`, messages: [...conv.messages, mapped] } : conv));
+        setDraftText(""); setAttachedFile(null); setEmojiOpen(false); if (fileInputRef.current) fileInputRef.current.value = ""; return;
       } catch (error) { alert(error instanceof Error ? error.message : "Message could not be sent."); return; }
     }
     const nowTime = new Date().toLocaleTimeString([], {
@@ -855,6 +872,9 @@ export function HangOwlerApp() {
             </button>
             {menuOpen && (
               <div className="chat-dropdown" role="menu">
+                <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); }}>Request location approval</button>
+                <button type="button" role="menuitem" onClick={() => { void shareCurrentLocation(); setMenuOpen(false); }}>Share my location (after approval)</button>
+                <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); }}>Stop sharing my location</button>
                 {activeConversation.isGroup && <button type="button" role="menuitem" onClick={async () => {
                   try {
                     const data = await api(`/api/conversations/${activeConversation.id}/members`);
@@ -895,6 +915,16 @@ export function HangOwlerApp() {
           </div>
         </header>
 
+        {locationRequests.length > 0 && <section className="location-approval-panel" aria-label="Location sharing requests">
+          <strong>Location sharing requests</strong>
+          {locationRequests.map(request => <div className="location-approval-row" key={request.owner_id}>
+            <span>{request.display_name} (@{request.public_username || "user"}) wants to share their live location with you.</span>
+            <button type="button" onClick={() => void decideLocationRequest(request.owner_id, "approve")}>Approve</button>
+            <button type="button" onClick={() => void decideLocationRequest(request.owner_id, "decline")}>Decline</button>
+          </div>)}
+        </section>}
+        {locationStatus && <p className="location-status" role="status">{locationStatus}</p>}
+        {sharedLocations.map(location => <p className="shared-location-item" key={location.owner_id}>📍 {location.display_name}: <a href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`} target="_blank" rel="noreferrer">View shared location</a> · expires {new Date(location.expires_at).toLocaleTimeString()}</p>)}
         <div className="chat-room-messages">
           {activeConversation.messages.map((msg) => (
             <div key={msg.id} className={`bubble bubble-${msg.sender}`}>
