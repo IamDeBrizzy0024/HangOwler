@@ -153,7 +153,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!user) {
       // Never auto-link to a pre-existing account that merely shares this email as its username.
       // Legacy usernames were never verified, so a matching name is not proof of ownership.
-      const existing = await env.DB.prepare("SELECT id FROM users WHERE public_username = ?").bind(email).first<{ id: string }>();
+      const existing = await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(email).first<{ id: string }>();
       if (existing) {
         return error("An older HangOwler account already uses this email. Sign in to it with its original username and password, or contact support to link it.", 409);
       }
@@ -191,7 +191,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const input = await body(request);
     const username = typeof input?.username === "string" ? input.username.trim().toLowerCase() : "";
     const password = typeof input?.password === "string" ? input.password : "";
-    const user = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at undefined").bind(username).first<UserRow>();
+    const user = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
     if (!user || !password || !safeEqual(await passwordHash(password, user.password_salt), user.password_hash)) return error("Incorrect username or password.", 401);
     const firebaseIdentity = await env.DB.prepare("SELECT firebase_uid FROM firebase_identities WHERE user_id = ?").bind(user.id).first<{ firebase_uid: string }>();
     if (firebaseIdentity) return error("This account now uses Firebase sign-in. Use your Firebase email and password or Google account.", 401);
@@ -222,7 +222,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ unsubscribed: true });
   }
 
-  if (request.method === "GET" && path === "/api/auth/me") return json({ user: publicUser(user!), usernameRequired: !validUsername(user!.username) });
+  if (request.method === "GET" && path === "/api/auth/me") return json({ user: publicUser(user!), usernameRequired: !validUsername(user!.public_username) });
 
   if (request.method === "PATCH" && path === "/api/profile/username") {
     const input = await body(request);
@@ -285,7 +285,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!isGroup) {
       const username = requested.replace(/^@/, "").toLowerCase();
       if (!validUsername(username)) return error("Enter the other person's @username (3–24 letters, numbers or underscores).");
-      recipient = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
+      recipient = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = ?").bind(username).first<UserRow>();
       if (!recipient) return error("No HangOwler account found with that username.", 404);
       if (recipient.id === user!.id) return error("You cannot start a chat with yourself.");
       title = recipient.display_name;
