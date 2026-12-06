@@ -124,8 +124,9 @@ await check("push subscription lifecycle", async () => {
 });
 await check("leaving a conversation removes only the caller's membership", async () => {
   const socketClosed = new Promise<boolean>((resolve) => { groupSocketB!.onclose = () => resolve(true); setTimeout(() => resolve(false), 10000); });
-  expect((await api(`/api/conversations/${groupId}`, { method: "DELETE", token: tokens.B })).data.left === true, "leave failed");
-  expect(await socketClosed, "the member who left still has an open live socket");
+  const left = await api(`/api/conversations/${groupId}`, { method: "DELETE", token: tokens.B });
+  expect(left.data.left === true, "leave failed");
+  expect(await socketClosed, `the member who left still has an open live socket (leave response: ${JSON.stringify(left.data)})`);
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.B })).status === 404, "left member still has access");
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.A })).status === 200, "owner lost access");
 });

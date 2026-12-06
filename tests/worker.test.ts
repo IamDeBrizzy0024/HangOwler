@@ -274,7 +274,7 @@ test("ChatRoom closes only the named user's sockets on /evict and still broadcas
   const sockets = [{ tag: "u1", log: [] as string[] }, { tag: "u2", log: [] as string[] }, { tag: "u1", log: [] as string[] }].map((s) => ({ ...s, send(m: string) { s.log.push("send:" + m); }, close(code: number) { s.log.push("close:" + code); } }));
   const room = new ChatRoom({ acceptWebSocket() {}, getWebSockets: (tag?: string) => sockets.filter((s) => !tag || s.tag === tag) as never });
   const evicted = await room.fetch(new Request("https://chat-room/evict", { method: "POST", body: JSON.stringify({ userId: "u1" }) }));
-  assert.deepEqual(await evicted.json(), { evicted: 2 });
+  assert.deepEqual(await evicted.json(), { evicted: 2, open: 3 });
   assert.deepEqual(sockets.map((s) => s.log), [["close:4403"], [], ["close:4403"]]);
   await room.fetch(new Request("https://chat-room/broadcast", { method: "POST", body: "hi" }));
   assert.ok(sockets.every((s) => s.log.includes("send:hi")), "broadcast reaches every open socket");

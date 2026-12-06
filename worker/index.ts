@@ -273,15 +273,18 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!membership) return error("Conversation not found.", 404);
     await env.DB.prepare("DELETE FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).run();
     // Stop delivering live messages to someone who just left. The membership is already gone, so a failure here is only logged.
-    try { await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/evict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId: user!.id }) }); }
-    catch (cause) { console.warn("Could not evict live sockets", cause); }
+    let eviction: { evicted?: number; open?: number } = {};
+    try {
+      const room = await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/evict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId: user!.id }) });
+      eviction = await room.json().catch(() => ({})) as typeof eviction;
+    } catch (cause) { console.warn("Could not evict live sockets", cause); }
     const next = await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id = ? ORDER BY joined_at ASC LIMIT 1").bind(conversationId).first<{ user_id: string }>();
     if (!next) {
       await env.DB.prepare("DELETE FROM conversations WHERE id = ?").bind(conversationId).run(); // messages cascade
     } else if (membership.role === "owner") {
       await env.DB.prepare("UPDATE conversation_members SET role = 'owner' WHERE conversation_id = ? AND user_id = ?").bind(conversationId, next.user_id).run();
     }
-    return json({ left: true });
+    return json({ left: true, evicted: eviction.evicted, open: eviction.open });
   }
 
   const locationMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/locations$/i);
@@ -390,7 +393,7 @@ export class ChatRoom {
       for (const socket of this.state.getWebSockets(userId)) {
         try { socket.close(4403, "Removed from conversation"); closed++; } catch { /* already closed */ }
       }
-      return json({ evicted: closed });
+      return json({ evicted: closed, open: this.state.getWebSockets().length });
     }
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return error("WebSocket upgrade required.", 426);
     const socketOwner = request.headers.get("x-hangowler-user") ?? "";
