@@ -959,6 +959,22 @@ export function HangOwlerApp() {
                   <button type="button" role="menuitem" onClick={() => exportConversation(activeConversation)}>Export chat</button>
                   <button type="button" role="menuitem" onClick={() => { alert("Add shortcut is not supported by this browser/app build."); setMenuOpen(false); }}>Add shortcut · Coming soon</button>
                   <button type="button" role="menuitem" onClick={() => addGroupToList(activeConversation.id)}>Add to list</button>
+                  {activeConversation.isGroup && <>
+                    <button type="button" role="menuitem" onClick={async () => {
+                      try {
+                        const data = await api(`/api/conversations/${activeConversation.id}/members`);
+                        const names = (data.members ?? []).map((member: { displayName: string; username: string }) => `${member.displayName} (@${member.username})`);
+                        alert(names.length ? `Group members:\\n${names.join("\\n")}` : "No members found.");
+                        setMenuOpen(false); setMoreMenuOpen(false);
+                      } catch (error) { alert(error instanceof Error ? error.message : "Could not load group members."); }
+                    }}>View members</button>
+                    <button type="button" role="menuitem" onClick={async () => {
+                      const username = window.prompt("Enter the HangOwler @username to invite:");
+                      if (!username) return;
+                      try { await api(`/api/conversations/${activeConversation.id}/members`, { method: "POST", body: JSON.stringify({ username }) }); alert("Member added to the group."); setMenuOpen(false); setMoreMenuOpen(false); }
+                      catch (error) { alert(error instanceof Error ? error.message : "Could not invite this person."); }
+                    }}>Invite member</button>
+                  </>}
 
                 </> : <>
                   <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); closeConversation(); setActiveTab("contacts"); setCreatingChat(true); setNewChatIsGroup(true); }}>New group</button>
@@ -969,22 +985,7 @@ export function HangOwlerApp() {
                   <button type="button" role="menuitem" onClick={() => { alert("Disappearing messages are not available yet."); setMenuOpen(false); }}>Disappearing messages · Coming soon</button>
                   <button type="button" role="menuitem" onClick={() => { alert("Chat theme controls are not available yet."); setMenuOpen(false); }}>Chat theme · Coming soon</button>
                   <button type="button" role="menuitem" aria-haspopup="true" aria-expanded={moreMenuOpen} onClick={() => setMoreMenuOpen(true)}>More ›</button>
-                  {activeConversation.isGroup && <>
-                    <button type="button" role="menuitem" onClick={async () => {
-                      try {
-                        const data = await api(`/api/conversations/${activeConversation.id}/members`);
-                        const names = (data.members ?? []).map((member: { displayName: string; username: string }) => `${member.displayName} (@${member.username})`);
-                        alert(names.length ? `Group members:\\n${names.join("\\n")}` : "No members found.");
-                        setMenuOpen(false);
-                      } catch (error) { alert(error instanceof Error ? error.message : "Could not load group members."); }
-                    }}>View members</button>
-                    <button type="button" role="menuitem" onClick={async () => {
-                      const username = window.prompt("Enter the HangOwler @username to invite:");
-                      if (!username) return;
-                      try { await api(`/api/conversations/${activeConversation.id}/members`, { method: "POST", body: JSON.stringify({ username }) }); alert("Member added to the group."); setMenuOpen(false); }
-                      catch (error) { alert(error instanceof Error ? error.message : "Could not invite this person."); }
-                    }}>Invite member</button>
-                  </>}
+
                   <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); }}>Request location approval</button>
                   <button type="button" role="menuitem" onClick={() => { void shareCurrentLocation(); setMenuOpen(false); }}>Share my location (after approval)</button>
                   {sharedLocations.some(location => location.owner_id === userId && Date.parse(location.expires_at) > Date.now()) && <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); }}>Stop sharing my location</button>}
