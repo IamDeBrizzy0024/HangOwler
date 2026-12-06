@@ -2,6 +2,10 @@ name: Inspect Cloudflare Preview builds
 # Read-only. Lists recent Workers Builds for the HangOwler Worker and prints the log of the newest
 # failed build for the chosen branch. Nothing is deployed or changed.
 on:
+  push:
+    branches: [test/firebase-auth-verification]
+    paths:
+      - ".github/workflows/cloudflare-preview-diagnostics.yml"
   workflow_dispatch:
     inputs:
       branch:
@@ -23,7 +27,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '316ef76f207f29f188b160485f538f9f' }}
           WORKER_NAME: hangowler
-          BRANCH: ${{ inputs.branch }}
+          BRANCH: ${{ inputs.branch || github.ref_name }}
           BUILD_ID: ${{ inputs.build_id }}
         shell: bash
         run: |
