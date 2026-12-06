@@ -1,6 +1,7 @@
 // Integration test against a deployed HangOwler PREVIEW. Run by .github/workflows/preview-deploy.yml.
 // Uses throwaway users seeded into the Preview D1 database and session tokens minted with the
 // Preview's own random JWT secret. Nothing here talks to production.
+import WebSocket from "ws";
 import { signToken } from "../worker/auth.ts";
 
 const base = (process.env.PREVIEW_URL ?? "").replace(/\/$/, "");
@@ -31,7 +32,7 @@ async function api(path: string, options: { method?: string; token?: string; bod
 function openSocket(conversationId: string, token?: string): Promise<WebSocket> {
   return new Promise((resolve, reject) => {
     const url = base.replace(/^http/, "ws") + `/api/conversations/${conversationId}/live`;
-    const socket = new WebSocket(url, ["hangowler"]);
+    const socket = new WebSocket(url, ["hangowler"], { headers: token ? { Cookie: `hangowler_session=${token}` } : {} });
     const timer = setTimeout(() => { try { socket.close(); } catch {} reject(new Error("WebSocket did not open within 15s")); }, 15000);
     socket.onopen = () => { clearTimeout(timer); resolve(socket); };
     socket.onerror = () => { clearTimeout(timer); reject(new Error("WebSocket connection refused")); };
