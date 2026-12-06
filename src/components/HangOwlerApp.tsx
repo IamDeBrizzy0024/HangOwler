@@ -372,48 +372,11 @@ export function HangOwlerApp() {
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [authToken, activeChatId]);
 
-  useEffect(() => {
-    if (!locationSharing || !authToken || !activeChatId) return;
-    if (!navigator.geolocation) { setLocationStatus("GPS is not available in this browser."); setLocationSharing(false); return; }
-    setLocationStatus("Waiting for GPS permission…");
-    const watchId = navigator.geolocation.watchPosition(async position => {
-      try {
-        await fetch(`/api/conversations/${activeChatId}/locations`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy })
-        });
-        setLocationStatus("Live location is sharing in this chat (expires after 1 hour).");
-        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { } });
-        const data = await response.json();
-        setSharedLocations(data.locations ?? []);
-      } catch { setLocationStatus("Could not update location. Check your connection."); }
-    }, error => {
-      setLocationStatus(error.code === 1 ? "Location permission was denied." : "Could not get GPS location.");
-      setLocationSharing(false);
-    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
-    return () => {
-      navigator.geolocation.clearWatch(watchId);
-      // Stop the previous chat's share when the user leaves the chat or disables sharing.
-      void fetch(`/api/conversations/${activeChatId}/locations`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "stop" })
-      }).catch(() => {
-        // Server-side shares still expire automatically after one hour.
-      });
-    };
-  }, [locationSharing, authToken, activeChatId]);
-
+  // Location collection is intentionally disabled until the recipient-consent
+  // request/approval protocol is wired end-to-end. Never call watchPosition here.
   async function stopLocationSharing() {
-    if (authToken && activeChatId) {
-      try {
-        await fetch(`/api/conversations/${activeChatId}/locations`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "stop" }) });
-        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { } });
-        const data = await response.json(); setSharedLocations(data.locations ?? []);
-      } catch { /* server expiry remains a safety limit */ }
-    }
-    setLocationSharing(false); setLocationStatus("Location sharing stopped.");
+    setLocationSharing(false);
+    setLocationStatus("Location sharing is paused until recipient approval is available.");
   }
 
   useEffect(() => {
@@ -881,17 +844,6 @@ export function HangOwlerApp() {
           </div>
         </header>
 
-        <div className="location-share-tools">
-          <button type="button" onClick={() => { setLocationStatus(""); setLocationSharing(true); }}>Share live location</button>
-          {locationSharing && <button type="button" onClick={stopLocationSharing}>Stop sharing</button>}
-          {locationStatus && <small role="status">{locationStatus}</small>}
-          {sharedLocations.map(location => <div key={location.id}>
-            <strong>{location.owner_id === userId ? "Your live location" : `${location.display_name}'s live location`}</strong>
-            <a href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`} target="_blank" rel="noreferrer">View on map</a>
-            <small>Expires {new Date(location.expires_at).toLocaleTimeString()}</small>
-          </div>)}
-        </div>
-
         <div className="chat-room-messages">
           {activeConversation.messages.map((msg) => (
             <div key={msg.id} className={`bubble bubble-${msg.sender}`}>
@@ -949,17 +901,17 @@ export function HangOwlerApp() {
           />
           <button
             type="button"
-            aria-label="Attach file"
+            aria-label="Attach file" title="Attach file" className="composer-icon-button"
             onClick={() => fileInputRef.current?.click()}
           >
-            Attach
+            📎
           </button>
           <button
             type="button"
-            aria-label="Toggle emoji picker"
+            aria-label="Toggle emoji picker" title="Emoji" className="composer-icon-button"
             onClick={() => setEmojiOpen((prev) => !prev)}
           >
-            Emoji
+            ☺
           </button>
           <input
             type="text"
