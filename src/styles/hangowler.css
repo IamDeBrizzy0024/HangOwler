@@ -933,3 +933,28 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .auth-premium .auth-forgot-button:disabled{opacity:.55;cursor:wait}
 .auth-premium .auth-error.auth-success{padding:11px 13px;border:1px solid #28634b;border-radius:13px;background:#142b24;color:#a7e7c5;line-height:1.45}
 @media(prefers-reduced-motion:reduce){.auth-premium .auth-forgot-button{transition:none}}
+
+
+/* In-app PWA update prompt */
+.app-update-prompt{
+  position:fixed;z-index:10000;inset-inline:16px;bottom:max(16px,env(safe-area-inset-bottom));
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  max-width:620px;margin-inline:auto;padding:16px;
+  border:1px solid #51406f;border-radius:18px;background:#171321;color:#f7f3ff;
+  box-shadow:0 16px 48px rgba(0,0,0,.38);font-family:inherit;
+}
+.app-update-copy{display:grid;gap:5px;min-width:0}
+.app-update-copy strong{font-size:.95rem;font-weight:750}
+.app-update-copy span{font-size:.82rem;color:#c9c0d8;line-height:1.4}
+.app-update-copy .app-update-error{color:#ffb4b4}
+.app-update-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.app-update-actions button{min-height:40px;padding:0 13px;border-radius:11px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+.app-update-later{border:1px solid #51485f;background:transparent;color:#e4dced}
+.app-update-now{border:1px solid #8b6af5;background:#7654e8;color:white}
+.app-update-actions button:disabled{opacity:.6;cursor:wait}
+.app-update-actions button:focus-visible{outline:2px solid #c4b5fd;outline-offset:3px}
+@media(max-width:480px){
+  .app-update-prompt{align-items:stretch;flex-direction:column;gap:12px}
+  .app-update-actions{justify-content:flex-end}
+}
+@media(prefers-reduced-motion:reduce){.app-update-prompt{scroll-behavior:auto}}
