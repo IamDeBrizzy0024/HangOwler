@@ -91,17 +91,7 @@ jobs:
             echo "Preview already has a VAPID public key; keeping the existing key to preserve subscriptions."
           else
             NAME="${{ steps.deploy.outputs.name }}"
-            node --input-type=module <<'NODE' > "$RUNNER_TEMP/vapid.json"
-            import { generateKeyPairSync } from "node:crypto";
-            const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
-            const pub = publicKey.export({ format: "jwk" });
-            const priv = privateKey.export({ format: "jwk" });
-            if (!pub.x || !pub.y || !priv.d) throw new Error("Could not export VAPID key material.");
-            console.log(JSON.stringify({
-              publicKey: Buffer.concat([Buffer.from([4]), Buffer.from(pub.x, "base64url"), Buffer.from(pub.y, "base64url")]).toString("base64url"),
-              privateKey: priv.d
-            }));
-NODE
+            node --input-type=module -e 'import { generateKeyPairSync } from "node:crypto"; const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" }); const pub = publicKey.export({ format: "jwk" }); const priv = privateKey.export({ format: "jwk" }); if (!pub.x || !pub.y || !priv.d) throw new Error("Could not export VAPID key material."); console.log(JSON.stringify({ publicKey: Buffer.concat([Buffer.from([4]), Buffer.from(pub.x, "base64url"), Buffer.from(pub.y, "base64url")]).toString("base64url"), privateKey: priv.d }));' > "$RUNNER_TEMP/vapid.json"
             PUBLIC_KEY=$(node -e 'const k=require(process.argv[1]);process.stdout.write(k.publicKey)' "$RUNNER_TEMP/vapid.json")
             PRIVATE_KEY=$(node -e 'const k=require(process.argv[1]);process.stdout.write(k.privateKey)' "$RUNNER_TEMP/vapid.json")
             echo "::add-mask::$PRIVATE_KEY"
