@@ -361,7 +361,7 @@ test("location sharing requires explicit per-recipient approval and can be stopp
     userRule,
     { match: /FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
     { match: /SELECT user_id FROM conversation_members WHERE conversation_id = \? AND user_id != \?/, all: () => [{ user_id: recipient }] },
-    { match: /SELECT COUNT\\(\\*\\) AS total FROM location_share_consents/, first: () => ({ total: 1 }) },
+    { match: /SELECT COUNT\(\*\) AS total FROM location_share_consents/, first: () => ({ total: 1 }) },
     { match: /SELECT s.owner_id, u.display_name/, all: () => [{ owner_id: owl.id, display_name: "Owl", latitude: -6.1, longitude: 39.2, accuracy: 10, expires_at: "2099-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z" }] }
   ]);
   const { env } = makeEnv(db);
