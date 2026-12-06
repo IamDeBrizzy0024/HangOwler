@@ -263,7 +263,13 @@ export function HangOwlerApp() {
       if (!authToken) { setProfile(prev => ({ ...prev, isAuthenticated: false })); setAuthLoading(false); return; }
       try {
         const response = await fetch("/api/auth/me", { headers: { authorization: `Bearer ${authToken}` } });
-        if (!response.ok) throw new Error("Session expired");
+        if (response.status === 401) {
+          // Only a definitive "not signed in" answer from the server ends the session.
+          window.localStorage.removeItem("hangowler_token");
+          if (!cancelled) { setConversations([]); setAuthToken(""); setProfile(prev => ({ ...prev, isAuthenticated: false })); }
+          return;
+        }
+        if (!response.ok) throw new Error("Session check failed");
         const data = await response.json();
         if (cancelled) return;
         setConversations([]);
@@ -271,8 +277,9 @@ export function HangOwlerApp() {
         setProfile(prev => ({ ...prev, displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, isAuthenticated: true }));
         await loadRemoteConversations(authToken, data.user.id);
       } catch {
-        window.localStorage.removeItem("hangowler_token");
-        if (!cancelled) { setConversations([]); setAuthToken(""); setProfile(prev => ({ ...prev, isAuthenticated: false })); }
+        // Offline, timeout or a temporary server error must never sign the user out:
+        // keep the saved token and the cached profile, and let the next request retry.
+        if (!cancelled) setProfile(prev => ({ ...prev, isAuthenticated: true }));
       } finally { if (!cancelled) setAuthLoading(false); }
     })();
     return () => { cancelled = true; };
