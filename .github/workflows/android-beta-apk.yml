@@ -1,0 +1,88 @@
+name: Build HangOwler Beta APK (test branch only)
+
+on:
+  push:
+    branches: [test/firebase-auth-verification]
+    paths:
+      - ".github/workflows/android-beta-apk.yml"
+      - "capacitor.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "vite.config.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hangowler-beta-apk
+  cancel-in-progress: false
+
+jobs:
+  build-beta-apk:
+    if: github.ref == 'refs/heads/test/firebase-auth-verification'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout test branch only
+        uses: actions/checkout@v4
+        with:
+          ref: test/firebase-auth-verification
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install web dependencies and build app
+        run: |
+          npm ci --no-fund
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Install Android platform tools
+        uses: android-actions/setup-android@v3
+
+      - name: Install Capacitor Android tooling
+        run: npm install --no-save --no-package-lock @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+
+      - name: Generate clean Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Build installable debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload HangOwler Beta APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HangOwler-Beta-APK-${{ github.run_number }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build summary
+        run: |
+          {
+            echo "## HangOwler Beta APK built"
+            echo ""
+            echo "- Android application ID: `com.hangowler.beta`"
+            echo "- Source branch: `test/firebase-auth-verification`"
+            echo "- Backend: isolated HangOwler Preview"
+            echo "- APK: debug-signed test build; not a Play Store release"
+            echo "- Production deployment: not performed"
+          } >> "$GITHUB_STEP_SUMMARY"
