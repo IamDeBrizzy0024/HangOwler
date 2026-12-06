@@ -427,10 +427,19 @@ export class ChatRoom {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/broadcast") {
       const payload = await request.text();
-      for (const socket of this.state.getWebSockets()) {
-        try { socket.send(payload); } catch { try { socket.close(1011, "Delivery failed"); } catch {} }
+      let parsed: Record<string, unknown> | null = null;
+      try { parsed = JSON.parse(payload) as Record<string, unknown>; } catch { return error("Invalid broadcast payload.", 400); }
+      // Call offers, answers and ICE candidates are private: deliver only to the
+      // authenticated recipient socket. Ordinary chat messages remain room-wide.
+      const callSignal = parsed?.kind === "call-signal";
+      const targetId = callSignal && typeof parsed.targetId === "string" ? parsed.targetId : "";
+      if (callSignal && !targetId) return error("Call recipient required.", 400);
+      const recipients = callSignal ? this.state.getWebSockets(targetId) : this.state.getWebSockets();
+      let delivered = 0;
+      for (const socket of recipients) {
+        try { socket.send(payload); delivered++; } catch { try { socket.close(1011, "Delivery failed"); } catch {} }
       }
-      return json({ delivered: true });
+      return json({ delivered: true, sockets: delivered });
     }
     if (request.method === "POST" && url.pathname === "/evict") {
       const input = await request.json().catch(() => null) as { userId?: unknown } | null;
