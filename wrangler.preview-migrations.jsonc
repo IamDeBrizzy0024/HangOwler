@@ -3,7 +3,7 @@
   "d1_databases": [
     {
       "binding": "PREVIEW_DB",
-      "database_name": "hangowler-preview-db",
+      "database_name": "hangowlerpreviewdb",
       "database_id": "599263cd-4d5e-4e8b-b34a-140da8811a95",
       "migrations_dir": "migrations"
     }

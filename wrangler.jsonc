@@ -3,10 +3,13 @@
   "name": "hangowler",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-04",
+  "preview_urls": true,
+  "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
   },
   "d1_databases": [
     {
@@ -33,7 +36,7 @@
     "d1_databases": [
       {
         "binding": "DB",
-        "database_name": "hangowler-preview-db",
+        "database_name": "hangowlerpreviewdb",
         "database_id": "599263cd-4d5e-4e8b-b34a-140da8811a95"
       }
     ],
