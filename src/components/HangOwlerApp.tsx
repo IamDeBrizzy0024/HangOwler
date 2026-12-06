@@ -151,6 +151,12 @@ export function HangOwlerApp() {
 
   const [draftText, setDraftText] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [groupChatSettings, setGroupChatSettings] = useState<Record<string, { mediaVisible: boolean; restricted: boolean; favorite: boolean; lists: string[] }>>(() => {
+    try { return JSON.parse(window.localStorage.getItem("hangowler_group_chat_settings") || "{}"); }
+    catch { return {}; }
+  });
+  useEffect(() => { window.localStorage.setItem("hangowler_group_chat_settings", JSON.stringify(groupChatSettings)); }, [groupChatSettings]);
+
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -680,6 +686,45 @@ export function HangOwlerApp() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
+
+  function updateGroupChatSetting(conversationId: string, key: "mediaVisible" | "restricted" | "favorite", value: boolean) {
+    setGroupChatSettings(prev => ({ ...prev, [conversationId]: { mediaVisible: true, restricted: false, favorite: false, lists: [], ...prev[conversationId], [key]: value } }));
+  }
+
+  function addGroupToList(conversationId: string) {
+    const name = window.prompt("Enter a list name (for example: Family, Work, Friends):");
+    if (!name?.trim()) return;
+    setGroupChatSettings(prev => {
+      const current = prev[conversationId] ?? { mediaVisible: true, restricted: false, favorite: false, lists: [] };
+      return { ...prev, [conversationId]: { ...current, lists: Array.from(new Set([...current.lists, name.trim()])) } };
+    });
+    alert("Group added to your list on this device.");
+  }
+
+  function exportConversation(conversation: Conversation) {
+    const exportData = { title: conversation.title, exportedAt: new Date().toISOString(), messages: conversation.messages };
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `hangowler-${conversation.title.trim().replace(/[^a-z0-9-_]+/gi, "-") || "group-chat"}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setMenuOpen(false);
+  }
+
+  function reportGroupLocally(conversation: Conversation) {
+    const reason = window.prompt("Why are you reporting this group?");
+    if (!reason?.trim()) return;
+    try {
+      const reports = JSON.parse(window.localStorage.getItem("hangowler_group_reports") || "[]");
+      reports.push({ conversationId: conversation.id, groupName: conversation.title, reason: reason.trim(), createdAt: new Date().toISOString() });
+      window.localStorage.setItem("hangowler_group_reports", JSON.stringify(reports));
+      alert("Report saved on this device. It has not been sent to HangOwler support yet.");
+    } catch { alert("Could not save this report on this device."); }
+    setMenuOpen(false);
+  }
+
   function handleClearMessages(conversationId: string) {
     if (!window.confirm("Clear all messages in this conversation?")) return;
     setConversations((prev) =>
@@ -905,6 +950,21 @@ export function HangOwlerApp() {
                 <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); }}>Request location approval</button>
                 <button type="button" role="menuitem" onClick={() => { void shareCurrentLocation(); setMenuOpen(false); }}>Share my location (after approval)</button>
                 {sharedLocations.some(location => location.owner_id === userId && Date.parse(location.expires_at) > Date.now()) && <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); }}>Stop sharing my location</button>}
+
+                {activeConversation.isGroup && <>
+                  <button type="button" role="menuitem" onClick={() => {
+                    const current = groupChatSettings[activeConversation.id]?.mediaVisible !== false;
+                    updateGroupChatSetting(activeConversation.id, "mediaVisible", !current);
+                  }}>Media visibility: {groupChatSettings[activeConversation.id]?.mediaVisible === false ? "Off" : "On"}</button>
+                  <button type="button" role="menuitem" onClick={() => alert("HangOwler does not currently provide verified end-to-end encryption. Do not treat group messages as end-to-end encrypted.")}>Encryption · Security information</button>
+                  <button type="button" role="menuitem" disabled title="A secure device-level lock is not available in this build">Chat lock · Coming soon</button>
+                  <button type="button" role="menuitem" onClick={() => updateGroupChatSetting(activeConversation.id, "restricted", !(groupChatSettings[activeConversation.id]?.restricted ?? false))}>Restricted chat: {groupChatSettings[activeConversation.id]?.restricted ? "On" : "Off"}</button>
+                  <button type="button" role="menuitem" onClick={() => updateGroupChatSetting(activeConversation.id, "favorite", !(groupChatSettings[activeConversation.id]?.favorite ?? false))}>{groupChatSettings[activeConversation.id]?.favorite ? "Remove from Favourites" : "Add to Favourites"}</button>
+                  <button type="button" role="menuitem" onClick={() => addGroupToList(activeConversation.id)}>Add to list</button>
+                  <button type="button" role="menuitem" onClick={() => exportConversation(activeConversation)}>Export chat</button>
+                  <button type="button" role="menuitem" onClick={() => handleClearMessages(activeConversation.id)}>Clear chat</button>
+                  <button type="button" role="menuitem" onClick={() => reportGroupLocally(activeConversation)}>Report group</button>
+                </>}
                 {activeConversation.isGroup && <button type="button" role="menuitem" onClick={async () => {
                   try {
                     const data = await api(`/api/conversations/${activeConversation.id}/members`);
@@ -959,7 +1019,7 @@ export function HangOwlerApp() {
           {activeConversation.messages.map((msg) => (
             <div key={msg.id} className={`bubble bubble-${msg.sender}`}>
               {msg.text && <p>{msg.text}</p>}
-              {msg.attachmentName && (
+              {msg.attachmentName && (!activeConversation.isGroup || groupChatSettings[activeConversation.id]?.mediaVisible !== false) && (
                 <div className="message-attachment">
                   <small>Attachment: {msg.attachmentName}</small>
                   {msg.attachmentDataUrl && (
