@@ -59,6 +59,7 @@ await check("browser-style navigation to /api/health still reaches the Worker (n
 await check("the SPA shell is served at /", async () => { const response = await fetch(base + "/"); expect(response.status === 200 && (await response.text()).includes('id="root"'), "index.html not served"); });
 await check("API requires authentication", async () => { expect((await api("/api/auth/me")).status === 401, "expected 401"); expect((await api("/api/conversations")).status === 401, "expected 401"); });
 await check("forged and garbage tokens are rejected", async () => { expect((await api("/api/auth/me", { token: "garbage" })).status === 401, "garbage accepted"); expect((await api("/api/auth/me", { token: await signToken({ id: users[0].id, username: "x" }, "wrong-secret") })).status === 401, "wrong-secret token accepted"); });
+await check("JavaScript-readable bearer tokens are rejected", async () => { const response = await fetch(base + "/api/auth/me", { headers: { authorization: `Bearer ${tokens.A}` } }); expect(response.status === 401, `bearer token accepted: ${response.status}`); });
 await check("legacy registration is closed", async () => { expect((await api("/api/auth/register", { method: "POST", body: { username: "x", password: "y" } })).status === 410, "expected 410"); });
 await check("Firebase endpoint rejects missing, garbage and wrong-project tokens", async () => {
   expect((await api("/api/auth/firebase", { method: "POST", body: {} })).status === 401, "empty token accepted");
