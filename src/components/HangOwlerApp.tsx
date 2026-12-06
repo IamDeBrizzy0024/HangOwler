@@ -898,12 +898,12 @@ export function HangOwlerApp() {
                   <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authText.password} minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required />
                 </>
               )}
-              {authError && <p className="auth-error" role="alert">{authError}</p>}
+              {authError && <p className={`auth-error${authError === authText.resetSent ? " auth-success" : ""}`} role="alert">{authError}</p>}
               <button className="auth-primary-button" type="submit" disabled={authBusy}>
                 <span>{authBusy ? authText.wait : authMode === "register" ? (signupStep === 1 ? authText.continueEmail : authText.createAccount) : authText.signIn}</span><b>›</b>
               </button>
             </form>
-            {authMode === "login" && authError && <button className="auth-forgot-button" type="button" disabled={authBusy} onClick={handleForgotPassword}>{authText.forgotPassword}</button>}
+            {authMode === "login" && authError && <button className="auth-forgot-button" type="button" disabled={authBusy} onClick={handleForgotPassword}><span>{authText.forgotPassword}</span><b aria-hidden="true">›</b></button>}
             {authMode === "register" && signupStep === 2 && <button className="auth-back-button" type="button" onClick={() => { setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>{authText.back}</button>}
           </section>
           <button className="auth-switch-button" type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>
