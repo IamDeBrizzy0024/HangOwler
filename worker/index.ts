@@ -275,7 +275,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     // Stop delivering live messages to someone who just left. The membership is already gone, so a failure here is only logged.
     let eviction: { evicted?: number; open?: number; closing?: number } = {};
     try {
-      const room = await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/evict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId: user!.id, diag: request.headers.get("x-hangowler-diag-close") ?? "" }) });
+      const room = await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/evict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId: user!.id, ...(request.headers.get("x-hangowler-diag-close") ? { diag: request.headers.get("x-hangowler-diag-close") } : {}) }) });
       eviction = await room.json().catch(() => ({})) as typeof eviction;
     } catch (cause) { console.warn("Could not evict live sockets", cause); }
     const next = await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id = ? ORDER BY joined_at ASC LIMIT 1").bind(conversationId).first<{ user_id: string }>();
