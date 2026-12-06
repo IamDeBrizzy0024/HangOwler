@@ -71,8 +71,9 @@ test("safeEqual compares correctly", () => {
   assert.equal(safeEqual("", ""), true);
 });
 
-test("validUsername accepts handles and emails and rejects junk", () => {
-  for (const ok of ["owl", "owl_123", "a".repeat(24), "person@example.com"]) assert.equal(validUsername(ok), true, ok);
+test("validUsername accepts public handles and rejects emails and junk", () => {
+  for (const ok of ["owl", "owl_123", "a".repeat(24)]) assert.equal(validUsername(ok), true, ok);
+  assert.equal(validUsername("person@example.com"), false);
   for (const bad of ["", "ab", "a".repeat(25), "has space", "no-dash", "@", "a@b", "x@y.", 42, null, undefined]) assert.equal(validUsername(bad), false, String(bad));
 });
 
