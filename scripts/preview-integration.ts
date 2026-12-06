@@ -20,14 +20,22 @@ const tokens: Record<string, string> = {};
 for (const u of users) tokens[u.key] = await signToken({ id: u.id, username: u.username }, secret);
 
 async function api(path: string, options: { method?: string; token?: string; body?: unknown } = {}) {
-  const response = await fetch(base + path, {
-    method: options.method ?? "GET",
-    headers: { origin: base, ...(options.body ? { "content-type": "application/json" } : {}), ...(options.token ? { cookie: `__Host-hangowler_session=${options.token}` } : {}) },
-    ...(options.body ? { body: JSON.stringify(options.body) } : {})
-  });
-  const text = await response.text();
+  // Preview secrets can take a short time to propagate to every edge isolate after deployment.
+  // Retry authenticated 401s briefly; persistent failures still fail the test, and anonymous
+  // requests are never retried or granted access.
+  let response: Response | undefined;
+  for (let attempt = 0; attempt < (options.token ? 4 : 1); attempt++) {
+    response = await fetch(base + path, {
+      method: options.method ?? "GET",
+      headers: { origin: base, ...(options.body ? { "content-type": "application/json" } : {}), ...(options.token ? { cookie: `__Host-hangowler_session=${options.token}` } : {}) },
+      ...(options.body ? { body: JSON.stringify(options.body) } : {})
+    });
+    if (response.status !== 401 || attempt === 3) break;
+    await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
+  }
+  const text = await response!.text();
   let data: any = {}; try { data = text ? JSON.parse(text) : {}; } catch { /* non-JSON body */ }
-  return { status: response.status, data, headers: response.headers };
+  return { status: response!.status, data, headers: response!.headers };
 }
 function openSocket(conversationId: string, token?: string): Promise<WebSocket> {
   return new Promise((resolve, reject) => {
@@ -118,10 +126,17 @@ await check("group chat: create, invite, list members, owner-only invites", asyn
     groupSocketB.addEventListener(type, (event: any) => groupSocketLog.push(`${Date.now() - groupSocketT0}ms ${type}${type === "close" ? ` code=${event.code} reason="${event.reason}" wasClean=${event.wasClean}` : ""}`));
   }
 });
-await check("location sharing: share, see, stop", async () => {
-  expect((await api(`/api/conversations/${directId}/locations`, { method: "POST", token: tokens.A, body: { latitude: -6.1659, longitude: 39.2026, accuracy: 10 } })).data.shared === true, "share failed");
+await check("location sharing: request approval, share, see, stop", async () => {
+  const request = await api(`/api/conversations/${directId}/locations/requests`, { method: "POST", token: tokens.A, body: {} });
+  expect(request.status === 200 && request.data.requested === 1, `approval request failed: ${request.status} ${JSON.stringify(request.data)}`);
+  const pending = await api(`/api/conversations/${directId}/locations/requests`, { token: tokens.B });
+  expect(pending.data.requests?.some((r: any) => r.owner_id === users[0].id), "B did not receive location approval request");
+  const approved = await api(`/api/conversations/${directId}/locations/requests/${users[0].id}`, { method: "POST", token: tokens.B, body: { decision: "approve" } });
+  expect(approved.data.decision === "approved", "B could not approve location sharing");
+  const shared = await api(`/api/conversations/${directId}/locations`, { method: "POST", token: tokens.A, body: { latitude: -6.1659, longitude: 39.2026, accuracy: 10 } });
+  expect(shared.data.shared === true, `share failed: ${shared.status} ${JSON.stringify(shared.data)}`);
   expect((await api(`/api/conversations/${directId}/locations`, { token: tokens.B })).data.locations.some((l: any) => l.owner_id === users[0].id), "B cannot see location");
-  expect((await api(`/api/conversations/${directId}/locations`, { method: "POST", token: tokens.A, body: { action: "stop" } })).data.stopped === true, "stop failed");
+  expect((await api(`/api/conversations/${directId}/locations`, { method: "DELETE", token: tokens.A })).data.stopped === true, "stop failed");
   expect(!(await api(`/api/conversations/${directId}/locations`, { token: tokens.B })).data.locations.some((l: any) => l.owner_id === users[0].id), "location still visible");
   expect((await api(`/api/conversations/${directId}/locations`, { method: "POST", token: tokens.A, body: { latitude: 999, longitude: 0 } })).status === 400, "bad GPS accepted");
 });
