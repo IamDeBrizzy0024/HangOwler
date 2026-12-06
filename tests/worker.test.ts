@@ -62,6 +62,7 @@ test("health endpoint works without auth and sets security headers", async () =>
 
 
 test("logout clears a stale session cookie without requiring authentication", async () => {
+  const { env } = makeEnv(fakeDb());
   const response = await worker.fetch(new Request("https://hangowler.test/api/auth/logout", { method: "POST", headers: { origin: "https://hangowler.test", cookie: "__Host-hangowler_session=expired" } }), env);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("set-cookie") ?? "", /__Host-hangowler_session=;/);
