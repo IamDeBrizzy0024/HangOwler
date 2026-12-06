@@ -688,7 +688,10 @@ export function HangOwlerApp() {
 
 
   function updateGroupChatSetting(conversationId: string, key: "mediaVisible" | "restricted" | "favorite", value: boolean) {
-    setGroupChatSettings(prev => ({ ...prev, [conversationId]: { mediaVisible: true, restricted: false, favorite: false, lists: [], ...prev[conversationId], [key]: value } }));
+    setGroupChatSettings(prev => {
+      const current = prev[conversationId] ?? { mediaVisible: true, restricted: false, favorite: false, lists: [] };
+      return { ...prev, [conversationId]: { ...current, [key]: value } };
+    });
   }
 
   function addGroupToList(conversationId: string) {
