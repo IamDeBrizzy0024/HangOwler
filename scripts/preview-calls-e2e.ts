@@ -226,6 +226,36 @@ await check("incoming-call UI follows the selected language (Arabic, right-to-le
   await waitPhase(a, "ended", 15000);
 });
 
+await check("every screen renders at 390x844 in English and Arabic (screenshots saved for review against Figma)", async () => {
+  const tabs = ["chats", "calls", "contacts", "settings", "profile"];
+  for (const language of ["en", "ar"]) {
+    const page = await newUser("A", { language });
+    await page.locator(".bottom-nav").waitFor({ timeout: 20000 });
+    await page.waitForLoadState("networkidle");
+    for (let i = 0; i < tabs.length; i++) {
+      await page.locator(".bottom-nav .nav-tab").nth(i).click();
+      await sleep(400);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${tabs[i]} (${language}) scrolls horizontally`);
+      await page.screenshot({ path: `${OUT}/screen-${language}-${i + 1}-${tabs[i]}.png` });
+    }
+    await page.locator(".bottom-nav .nav-tab").nth(3).click();
+    await page.locator(".settings-menu-row").first().click();
+    await sleep(300);
+    await page.screenshot({ path: `${OUT}/screen-${language}-settings-detail.png` });
+    expect(await page.evaluate((lang) => document.documentElement.dir === (lang === "ar" ? "rtl" : "ltr"), language), `document direction wrong for ${language}`);
+    await contexts.pop()!.close();
+  }
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  contexts.push(context);
+  const page = await context.newPage();
+  await page.goto(base + "/");
+  await page.locator(".auth-figma").waitFor({ timeout: 20000 });
+  await page.screenshot({ path: `${OUT}/screen-signin.png` });
+  await page.locator(".auth-figma-switch").click();
+  await sleep(300);
+  await page.screenshot({ path: `${OUT}/screen-signup.png` });
+});
+
 await check("Permissions-Policy allows microphone and camera for the app origin", async () => {
   const response = await fetch(base + "/");
   expect(response.headers.get("permissions-policy")?.includes("microphone=(self)") && response.headers.get("permissions-policy")?.includes("camera=(self)"), `got ${response.headers.get("permissions-policy")}`);
