@@ -8,6 +8,13 @@ on:
     paths:
       - ".github/workflows/preview-deploy.yml"
       - "scripts/preview-integration.ts"
+      - "worker/**"
+      - "src/**"
+      - "wrangler.jsonc"
+      - "wrangler.preview-migrations.jsonc"
+      - "migrations/**"
+      - "package.json"
+      - "package-lock.json"
   workflow_dispatch:
 permissions:
   contents: read
@@ -86,8 +93,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
-          RESULT=$(npx wrangler d1 execute PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc --command "SELECT CASE WHEN EXISTS (SELECT 1 FROM app_settings WHERE key = 'vapid_public_key' AND value != '') THEN 'EXISTS' ELSE 'MISSING' END AS configured;" 2>&1)
-          if printf '%s' "$RESULT" | grep -q 'EXISTS'; then
+          RESULT=$(npx wrangler d1 execute PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc --json --command "SELECT CASE WHEN EXISTS (SELECT 1 FROM app_settings WHERE key = 'vapid_public_key' AND value != '') THEN 1 ELSE 0 END AS configured;")
+          CONFIGURED=$(printf '%s' "$RESULT" | jq -r '.[0].results[0].configured // 0')
+          if [ "$CONFIGURED" = "1" ]; then
             echo "Preview already has a VAPID public key; keeping the existing key to preserve subscriptions."
           else
             NAME="${{ steps.deploy.outputs.name }}"
