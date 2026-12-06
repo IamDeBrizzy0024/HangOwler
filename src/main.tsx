@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { HangOwlerApp } from "./components/HangOwlerApp";
 import { AppUpdatePrompt } from "./components/AppUpdatePrompt";
+import { NativeApkUpdatePrompt } from "./components/NativeApkUpdatePrompt";
 import "./styles/hangowler.css";
 
 class AppErrorBoundary extends React.Component<
@@ -74,6 +75,7 @@ ReactDOM.createRoot(root).render(
       <>
         <HangOwlerApp />
         <AppUpdatePrompt />
+        <NativeApkUpdatePrompt />
       </>
     </AppErrorBoundary>
   </React.StrictMode>

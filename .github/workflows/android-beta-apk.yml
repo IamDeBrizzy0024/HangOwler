@@ -1,10 +1,10 @@
 name: Build HangOwler Beta APK (test branch only)
-
 on:
   push:
     branches: [test/firebase-auth-verification]
     paths:
       - ".github/workflows/android-beta-apk.yml"
+      - "android-native/**"
       - "capacitor.config.ts"
       - "package.json"
       - "package-lock.json"
@@ -13,78 +13,142 @@ on:
       - "index.html"
       - "vite.config.ts"
   workflow_dispatch:
-
 permissions:
-  contents: read
-
+  contents: write
 concurrency:
   group: hangowler-beta-apk
   cancel-in-progress: false
-
 jobs:
   build-beta-apk:
     if: github.ref == 'refs/heads/test/firebase-auth-verification'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
+    env:
+      HAS_SIGNING: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
     steps:
-      - name: Checkout test branch only
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: test/firebase-auth-verification
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-
-      - name: Install web dependencies and build app
+      - name: Test and build web app
         run: |
           npm ci --no-fund
           npm run typecheck
           npm test
           npm run build
-
-      - name: Install Android SDK packages
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-
       - name: Install Capacitor Android tooling
         run: npm install --no-save --no-package-lock @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-
-      - name: Generate clean Android project
+      - name: Generate Android project and add native updater
         run: |
           npx cap add android
           npx cap sync android
-
-      - name: Build installable debug APK
+          mkdir -p android/app/src/main/java/com/hangowler/beta android/app/src/main/res/xml
+          cp android-native/ApkUpdatePlugin.java android/app/src/main/java/com/hangowler/beta/
+          cp android-native/MainActivity.java android/app/src/main/java/com/hangowler/beta/
+          cp android-native/file_paths.xml android/app/src/main/res/xml/
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          s=s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\\n    <application', 1)
+          provider = """
+                  <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="${applicationId}.fileprovider"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+                  </provider>
+          """
+          s=s.replace('</application>', provider+'\\n    </application>', 1)
+          p.write_text(s)
+          p=Path("android/app/build.gradle")
+          s=p.read_text()+'''
+          android {
+              defaultConfig {
+                  versionCode Integer.parseInt(System.getenv("HANGOWLER_VERSION_CODE") ?: "1")
+                  versionName System.getenv("HANGOWLER_VERSION_NAME") ?: "1.0.0"
+              }
+              signingConfigs {
+                  release {
+                      if (System.getenv("ANDROID_KEYSTORE_FILE") != null) {
+                          storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
+                          storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                          keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                          keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                      }
+                  }
+              }
+              buildTypes {
+                  release {
+                      if (System.getenv("ANDROID_KEYSTORE_FILE") != null) signingConfig signingConfigs.release
+                      minifyEnabled false
+                  }
+              }
+          }
+          '''
+          p.write_text(s)
+          PY
+      - name: Build debug test APK
+        env:
+          HANGOWLER_VERSION_CODE: ${{ github.run_number }}
+          HANGOWLER_VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
           cd android
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
           test -s app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload HangOwler Beta APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: HangOwler-Beta-APK-${{ github.run_number }}
+          name: HangOwler-Beta-Test-APK-${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 30
-
-      - name: Build summary
+          retention-days: 14
+      - name: Decode permanent signing key
+        if: env.HAS_SIGNING == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          {
-            echo "## HangOwler Beta APK built"
-            echo ""
-            echo "- Android application ID: `com.hangowler.beta`"
-            echo "- Source branch: `test/firebase-auth-verification`"
-            echo "- Backend: isolated HangOwler Preview"
-            echo "- APK: debug-signed test build; not a Play Store release"
-            echo "- Production deployment: not performed"
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/hangowler-release.jks"
+          test -s "$RUNNER_TEMP/hangowler-release.jks"
+      - name: Build signed APK
+        if: env.HAS_SIGNING == 'true'
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/hangowler-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          HANGOWLER_VERSION_CODE: ${{ github.run_number }}
+          HANGOWLER_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          cd android
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/HangOwler-beta.apk"
+          sha256sum "$RUNNER_TEMP/HangOwler-beta.apk" | awk '{print $1}' > "$RUNNER_TEMP/apk.sha256"
+      - name: Publish APK and update feed
+        if: env.HAS_SIGNING == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          TAG="beta-${{ github.run_number }}"
+          SHA="$(cat "$RUNNER_TEMP/apk.sha256")"
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/$TAG/HangOwler-beta.apk"
+          printf '{"versionCode":%s,"versionName":"%s","url":"%s","sha256":"%s"}\\n' "$VERSION_CODE" "$VERSION_NAME" "$APK_URL" "$SHA" > update.json
+          gh release create "$TAG" "$RUNNER_TEMP/HangOwler-beta.apk" update.json --repo "${{ github.repository }}" --target test/firebase-auth-verification --title "HangOwler Beta $VERSION_NAME" --notes "Signed beta APK; isolated Preview backend."
+      - name: Build summary
+        if: always()
+        run: |
+          echo "Native APK updater is included. Debug APK artifact is available for testing." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$HAS_SIGNING" = "true" ]; then echo "Signed APK and update feed published." >> "$GITHUB_STEP_SUMMARY"; else echo "Permanent signing secrets are not configured; automatic APK releases are waiting for signing setup." >> "$GITHUB_STEP_SUMMARY"; fi
