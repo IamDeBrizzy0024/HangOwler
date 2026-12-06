@@ -15,11 +15,14 @@ export interface Conversation {
   messages: ChatMessage[];
 }
 
+export type AppTheme = "dark" | "light" | "system";
+
 export interface AppPreferences {
   notificationsEnabled: boolean;
   compactMode: boolean;
   readReceipts: boolean;
   accentColor: string;
+  theme: AppTheme;
 }
 
 export interface UserProfileData {
@@ -39,6 +42,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   compactMode: false,
   readReceipts: true,
   accentColor: "#8b5cf6",
+  theme: "dark",
 };
 
 export const DEFAULT_PROFILE: UserProfileData = {
