@@ -1,4 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { initializeApp } from "firebase/app";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup, signOut, inMemoryPersistence, setPersistence } from "firebase/auth";
+import { firebaseConfig } from "../firebase";
+
+const firebaseApp = initializeApp(firebaseConfig);
+const firebaseAuth = getAuth(firebaseApp);
+// Keep Firebase refresh credentials in memory; the app session itself is held in an HttpOnly cookie.
+const firebasePersistenceReady = setPersistence(firebaseAuth, inMemoryPersistence);
 import {
   type AppPreferences,
   type Conversation,
@@ -16,7 +24,78 @@ function decodeVapidKey(value: string): Uint8Array {
 }
 
 
+type AuthLanguage = "en" | "sw" | "fr" | "ar" | "pt" | "es";
+const AUTH_TRANSLATIONS: Record<AuthLanguage, Record<string, string>> = {
+  en: { language: "English", create: "Create Account", welcome: "Welcome Back", join: "Join HangOwler and start chatting with friends, family and more.", introLogin: "Sign in to pick up where your conversations left off.", continue: "Continue with", google: "Google", orEmail: "Or use email", name:"Your name", email: "Email address", emailOrUsername: "Email or username", password: "Password (at least 8 characters)", wait: "Please wait…", continueEmail: "Continue with Email", createAccount: "Create Account", signIn: "Sign In", back: "Back", existing: "Already have an account?", newUser: "New to HangOwler?", verify: "Account created! Check your inbox and verify your email, then sign in.", verifyRequired: "Please verify your email using the link we sent, then sign in again.", invalidEmail: "Enter a valid email address to continue." },
+  sw: { language: "Kiswahili", create: "Fungua Akaunti", welcome: "Karibu Tena", join: "Jiunge na HangOwler na uanze kuzungumza na marafiki na familia.", introLogin: "Ingia ili kuendelea na mazungumzo yako.", continue: "Endelea kwa kutumia", google: "Google", orEmail: "Au tumia barua pepe", name:"Jina lako", email: "Anwani ya barua pepe", emailOrUsername: "Barua pepe au jina la mtumiaji", password: "Nenosiri (angalau herufi 8)", wait: "Subiri tafadhali…", continueEmail: "Endelea kwa Barua Pepe", createAccount: "Fungua Akaunti", signIn: "Ingia", back: "Rudi", existing: "Tayari una akaunti?", newUser: "Huna akaunti ya HangOwler?", verify: "Akaunti imeundwa! Angalia kikasha chako na uthibitishe barua pepe, kisha ingia.", verifyRequired: "Tafadhali thibitisha barua pepe kupitia kiungo tulichotuma, kisha ingia tena.", invalidEmail: "Weka anwani sahihi ya barua pepe ili kuendelea." },
+  fr: { language: "Français", create: "Créer un compte", welcome: "Bon retour", join: "Rejoignez HangOwler et discutez avec vos amis et votre famille.", introLogin: "Connectez-vous pour retrouver vos conversations.", continue: "Continuer avec", google: "Google", orEmail: "Ou utiliser l’e-mail", name:"Votre nom", email: "Adresse e-mail", emailOrUsername: "E-mail ou nom d’utilisateur", password: "Mot de passe (8 caractères minimum)", wait: "Veuillez patienter…", continueEmail: "Continuer avec l’e-mail", createAccount: "Créer un compte", signIn: "Se connecter", back: "Retour", existing: "Vous avez déjà un compte ?", newUser: "Nouveau sur HangOwler ?", verify: "Compte créé ! Vérifiez votre boîte de réception, puis connectez-vous.", verifyRequired: "Veuillez vérifier votre adresse e-mail avec le lien envoyé, puis reconnectez-vous.", invalidEmail: "Saisissez une adresse e-mail valide." },
+  ar: { language: "العربية", create: "إنشاء حساب", welcome: "مرحباً بعودتك", join: "انضم إلى HangOwler وابدأ الدردشة مع الأصدقاء والعائلة.", introLogin: "سجّل الدخول لمتابعة محادثاتك.", continue: "المتابعة باستخدام", google: "Google", orEmail: "أو استخدم البريد الإلكتروني", name:"اسمك", email: "عنوان البريد الإلكتروني", emailOrUsername: "البريد الإلكتروني أو اسم المستخدم", password: "كلمة المرور (8 أحرف على الأقل)", wait: "يرجى الانتظار…", continueEmail: "المتابعة بالبريد الإلكتروني", createAccount: "إنشاء حساب", signIn: "تسجيل الدخول", back: "رجوع", existing: "لديك حساب بالفعل؟", newUser: "جديد في HangOwler؟", verify: "تم إنشاء الحساب! تحقق من بريدك الإلكتروني ثم سجّل الدخول.", verifyRequired: "يرجى تأكيد بريدك الإلكتروني عبر الرابط المرسل ثم تسجيل الدخول مجدداً.", invalidEmail: "أدخل عنوان بريد إلكتروني صالحاً للمتابعة." },
+  pt: { language: "Português", create: "Criar conta", welcome: "Bem-vindo de volta", join: "Entre no HangOwler e converse com amigos e familiares.", introLogin: "Entre para continuar suas conversas.", continue: "Continuar com", google: "Google", orEmail: "Ou use e-mail", name:"Seu nome", email: "Endereço de e-mail", emailOrUsername: "E-mail ou nome de usuário", password: "Senha (pelo menos 8 caracteres)", wait: "Aguarde…", continueEmail: "Continuar com e-mail", createAccount: "Criar conta", signIn: "Entrar", back: "Voltar", existing: "Já tem uma conta?", newUser: "Novo no HangOwler?", verify: "Conta criada! Verifique sua caixa de entrada e confirme seu e-mail.", verifyRequired: "Confirme seu e-mail pelo link enviado e entre novamente.", invalidEmail: "Digite um endereço de e-mail válido." },
+  es: { language: "Español", create: "Crear cuenta", welcome: "Bienvenido de nuevo", join: "Únete a HangOwler y charla con amigos y familiares.", introLogin: "Inicia sesión para continuar tus conversaciones.", continue: "Continuar con", google: "Google", orEmail: "O usa tu correo", name:"Tu nombre", email: "Correo electrónico", emailOrUsername: "Correo o nombre de usuario", password: "Contraseña (mínimo 8 caracteres)", wait: "Espera…", continueEmail: "Continuar con correo", createAccount: "Crear cuenta", signIn: "Iniciar sesión", back: "Atrás", existing: "¿Ya tienes una cuenta?", newUser: "¿Nuevo en HangOwler?", verify: "¡Cuenta creada! Revisa tu correo y verifica tu dirección.", verifyRequired: "Verifica tu correo con el enlace que enviamos e inicia sesión de nuevo.", invalidEmail: "Introduce un correo electrónico válido." }
+};
+
+
+const APP_TRANSLATIONS: Record<AuthLanguage, Record<string, string>> = {
+  en: { chats:"Chats", calls:"Calls", contacts:"Contacts", settings:"Settings", profile:"Profile", newChat:"New chat",contactsWelcomeTitle:"Your HangOwler people",contactsWelcomeBody:"Find someone to message or start a group conversation.", activeConversations:"All active conversations", search:"Search messages, people, or groups...", all:"All", private:"Private", group:"Group", noMatches:"No matches found", noConversations:"No conversations yet", tryAnother:"Try another name or message.", startChat:"Start a new chat.", callingNext:"Calls are coming soon", callingInfo:"Voice and video calls are not connected yet.", contactsHeading:"Find your people",contactsSubtitle:"Start a conversation or bring everyone together",searchPeople:"Search name or @username...",people:"People",messageAction:"Message",groupCtaTitle:"Bring your people together",groupCtaBody:"Create a group space for shared plans.",findPrompt:"Search for someone by name or @username to start a conversation.",chatsSubtitle:"Your people, all in one place",chatsSection:"YOUR CONVERSATIONS",callsSubtitle:"Stay connected, wherever you are",newCallSoon:"New call · Soon",allCalls:"All calls",missedCalls:"Missed",recentCalls:"Recent",today:"TODAY",profileHeading:"Your profile",profileSubtitle:"Your space, your people",settingsSubtitle:"Make HangOwler feel like yours",preferencesLabel:"PREFERENCES",accountLabel:"ACCOUNT",personalInfo:"Personal information",personalInfoHint:"Update your name and details",privacySecurity:"Privacy and security",privacySecurityHint:"Manage who can reach you",notificationSettings:"Notifications",notificationSettingsHint:"Choose what you hear about",helpSupport:"Help and support",helpSupportHint:"We are here if you need us",findPeople:"Find people to chat with", directory:"HANGOWLER DIRECTORY", who:"Who do you want to talk to?", privateOrGroup:"Start a private conversation or bring people together.", newGroup:"New group", createSpace:"Create a space for your people", privateChat:"Private chat", oneToOne:"Message someone one-to-one", groupName:"Group name", groupPlaceholder:"Give your group a name...", inviteLater:"You can invite people after creating the group.", createGroup:"Create group", searching:"Searching HangOwler…", typeTwo:"Type at least 2 letters to search.", noPeople:"No people found", tryName:"Try another name or username.", startPrivate:"Start private chat", cancel:"Cancel", customize:"Customize your HangOwler experience", notifications:"Notifications", notificationInfo:"Choose what you want to be notified about", messageNotifications:"Message notifications", newMessages:"Get notified about new messages", eventReminders:"Event reminders", remindersSoon:"Hangout reminders will be available soon", invites:"New Hangout invites", invitesSoon:"Invite alerts will be available soon", marketing:"Marketing updates", marketingInfo:"Optional product news and announcements", comingSoon:"Coming soon", privacy:"Privacy & Visibility", privacyInfo:"Manage your messaging preferences", readReceipts:"Send read receipts", saveReceipts:"Save your read receipt preference", onlineStatus:"Online status", manageAvailability:"Manage your availability on your profile", visibility:"Profile visibility", visibilitySoon:"Visibility controls are not available yet", hangoutPrefs:"Hangout Preferences", hangoutInfo:"Your default hangout settings", hangoutType:"Default hangout type", groupHangout:"Group hangout", maxParticipants:"Maximum participants", participantInfo:"Participant limits will be configurable later", appearance:"Appearance", appearanceInfo:"Personalize the look and feel", theme:"Theme", dark:"☾ Dark", light:"☀ Light", system:"▣ System", accent:"Accent colour", colourSaved:"Your selected colour is saved on this device.", advanced:"Advanced", advancedInfo:"Fine-tune your experience", compact:"Compact chat layout", compactInfo:"Show conversations with less spacing", export:"Export your data", exportInfo:"Download a copy of your local HangOwler data", signOut:"Sign out", signOutInfo:"Sign out of this HangOwler account", about:"About HangOwler", version:"Version 1.0.0 · Made with ♥ for our community", help:"Help & Support", supportInfo:"Tell our support team what you need help with.", describeIssue:"Describe the issue...", emailSupport:"Email HangOwler Support", myProfile:"My Profile", identity:"Manage your identity & availability", editProfile:"Edit Profile", saveProfile:"Save Profile", activeChats:"Active Chats", messages:"Messages", groups:"Groups", availability:"AVAILABILITY STATUS", online:"Online", away:"Away", busy:"Busy", displayName:"Display Name", username:"Username Handle", bio:"Bio / Custom Status", addBio:"Add a little about yourself...", accountEmail:"ACCOUNT EMAIL", cancelEditing:"Cancel Editing", signOutProfile:"Sign Out of HangOwler", back:"Back", conversationOptions:"Conversation options", viewMembers:"View members", inviteMember:"Invite member", clearMessages:"Clear messages", leaveConversation:"Leave conversation", deleteConversation:"Delete conversation", closeMenu:"Close menu", shareLocation:"Share live location", stopSharing:"Stop sharing", yourLocation:"Your live location", viewMap:"View on map", openDownload:"Open / Download file", remove:"Remove", attach:"Attach", emoji:"Emoji", send:"Send", sendMessage:"Message", language:"Language" },
+  sw: { chats:"Gumzo", calls:"Simu", contacts:"Mawasiliano", settings:"Mipangilio", profile:"Wasifu", newChat:"Gumzo jipya",contactsWelcomeTitle:"Watu wako wa HangOwler",contactsWelcomeBody:"Tafuta mtu wa kumtumia ujumbe au anzisha mazungumzo ya kikundi.", activeConversations:"Mazungumzo yote yanayoendelea", search:"Tafuta ujumbe, watu au vikundi...", all:"Yote", private:"Binafsi", group:"Kikundi", noMatches:"Hakuna matokeo", noConversations:"Bado hakuna mazungumzo", tryAnother:"Jaribu jina au ujumbe mwingine.", startChat:"Anzisha gumzo jipya.", callingNext:"Kupiga simu kunakuja hivi karibuni", callingInfo:"Simu za sauti na video bado hazijaunganishwa. Historia ya simu itaonekana huduma ikiwashwa.", contactsHeading:"Tafuta watu wako",contactsSubtitle:"Anzisha mazungumzo au wakusanye wote pamoja",searchPeople:"Tafuta jina au @jina-la-mtumiaji...",people:"Watu",messageAction:"Ujumbe",groupCtaTitle:"Kusanya watu wako pamoja",groupCtaBody:"Unda kikundi kwa mipango ya pamoja.",findPrompt:"Tafuta mtu kwa jina au @jina-la-mtumiaji ili kuanza mazungumzo.",chatsSubtitle:"Watu wako, wote sehemu moja",chatsSection:"MAZUNGUMZO YAKO",callsSubtitle:"Endelea kuwasiliana popote ulipo",newCallSoon:"Simu mpya · Hivi karibuni",allCalls:"Simu zote",missedCalls:"Zilizokosa",recentCalls:"Za hivi karibuni",today:"LEO",profileHeading:"Wasifu wako",profileSubtitle:"Nafasi yako, watu wako",settingsSubtitle:"Fanya HangOwler iwe yako",preferencesLabel:"MAPENDELEO",accountLabel:"AKAUNTI",personalInfo:"Taarifa binafsi",personalInfoHint:"Sasisha jina na maelezo yako",privacySecurity:"Faragha na usalama",privacySecurityHint:"Dhibiti wanaoweza kukufikia",notificationSettings:"Arifa",notificationSettingsHint:"Chagua arifa unazotaka",helpSupport:"Msaada na usaidizi",helpSupportHint:"Tupo kukusaidia unapohitaji",findPeople:"Tafuta watu wa kuzungumza nao", directory:"SARAKA YA HANGOWLER", who:"Unataka kuzungumza na nani?", privateOrGroup:"Anzisha mazungumzo binafsi au unda kikundi.", newGroup:"Kikundi kipya", createSpace:"Tengeneza nafasi ya watu wako", privateChat:"Gumzo binafsi", oneToOne:"Mtumie mtu ujumbe binafsi", groupName:"Jina la kikundi", groupPlaceholder:"Weka jina la kikundi...", inviteLater:"Unaweza kuwaalika watu baada ya kuunda kikundi.", createGroup:"Unda kikundi", searching:"Inatafuta HangOwler…", typeTwo:"Andika angalau herufi 2 kutafuta watumiaji.", noPeople:"Hakuna watu waliopatikana", tryName:"Jaribu jina au jina la mtumiaji jingine.", startPrivate:"Anzisha gumzo binafsi", cancel:"Ghairi", customize:"Badilisha matumizi yako ya HangOwler", notifications:"Arifa", notificationInfo:"Chagua arifa unazotaka kupokea", messageNotifications:"Arifa za ujumbe", newMessages:"Pata arifa za ujumbe mpya", eventReminders:"Vikumbusho vya matukio", remindersSoon:"Vikumbusho vya Hangout vitapatikana baadaye", invites:"Mialiko mipya ya Hangout", invitesSoon:"Arifa za mialiko zitapatikana baadaye", marketing:"Taarifa za matangazo", marketingInfo:"Habari na matangazo ya hiari ya bidhaa", comingSoon:"Inakuja hivi karibuni", privacy:"Faragha na Mwonekano", privacyInfo:"Dhibiti mapendeleo ya ujumbe", readReceipts:"Tuma risiti za kusoma", saveReceipts:"Hifadhi chaguo la risiti za kusoma", onlineStatus:"Hali ya mtandaoni", manageAvailability:"Dhibiti upatikanaji wako kwenye wasifu", visibility:"Mwonekano wa wasifu", visibilitySoon:"Mipangilio ya mwonekano bado haipatikani", hangoutPrefs:"Mapendeleo ya Hangout", hangoutInfo:"Mipangilio yako ya kawaida ya Hangout", hangoutType:"Aina ya kawaida ya Hangout", groupHangout:"Hangout ya kikundi", maxParticipants:"Idadi ya juu ya washiriki", participantInfo:"Vikomo vya washiriki vitawekwa baadaye", appearance:"Muonekano", appearanceInfo:"Binafsisha mwonekano wa programu", theme:"Mandhari", dark:"☾ Nyeusi", light:"☀ Nyeupe", system:"▣ Mfumo", accent:"Rangi ya msisitizo", colourSaved:"Rangi uliyochagua imehifadhiwa kwenye kifaa hiki.", advanced:"Ya Juu", advancedInfo:"Rekebisha matumizi yako", compact:"Muundo mfupi wa gumzo", compactInfo:"Onyesha mazungumzo kwa nafasi ndogo", export:"Hamisha data yako", exportInfo:"Pakua nakala ya data yako ya HangOwler", signOut:"Toka", signOutInfo:"Toka kwenye akaunti hii ya HangOwler", about:"Kuhusu HangOwler", version:"Toleo 1.0.0 · Imetengenezwa kwa ♥ kwa jamii yetu", help:"Msaada na Usaidizi", supportInfo:"Eleza timu yetu ya usaidizi unachohitaji.", describeIssue:"Eleza tatizo...", emailSupport:"Tuma barua kwa Usaidizi", myProfile:"Wasifu Wangu", identity:"Dhibiti utambulisho na upatikanaji wako", editProfile:"Hariri Wasifu", saveProfile:"Hifadhi Wasifu", activeChats:"Magumzo Hai", messages:"Ujumbe", groups:"Vikundi", availability:"HALI YA UPATIKANAJI", online:"Mtandaoni", away:"Sipo", busy:"Nina shughuli", displayName:"Jina la Kuonyesha", username:"Jina la Mtumiaji", bio:"Wasifu / Hali", addBio:"Andika machache kukuhusu...", accountEmail:"BARUA PEPE YA AKAUNTI", cancelEditing:"Ghairi Kuhariri", signOutProfile:"Toka HangOwler", back:"Rudi", conversationOptions:"Chaguo za mazungumzo", viewMembers:"Tazama wanachama", inviteMember:"Alika mwanachama", clearMessages:"Futa ujumbe", leaveConversation:"Ondoka kwenye mazungumzo", deleteConversation:"Futa mazungumzo", closeMenu:"Funga menyu", shareLocation:"Shiriki eneo la moja kwa moja", stopSharing:"Acha kushiriki", yourLocation:"Eneo lako la moja kwa moja", viewMap:"Tazama ramani", openDownload:"Fungua / Pakua faili", remove:"Ondoa", attach:"Ambatisha", emoji:"Emoji", send:"Tuma", sendMessage:"Ujumbe", language:"Lugha" },
+  fr: { chats:"Discussions", calls:"Appels", contacts:"Contacts", settings:"Paramètres", profile:"Profil", newChat:"Nouvelle discussion",contactsWelcomeTitle:"Vos contacts HangOwler",contactsWelcomeBody:"Trouvez quelqu’un à qui écrire ou démarrez une conversation de groupe.", activeConversations:"Toutes les conversations actives", search:"Rechercher messages, personnes ou groupes...", all:"Tout", private:"Privé", group:"Groupe", noMatches:"Aucun résultat", noConversations:"Aucune conversation", tryAnother:"Essayez un autre nom ou message.", startChat:"Commencez une nouvelle discussion.", callingNext:"Les appels arrivent bientôt", callingInfo:"Les appels audio et vidéo ne sont pas encore disponibles. L’historique apparaîtra lorsqu’ils seront activés.", contactsHeading:"Trouvez vos proches",contactsSubtitle:"Démarrez une discussion ou réunissez tout le monde",searchPeople:"Rechercher un nom ou @identifiant...",people:"Personnes",messageAction:"Message",groupCtaTitle:"Réunissez vos proches",groupCtaBody:"Créez un groupe pour vos projets communs.",findPrompt:"Recherchez un nom ou un identifiant pour commencer une discussion.",chatsSubtitle:"Vos proches, réunis au même endroit",chatsSection:"VOS CONVERSATIONS",callsSubtitle:"Restez connecté où que vous soyez",newCallSoon:"Nouvel appel · Bientôt",allCalls:"Tous les appels",missedCalls:"Manqués",recentCalls:"Récents",today:"AUJOURD’HUI",profileHeading:"Votre profil",profileSubtitle:"Votre espace, vos proches",settingsSubtitle:"Personnalisez HangOwler",preferencesLabel:"PRÉFÉRENCES",accountLabel:"COMPTE",personalInfo:"Informations personnelles",personalInfoHint:"Mettez à jour votre nom et vos détails",privacySecurity:"Confidentialité et sécurité",privacySecurityHint:"Gérez qui peut vous contacter",notificationSettings:"Notifications",notificationSettingsHint:"Choisissez vos notifications",helpSupport:"Aide et assistance",helpSupportHint:"Nous sommes là pour vous aider",findPeople:"Trouver des personnes", directory:"ANNUAIRE HANGOWLER", who:"Avec qui souhaitez-vous parler ?", privateOrGroup:"Démarrez une discussion privée ou créez un groupe.", newGroup:"Nouveau groupe", createSpace:"Créer un espace pour vos proches", privateChat:"Discussion privée", oneToOne:"Écrire à une personne", groupName:"Nom du groupe", groupPlaceholder:"Nom de votre groupe...", inviteLater:"Vous pourrez inviter des personnes après la création.", createGroup:"Créer le groupe", searching:"Recherche sur HangOwler…", typeTwo:"Saisissez au moins 2 lettres pour rechercher.", noPeople:"Personne trouvé", tryName:"Essayez un autre nom ou identifiant.", startPrivate:"Démarrer une discussion privée", cancel:"Annuler", customize:"Personnalisez votre expérience HangOwler", notifications:"Notifications", notificationInfo:"Choisissez les notifications à recevoir", messageNotifications:"Notifications de messages", newMessages:"Recevoir les nouveaux messages", eventReminders:"Rappels d’événements", remindersSoon:"Les rappels Hangout seront bientôt disponibles", invites:"Nouvelles invitations Hangout", invitesSoon:"Les alertes d’invitation seront bientôt disponibles", marketing:"Actualités marketing", marketingInfo:"Actualités et annonces facultatives", comingSoon:"Bientôt disponible", privacy:"Confidentialité et visibilité", privacyInfo:"Gérez vos préférences de messagerie", readReceipts:"Accusés de lecture", saveReceipts:"Enregistrer votre préférence", onlineStatus:"Statut en ligne", manageAvailability:"Gérer votre disponibilité sur votre profil", visibility:"Visibilité du profil", visibilitySoon:"Les contrôles de visibilité ne sont pas encore disponibles", hangoutPrefs:"Préférences Hangout", hangoutInfo:"Vos paramètres Hangout par défaut", hangoutType:"Type de Hangout par défaut", groupHangout:"Hangout de groupe", maxParticipants:"Nombre maximum de participants", participantInfo:"Les limites seront configurables plus tard", appearance:"Apparence", appearanceInfo:"Personnalisez l’apparence", theme:"Thème", dark:"☾ Sombre", light:"☀ Clair", system:"▣ Système", accent:"Couleur d’accent", colourSaved:"Votre couleur est enregistrée sur cet appareil.", advanced:"Avancé", advancedInfo:"Affinez votre expérience", compact:"Discussion compacte", compactInfo:"Réduire l’espacement des conversations", export:"Exporter vos données", exportInfo:"Télécharger une copie de vos données HangOwler", signOut:"Se déconnecter", signOutInfo:"Se déconnecter de ce compte HangOwler", about:"À propos de HangOwler", version:"Version 1.0.0 · Fait avec ♥ pour notre communauté", help:"Aide et assistance", supportInfo:"Indiquez à notre équipe comment vous aider.", describeIssue:"Décrivez le problème...", emailSupport:"Contacter l’assistance", myProfile:"Mon profil", identity:"Gérez votre identité et disponibilité", editProfile:"Modifier le profil", saveProfile:"Enregistrer le profil", activeChats:"Discussions actives", messages:"Messages", groups:"Groupes", availability:"ÉTAT DE DISPONIBILITÉ", online:"En ligne", away:"Absent", busy:"Occupé", displayName:"Nom affiché", username:"Nom d’utilisateur", bio:"Bio / Statut", addBio:"Parlez un peu de vous...", accountEmail:"E-MAIL DU COMPTE", cancelEditing:"Annuler la modification", signOutProfile:"Quitter HangOwler", back:"Retour", conversationOptions:"Options de conversation", viewMembers:"Voir les membres", inviteMember:"Inviter un membre", clearMessages:"Effacer les messages", leaveConversation:"Quitter la conversation", deleteConversation:"Supprimer la conversation", closeMenu:"Fermer le menu", shareLocation:"Partager la position en direct", stopSharing:"Arrêter le partage", yourLocation:"Votre position en direct", viewMap:"Voir la carte", openDownload:"Ouvrir / Télécharger", remove:"Retirer", attach:"Joindre", emoji:"Emoji", send:"Envoyer", sendMessage:"Message", language:"Langue" },
+  ar: { chats:"المحادثات", calls:"المكالمات", contacts:"جهات الاتصال", settings:"الإعدادات", profile:"الملف الشخصي", newChat:"محادثة جديدة",contactsWelcomeTitle:"أشخاصك على HangOwler",contactsWelcomeBody:"ابحث عن شخص لمراسلته أو ابدأ محادثة جماعية.", activeConversations:"كل المحادثات النشطة", search:"ابحث عن الرسائل أو الأشخاص أو المجموعات...", all:"الكل", private:"خاص", group:"مجموعة", noMatches:"لا توجد نتائج", noConversations:"لا توجد محادثات بعد", tryAnother:"جرّب اسماً أو رسالة أخرى.", startChat:"ابدأ محادثة جديدة.", callingNext:"المكالمات قريباً", callingInfo:"المكالمات الصوتية والمرئية غير متاحة بعد. سيظهر السجل عند تفعيلها.", contactsHeading:"اعثر على أشخاصك",contactsSubtitle:"ابدأ محادثة أو اجمع الجميع معاً",searchPeople:"ابحث بالاسم أو @اسم المستخدم...",people:"الأشخاص",messageAction:"رسالة",groupCtaTitle:"اجمع أشخاصك معاً",groupCtaBody:"أنشئ مجموعة للخطط المشتركة.",findPrompt:"ابحث بالاسم أو اسم المستخدم لبدء محادثة.",chatsSubtitle:"أشخاصك، جميعهم في مكان واحد",chatsSection:"محادثاتك",callsSubtitle:"ابقَ على اتصال أينما كنت",newCallSoon:"مكالمة جديدة · قريباً",allCalls:"كل المكالمات",missedCalls:"الفائتة",recentCalls:"الأخيرة",today:"اليوم",profileHeading:"ملفك الشخصي",profileSubtitle:"مساحتك وأشخاصك",settingsSubtitle:"اجعل HangOwler يناسبك",preferencesLabel:"التفضيلات",accountLabel:"الحساب",personalInfo:"المعلومات الشخصية",personalInfoHint:"حدّث اسمك وتفاصيلك",privacySecurity:"الخصوصية والأمان",privacySecurityHint:"تحكم بمن يمكنه التواصل معك",notificationSettings:"الإشعارات",notificationSettingsHint:"اختر الإشعارات التي تصلك",helpSupport:"المساعدة والدعم",helpSupportHint:"نحن هنا لمساعدتك",findPeople:"ابحث عن أشخاص للدردشة", directory:"دليل HANGOWLER", who:"مع من تريد التحدث؟", privateOrGroup:"ابدأ محادثة خاصة أو أنشئ مجموعة.", newGroup:"مجموعة جديدة", createSpace:"أنشئ مساحة لأصدقائك", privateChat:"محادثة خاصة", oneToOne:"راسل شخصاً واحداً", groupName:"اسم المجموعة", groupPlaceholder:"اكتب اسم المجموعة...", inviteLater:"يمكنك دعوة الأشخاص بعد إنشاء المجموعة.", createGroup:"إنشاء مجموعة", searching:"جارٍ البحث في HangOwler…", typeTwo:"اكتب حرفين على الأقل للبحث.", noPeople:"لم يتم العثور على أشخاص", tryName:"جرّب اسماً آخر.", startPrivate:"بدء محادثة خاصة", cancel:"إلغاء", customize:"خصص تجربة HangOwler", notifications:"الإشعارات", notificationInfo:"اختر الإشعارات التي تريد تلقيها", messageNotifications:"إشعارات الرسائل", newMessages:"تلقي إشعار بالرسائل الجديدة", eventReminders:"تذكيرات الأحداث", remindersSoon:"تذكيرات Hangout قريباً", invites:"دعوات Hangout جديدة", invitesSoon:"تنبيهات الدعوات قريباً", marketing:"تحديثات تسويقية", marketingInfo:"أخبار وإعلانات اختيارية", comingSoon:"قريباً", privacy:"الخصوصية والظهور", privacyInfo:"إدارة تفضيلات المراسلة", readReceipts:"إيصالات القراءة", saveReceipts:"حفظ تفضيل إيصالات القراءة", onlineStatus:"حالة الاتصال", manageAvailability:"إدارة التوفر في ملفك الشخصي", visibility:"ظهور الملف الشخصي", visibilitySoon:"إعدادات الظهور غير متاحة بعد", hangoutPrefs:"تفضيلات Hangout", hangoutInfo:"إعدادات Hangout الافتراضية", hangoutType:"نوع Hangout الافتراضي", groupHangout:"Hangout جماعي", maxParticipants:"الحد الأقصى للمشاركين", participantInfo:"يمكن ضبط الحدود لاحقاً", appearance:"المظهر", appearanceInfo:"خصص شكل التطبيق", theme:"السمة", dark:"☾ داكن", light:"☀ فاتح", system:"▣ النظام", accent:"لون التمييز", colourSaved:"تم حفظ اللون على هذا الجهاز.", advanced:"متقدم", advancedInfo:"اضبط تجربتك", compact:"تخطيط دردشة مضغوط", compactInfo:"تقليل المسافات بين المحادثات", export:"تصدير بياناتك", exportInfo:"تنزيل نسخة من بيانات HangOwler", signOut:"تسجيل الخروج", signOutInfo:"تسجيل الخروج من هذا الحساب", about:"حول HangOwler", version:"الإصدار 1.0.0 · صُنع ♥ لمجتمعنا", help:"المساعدة والدعم", supportInfo:"أخبر فريق الدعم بما تحتاج إليه.", describeIssue:"صف المشكلة...", emailSupport:"راسل دعم HangOwler", myProfile:"ملفي الشخصي", identity:"إدارة هويتك وحالتك", editProfile:"تعديل الملف الشخصي", saveProfile:"حفظ الملف الشخصي", activeChats:"المحادثات النشطة", messages:"الرسائل", groups:"المجموعات", availability:"حالة التوفر", online:"متصل", away:"بعيد", busy:"مشغول", displayName:"الاسم المعروض", username:"اسم المستخدم", bio:"نبذة / الحالة", addBio:"اكتب نبذة قصيرة عنك...", accountEmail:"البريد الإلكتروني للحساب", cancelEditing:"إلغاء التعديل", signOutProfile:"تسجيل الخروج من HangOwler", back:"رجوع", conversationOptions:"خيارات المحادثة", viewMembers:"عرض الأعضاء", inviteMember:"دعوة عضو", clearMessages:"مسح الرسائل", leaveConversation:"مغادرة المحادثة", deleteConversation:"حذف المحادثة", closeMenu:"إغلاق القائمة", shareLocation:"مشاركة الموقع المباشر", stopSharing:"إيقاف المشاركة", yourLocation:"موقعك المباشر", viewMap:"عرض الخريطة", openDownload:"فتح / تنزيل الملف", remove:"إزالة", attach:"إرفاق", emoji:"رمز تعبيري", send:"إرسال", sendMessage:"رسالة", language:"اللغة" },
+  pt: { chats:"Conversas", calls:"Chamadas", contacts:"Contatos", settings:"Configurações", profile:"Perfil", newChat:"Nova conversa",contactsWelcomeTitle:"Seus contatos do HangOwler",contactsWelcomeBody:"Encontre alguém para enviar mensagem ou inicie uma conversa em grupo.", activeConversations:"Todas as conversas ativas", search:"Pesquisar mensagens, pessoas ou grupos...", all:"Todas", private:"Privadas", group:"Grupo", noMatches:"Nenhum resultado", noConversations:"Ainda não há conversas", tryAnother:"Tente outro nome ou mensagem.", startChat:"Comece uma nova conversa.", callingNext:"Chamadas em breve", callingInfo:"Chamadas de voz e vídeo ainda não estão conectadas. O histórico aparecerá quando estiverem disponíveis.", contactsHeading:"Encontre suas pessoas",contactsSubtitle:"Comece uma conversa ou reúna todo mundo",searchPeople:"Buscar nome ou @usuário...",people:"Pessoas",messageAction:"Mensagem",groupCtaTitle:"Reúna sua galera",groupCtaBody:"Crie um grupo para planos compartilhados.",findPrompt:"Busque por nome ou @usuário para iniciar uma conversa.",chatsSubtitle:"Sua gente, toda em um só lugar",chatsSection:"SUAS CONVERSAS",callsSubtitle:"Fique conectado onde estiver",newCallSoon:"Nova chamada · Em breve",allCalls:"Todas as chamadas",missedCalls:"Perdidas",recentCalls:"Recentes",today:"HOJE",profileHeading:"Seu perfil",profileSubtitle:"Seu espaço, sua gente",settingsSubtitle:"Deixe o HangOwler com a sua cara",preferencesLabel:"PREFERÊNCIAS",accountLabel:"CONTA",personalInfo:"Informações pessoais",personalInfoHint:"Atualize seu nome e seus dados",privacySecurity:"Privacidade e segurança",privacySecurityHint:"Gerencie quem pode falar com você",notificationSettings:"Notificações",notificationSettingsHint:"Escolha o que deseja receber",helpSupport:"Ajuda e suporte",helpSupportHint:"Estamos aqui se precisar",findPeople:"Encontre pessoas para conversar", directory:"DIRETÓRIO HANGOWLER", who:"Com quem deseja conversar?", privateOrGroup:"Inicie uma conversa privada ou crie um grupo.", newGroup:"Novo grupo", createSpace:"Crie um espaço para seus amigos", privateChat:"Conversa privada", oneToOne:"Envie mensagem individual", groupName:"Nome do grupo", groupPlaceholder:"Dê um nome ao grupo...", inviteLater:"Você poderá convidar pessoas depois.", createGroup:"Criar grupo", searching:"Pesquisando HangOwler…", typeTwo:"Digite pelo menos 2 letras para pesquisar.", noPeople:"Ninguém encontrado", tryName:"Tente outro nome ou usuário.", startPrivate:"Iniciar conversa privada", cancel:"Cancelar", customize:"Personalize sua experiência HangOwler", notifications:"Notificações", notificationInfo:"Escolha quais notificações deseja receber", messageNotifications:"Notificações de mensagens", newMessages:"Receba avisos de novas mensagens", eventReminders:"Lembretes de eventos", remindersSoon:"Lembretes de Hangout estarão disponíveis em breve", invites:"Novos convites de Hangout", invitesSoon:"Alertas de convite estarão disponíveis em breve", marketing:"Atualizações de marketing", marketingInfo:"Novidades e anúncios opcionais", comingSoon:"Em breve", privacy:"Privacidade e visibilidade", privacyInfo:"Gerencie suas preferências de mensagens", readReceipts:"Confirmações de leitura", saveReceipts:"Salvar preferência de leitura", onlineStatus:"Status online", manageAvailability:"Gerencie sua disponibilidade no perfil", visibility:"Visibilidade do perfil", visibilitySoon:"Controles de visibilidade ainda não disponíveis", hangoutPrefs:"Preferências de Hangout", hangoutInfo:"Configurações padrão de Hangout", hangoutType:"Tipo padrão de Hangout", groupHangout:"Hangout em grupo", maxParticipants:"Máximo de participantes", participantInfo:"Os limites poderão ser configurados depois", appearance:"Aparência", appearanceInfo:"Personalize o visual", theme:"Tema", dark:"☾ Escuro", light:"☀ Claro", system:"▣ Sistema", accent:"Cor de destaque", colourSaved:"Sua cor foi salva neste dispositivo.", advanced:"Avançado", advancedInfo:"Ajuste sua experiência", compact:"Layout compacto de conversa", compactInfo:"Mostrar conversas com menos espaçamento", export:"Exportar seus dados", exportInfo:"Baixar uma cópia dos seus dados HangOwler", signOut:"Sair", signOutInfo:"Sair desta conta HangOwler", about:"Sobre o HangOwler", version:"Versão 1.0.0 · Feito com ♥ para nossa comunidade", help:"Ajuda e suporte", supportInfo:"Conte à equipe de suporte como podemos ajudar.", describeIssue:"Descreva o problema...", emailSupport:"Enviar e-mail ao suporte", myProfile:"Meu perfil", identity:"Gerencie sua identidade e disponibilidade", editProfile:"Editar perfil", saveProfile:"Salvar perfil", activeChats:"Conversas ativas", messages:"Mensagens", groups:"Grupos", availability:"STATUS DE DISPONIBILIDADE", online:"Online", away:"Ausente", busy:"Ocupado", displayName:"Nome de exibição", username:"Nome de usuário", bio:"Bio / Status", addBio:"Conte um pouco sobre você...", accountEmail:"E-MAIL DA CONTA", cancelEditing:"Cancelar edição", signOutProfile:"Sair do HangOwler", back:"Voltar", conversationOptions:"Opções da conversa", viewMembers:"Ver membros", inviteMember:"Convidar membro", clearMessages:"Limpar mensagens", leaveConversation:"Sair da conversa", deleteConversation:"Excluir conversa", closeMenu:"Fechar menu", shareLocation:"Compartilhar localização ao vivo", stopSharing:"Parar compartilhamento", yourLocation:"Sua localização ao vivo", viewMap:"Ver mapa", openDownload:"Abrir / Baixar arquivo", remove:"Remover", attach:"Anexar", emoji:"Emoji", send:"Enviar", sendMessage:"Mensagem", language:"Idioma" },
+  es: { chats:"Chats", calls:"Llamadas", contacts:"Contactos", settings:"Ajustes", profile:"Perfil", newChat:"Nuevo chat",contactsWelcomeTitle:"Tu gente de HangOwler",contactsWelcomeBody:"Encuentra a alguien para escribirle o inicia una conversación grupal.", activeConversations:"Todas las conversaciones activas", search:"Buscar mensajes, personas o grupos...", all:"Todo", private:"Privado", group:"Grupo", noMatches:"No se encontraron resultados", noConversations:"Aún no hay conversaciones", tryAnother:"Prueba con otro nombre o mensaje.", startChat:"Inicia un nuevo chat.", callingNext:"Las llamadas llegarán pronto", callingInfo:"Las llamadas de voz y vídeo aún no están conectadas. El historial aparecerá cuando estén disponibles.", contactsHeading:"Encuentra a tu gente",contactsSubtitle:"Inicia una conversación o reúne a todos",searchPeople:"Buscar nombre o @usuario...",people:"Personas",messageAction:"Mensaje",groupCtaTitle:"Reúne a tu gente",groupCtaBody:"Crea un grupo para compartir planes.",findPrompt:"Busca por nombre o @usuario para iniciar una conversación.",chatsSubtitle:"Tu gente, toda en un solo lugar",chatsSection:"TUS CONVERSACIONES",callsSubtitle:"Mantente conectado donde estés",newCallSoon:"Nueva llamada · Pronto",allCalls:"Todas las llamadas",missedCalls:"Perdidas",recentCalls:"Recientes",today:"HOY",profileHeading:"Tu perfil",profileSubtitle:"Tu espacio, tu gente",settingsSubtitle:"Haz que HangOwler sea tuyo",preferencesLabel:"PREFERENCIAS",accountLabel:"CUENTA",personalInfo:"Información personal",personalInfoHint:"Actualiza tu nombre y tus datos",privacySecurity:"Privacidad y seguridad",privacySecurityHint:"Administra quién puede contactarte",notificationSettings:"Notificaciones",notificationSettingsHint:"Elige qué notificaciones recibes",helpSupport:"Ayuda y soporte",helpSupportHint:"Estamos aquí para ayudarte",findPeople:"Encuentra personas para chatear", directory:"DIRECTORIO HANGOWLER", who:"¿Con quién quieres hablar?", privateOrGroup:"Inicia una conversación privada o crea un grupo.", newGroup:"Nuevo grupo", createSpace:"Crea un espacio para tu gente", privateChat:"Chat privado", oneToOne:"Envía un mensaje individual", groupName:"Nombre del grupo", groupPlaceholder:"Pon nombre a tu grupo...", inviteLater:"Podrás invitar a personas después de crearlo.", createGroup:"Crear grupo", searching:"Buscando en HangOwler…", typeTwo:"Escribe al menos 2 letras para buscar.", noPeople:"No se encontraron personas", tryName:"Prueba otro nombre o usuario.", startPrivate:"Iniciar chat privado", cancel:"Cancelar", customize:"Personaliza tu experiencia HangOwler", notifications:"Notificaciones", notificationInfo:"Elige qué notificaciones quieres recibir", messageNotifications:"Notificaciones de mensajes", newMessages:"Recibe avisos de mensajes nuevos", eventReminders:"Recordatorios de eventos", remindersSoon:"Los recordatorios de Hangout estarán disponibles pronto", invites:"Nuevas invitaciones de Hangout", invitesSoon:"Las alertas de invitación estarán disponibles pronto", marketing:"Novedades de marketing", marketingInfo:"Noticias y anuncios opcionales", comingSoon:"Próximamente", privacy:"Privacidad y visibilidad", privacyInfo:"Administra tus preferencias de mensajes", readReceipts:"Confirmaciones de lectura", saveReceipts:"Guardar preferencia de lectura", onlineStatus:"Estado en línea", manageAvailability:"Administra tu disponibilidad en el perfil", visibility:"Visibilidad del perfil", visibilitySoon:"Los controles de visibilidad aún no están disponibles", hangoutPrefs:"Preferencias de Hangout", hangoutInfo:"Configuración predeterminada de Hangout", hangoutType:"Tipo de Hangout predeterminado", groupHangout:"Hangout grupal", maxParticipants:"Máximo de participantes", participantInfo:"Los límites se podrán configurar más adelante", appearance:"Apariencia", appearanceInfo:"Personaliza el aspecto", theme:"Tema", dark:"☾ Oscuro", light:"☀ Claro", system:"▣ Sistema", accent:"Color de acento", colourSaved:"Tu color se guarda en este dispositivo.", advanced:"Avanzado", advancedInfo:"Ajusta tu experiencia", compact:"Diseño compacto del chat", compactInfo:"Mostrar conversaciones con menos espacio", export:"Exportar tus datos", exportInfo:"Descarga una copia de tus datos de HangOwler", signOut:"Cerrar sesión", signOutInfo:"Cerrar sesión en esta cuenta", about:"Acerca de HangOwler", version:"Versión 1.0.0 · Hecho con ♥ para nuestra comunidad", help:"Ayuda y soporte", supportInfo:"Cuéntale al equipo de soporte qué necesitas.", describeIssue:"Describe el problema...", emailSupport:"Enviar correo al soporte", myProfile:"Mi perfil", identity:"Administra tu identidad y disponibilidad", editProfile:"Editar perfil", saveProfile:"Guardar perfil", activeChats:"Chats activos", messages:"Mensajes", groups:"Grupos", availability:"ESTADO DE DISPONIBILIDAD", online:"En línea", away:"Ausente", busy:"Ocupado", displayName:"Nombre visible", username:"Nombre de usuario", bio:"Bio / Estado", addBio:"Cuéntanos un poco sobre ti...", accountEmail:"CORREO DE LA CUENTA", cancelEditing:"Cancelar edición", signOutProfile:"Salir de HangOwler", back:"Atrás", conversationOptions:"Opciones de conversación", viewMembers:"Ver miembros", inviteMember:"Invitar miembro", clearMessages:"Borrar mensajes", leaveConversation:"Salir de la conversación", deleteConversation:"Eliminar conversación", closeMenu:"Cerrar menú", shareLocation:"Compartir ubicación en directo", stopSharing:"Dejar de compartir", yourLocation:"Tu ubicación en directo", viewMap:"Ver mapa", openDownload:"Abrir / Descargar archivo", remove:"Quitar", attach:"Adjuntar", emoji:"Emoji", send:"Enviar", sendMessage:"Mensaje", language:"Idioma" }
+};
+
 const EMOJIS = ["😀", "😂", "🔥", "❤️", "👍", "🎮", "😍", "🥳", "😭", "🙏", "💯", "✨", "👏", "🤔", "😎", "🎉"];
+
+function describeGoogleSignInError(error: unknown): string {
+  const code = typeof error === "object" && error !== null && "code" in error
+    ? String((error as { code?: unknown }).code ?? "")
+    : "";
+  switch (code) {
+    case "auth/popup-blocked":
+      return "Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.";
+    case "auth/popup-closed-by-user":
+      return "Google sign-in was closed before it finished. Please try again.";
+    case "auth/unauthorized-domain":
+      return "This website domain is not authorized for Firebase Google sign-in. Add the domain in Firebase Authentication settings.";
+    case "auth/operation-not-supported-in-this-environment":
+    case "auth/web-storage-unsupported":
+      return "This browser cannot complete Google sign-in. Try opening HangOwler in Chrome.";
+    case "auth/network-request-failed":
+      return "A network error interrupted Google sign-in. Check your connection and try again.";
+    case "auth/account-exists-with-different-credential":
+      return "An account already exists with this email. Sign in using the method you used first.";
+    default:
+      return error instanceof Error ? error.message : "Google sign-in failed. Please try again.";
+  }
+}
+
+function describeEmailAuthError(error: unknown, fallback: string): string {
+  const code = typeof error === "object" && error !== null && "code" in error
+    ? String((error as { code?: unknown }).code ?? "")
+    : "";
+  switch (code) {
+    case "auth/email-already-in-use":
+      return "An account with this email already exists. Sign in instead, or use Google if you signed up with Google.";
+    case "auth/weak-password":
+      return "Please choose a stronger password and try again.";
+    case "auth/invalid-email":
+      return "Enter a valid email address.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Please wait a few minutes and try again.";
+    case "auth/network-request-failed":
+      return "A network error occurred. Check your connection and try again.";
+    case "auth/user-disabled":
+      return "This account has been disabled.";
+    case "auth/operation-not-allowed":
+      return "Email sign-in is not enabled. Please try Google sign-in.";
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "The email or password is incorrect. Check your details and try again.";
+    default:
+      return error instanceof Error ? error.message : fallback;
+  }
+}
 
 export function HangOwlerApp() {
   const initial = useMemo(() => loadHangOwlerState(), []);
@@ -30,7 +109,7 @@ export function HangOwlerApp() {
   if (!enabled) {
     const existing = await registration.pushManager.getSubscription();
     if (existing) {
-      await fetch("/api/push/unsubscribe", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ endpoint: existing.endpoint }) });
+      await fetch("/api/push/unsubscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: existing.endpoint }) });
       await existing.unsubscribe();
     }
     return;
@@ -41,7 +120,7 @@ export function HangOwlerApp() {
   const { publicKey } = await keyResponse.json() as { publicKey: string };
   let subscription = await registration.pushManager.getSubscription();
   if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(publicKey).buffer as ArrayBuffer });
-  const response = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(subscription.toJSON()) });
+  const response = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(subscription.toJSON()) });
   if (!response.ok) throw new Error("Could not register this device for push notifications.");
 }
 
@@ -60,6 +139,10 @@ export function HangOwlerApp() {
   const [newChatIsGroup, setNewChatIsGroup] = useState(false);
   const [userSearchResults, setUserSearchResults] = useState<Array<{ id: string; username: string; displayName: string }>>([]);
   const [userSearchLoading, setUserSearchLoading] = useState(false);
+  const [contactMatches, setContactMatches] = useState<Array<{ id: string; username: string; displayName: string; bio?: string }>>([]);
+  const [unmatchedContacts, setUnmatchedContacts] = useState<Array<{ name: string; email?: string }>>([]);
+  const [contactImportBusy, setContactImportBusy] = useState(false);
+  const [contactImportMessage, setContactImportMessage] = useState("");
 
   const [draftText, setDraftText] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -78,9 +161,14 @@ export function HangOwlerApp() {
   const [supportMessage, setSupportMessage] = useState("");
 
   const [userId, setUserId] = useState("");
-  const [authToken, setAuthToken] = useState<string>(() => window.localStorage.getItem("hangowler_token") ?? "");
+  const [authToken, setAuthToken] = useState<string>("cookie-session");
   const [authLoading, setAuthLoading] = useState(true);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [authLanguage, setAuthLanguage] = useState<AuthLanguage>(() => (["en", "sw", "fr", "ar", "pt", "es"].includes(window.localStorage.getItem("hangowler_auth_language") ?? "") ? window.localStorage.getItem("hangowler_auth_language") as AuthLanguage : "en"));
+  const authText = AUTH_TRANSLATIONS[authLanguage];
+  const appText = APP_TRANSLATIONS[authLanguage];
+  const changeLanguage = changeAuthLanguage;
+  function changeAuthLanguage(language: AuthLanguage) { setAuthLanguage(language); window.localStorage.setItem("hangowler_auth_language", language); }
   const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [authUsername, setAuthUsername] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -94,51 +182,146 @@ export function HangOwlerApp() {
   async function api(path: string, options: RequestInit = {}) {
     const response = await fetch(path, {
       ...options,
-      headers: { "content-type": "application/json", ...(authToken ? { authorization: `Bearer ${authToken}` } : {}), ...(options.headers ?? {}) },
+      credentials: "same-origin",
+      headers: { "content-type": "application/json", ...(options.headers ?? {}) },
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Request failed. Please try again.");
     return data;
   }
 
-  function mapServerMessage(message: { id: string; sender_id?: string; senderId?: string; text: string; created_at?: string; createdAt?: string }): Conversation["messages"][number] {
-    const created = message.created_at ?? message.createdAt ?? new Date().toISOString();
-    return { id: message.id, sender: (message.sender_id ?? message.senderId) === profile.username ? "them" : "them", text: message.text, timestamp: new Date(created).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+  async function handleImportContacts() {
+    const picker = navigator as Navigator & {
+      contacts?: { select: (properties: string[], options?: { multiple?: boolean }) => Promise<Array<{ name?: string[]; email?: string[]; tel?: string[] }>> };
+    };
+    if (!picker.contacts?.select) {
+      setContactImportMessage("Contact import is supported in compatible mobile browsers. You can still search by name or username below.");
+      return;
+    }
+    setContactImportBusy(true);
+    setContactImportMessage("");
+    try {
+      const selected = await picker.contacts.select(["name", "email"], { multiple: true });
+      const contacts = selected.map(contact => ({ name: contact.name?.[0]?.trim() || "Friend", emails: (contact.email ?? []).map(email => email.trim().toLowerCase()).filter(Boolean) }));
+      const emails = [...new Set(contacts.flatMap(contact => contact.emails))];
+      const data = emails.length ? await api("/api/contacts/match", { method: "POST", body: JSON.stringify({ emails }) }) : { users: [] };
+      const matches = (data.users ?? []) as Array<{ id: string; username: string; displayName: string; bio?: string }>;
+      const matchedEmails = new Set(matches.map(person => person.username.toLowerCase()));
+      const unmatched = contacts.filter(contact => !contact.emails.some(email => matchedEmails.has(email))).map(contact => ({ name: contact.name, email: contact.emails[0] }));
+      setContactMatches(matches);
+      setUnmatchedContacts(unmatched);
+      setContactImportMessage(matches.length
+        ? `Found ${matches.length} HangOwler contact${matches.length === 1 ? "" : "s"}.`
+        : "No selected contacts are registered yet. You can invite them below.");
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setContactImportMessage(error instanceof Error ? error.message : "Could not read your contacts.");
+    } finally {
+      setContactImportBusy(false);
+    }
   }
 
-  async function loadRemoteConversations(token: string) {
-    const response = await fetch("/api/conversations", { headers: { authorization: `Bearer ${token}` } });
+  async function handleInviteContact(name: string) {
+    const inviteUrl = window.location.origin;
+    const message = `Join me on HangOwler so we can chat: ${inviteUrl}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "Join me on HangOwler", text: message, url: inviteUrl });
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(message); setContactImportMessage("Invite link copied. Send it to your contact."); }
+      else window.prompt(`Copy this invite for ${name}:`, message);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setContactImportMessage("Could not open the share sheet. Please copy the invite link manually.");
+    }
+  }
+
+  async function loadRemoteConversations(token: string, currentUserId: string) {
+    const response = await fetch("/api/conversations", { credentials: "same-origin" });
     if (!response.ok) throw new Error("Could not load your conversations.");
     const data = await response.json();
     const remote = await Promise.all((data.conversations ?? []).map(async (item: { id: string; title: string; is_group: number; last_message?: string }) => {
-      const messagesResponse = await fetch(`/api/conversations/${item.id}/messages`, { headers: { authorization: `Bearer ${token}` } });
+      const messagesResponse = await fetch(`/api/conversations/${item.id}/messages`, { headers: { } });
       const messagesData = messagesResponse.ok ? await messagesResponse.json() : { messages: [] };
-      return { id: item.id, title: item.title, isGroup: !!item.is_group, lastMessage: item.last_message || "No messages yet", messages: (messagesData.messages ?? []).map((m: { id: string; text: string; created_at: string }) => ({ id: m.id, sender: "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) };
+      return { id: item.id, title: item.title, isGroup: !!item.is_group, lastMessage: item.last_message || "No messages yet", messages: (messagesData.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) };
     }));
     setConversations(remote);
+  }
+
+  async function finishFirebaseSignIn(firebaseUser: import("firebase/auth").User) {
+    if (!firebaseUser.emailVerified) {
+      const signedInWithGoogle = firebaseUser.providerData.some(
+        (provider) => provider.providerId === "google.com"
+      );
+      if (signedInWithGoogle) {
+        await signOut(firebaseAuth).catch(() => undefined);
+        throw new Error("Google has not confirmed this email address. Please verify it with Google and try again.");
+      }
+      try { await sendEmailVerification(firebaseUser); }
+      catch { /* The existing verification link remains valid if Firebase rate-limits a resend. */ }
+      await signOut(firebaseAuth).catch(() => undefined);
+      throw new Error(authText.verifyRequired);
+    }
+    const idToken = await firebaseUser.getIdToken(true);
+    const response = await fetch("/api/auth/firebase", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not finish Firebase sign-in.");
+    window.localStorage.removeItem("hangowler_token");
+    setConversations([]);
+    setAuthToken("cookie-session"); setUserId(data.user.id);
+    setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
+    await loadRemoteConversations(data.token, data.user.id);
+  }
+
+  async function handleGoogleSignIn() {
+    setAuthBusy(true); setAuthError("");
+    try {
+      await firebasePersistenceReady;
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const result = await signInWithPopup(firebaseAuth, provider);
+      await finishFirebaseSignIn(result.user);
+    } catch (error) { setAuthError(describeGoogleSignInError(error)); }
+    finally { setAuthBusy(false); }
   }
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (authMode === "register" && signupStep === 1) {
       const email = authUsername.trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setAuthError("Enter a valid email address to continue."); return; }
-      setAuthUsername(email); setAuthDisplayName(email.split("@")[0].slice(0, 40)); setSignupStep(2); setAuthError(""); return;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setAuthError(authText.invalidEmail); return; }
+      setAuthUsername(email); if (!authDisplayName.trim()) setAuthDisplayName(email.split("@")[0].slice(0, 40)); setSignupStep(2); setAuthError(""); return;
     }
     setAuthBusy(true); setAuthError("");
     try {
-      const data = await fetch(authMode === "register" ? "/api/auth/register" : "/api/auth/login", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ username: authUsername, password: authPassword, displayName: authDisplayName }),
-      }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
-      window.localStorage.setItem("hangowler_token", data.token);
-      setAuthToken(data.token);
-      setUserId(data.user.id);
-      setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
-      const response = await fetch("/api/conversations", { headers: { authorization: `Bearer ${data.token}` } });
-      const list = await response.json();
-      setConversations((list.conversations ?? []).map((item: { id: string; title: string; is_group: number; last_message?: string }) => ({ id: item.id, title: item.title, isGroup: !!item.is_group, lastMessage: item.last_message || "No messages yet", messages: [] })));
-    } catch (error) { setAuthError(error instanceof Error ? error.message : "Could not sign in."); }
+      await firebasePersistenceReady;
+      if (authMode === "register") {
+        const credential = await createUserWithEmailAndPassword(firebaseAuth, authUsername.trim().toLowerCase(), authPassword);
+        if (authDisplayName.trim()) await (await import("firebase/auth")).updateProfile(credential.user, { displayName: authDisplayName.trim() });
+        await sendEmailVerification(credential.user);
+        await signOut(firebaseAuth);
+        setAuthError(authText.verify);
+        setAuthMode("login"); setSignupStep(1); setAuthPassword("");
+        return;
+      }
+      try {
+        const credential = await signInWithEmailAndPassword(firebaseAuth, authUsername.trim().toLowerCase(), authPassword);
+        await finishFirebaseSignIn(credential.user);
+      } catch (firebaseError) {
+        const code = (firebaseError as {code?:string}).code ?? "";
+        if (code === "auth/email-not-verified") throw firebaseError;
+        if (code === "auth/user-not-found" || code === "auth/invalid-email" || code === "auth/invalid-credential" || code === "auth/operation-not-allowed") {
+          const legacy = await fetch("/api/auth/login", {
+            method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ username: authUsername, password: authPassword })
+          }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
+          window.localStorage.removeItem("hangowler_token");
+          setConversations([]);
+          setAuthToken("cookie-session"); setUserId(legacy.user.id);
+          setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, status: "Online", isAuthenticated: true });
+          await loadRemoteConversations(legacy.token, legacy.user.id);
+        } else throw firebaseError;
+      }
+    } catch (error) { setAuthError(describeEmailAuthError(error, "Could not sign in.")); }
     finally { setAuthBusy(false); }
   }
 
@@ -147,16 +330,24 @@ export function HangOwlerApp() {
     (async () => {
       if (!authToken) { setProfile(prev => ({ ...prev, isAuthenticated: false })); setAuthLoading(false); return; }
       try {
-        const response = await fetch("/api/auth/me", { headers: { authorization: `Bearer ${authToken}` } });
-        if (!response.ok) throw new Error("Session expired");
+        const response = await fetch("/api/auth/me", { credentials: "same-origin" });
+        if (response.status === 401) {
+          // Only a definitive "not signed in" answer from the server ends the session.
+          window.localStorage.removeItem("hangowler_token");
+          if (!cancelled) { setConversations([]); setAuthToken(""); setProfile(prev => ({ ...prev, isAuthenticated: false })); }
+          return;
+        }
+        if (!response.ok) throw new Error("Session check failed");
         const data = await response.json();
         if (cancelled) return;
+        setConversations([]);
         setUserId(data.user.id);
         setProfile(prev => ({ ...prev, displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, isAuthenticated: true }));
-        await loadRemoteConversations(authToken);
+        await loadRemoteConversations(authToken, data.user.id);
       } catch {
-        window.localStorage.removeItem("hangowler_token");
-        if (!cancelled) { setAuthToken(""); setProfile(prev => ({ ...prev, isAuthenticated: false })); }
+        // Offline, timeout or a temporary server error must never sign the user out:
+        // keep the saved token and the cached profile, and let the next request retry.
+        if (!cancelled) setProfile(prev => ({ ...prev, isAuthenticated: true }));
       } finally { if (!cancelled) setAuthLoading(false); }
     })();
     return () => { cancelled = true; };
@@ -167,7 +358,7 @@ export function HangOwlerApp() {
     let cancelled = false;
     const refreshLocations = async () => {
       try {
-        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { authorization: `Bearer ${authToken}` } });
+        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { } });
         if (!response.ok) return;
         const data = await response.json();
         if (!cancelled) setSharedLocations(data.locations ?? []);
@@ -186,11 +377,11 @@ export function HangOwlerApp() {
       try {
         await fetch(`/api/conversations/${activeChatId}/locations`, {
           method: "POST",
-          headers: { "content-type": "application/json", authorization: `Bearer ${authToken}` },
+          headers: { "content-type": "application/json" },
           body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy })
         });
         setLocationStatus("Live location is sharing in this chat (expires after 1 hour).");
-        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { authorization: `Bearer ${authToken}` } });
+        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { } });
         const data = await response.json();
         setSharedLocations(data.locations ?? []);
       } catch { setLocationStatus("Could not update location. Check your connection."); }
@@ -198,14 +389,24 @@ export function HangOwlerApp() {
       setLocationStatus(error.code === 1 ? "Location permission was denied." : "Could not get GPS location.");
       setLocationSharing(false);
     }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
-    return () => navigator.geolocation.clearWatch(watchId);
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+      // Stop the previous chat's share when the user leaves the chat or disables sharing.
+      void fetch(`/api/conversations/${activeChatId}/locations`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "stop" })
+      }).catch(() => {
+        // Server-side shares still expire automatically after one hour.
+      });
+    };
   }, [locationSharing, authToken, activeChatId]);
 
   async function stopLocationSharing() {
     if (authToken && activeChatId) {
       try {
-        await fetch(`/api/conversations/${activeChatId}/locations`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${authToken}` }, body: JSON.stringify({ action: "stop" }) });
-        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { authorization: `Bearer ${authToken}` } });
+        await fetch(`/api/conversations/${activeChatId}/locations`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "stop" }) });
+        const response = await fetch(`/api/conversations/${activeChatId}/locations`, { headers: { } });
         const data = await response.json(); setSharedLocations(data.locations ?? []);
       } catch { /* server expiry remains a safety limit */ }
     }
@@ -219,7 +420,7 @@ export function HangOwlerApp() {
     let socket: WebSocket | undefined;
     const refresh = async () => {
       try {
-        const response = await fetch(`/api/conversations/${activeChatId}/messages`, { headers: { authorization: `Bearer ${authToken}` } });
+        const response = await fetch(`/api/conversations/${activeChatId}/messages`, { headers: { } });
         if (!response.ok) return;
         const data = await response.json();
         if (stopped) return;
@@ -236,7 +437,7 @@ export function HangOwlerApp() {
     void refresh();
     try {
       const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
-      socket = new WebSocket(`${scheme}//${window.location.host}/api/conversations/${activeChatId}/live`, ["hangowler", `bearer.${authToken}`]);
+      socket = new WebSocket(`${scheme}//${window.location.host}/api/conversations/${activeChatId}/live`, ["hangowler"]);
       socket.onmessage = event => {
         if (stopped) return;
         try {
@@ -283,6 +484,12 @@ export function HangOwlerApp() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
+  useEffect(() => {
+    if (!authToken || activeChatId) return;
+    const match = window.location.hash.match(/^#chat-([a-f0-9-]+)$/i);
+    if (match && conversations.some(conv => conv.id === match[1])) setActiveChatId(match[1]);
+  }, [authToken, conversations, activeChatId]);
+
   const activeConversation = useMemo(
     () => conversations.find((c) => c.id === activeChatId) ?? null,
     [conversations, activeChatId]
@@ -322,7 +529,7 @@ export function HangOwlerApp() {
 
   useEffect(() => {
     const query = newChatName.trim().replace(/^@/, "");
-    if (!authToken || !creatingChat || newChatIsGroup || query.length < 2) {
+    if (!authToken || newChatIsGroup || query.length < 2) {
       setUserSearchResults([]);
       setUserSearchLoading(false);
       return;
@@ -331,7 +538,7 @@ export function HangOwlerApp() {
     const timer = window.setTimeout(async () => {
       setUserSearchLoading(true);
       try {
-        const response = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`, { headers: { authorization: `Bearer ${authToken}` } });
+        const response = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`, { headers: { } });
         const data = response.ok ? await response.json() : { users: [] };
         if (!cancelled) setUserSearchResults(data.users ?? []);
       } catch {
@@ -400,7 +607,7 @@ export function HangOwlerApp() {
       if (!trimmed) { alert("Attachments are not supported on cloud chats yet. Please send a text message."); return; }
       try {
         await api(`/api/conversations/${activeConversation.id}/messages`, { method: "POST", body: JSON.stringify({ text: trimmed }) });
-        const response = await fetch(`/api/conversations/${activeConversation.id}/messages`, { headers: { authorization: `Bearer ${authToken}` } });
+        const response = await fetch(`/api/conversations/${activeConversation.id}/messages`, { headers: { } });
         const data = await response.json();
         setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed, messages: (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) } : conv));
         setDraftText(""); setEmojiOpen(false); return;
@@ -444,8 +651,12 @@ export function HangOwlerApp() {
     setMenuOpen(false);
   }
 
-  function handleDeleteConversation(conversationId: string) {
-    if (!window.confirm("Delete this conversation and its messages from this device?")) return;
+  async function handleDeleteConversation(conversationId: string) {
+    if (!window.confirm(authToken ? "Leave this conversation? It will be removed from your chats; other members keep their copy." : "Delete this conversation and its messages from this device?")) return;
+    if (authToken) {
+      try { await api(`/api/conversations/${conversationId}`, { method: "DELETE" }); }
+      catch (error) { alert(error instanceof Error ? error.message : "Could not leave this conversation."); return; }
+    }
     setConversations((prev) => prev.filter((conv) => conv.id !== conversationId));
     setMenuOpen(false);
     closeConversation();
@@ -485,7 +696,13 @@ export function HangOwlerApp() {
   }
 
   function handleExplicitSignOut() {
+    void fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    void signOut(firebaseAuth).catch(() => {
+      // The HangOwler session is cleared even if Firebase cleanup fails.
+    });
     window.localStorage.removeItem("hangowler_token");
+    window.localStorage.removeItem("hangowler_state_v1");
+    setConversations([]);
     setAuthToken("");
     setUserId("");
     setActiveChatId(null);
@@ -497,6 +714,20 @@ export function HangOwlerApp() {
     setActiveTab("chats");
   }
 
+  const [systemTheme, setSystemTheme] = useState<"dark" | "light">(() =>
+    window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark"
+  );
+  const effectiveTheme = preferences.theme === "system" ? systemTheme : preferences.theme;
+
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const update = () => setSystemTheme(media.matches ? "light" : "dark");
+    update();
+    media.addEventListener?.("change", update);
+    return () => media.removeEventListener?.("change", update);
+  }, []);
+
   if (authLoading) return <div className="hangowler-signed-out"><h2>HangOwler</h2><p>Checking your secure session…</p></div>;
 
   if (!profile.isAuthenticated) {
@@ -504,48 +735,48 @@ export function HangOwlerApp() {
       <div className="hangowler-signed-out auth-premium">
         <div className="auth-orb auth-orb-one" />
         <div className="auth-orb auth-orb-two" />
-        <div className="auth-language"><span>◎</span> English <span>⌄</span></div>
+        <label className="auth-language" aria-label="Choose language"><span>◎</span><select value={authLanguage} onChange={e => changeAuthLanguage(e.target.value as AuthLanguage)}><option value="en">English</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="ar">العربية</option><option value="pt">Português</option><option value="es">Español</option></select><span>⌄</span></label>
         <header className="auth-brand">
           <div className="auth-mascot" aria-hidden="true"><span>🦉</span><i>•••</i></div>
           <h1><span>Hang</span><strong>Owler</strong></h1>
           <p>Connect <b>•</b> Chat <b>•</b> Belong</p>
         </header>
         <main className="auth-main">
-          <h2>{authMode === "register" ? "Create Account" : "Welcome Back"}</h2>
-          <p className="auth-intro">{authMode === "register" ? "Join HangOwler and start chatting with friends, family and more." : "Sign in to pick up where your conversations left off."}</p>
+          <h2>{authMode === "register" ? authText.create : authText.welcome}</h2>
+          <p className="auth-intro">{authMode === "register" ? authText.join : authText.introLogin}</p>
           <section className="auth-methods">
-            {authMode === "register" && signupStep === 2 && (
+            {(authMode === "login" || signupStep === 2) && (
               <>
-                <div className="auth-provider-divider"><span>Or continue with</span></div>
+                <div className="auth-provider-divider"><span>{authText.continue}</span></div>
                 <div className="auth-provider-options">
-                  <button className="auth-provider-button" type="button" onClick={() => setAuthError("Google sign-in is not connected yet. It will be available after Google OAuth is configured.")}>
-                    <span className="auth-provider-icon google-provider-icon" aria-hidden="true">G</span><span>Google</span><b>›</b>
-                  </button>
-                  <button className="auth-provider-button" type="button" onClick={() => setAuthError("Phone sign-in is not connected yet. It will be available after SMS verification is configured.")}>
-                    <span className="auth-provider-icon phone-provider-icon" aria-hidden="true">☎</span><span>Phone Number</span><b>›</b>
+                  <button className="auth-provider-button" type="button" disabled={authBusy} onClick={handleGoogleSignIn}>
+                    <span className="auth-provider-icon google-provider-icon" aria-hidden="true">G</span><span>{authText.google}</span><b>›</b>
                   </button>
                 </div>
-                <div className="auth-provider-divider auth-or-divider"><span>Or</span></div>
+                <div className="auth-provider-divider auth-or-divider"><span>{authText.orEmail}</span></div>
               </>
             )}
             <form className="auth-form-premium" onSubmit={handleAuthSubmit}>
               {authMode === "register" && signupStep === 1 ? (
-                <input type="email" inputMode="email" autoComplete="email" value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Email address" required />
+                <>
+                  <input type="text" autoComplete="name" value={authDisplayName} onChange={e => setAuthDisplayName(e.target.value)} placeholder={authText.name} maxLength={40} required />
+                  <input type="email" inputMode="email" autoComplete="email" value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.email} required />
+                </>
               ) : (
                 <>
-                  {authMode === "login" && <input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder="Email or username" autoComplete="username" required />}
-                  <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="Password (at least 8 characters)" minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required />
+                  {authMode === "login" && <input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.emailOrUsername} autoComplete="username" required />}
+                  <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authText.password} minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required />
                 </>
               )}
               {authError && <p className="auth-error" role="alert">{authError}</p>}
               <button className="auth-primary-button" type="submit" disabled={authBusy}>
-                <span>{authBusy ? "Please wait…" : authMode === "register" ? (signupStep === 1 ? "Continue with Email" : "Create Account") : "Sign In"}</span><b>›</b>
+                <span>{authBusy ? authText.wait : authMode === "register" ? (signupStep === 1 ? authText.continueEmail : authText.createAccount) : authText.signIn}</span><b>›</b>
               </button>
             </form>
-            {authMode === "register" && signupStep === 2 && <button className="auth-back-button" type="button" onClick={() => { setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>Back</button>}
+            {authMode === "register" && signupStep === 2 && <button className="auth-back-button" type="button" onClick={() => { setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>{authText.back}</button>}
           </section>
           <button className="auth-switch-button" type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>
-            {authMode === "register" ? <>Already have an account? <strong>Sign in ›</strong></> : <>New to HangOwler? <strong>Create account ›</strong></>}
+            {authMode === "register" ? <>{authText.existing} <strong>{authText.signIn} ›</strong></> : <>{authText.newUser} <strong>{authText.createAccount} ›</strong></>}
           </button>
         </main>
         <div className="auth-wave auth-wave-one" /><div className="auth-wave auth-wave-two" />
@@ -580,7 +811,7 @@ export function HangOwlerApp() {
                   try {
                     const data = await api(`/api/conversations/${activeConversation.id}/members`);
                     const names = (data.members ?? []).map((member: { displayName: string; username: string }) => `${member.displayName} (@${member.username})`);
-                    alert(names.length ? `Group members:\\n${names.join("\\n")}` : "No members found.");
+                    alert(names.length ? `Group members:\n${names.join("\n")}` : "No members found.");
                     setMenuOpen(false);
                   } catch (error) { alert(error instanceof Error ? error.message : "Could not load group members."); }
                 }}>View members</button>}
@@ -590,19 +821,19 @@ export function HangOwlerApp() {
                   try { await api(`/api/conversations/${activeConversation.id}/members`, { method: "POST", body: JSON.stringify({ username }) }); alert("Member added to the group."); setMenuOpen(false); }
                   catch (error) { alert(error instanceof Error ? error.message : "Could not invite this person."); }
                 }}>Invite member</button>}
-                <button
+                {!authToken && <button
                   type="button"
                   role="menuitem"
                   onClick={() => handleClearMessages(activeConversation.id)}
                 >
                   Clear messages
-                </button>
+                </button>}
                 <button
                   type="button"
                   role="menuitem"
                   onClick={() => handleDeleteConversation(activeConversation.id)}
                 >
-                  Delete conversation
+                  {authToken ? "Leave conversation" : "Delete conversation"}
                 </button>
                 <button
                   type="button"
@@ -710,29 +941,32 @@ export function HangOwlerApp() {
 
   return (
     <div
+      data-theme={effectiveTheme}
+      style={{ ["--app-accent" as string]: preferences.accentColor } as React.CSSProperties}
       className={`hangowler-main ${preferences.compactMode ? "is-compact" : ""}`}
     >
       {activeTab === "chats" && (
         <section className="chats-screen chats-screen-redesign">
           <header className="top-bar chats-top-redesign">
-            <div><h1>Chats</h1><p>All active conversations</p></div>
-            <button type="button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); setActiveTab("contacts"); }}><span aria-hidden="true">＋</span> New chat</button>
+            <div><h1>{appText.chats}</h1><p>{appText.chatsSubtitle}</p></div>
+            <button type="button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); setActiveTab("contacts"); }}><span aria-hidden="true">＋</span> {appText.newChat}</button>
           </header>
 
           <div className="chat-search chat-search-redesign">
             <span aria-hidden="true">⌕</span>
-            <input type="search" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="Search messages, people, or groups..." aria-label="Search chats and messages" />
+            <input type="search" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder={appText.search} aria-label={appText.search} />
           </div>
 
+          <div className="chats-section-label">{appText.chatsSection}</div>
           <div className="filter-row chat-filter-redesign" role="group" aria-label="Chat filters">
-            <button type="button" aria-pressed={filterType === "all"} className={filterType === "all" ? "active" : ""} onClick={() => setFilterType("all")}>All <span>{conversations.length}</span></button>
-            <button type="button" aria-pressed={filterType === "private"} className={filterType === "private" ? "active" : ""} onClick={() => setFilterType("private")}>Private <span>{conversations.filter(chat => !chat.isGroup).length}</span></button>
-            <button type="button" aria-pressed={filterType === "group"} className={filterType === "group" ? "active" : ""} onClick={() => setFilterType("group")}>Group <span>{conversations.filter(chat => chat.isGroup).length}</span></button>
+            <button type="button" aria-pressed={filterType === "all"} className={filterType === "all" ? "active" : ""} onClick={() => setFilterType("all")}>{appText.all} <span>{conversations.length}</span></button>
+            <button type="button" aria-pressed={filterType === "private"} className={filterType === "private" ? "active" : ""} onClick={() => setFilterType("private")}>{appText.private} <span>{conversations.filter(chat => !chat.isGroup).length}</span></button>
+            <button type="button" aria-pressed={filterType === "group"} className={filterType === "group" ? "active" : ""} onClick={() => setFilterType("group")}>{appText.group} <span>{conversations.filter(chat => chat.isGroup).length}</span></button>
           </div>
 
 
           {filteredConversations.length === 0 ? (
-            <div className="empty-chats"><strong>{searchTerm.trim() ? "No matches found" : "No conversations yet"}</strong><p>{searchTerm.trim() ? "Try another name or message." : "Start a new chat to get things going."}</p></div>
+            <div className="empty-chats"><strong>{searchTerm.trim() ? appText.noMatches : appText.noConversations}</strong><p>{searchTerm.trim() ? appText.tryAnother : appText.startChat}</p></div>
           ) : (
             <ul className="thread-list thread-list-redesign">
               {filteredConversations.map((conv, index) => {
@@ -752,54 +986,62 @@ export function HangOwlerApp() {
       )}
 
       {activeTab === "calls" && (
-        <section className="calls-screen">
-          <header className="top-bar">
-            <h1>Calls</h1>
+        <section className="calls-screen calls-screen-redesign calls-screen-figma">
+          <header className="calls-heading-redesign">
+            <div><h1>{appText.calls}</h1><p>{appText.callsSubtitle}</p></div>
+            <button type="button" className="calls-new-button" disabled aria-disabled="true" title="Voice and video calling are not available yet">{appText.newCallSoon}</button>
           </header>
-          <div className="feature-placeholder">
-          <strong>Calling is coming next</strong>
-          <p>Voice and video calls are not connected yet. Your call history will appear here once calling is enabled.</p>
-        </div>
+          <div className="calls-filter-row" aria-label="Call history filters">
+            <span className="selected">{appText.allCalls}</span><span aria-disabled="true">{appText.missedCalls}</span><span aria-disabled="true">{appText.recentCalls}</span>
+          </div>
+          <div className="calls-history-empty">
+            <div className="calls-history-section">{appText.today}</div>
+            <div className="calls-empty-state">
+              <span className="calls-empty-icon" aria-hidden="true">◔</span>
+              <strong>{appText.callingNext}</strong>
+              <p>{appText.callingInfo}</p>
+            </div>
+          </div>
         </section>
       )}
 
       {activeTab === "contacts" && (
         <section className="contacts-screen">
           <header className="top-bar contacts-top">
-            <div><h1>Contacts</h1><p>Find people to chat with</p></div>
-            <span className="sync-pill">Contacts</span>
+            <div><h1>{appText.contactsHeading}</h1><p>{appText.contactsSubtitle}</p></div>
+            <button type="button" className="sync-pill" onClick={handleImportContacts} disabled={contactImportBusy}>{contactImportBusy ? "Loading…" : appText.contacts}</button>
           </header>
           {creatingChat ? (
             <div className="contact-picker">
               <div className="contact-picker-heading">
-                <span className="contact-picker-kicker">HANGOWLER DIRECTORY</span>
-                <h2>Who do you want to talk to?</h2>
-                <p>Start a private conversation or bring people together.</p>
+                <span className="contact-picker-kicker">{appText.directory}</span>
+                <h2>{appText.who}</h2>
+                <p>{appText.privateOrGroup}</p>
               </div>
               <div className="contact-picker-actions">
                 <button type="button" className={newChatIsGroup ? "contact-action selected" : "contact-action"} onClick={() => { setNewChatIsGroup(true); setNewChatName(""); }}>
                   <span className="contact-action-icon">＋</span>
-                  <span><strong>New group</strong><small>Create a space for your people</small></span>
+                  <span><strong>{appText.newGroup}</strong><small>{appText.createSpace}</small></span>
                   <span className="contact-action-arrow">›</span>
                 </button>
                 <button type="button" className={!newChatIsGroup ? "contact-action selected" : "contact-action"} onClick={() => { setNewChatIsGroup(false); setNewChatName(""); }}>
                   <span className="contact-action-icon">◉</span>
-                  <span><strong>Private chat</strong><small>Message someone one-to-one</small></span>
+                  <span><strong>{appText.privateChat}</strong><small>{appText.oneToOne}</small></span>
                   <span className="contact-action-arrow">›</span>
                 </button>
               </div>
               {newChatIsGroup ? (
                 <form className="contact-picker-form" onSubmit={handleCreateConversation}>
-                  <label>Group name<input type="text" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder="Give your group a name..." /></label>
-                  <p className="contact-picker-hint">You can invite people after creating the group.</p>
-                  <button className="contact-start-button" type="submit">Create group</button>
+                  <label>{appText.groupName}<input type="text" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={appText.groupPlaceholder} /></label>
+                  <p className="contact-picker-hint">{appText.inviteLater}</p>
+                  <button className="contact-start-button" type="submit">{appText.createGroup}</button>
                 </form>
               ) : (
                 <form className="contact-directory" onSubmit={handleCreateConversation}>
-                  <label className="contact-directory-search"><span>⌕</span><input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder="Search name or @username..." /></label>
-                  {userSearchLoading && <p className="contact-picker-hint">Searching HangOwler…</p>}
-                  {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>Find your people</strong><p>Type at least 2 letters to discover HangOwler users.</p></div>}
-                  {!userSearchLoading && newChatName.trim().length >= 2 && userSearchResults.length === 0 && <div className="contact-directory-empty"><strong>No people found</strong><p>Try another name or username.</p></div>}
+                  <label className="contact-directory-search"><span>⌕</span><input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={appText.searchPeople} /></label>
+                  {userSearchLoading && <p className="contact-picker-hint">{appText.searching}</p>}
+                  {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>Find your people</strong><p>{appText.typeTwo}</p></div>}
+                  {!userSearchLoading && newChatName.trim().length >= 2 && userSearchResults.length === 0 && <div className="contact-directory-empty"><strong>{appText.noPeople}</strong><p>{appText.tryName}</p></div>}
                   <div className="contact-directory-list">
                     {userSearchResults.map(person => <button type="button" className="contact-person-row" key={person.id} onClick={() => { setNewChatName(person.username); }}>
                       <span className="contact-person-avatar">{person.displayName.trim().charAt(0).toUpperCase()}</span>
@@ -807,195 +1049,156 @@ export function HangOwlerApp() {
                       <span className="contact-person-arrow">›</span>
                     </button>)}
                   </div>
-                  {userSearchResults.some(person => person.username === newChatName.replace(/^@/, "").toLowerCase()) && <button className="contact-start-button" type="submit">Start private chat</button>}
+                  {userSearchResults.some(person => person.username === newChatName.replace(/^@/, "").toLowerCase()) && <button className="contact-start-button" type="submit">{appText.startPrivate}</button>}
                 </form>
               )}
-              <button className="contact-cancel-button" type="button" onClick={() => { setCreatingChat(false); setNewChatName(""); }}>Cancel</button>
+              <button className="contact-cancel-button" type="button" onClick={() => { setCreatingChat(false); setNewChatName(""); }}>{appText.cancel}</button>
             </div>
           ) : (
-            <div className="contacts-welcome">
-              <div className="contacts-welcome-icon">✦</div>
-              <h2>Your HangOwler people</h2>
-              <p>Find someone to message or start a group conversation.</p>
-              <button type="button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); }}>＋ New chat</button>
+            <div className="contacts-directory-home">
+              <label className="contact-directory-search contacts-home-search">
+                <span aria-hidden="true">⌕</span>
+                <input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={appText.searchPeople} aria-label={appText.searchPeople} />
+              </label>
+              {contactImportMessage && <p className="contact-picker-hint" role="status">{contactImportMessage}</p>}
+              {contactMatches.length > 0 && <div className="contact-directory-list">
+                {contactMatches.map(person => <div className="contact-person-row" key={person.id}>
+                  <span className="contact-person-avatar">{person.displayName.trim().charAt(0).toUpperCase()}</span>
+                  <span className="contact-person-info"><strong>{person.displayName}</strong><small>@{person.username}</small></span>
+                  <button type="button" className="contact-person-message" onClick={async () => {
+                    try {
+                      const data = await api("/api/conversations", { method: "POST", body: JSON.stringify({ title: person.username, isGroup: false }) });
+                      const conversation = { ...data.conversation, messages: [] } as Conversation;
+                      setConversations(prev => [conversation, ...prev.filter(item => item.id !== conversation.id)]);
+                      openConversation(conversation.id);
+                    } catch (error) { alert(error instanceof Error ? error.message : "Could not start chat."); }
+                  }}>{appText.messageAction}</button>
+                </div>)}
+              </div>}
+              {unmatchedContacts.length > 0 && <div className="contact-directory-list">
+                {unmatchedContacts.map((person, index) => <div className="contact-person-row" key={`${person.name}-${person.email ?? index}`}>
+                  <span className="contact-person-avatar">{person.name.charAt(0).toUpperCase()}</span>
+                  <span className="contact-person-info"><strong>{person.name}</strong><small>{person.email || "Not registered yet"}</small></span>
+                  <button type="button" className="contact-person-message" onClick={() => void handleInviteContact(person.name)}>Invite</button>
+                </div>)}
+              </div>}
+              <div className="contacts-directory-kicker">{appText.directory}</div>
+              <div className="contacts-directory-intro">
+                <h2>{appText.who}</h2>
+                <p>{appText.findPeople}</p>
+              </div>
+              <button className="contacts-group-cta" type="button" onClick={() => { setCreatingChat(true); setNewChatIsGroup(true); setNewChatName(""); }}>
+                <span className="contacts-group-cta-icon">＋</span>
+                <span><strong>{appText.groupCtaTitle}</strong><small>{appText.groupCtaBody}</small></span>
+                <b>›</b>
+              </button>
+              <div className="contacts-people-heading"><h2>{appText.people}</h2><span>{newChatName.trim().length >= 2 ? userSearchResults.length : ""}</span></div>
+              {userSearchLoading && <p className="contact-picker-hint">{appText.searching}</p>}
+              {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>{appText.contactsWelcomeTitle}</strong><p>{appText.findPrompt}</p></div>}
+              {!userSearchLoading && newChatName.trim().length >= 2 && userSearchResults.length === 0 && <div className="contact-directory-empty"><strong>{appText.noPeople}</strong><p>{appText.tryName}</p></div>}
+              <div className="contact-directory-list">
+                {userSearchResults.map(person => <div className="contact-person-row" key={person.id}>
+                  <span className="contact-person-avatar">{person.displayName.trim().charAt(0).toUpperCase()}</span>
+                  <span className="contact-person-info"><strong>{person.displayName}</strong><small>@{person.username}</small></span>
+                  <button type="button" className="contact-person-message" onClick={() => { setCreatingChat(true); setNewChatIsGroup(false); setNewChatName(person.username); }}>{appText.messageAction}</button>
+                </div>)}
+              </div>
             </div>
           )}
         </section>
       )}
 
       {activeTab === "settings" && (
-        <section className="settings-screen">
-          <header className="top-bar">
-            <h1>Settings</h1>
-          </header>
-
-          {settingsView === "menu" && (
-            <div className="settings-list">
-              <button
-                type="button"
-                onClick={() => setSettingsView("preferences")}
-              >
-                App Preferences
-              </button>
-              <button
-                type="button"
-                onClick={() => setSettingsView("support")}
-              >
-                Help and Support
-              </button>
-            </div>
-          )}
-
-          {settingsView === "preferences" && (
-            <div className="settings-detail">
-              <button type="button" onClick={() => setSettingsView("menu")}>
-                Back to Settings
-              </button>
-              <h2>App Preferences</h2>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={preferences.notificationsEnabled}
-                  onChange={async (e) => {
-                    const enabled = e.target.checked;
-                    if (enabled && "Notification" in window && Notification.permission !== "granted") {
-                      const permission = await Notification.requestPermission();
-                      if (permission !== "granted") {
-                        setPreferences((prev) => ({ ...prev, notificationsEnabled: false }));
-                        alert("Notifications were not allowed. You can enable them in your browser settings.");
-                        return;
-                      }
-                    }
-                    if (enabled && !("Notification" in window)) {
-                      alert("This browser does not support notifications.");
-                      return;
-                    }
-                    try {
-                      if (!authToken) throw new Error("Sign in to enable device notifications.");
-                      await setPushSubscription(authToken, enabled);
-                      setPreferences((prev) => ({ ...prev, notificationsEnabled: enabled }));
-                    } catch (error) {
-                      setPreferences((prev) => ({ ...prev, notificationsEnabled: false }));
-                      alert(error instanceof Error ? error.message : "Notification setup failed.");
-                    }
-                  }}
-                />
-                Message notifications
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={preferences.compactMode}
-                  onChange={(e) =>
-                    setPreferences((prev) => ({
-                      ...prev,
-                      compactMode: e.target.checked,
-                    }))
-                  }
-                />
-                Compact chat density
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={preferences.readReceipts}
-                  onChange={(e) =>
-                    setPreferences((prev) => ({
-                      ...prev,
-                      readReceipts: e.target.checked,
-                    }))
-                  }
-                />
-                Send read receipts
-              </label>
-            </div>
-          )}
-
-          {settingsView === "support" && (
-            <div className="settings-detail">
-              <button type="button" onClick={() => setSettingsView("menu")}>
-                Back to Settings
-              </button>
-              <h2>Help and Support</h2>
-              <p>Tell our support team what you need help with.</p>
-              <textarea rows={4} value={supportMessage} onChange={(e) => setSupportMessage(e.target.value)} placeholder="Describe the issue..." />
-              <a className="support-email" href={`mailto:support@hangowler.app?subject=${encodeURIComponent("HangOwler support")}&body=${encodeURIComponent(supportMessage || "Hello HangOwler support, I need help with...")}`}>Email HangOwler Support</a>
-              <p className="helper-text">If your email app is not set up, write to support@hangowler.app.</p>
-            </div>
-          )}
+        <section className="settings-screen settings-screen-premium" style={{ ["--settings-accent" as string]: preferences.accentColor } as React.CSSProperties}>
+          <header className="settings-heading"><div className="settings-heading-icon">⚙</div><div><h1>{appText.settings}</h1><p>{appText.settingsSubtitle}</p></div></header>
+          <button type="button" className="settings-profile-shortcut" onClick={() => setActiveTab("profile")}>
+            <span className="settings-profile-avatar">{profile.displayName.trim().charAt(0).toUpperCase() || "H"}</span>
+            <span><strong>{profile.displayName || profile.username}</strong><small>@{profile.username}</small></span>
+            <b>›</b>
+          </button>
+          <div className="settings-preferences-label">{appText.preferencesLabel}</div>
+          <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">◎</span><div><h2>{appText.language}</h2><p>{appText.language}</p></div></div><label className="settings-option"><strong>{appText.language}</strong><select aria-label={appText.language} value={authLanguage} onChange={e => changeLanguage(e.target.value as AuthLanguage)}><option value="en">English</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="ar">العربية</option><option value="pt">Português</option><option value="es">Español</option></select></label></section>
+            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♧</span><div><h2>{appText.notifications}</h2><p>{appText.notificationInfo}</p></div></div>
+              <div className="settings-option"><div><strong>{appText.messageNotifications}</strong><small>{appText.newMessages}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.notificationsEnabled} onChange={async e => { const enabled=e.target.checked; if(enabled && "Notification" in window && Notification.permission!=="granted"){const permission=await Notification.requestPermission();if(permission!=="granted"){setPreferences(p=>({...p,notificationsEnabled:false}));alert("Notifications were not allowed. You can enable them in browser settings.");return;}} if(enabled && !("Notification" in window)){alert("This browser does not support notifications.");return;} try{if(!authToken)throw new Error("Sign in to enable device notifications.");await setPushSubscription(authToken,enabled);setPreferences(p=>({...p,notificationsEnabled:enabled}));}catch(error){setPreferences(p=>({...p,notificationsEnabled:false}));alert(error instanceof Error?error.message:"Notification setup failed.");} }}/><span/></label></div>
+              <div className="settings-option settings-option-muted"><div><strong>{appText.eventReminders}</strong><small>{appText.remindersSoon}</small></div><span className="settings-soon">{appText.comingSoon}</span></div>
+              <div className="settings-option settings-option-muted"><div><strong>{appText.invites}</strong><small>{appText.invitesSoon}</small></div><span className="settings-soon">{appText.comingSoon}</span></div>
+              <div className="settings-option settings-option-muted"><div><strong>{appText.marketing}</strong><small>{appText.marketingInfo}</small></div><span className="settings-soon">{appText.comingSoon}</span></div></section>
+            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♢</span><div><h2>{appText.privacy}</h2><p>{appText.privacyInfo}</p></div></div>
+              <div className="settings-option"><div><strong>{appText.readReceipts}</strong><small>{appText.saveReceipts}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.readReceipts} onChange={e=>setPreferences(p=>({...p,readReceipts:e.target.checked}))}/><span/></label></div>
+              <button className="settings-link-row" type="button" onClick={()=>setActiveTab("profile")}><span><strong>{appText.onlineStatus}</strong><small>{appText.manageAvailability}</small></span><b>›</b></button>
+              <div className="settings-option settings-option-muted"><div><strong>{appText.visibility}</strong><small>{appText.visibilitySoon}</small></div><span className="settings-soon">{appText.comingSoon}</span></div></section>
+            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">▦</span><div><h2>{appText.hangoutPrefs}</h2><p>{appText.hangoutInfo}</p></div></div>
+              <div className="settings-option settings-option-muted"><div><strong>{appText.hangoutType}</strong><small>{appText.groupHangout}</small></div><span className="settings-soon">{appText.comingSoon}</span></div>
+              <div className="settings-option settings-option-muted"><div><strong>{appText.maxParticipants}</strong><small>{appText.participantInfo}</small></div><span className="settings-soon">{appText.comingSoon}</span></div></section>
+            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">◉</span><div><h2>{appText.appearance}</h2><p>{appText.appearanceInfo}</p></div></div>
+              <div className="settings-theme-row"><strong>{appText.theme}</strong><div className="settings-theme-choice" role="group" aria-label="Theme">{([{value:"dark",label:appText.dark},{value:"light",label:appText.light},{value:"system",label:appText.system}] as const).map(option=><button key={option.value} type="button" aria-pressed={preferences.theme===option.value} className={preferences.theme===option.value?"selected":""} onClick={()=>setPreferences(p=>({...p,theme:option.value}))}>{option.label}</button>)}</div></div>
+              <div className="settings-colour-row"><strong>{appText.accent}</strong><div className="settings-colours" role="group" aria-label="Accent colour">{["#8b5cf6","#3568ff","#08b69a","#a7c900","#ff922e","#e12b88"].map(color=><button key={color} type="button" aria-label={"Use "+color+" accent"} aria-pressed={preferences.accentColor===color} className={preferences.accentColor===color?"selected":""} style={{backgroundColor:color}} onClick={()=>setPreferences(p=>({...p,accentColor:color}))}/>)}</div></div><p className="settings-footnote">{appText.colourSaved}</p></section>
+            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">⚒</span><div><h2>{appText.advanced}</h2><p>{appText.advancedInfo}</p></div></div>
+              <div className="settings-option"><div><strong>{appText.compact}</strong><small>{appText.compactInfo}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.compactMode} onChange={e=>setPreferences(p=>({...p,compactMode:e.target.checked}))}/><span/></label></div>
+              <button className="settings-action-row" type="button" onClick={()=>{const payload={exportedAt:new Date().toISOString(),conversations,preferences,profile};const file=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(file);const link=document.createElement("a");link.href=url;link.download="hangowler-data.json";link.click();URL.revokeObjectURL(url);}}><span><strong>{appText.export}</strong><small>{appText.exportInfo}</small></span><b>Export</b></button>
+              <button className="settings-action-row" type="button" onClick={handleExplicitSignOut}><span><strong>{appText.signOut}</strong><small>{appText.signOutInfo}</small></span><b>Sign out</b></button></section>
+            <button className="settings-about" type="button" onClick={()=>setSettingsView("support")}><span className="settings-about-icon">♡</span><span><strong>{appText.about}</strong><small>{appText.version}</small></span><b>›</b></button>
+          </div>
+          {settingsView==="support" && <div className="settings-support-panel"><div className="settings-support-heading"><h2>{appText.help}</h2><button type="button" onClick={()=>setSettingsView("menu")}>Close</button></div><p>{appText.supportInfo}</p><textarea rows={4} value={supportMessage} onChange={e=>setSupportMessage(e.target.value)} placeholder={appText.describeIssue}/><a className="support-email" href={"mailto:support@hangowler.app?subject="+encodeURIComponent("HangOwler support")+"&body="+encodeURIComponent(supportMessage||"Hello HangOwler support, I need help with...")}>{appText.emailSupport}</a></div>}
         </section>
       )}
 
       {activeTab === "profile" && (
-        <section className="profile-screen profile-screen-redesign">
+        <section className="profile-screen profile-screen-redesign profile-screen-figma">
           <header className="top-bar profile-top profile-top-redesign">
-            <div><h1>My Profile</h1><p>Manage your identity &amp; availability</p></div>
-            <button type="button" onClick={() => {
-              if (editingProfile) {
-                const cleaned = nameDraft.trim();
-                if (!cleaned) return;
-                const save = async () => {
-                  try {
-                    if (authToken) await api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim() }) });
-                    setProfile(prev => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
-                    setEditingProfile(false);
-                  } catch (error) { alert(error instanceof Error ? error.message : "Profile could not be saved."); }
-                };
-                void save();
-              } else {
-                setNameDraft(profile.displayName);
-                setBioDraft(profile.bio ?? "");
-                setEditingProfile(true);
-              }
-            }}>{editingProfile ? "Save Profile" : "Edit Profile"}</button>
+            <div><h1>{appText.profileHeading}</h1><p>{appText.profileSubtitle}</p></div>
+            <button type="button" onClick={() => { setNameDraft(profile.displayName); setBioDraft(profile.bio ?? ""); setEditingProfile(v => !v); }}>{editingProfile ? appText.cancelEditing : appText.editProfile}</button>
           </header>
-
+          <div className="profile-identity-card">
+            <div className="profile-identity-avatar" aria-hidden="true">{profile.displayName.trim().charAt(0).toUpperCase() || "H"}</div>
+            <strong>{profile.displayName || profile.username}</strong>
+            <span>@{profile.username}</span>
+            {profile.bio?.trim() && <p>{profile.bio}</p>}
+            <span className={`profile-availability-badge ${profile.status.toLowerCase()}`}><i />{profile.status}</span>
+          </div>
           <div className="profile-stats-card">
-            <div><b>{conversations.length}</b><small>Active Chats</small></div>
-            <div><b>{conversations.reduce((sum, chat) => sum + chat.messages.length, 0)}</b><small>Messages</small></div>
+            <div><b>—</b><small>Contacts</small></div>
             <div><b>{conversations.filter(chat => chat.isGroup).length}</b><small>Groups</small></div>
+            <div><b>{conversations.filter(chat => !chat.isGroup).length}</b><small>Chats</small></div>
           </div>
-
-          <div className="profile-status-card">
-            <strong>AVAILABILITY STATUS</strong>
-            <div>
-              {(["Online", "Away", "Busy"] as const).map(status => (
-                <button key={status} type="button" className={profile.status === status ? "selected" : ""} onClick={() => setProfile(prev => ({ ...prev, status }))}>
-                  <span className={`status-dot ${status.toLowerCase()}`}/>{status}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <form className="profile-form-card profile-form-redesign" onSubmit={async (e) => {
-            e.preventDefault();
-            const cleaned = nameDraft.trim();
-            if (!cleaned) return;
-            try {
-              if (authToken) await api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim() }) });
-              setProfile(prev => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
-              setEditingProfile(false);
-            } catch (error) { alert(error instanceof Error ? error.message : "Profile could not be saved."); }
-          }}>
-            <label><span>Display Name</span><input type="text" value={editingProfile ? nameDraft : profile.displayName} onChange={e => setNameDraft(e.target.value)} readOnly={!editingProfile} maxLength={40} /></label>
-            <label><span>Username Handle</span><input type="text" value={`@${profile.username}`} readOnly /></label>
-            <label><span>Bio / Custom Status</span><textarea rows={3} value={editingProfile ? bioDraft : (profile.bio ?? "")} onChange={e => setBioDraft(e.target.value)} readOnly={!editingProfile} maxLength={160} placeholder="Add a little about yourself..." /></label>
-            <div className="profile-info-row"><small>ACCOUNT EMAIL</small><strong>{profile.username.includes("@") ? profile.username : "Email not added"}</strong></div>
-            {editingProfile && <button className="profile-cancel" type="button" onClick={() => { setNameDraft(profile.displayName); setBioDraft(profile.bio ?? ""); setEditingProfile(false); }}>Cancel Editing</button>}
-          </form>
-
-          <button type="button" className="profile-signout" onClick={handleExplicitSignOut}>⇥ &nbsp; Sign Out of HangOwler</button>
+          {editingProfile ? (
+            <form className="profile-form-card profile-form-redesign profile-edit-panel" onSubmit={async (e) => {
+              e.preventDefault();
+              const cleaned = nameDraft.trim();
+              if (!cleaned) return;
+              try {
+                if (authToken) await api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim() }) });
+                setProfile(prev => ({ ...prev, displayName: cleaned, bio: bioDraft.trim() }));
+                setEditingProfile(false);
+              } catch (error) { alert(error instanceof Error ? error.message : "Profile could not be saved."); }
+            }}>
+              <label><span>{appText.displayName}</span><input type="text" value={nameDraft} onChange={e => setNameDraft(e.target.value)} maxLength={40} /></label>
+              <label><span>{appText.bio}</span><textarea rows={3} value={bioDraft} onChange={e => setBioDraft(e.target.value)} maxLength={160} placeholder={appText.addBio} /></label>
+              <button className="contact-start-button" type="submit">{appText.saveProfile}</button>
+            </form>
+          ) : (
+            <>
+              <div className="profile-account-heading">{appText.accountLabel}</div>
+              <div className="profile-account-menu">
+                <button type="button" onClick={() => setEditingProfile(true)}><span><strong>{appText.personalInfo}</strong><small>{appText.personalInfoHint}</small></span><b>›</b></button>
+                <button type="button" onClick={() => setActiveTab("settings")}><span><strong>{appText.privacySecurity}</strong><small>{appText.privacySecurityHint}</small></span><b>›</b></button>
+                <button type="button" onClick={() => setActiveTab("settings")}><span><strong>{appText.notificationSettings}</strong><small>{appText.notificationSettingsHint}</small></span><b>›</b></button>
+                <button type="button" onClick={() => { setSettingsView("support"); setActiveTab("settings"); }}><span><strong>{appText.helpSupport}</strong><small>{appText.helpSupportHint}</small></span><b>›</b></button>
+              </div>
+            </>
+          )}
+          <button type="button" className="profile-signout" onClick={handleExplicitSignOut}>⇥ &nbsp; {appText.signOutProfile}</button>
         </section>
       )}
 
-      <nav className="bottom-nav" aria-label="Main tabs">
+      <nav className="bottom-nav" aria-label={appText.language}>
         {(
           [
-            ["chats", "Chats"],
-            ["calls", "Calls"],
-            ["contacts", "Contacts"],
-            ["settings", "Settings"],
-            ["profile", "Profile"],
+            ["chats", appText.chats],
+            ["calls", appText.calls],
+            ["contacts", appText.contacts],
+            ["settings", appText.settings],
+            ["profile", appText.profile],
           ] as Array<[TabKey, string]>
         ).map(([key, label]) => (
           <button

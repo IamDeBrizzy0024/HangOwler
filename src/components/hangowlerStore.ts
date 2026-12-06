@@ -15,10 +15,14 @@ export interface Conversation {
   messages: ChatMessage[];
 }
 
+export type AppTheme = "dark" | "light" | "system";
+
 export interface AppPreferences {
   notificationsEnabled: boolean;
   compactMode: boolean;
   readReceipts: boolean;
+  accentColor: string;
+  theme: AppTheme;
 }
 
 export interface UserProfileData {
@@ -31,63 +35,22 @@ export interface UserProfileData {
 
 const STORAGE_KEY = "hangowler_state_v1";
 
-export const DEFAULT_CONVERSATIONS: Conversation[] = [
-  {
-    id: "conv-1",
-    title: "Amina Hassan",
-    isGroup: false,
-    lastMessage: "Are we streaming tonight?",
-    messages: [
-      {
-        id: "m-1",
-        sender: "them",
-        text: "Hey! Are we streaming tonight?",
-        timestamp: "20:10",
-      },
-    ],
-  },
-  {
-    id: "conv-2",
-    title: "Squad & Clips",
-    isGroup: true,
-    lastMessage: "Dropped the highlight clip in here.",
-    messages: [
-      {
-        id: "m-2",
-        sender: "them",
-        text: "Dropped the highlight clip in here.",
-        timestamp: "19:42",
-      },
-    ],
-  },
-  {
-    id: "conv-3",
-    title: "David Kimaro",
-    isGroup: false,
-    lastMessage: "Send me the build notes when ready.",
-    messages: [
-      {
-        id: "m-3",
-        sender: "them",
-        text: "Send me the build notes when ready.",
-        timestamp: "18:05",
-      },
-    ],
-  },
-];
+export const DEFAULT_CONVERSATIONS: Conversation[] = [];
 
 export const DEFAULT_PREFERENCES: AppPreferences = {
-  notificationsEnabled: true,
+  notificationsEnabled: false,
   compactMode: false,
   readReceipts: true,
+  accentColor: "#8b5cf6",
+  theme: "dark",
 };
 
 export const DEFAULT_PROFILE: UserProfileData = {
-  displayName: "Brizzy",
-  username: "iambrizzy01",
+  displayName: "",
+  username: "",
   status: "Online",
   bio: "",
-  isAuthenticated: true,
+  isAuthenticated: false,
 };
 
 export interface HangOwlerPersistedState {
@@ -108,12 +71,10 @@ export function loadHangOwlerState(): HangOwlerPersistedState {
     }
     const parsed = JSON.parse(raw) as Partial<HangOwlerPersistedState>;
     return {
-      conversations:
-        Array.isArray(parsed.conversations) && parsed.conversations.length > 0
-          ? parsed.conversations
-          : DEFAULT_CONVERSATIONS,
+      // Chats and identity always come from the server session, never from browser storage.
+      conversations: DEFAULT_CONVERSATIONS,
       preferences: { ...DEFAULT_PREFERENCES, ...(parsed.preferences ?? {}) },
-      profile: { ...DEFAULT_PROFILE, ...(parsed.profile ?? {}) },
+      profile: { ...DEFAULT_PROFILE, status: parsed.profile?.status ?? DEFAULT_PROFILE.status },
     };
   } catch {
     return {
@@ -126,7 +87,8 @@ export function loadHangOwlerState(): HangOwlerPersistedState {
 
 export function saveHangOwlerState(state: HangOwlerPersistedState): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    // Only device preferences and availability are stored locally; messages and account details are not.
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ preferences: state.preferences, profile: { status: state.profile.status } }));
   } catch {
     // Ignore storage quota or restricted-mode errors
   }

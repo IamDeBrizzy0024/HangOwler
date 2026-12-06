@@ -1,13 +1,17 @@
-import { buildPushPayload, type PushSubscription, type VapidKeys } from "@block65/webcrypto-web-push";
+import type { PushSubscription, VapidKeys } from "@block65/webcrypto-web-push";
+import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, validUsername, verifyToken } from "./auth.ts";
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   JWT_SECRET: string;
   VAPID_PRIVATE_KEY: string;
+  /** Public Firebase web API key; defaults to the project key below. Not a secret. */
+  FIREBASE_API_KEY?: string;
+  FIREBASE_PROJECT_ID?: string;
   CHAT_ROOMS: DurableObjectNamespaceLike;
 }
-interface DurableObjectNamespaceLike { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> }; }
-interface DurableObjectStateLike { acceptWebSocket(socket: WebSocket): void; getWebSockets(): WebSocket[]; }
+interface DurableObjectNamespaceLike { idFromName(name: string): unknown; get(id: unknown): { fetch(input: Request | string, init?: RequestInit): Promise<Response> }; }
+interface DurableObjectStateLike { acceptWebSocket(socket: WebSocket, tags?: string[]): void; getWebSockets(tag?: string): WebSocket[]; }
 
 interface D1Database {
   prepare(query: string): D1PreparedStatement;
@@ -25,54 +29,33 @@ type UserRow = { id: string; username: string; display_name: string; password_ha
 type ConversationRow = { id: string; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
 type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string };
 
-const encoder = new TextEncoder();
-const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+const DEFAULT_FIREBASE_API_KEY = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
+const DEFAULT_FIREBASE_PROJECT_ID = "nightowler-15dd5";
+// __Host- requires Secure, Path=/, and no Domain attribute; prevents sibling-subdomain cookie injection.
+const SESSION_COOKIE = "__Host-hangowler_session";
+const sessionCookie = (token: string, clear = false) => `${SESSION_COOKIE}=${clear ? "" : token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${clear ? 0 : 60 * 60 * 24 * 30}`;
+function cookieValue(request: Request, name: string): string {
+  return (request.headers.get("cookie") ?? "").split(";").map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1) ?? "";
+}
+const json = (data: unknown, status = 200, headers: Record<string,string> = {}) => new Response(JSON.stringify(data), {
+  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS, ...headers }
 });
 const error = (message: string, status = 400) => json({ error: message }, status);
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 
-async function passwordHash(password: string, salt: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: encoder.encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
-  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = ""; bytes.forEach((b) => binary += String.fromCharCode(b));
-  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-}
-async function signToken(user: UserRow, secret: string): Promise<string> {
-  const header = toBase64Url(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
-  const payload = toBase64Url(encoder.encode(JSON.stringify({ sub: user.id, username: user.username, exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30 })));
-  const data = `${header}.${payload}`;
-  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(data)));
-  return `${data}.${toBase64Url(signature)}`;
-}
 async function authUser(request: Request, env: Env): Promise<UserRow | null> {
-  const protocolToken = request.headers.get("sec-websocket-protocol")?.split(",").map(x => x.trim()).find(x => x.startsWith("bearer."))?.slice(7);
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || protocolToken;
+  const token = cookieValue(request, SESSION_COOKIE);
   if (!token) return null;
-  try {
-    const [header, payload, signature] = token.split(".");
-    if (!header || !payload || !signature) return null;
-    const key = await crypto.subtle.importKey("raw", encoder.encode(env.JWT_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
-    const data = `${header}.${payload}`;
-    const raw = atob(signature.replace(/-/g, "+").replace(/_/g, "/"));
-    const sig = Uint8Array.from(raw, (c) => c.charCodeAt(0));
-    if (!await crypto.subtle.verify("HMAC", key, sig, encoder.encode(data))) return null;
-    const claims = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { sub: string; exp: number };
-    if (claims.exp < Date.now() / 1000) return null;
-    return await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(claims.sub).first<UserRow>();
-  } catch { return null; }
+  const userId = await verifyToken(token, env.JWT_SECRET);
+  if (!userId) return null;
+  // A database failure must surface as a 500 (handled by the top-level catch), not as a 401:
+  // clients treat 401 as "signed out" and would drop a perfectly valid session.
+  return await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
 }
 async function body(request: Request): Promise<Record<string, unknown> | null> {
   try { const value = await request.json(); return value && typeof value === "object" ? value as Record<string, unknown> : null; }
   catch { return null; }
-}
-function validUsername(value: unknown): value is string {
-  return typeof value === "string" && (/^[a-zA-Z0-9_]{3,24}$/.test(value) || (value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)));
 }
 function publicUser(user: UserRow) {
   return { id: user.id, username: user.username, displayName: user.display_name, bio: user.bio ?? "" };
@@ -85,6 +68,7 @@ async function sendConversationPushes(env: Env, conversationId: string, senderId
     env.DB.prepare("SELECT p.id, p.endpoint, p.p256dh, p.auth FROM push_subscriptions p JOIN conversation_members m ON m.user_id = p.user_id WHERE m.conversation_id = ? AND p.user_id != ?").bind(conversationId, senderId).all<{id:string;endpoint:string;p256dh:string;auth:string}>()
   ]);
   if (!keyRow?.value || !env.VAPID_PRIVATE_KEY || !recipients.results?.length) return;
+  const { buildPushPayload } = await import("@block65/webcrypto-web-push");
   const vapid: VapidKeys = { subject: "mailto:support@hangowler.app", publicKey: keyRow.value, privateKey: env.VAPID_PRIVATE_KEY };
   await Promise.all((recipients.results ?? []).map(async (row) => {
     const subscription: PushSubscription = { endpoint: row.endpoint, expirationTime: null, keys: { p256dh: row.p256dh, auth: row.auth } };
@@ -100,27 +84,79 @@ async function sendConversationPushes(env: Env, conversationId: string, senderId
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
+  if (path.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+    const origin = request.headers.get("origin");
+    if (!origin || origin !== url.origin) return error("Cross-origin request blocked.", 403);
+  }
   if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
   if (request.method === "GET" && path === "/api/push/public-key") {
     const setting = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'vapid_public_key'").first<{value:string}>();
     return setting?.value ? json({ publicKey: setting.value }) : error("Push notifications are not configured.", 503);
   }
 
-  if (request.method === "POST" && path === "/api/auth/register") {
+  if (request.method === "POST" && path === "/api/auth/firebase") {
     const input = await body(request);
-    const username = typeof input?.username === "string" ? input.username.trim().toLowerCase() : "";
-    const displayName = typeof input?.displayName === "string" ? input.displayName.trim() : "";
-    const password = typeof input?.password === "string" ? input.password : "";
-    if (!validUsername(username) || !username.includes("@")) return error("Enter a valid email address.");
-    if (displayName.length < 1 || displayName.length > 40) return error("Display name must be 1–40 characters.");
-    if (password.length < 8 || password.length > 128) return error("Password must be at least 8 characters.");
-    if (await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(username).first()) return error("That username is already taken.", 409);
-    const userId = id(); const salt = id(); const hash = await passwordHash(password, salt); const created = now();
-    await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(userId, username, displayName, hash, salt, created).run();
-    const user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
-    if (!user) return error("Could not create account.", 500);
-    return json({ token: await signToken(user, env.JWT_SECRET), user: publicUser(user) }, 201);
+    const idToken = typeof input?.idToken === "string" ? input.idToken : "";
+    if (!idToken || idToken.length > 10000) return error("A valid Firebase sign-in token is required.", 401);
+    const firebaseKey = env.FIREBASE_API_KEY || DEFAULT_FIREBASE_API_KEY;
+    const firebaseProject = env.FIREBASE_PROJECT_ID || DEFAULT_FIREBASE_PROJECT_ID;
+    if (!firebaseTokenIsForProject(idToken, firebaseProject)) return error("Firebase sign-in could not be verified.", 401);
+    let lookup: Response;
+    try {
+      lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseKey}`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
+      });
+    } catch {
+      return error("Firebase verification is temporarily unavailable. Please try again.", 503);
+    }
+    if (!lookup.ok) return error("Firebase sign-in could not be verified.", 401);
+    const verified = await lookup.json().catch(() => null) as { users?: Array<{ localId?: string; email?: string; emailVerified?: boolean; displayName?: string; providerUserInfo?: Array<{ providerId?: string }> }> } | null;
+    const identity = verified?.users?.[0];
+    const providers = identity?.providerUserInfo?.map(item => item.providerId) ?? [];
+    const provider = providers.includes("google.com") ? "google.com" : providers.includes("password") ? "password" : "";
+    const firebaseUid = identity?.localId ?? "";
+    const email = identity?.email?.trim().toLowerCase() ?? "";
+    if (!firebaseUid || !email || identity?.emailVerified !== true || !["password", "google.com"].includes(provider)) {
+      return error("Please use a Google account or verify your email address before continuing.", 403);
+    }
+    const userSelect = "SELECT u.id, u.username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM users u";
+    const linked = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
+    let user = linked;
+    if (!user) {
+      // Never auto-link to a pre-existing account that merely shares this email as its username.
+      // Legacy usernames were never verified, so a matching name is not proof of ownership.
+      const existing = await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(email).first<{ id: string }>();
+      if (existing) {
+        return error("An older HangOwler account already uses this email. Sign in to it with its original username and password, or contact support to link it.", 409);
+      }
+      const salt = id();
+      const hash = await passwordHash(id() + id(), salt);
+      const displayName = (identity.displayName || email.split("@")[0]).trim().slice(0, 40) || "HangOwler User";
+      const newUserId = id();
+      const created = now();
+      try {
+        await env.DB.batch([
+          env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(newUserId, email, displayName, hash, salt, created),
+          env.DB.prepare("INSERT INTO firebase_identities (firebase_uid, user_id, email, provider, created_at) VALUES (?, ?, ?, ?, ?)")
+            .bind(firebaseUid, newUserId, email, provider, created)
+        ]);
+      } catch {
+        // Lost a race (same uid or same email created concurrently): fall back to the verified mapping only.
+        const raced = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
+        if (!raced) return error("Could not create your HangOwler account. Please try again.", 409);
+        user = raced;
+      }
+      if (!user) {
+        user = await env.DB.prepare(`${userSelect} WHERE u.id = ?`).bind(newUserId).first<UserRow>();
+        if (!user) return error("Could not create your HangOwler account.", 500);
+      }
+    }
+    return json({ user: publicUser(user) }, 200, { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
+  }
+
+  if (request.method === "POST" && path === "/api/auth/register") {
+    return error("New accounts must be created with Firebase sign-up and email verification.", 410);
   }
 
   if (request.method === "POST" && path === "/api/auth/login") {
@@ -128,9 +164,14 @@ async function route(request: Request, env: Env): Promise<Response> {
     const username = typeof input?.username === "string" ? input.username.trim().toLowerCase() : "";
     const password = typeof input?.password === "string" ? input.password : "";
     const user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
-    if (!user || !password || await passwordHash(password, user.password_salt) !== user.password_hash) return error("Incorrect username or password.", 401);
-    return json({ token: await signToken(user, env.JWT_SECRET), user: publicUser(user) });
+    if (!user || !password || !safeEqual(await passwordHash(password, user.password_salt), user.password_hash)) return error("Incorrect username or password.", 401);
+    const firebaseIdentity = await env.DB.prepare("SELECT firebase_uid FROM firebase_identities WHERE user_id = ?").bind(user.id).first<{ firebase_uid: string }>();
+    if (firebaseIdentity) return error("This account now uses Firebase sign-in. Use your Firebase email and password or Google account.", 401);
+    return json({ user: publicUser(user) }, 200, { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
   }
+
+  // Logout must always clear a stale/expired cookie; it must not require a valid session.
+  if (request.method === "POST" && path === "/api/auth/logout") return json({ signedOut: true }, 200, { "set-cookie": sessionCookie("", true) });
 
   const user = await authUser(request, env);
   if (path.startsWith("/api/") && !user) return error("Please sign in to continue.", 401);
@@ -165,19 +206,34 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ user: publicUser(updated) });
   }
 
+  if (request.method === "POST" && path === "/api/contacts/match") {
+    const input = await body(request);
+    const emails = Array.isArray(input?.emails)
+      ? [...new Set(input.emails.filter((value: unknown): value is string => typeof value === "string").map((value: string) => value.trim().toLowerCase()).filter((value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)))].slice(0, 100)
+      : [];
+    if (emails.length === 0) return json({ users: [] });
+    const placeholders = emails.map(() => "?").join(", ");
+    const result = await env.DB.prepare(`SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND username IN (${placeholders}) ORDER BY display_name LIMIT 100`)
+      .bind(user!.id, ...emails).all<UserRow>();
+    return json({ users: (result.results ?? []).map(publicUser) });
+  }
+
   if (request.method === "GET" && path === "/api/users/search") {
     const query = (url.searchParams.get("q") ?? "").trim().replace(/^@/, "").toLowerCase();
     if (query.length < 2) return json({ users: [] });
     if (query.length > 40) return error("Search query is too long.");
-    const pattern = `%${query}%`;
-    const result = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND (username LIKE ? OR display_name LIKE ?) ORDER BY username LIMIT 10")
-      .bind(user!.id, pattern, pattern).all<UserRow>();
+    // Firebase accounts use their email as the username, so never reveal emails by partial match:
+    // handle-style usernames match by substring, email usernames only on an exact match.
+    const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+    const result = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND ((username NOT LIKE '%@%' AND (username LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')) OR username = ?) ORDER BY username LIMIT 10")
+      .bind(user!.id, pattern, pattern, query).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
   }
 
   if (request.method === "GET" && path === "/api/conversations") {
-    const result = await env.DB.prepare("SELECT c.id, c.title, c.is_group, c.created_at, c.updated_at, c.last_message FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE m.user_id = ? ORDER BY c.updated_at DESC")
-      .bind(user!.id).all<ConversationRow>();
+    // For private chats the stored title is the creator's view of the other person; show each member the *other* person's name.
+    const result = await env.DB.prepare("SELECT c.id, CASE WHEN c.is_group = 1 THEN c.title ELSE COALESCE((SELECT u.display_name FROM conversation_members om JOIN users u ON u.id = om.user_id WHERE om.conversation_id = c.id AND om.user_id != ? LIMIT 1), c.title) END AS title, c.is_group, c.created_at, c.updated_at, c.last_message FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE m.user_id = ? ORDER BY c.updated_at DESC")
+      .bind(user!.id, user!.id).all<ConversationRow>();
     return json({ conversations: result.results ?? [] });
   }
 
@@ -196,7 +252,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (recipient.id === user!.id) return error("You cannot start a chat with yourself.");
       title = recipient.display_name;
       const existing = await env.DB.prepare("SELECT c.id, c.title, c.is_group, c.last_message FROM conversations c JOIN conversation_members a ON a.conversation_id = c.id AND a.user_id = ? JOIN conversation_members b ON b.conversation_id = c.id AND b.user_id = ? WHERE c.is_group = 0 LIMIT 1").bind(user!.id, recipient.id).first<{id:string;title:string;is_group:number;last_message:string|null}>();
-      if (existing) return json({ conversation: { id: existing.id, title: existing.title, isGroup: false, lastMessage: existing.last_message || "No messages yet", messages: [] } });
+      if (existing) return json({ conversation: { id: existing.id, title: recipient.display_name, isGroup: false, lastMessage: existing.last_message || "No messages yet", messages: [] } });
     }
     const conversationId = id(); const created = now();
     const statements = [
@@ -231,6 +287,28 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (invited.id === user!.id) return error("You are already the group owner.");
     await env.DB.prepare("INSERT OR IGNORE INTO conversation_members (conversation_id, user_id, role, joined_at) VALUES (?, ?, 'member', ?)").bind(conversationId, invited.id, now()).run();
     return json({ member: publicUser(invited) }, 201);
+  }
+
+  const leaveMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)$/i);
+  if (leaveMatch && request.method === "DELETE") {
+    // "Delete" removes only the caller's membership; other members keep their history.
+    const conversationId = leaveMatch[1];
+    const membership = await env.DB.prepare("SELECT role FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first<{ role: string }>();
+    if (!membership) return error("Conversation not found.", 404);
+    await env.DB.prepare("DELETE FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).run();
+    // Stop delivering live messages to someone who just left. The membership is already gone, so a failure here is only logged.
+    let eviction: { evicted?: number; open?: number; closing?: number } = {};
+    try {
+      const room = await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/evict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId: user!.id, ...(request.headers.get("x-hangowler-diag-close") ? { diag: request.headers.get("x-hangowler-diag-close") } : {}) }) });
+      eviction = await room.json().catch(() => ({})) as typeof eviction;
+    } catch (cause) { console.warn("Could not evict live sockets", cause); }
+    const next = await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id = ? ORDER BY joined_at ASC LIMIT 1").bind(conversationId).first<{ user_id: string }>();
+    if (!next) {
+      await env.DB.prepare("DELETE FROM conversations WHERE id = ?").bind(conversationId).run(); // messages cascade
+    } else if (membership.role === "owner") {
+      await env.DB.prepare("UPDATE conversation_members SET role = 'owner' WHERE conversation_id = ? AND user_id = ?").bind(conversationId, next.user_id).run();
+    }
+    return json({ left: true, evicted: eviction.evicted, open: eviction.open, ...(eviction.closing ? { closing: eviction.closing } : {}) });
   }
 
   const locationMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/locations$/i);
@@ -272,7 +350,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(liveMatch[1], user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     const roomId = env.CHAT_ROOMS.idFromName(liveMatch[1]);
-    return env.CHAT_ROOMS.get(roomId).fetch(request);
+    // Tell the room who this is. set() overwrites any client-supplied value, so it cannot be spoofed.
+    const forwarded = new Request(request);
+    forwarded.headers.set("x-hangowler-user", user!.id);
+    return env.CHAT_ROOMS.get(roomId).fetch(forwarded);
   }
 
   const messagesMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages$/i);
@@ -281,7 +362,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     if (request.method === "GET") {
-      const result = await env.DB.prepare("SELECT id, conversation_id, sender_id, text, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at ASC LIMIT 500").bind(conversationId).all<MessageRow>();
+      const result = await env.DB.prepare("SELECT id, conversation_id, sender_id, text, created_at FROM (SELECT id, conversation_id, sender_id, text, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) ORDER BY created_at ASC").bind(conversationId).all<MessageRow>();
       return json({ messages: result.results ?? [] });
     }
     if (request.method === "POST") {
@@ -295,7 +376,9 @@ async function route(request: Request, env: Env): Promise<Response> {
       ]);
       const roomId = env.CHAT_ROOMS.idFromName(conversationId);
       await env.CHAT_ROOMS.get(roomId).fetch("https://chat-room/broadcast", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created }) });
-      await sendConversationPushes(env, conversationId, user!.id, messageText);
+      // The message is already saved and broadcast; a push failure must not turn it into an error response.
+      try { await sendConversationPushes(env, conversationId, user!.id, messageText); }
+      catch (cause) { console.warn("Push notification step failed", cause); }
       return json({ message: { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created } }, 201);
     }
   }
@@ -315,7 +398,8 @@ export default {
 };
 
 export class ChatRoom {
-  constructor(private state: DurableObjectStateLike) {}
+  private state: DurableObjectStateLike;
+  constructor(state: DurableObjectStateLike) { this.state = state; }
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/broadcast") {
@@ -325,11 +409,32 @@ export class ChatRoom {
       }
       return json({ delivered: true });
     }
+    if (request.method === "POST" && url.pathname === "/evict") {
+      const input = await request.json().catch(() => null) as { userId?: unknown } | null;
+      const userId = typeof input?.userId === "string" ? input.userId : "";
+      if (!userId) return error("userId required.", 400);
+      const targets = this.state.getWebSockets(userId);
+      let closed = 0;
+      for (const socket of targets) {
+        try { socket.close(4403, "Removed from conversation"); closed++; } catch { /* already closed */ }
+      }
+      // The DO removes sockets from its open set as soon as close() is initiated.
+      // Do not wait for the remote client's close event: some WebSocket clients delay it.
+      return json({ evicted: closed, open: this.state.getWebSockets().length });
+    }
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return error("WebSocket upgrade required.", 426);
+    const socketOwner = request.headers.get("x-hangowler-user") ?? "";
+    if (!socketOwner) return error("Unauthorized.", 401);
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
-    this.state.acceptWebSocket(server);
+    this.state.acceptWebSocket(server, [socketOwner]);
     return new Response(null, { status: 101, webSocket: client, headers: { "Sec-WebSocket-Protocol": "hangowler" } } as ResponseInit);
+  }
+  // Complete the WebSocket closing handshake when a client acknowledges a
+  // server-initiated close (for example, after leaving a conversation).
+  // This is safe with web_socket_auto_reply_to_close enabled as well.
+  webSocketClose(socket: WebSocket, code: number, reason: string): void {
+    try { socket.close(code, reason); } catch { /* the runtime may have completed the handshake */ }
   }
 }
