@@ -1,0 +1,68 @@
+name: Build HangOwler Android APK (older beta)
+
+on:
+  push:
+    branches: [apk/older-beta]
+    paths:
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Create Android wrapper for the existing live beta
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir hangowler-android
+          cd hangowler-android
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          mkdir www
+          cat > www/index.html <<'HTML'
+          <!doctype html>
+          <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body></body></html>
+          HTML
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.iamdebrizzy.hangowler",
+            "appName": "HangOwler",
+            "webDir": "www",
+            "server": {
+              "url": "https://hangowler.iamdebrizzy.workers.dev",
+              "cleartext": false,
+              "allowNavigation": ["hangowler.iamdebrizzy.workers.dev"]
+            },
+            "android": {
+              "allowMixedContent": false
+            }
+          }
+          JSON
+          npx cap add android
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HangOwler-older-beta-Android-APK
+          path: hangowler-android/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
