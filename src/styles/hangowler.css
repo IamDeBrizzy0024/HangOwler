@@ -594,3 +594,46 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 @media (prefers-color-scheme: light) {
   .hangowler-main[data-theme="system"] { color-scheme:light;background:#f5f6fb;color:#202235; }
 }
+
+
+/* HangOwler UI polish: translate Figma's dark-purple language into live app styles.
+   Real account and conversation data remain the source of all displayed values. */
+.calls-screen-redesign{
+  gap:18px;padding:28px 16px 22px;
+  background:#100d19;color:#f8f6fc;overflow-y:auto;
+}
+.calls-heading-redesign{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.calls-heading-redesign h1{margin:0;color:#f8f6fc;font-size:1.65rem;font-weight:800;letter-spacing:-.035em}
+.calls-heading-redesign p{margin:5px 0 0;color:#a7a0b5;font-size:.82rem;line-height:1.45}
+.calls-heading-icon{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:16px;background:#35264f;color:#f2c14e;font-size:1.45rem}
+.calls-empty-state{display:grid;justify-items:center;align-content:center;gap:12px;flex:1;min-height:270px;margin:12px 0 18px;padding:30px 22px;border:1px solid #332b43;border-radius:24px;background:linear-gradient(150deg,#1b1726,#151120);text-align:center}
+.calls-empty-icon{display:grid;place-items:center;width:76px;height:76px;border:1px solid #59427f;border-radius:25px;background:#35264f;color:#f2c14e;font-size:2.5rem}
+.calls-empty-state strong{color:#f8f6fc;font-size:1.15rem;font-weight:800}
+.calls-empty-state p{max-width:290px;margin:0;color:#a7a0b5;font-size:.9rem;line-height:1.55}
+.profile-screen-redesign{gap:14px;background:#100d19;color:#f8f6fc}
+.profile-top-redesign{background:#100d19}
+.profile-top-redesign h1{color:#f8f6fc}
+.profile-top-redesign p{color:#a7a0b5}
+.profile-top-redesign>button{background:#35264f;color:#f8f6fc;border:1px solid #49375f}
+.profile-identity-card{display:grid;justify-items:center;gap:7px;margin:0 0 2px;padding:20px 18px;border:1px solid #332b43;border-radius:21px;background:#1b1726;text-align:center}
+.profile-identity-avatar{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#35264f;color:#f2c14e;font-size:1.8rem;font-weight:800}
+.profile-identity-card>strong{color:#f8f6fc;font-size:1.15rem;font-weight:800}
+.profile-identity-card>span:not(.profile-availability-badge){color:#a7a0b5;font-size:.82rem}
+.profile-identity-card>p{max-width:100%;margin:0;color:#a7a0b5;font-size:.82rem;overflow-wrap:anywhere}
+.profile-availability-badge{display:inline-flex;align-items:center;gap:7px;margin-top:3px;padding:6px 12px;border-radius:99px;background:#18392f;color:#42c98a;font-size:.76rem;font-weight:750}
+.profile-availability-badge i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.profile-availability-badge.away{background:#3b2e18;color:#f2c14e}
+.profile-availability-badge.busy{background:#3b202a;color:#f07886}
+.profile-stats-card{margin:0;padding:14px 8px;border:1px solid #332b43;border-radius:17px;background:#1b1726}
+.profile-stats-card b{color:#f8f6fc}
+.profile-stats-card small{color:#a7a0b5;font-size:.76rem}
+.profile-screen-redesign .profile-status-card,.profile-form-redesign{border-color:#332b43;background:#1b1726}
+.profile-form-redesign input,.profile-form-redesign textarea{border-color:#332b43;background:#261f35;color:#f8f6fc}
+.profile-form-redesign label>span,.profile-form-redesign .profile-info-row small{color:#a7a0b5}
+.profile-form-redesign .profile-info-row{border-color:#332b43;background:#261f35}
+.profile-form-redesign .profile-info-row strong{color:#f8f6fc}
+.profile-screen-redesign .profile-signout{margin-bottom:6px!important}
+@media(max-width:380px){
+  .calls-screen-redesign{padding-left:14px;padding-right:14px}
+  .calls-empty-state{padding:24px 16px}
+}
