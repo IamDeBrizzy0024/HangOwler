@@ -1,0 +1,61 @@
+name: Deploy HangOwler Preview (never production)
+# Manual alternative to the Workers Builds Preview build. Uses `wrangler preview` only.
+# `wrangler deploy` (production) is never run here, and the job refuses to run on `main`.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hangowler-preview-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/test/firebase-auth-verification'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Require Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::The CLOUDFLARE_API_TOKEN repository secret is not set, so a Preview cannot be deployed from GitHub Actions."
+            echo "Add an API token with 'Workers Scripts: Edit' (and D1 Read) permission as the CLOUDFLARE_API_TOKEN secret, or rely on the Cloudflare Workers Builds Preview build."
+            exit 1
+          fi
+      - run: npm install --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Deploy the Preview (wrangler preview)
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '316ef76f207f29f188b160485f538f9f' }}
+        run: |
+          set -euo pipefail
+          NAME=$(printf '%s' "${GITHUB_REF_NAME}" | tr '[:upper:]/_' '[:lower:]--' | cut -c1-40)
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          npx wrangler preview --name "$NAME" --message "GitHub Actions ${GITHUB_SHA::7}" 2>&1 | tee "$RUNNER_TEMP/preview.log"
+          URL=$(grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/preview.log" | head -n 1 || true)
+          if [ -z "$URL" ]; then echo "::error::Could not find the Preview URL in the wrangler output."; exit 1; fi
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Preview URL: $URL"
+      - name: Give this Preview its own random JWT secret (never printed)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '316ef76f207f29f188b160485f538f9f' }}
+        run: openssl rand -hex 32 | npx wrangler preview secret put JWT_SECRET --name "${{ steps.deploy.outputs.name }}" >/dev/null
+      - name: Health check
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            if BODY=$(curl --silent --show-error --fail "${{ steps.deploy.outputs.url }}/api/health"); then
+              echo "$BODY"; echo "$BODY" | jq -e '.ok == true' >/dev/null; exit 0
+            fi
+            echo "Attempt $attempt failed; retrying in 10s..."; sleep 10
+          done
+          echo "::error::Preview health endpoint did not respond."; exit 1

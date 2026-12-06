@@ -1,33 +1,58 @@
-name: Inspect Cloudflare Preview build
+name: Inspect Cloudflare Preview builds
+# Read-only. Lists recent Workers Builds for the HangOwler Worker and prints the log of the newest
+# failed build for the chosen branch. Nothing is deployed or changed.
 on:
-  push:
-    branches: [test/firebase-auth-verification]
-    paths:
-      - ".github/workflows/cloudflare-preview-diagnostics.yml"
   workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch whose builds to inspect"
+        default: "test/firebase-auth-verification"
+        required: true
+      build_id:
+        description: "Optional: inspect this exact build UUID instead of the newest failed one"
+        required: false
 permissions:
   contents: read
 jobs:
   inspect:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Read failed Cloudflare build details and logs
+      - name: List builds and read the failing build log
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: "316ef76f207f29f188b160485f538f9f"
-          BUILD_ID: "465a81fa-736b-4cf9-8f18-fa312cb46ddd"
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '316ef76f207f29f188b160485f538f9f' }}
+          WORKER_NAME: hangowler
+          BRANCH: ${{ inputs.branch }}
+          BUILD_ID: ${{ inputs.build_id }}
         shell: bash
         run: |
-          set -euo pipefail
+          set -euo pipefail   # never `set -x`: it would echo the token
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN is not configured in GitHub Actions secrets."
+            echo "::error::The CLOUDFLARE_API_TOKEN repository secret is not set."
+            echo "Create a USER API token at https://dash.cloudflare.com/profile/api-tokens (account-owned tokens are rejected by the Builds API)"
+            echo "with permissions: 'Workers Builds Configuration: Edit' and 'Workers Scripts: Read'."
+            echo "Then add it under GitHub > Settings > Secrets and variables > Actions > New repository secret named CLOUDFLARE_API_TOKEN."
             exit 1
           fi
-          BASE="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/builds/builds/$BUILD_ID"
-          echo "Checking Cloudflare build metadata..."
-          DETAILS=$(curl --silent --show-error --fail-with-body "$BASE" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
-          echo "$DETAILS" | jq '{success, errors, result: (.result | {build_uuid, build_outcome, status, build_trigger_metadata, created_on, modified_on})}'
-          echo "Fetching Cloudflare build logs..."
-          LOGS=$(curl --silent --show-error --fail-with-body "$BASE/logs" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
-          echo "$LOGS" | jq -r '.result.lines[]? | if type == "array" then (.[-1] | tostring) else tostring end'
-          echo "$LOGS" | jq -e '.success == true' >/dev/null
+          api() { curl --silent --show-error --fail-with-body -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}$1"; }
+
+          if [ -z "${BUILD_ID:-}" ]; then
+            echo "Resolving the Worker tag for '${WORKER_NAME}'..."
+            TAG=$(api "/workers/scripts" | jq -r --arg n "$WORKER_NAME" '.result[] | select(.id == $n) | .tag' | head -n 1)
+            if [ -z "$TAG" ]; then echo "::error::Worker '${WORKER_NAME}' not found in this account."; exit 1; fi
+            echo "Recent builds:"
+            LIST=$(api "/builds/workers/${TAG}/builds")
+            echo "$LIST" | jq -r '.result[:15][] | [.created_on, .build_uuid, (.build_trigger_metadata.branch // "-"), (.status // "-"), (.build_outcome // "-")] | @tsv' | column -t -s $'\t'
+            BUILD_ID=$(echo "$LIST" | jq -r --arg b "$BRANCH" '[.result[] | select(.build_trigger_metadata.branch == $b and (.build_outcome == "fail" or .build_outcome == "failure" or .build_outcome == "failed"))][0].build_uuid // empty')
+            if [ -z "$BUILD_ID" ]; then
+              echo "No failed build found for branch '${BRANCH}' in the last 90 days of history. Nothing to diagnose."
+              exit 0
+            fi
+          fi
+          echo "Inspecting build ${BUILD_ID}"
+          api "/builds/builds/${BUILD_ID}" | jq '{success, errors, result: (.result | {build_uuid, build_outcome, status, build_trigger_metadata, created_on, modified_on})}'
+          echo "---- build log ----"
+          api "/builds/builds/${BUILD_ID}/logs" \
+            | jq -r '.result.lines[]? | if type == "array" then (.[-1] | tostring) elif type == "object" then (.message // .line // tostring) else tostring end' \
+            | sed -E 's/(Authorization:|Bearer)[[:space:]]+[A-Za-z0-9._-]+/\1 [REDACTED]/Ig'
