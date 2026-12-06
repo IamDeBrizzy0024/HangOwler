@@ -251,7 +251,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       : [];
     if (emails.length === 0) return json({ users: [] });
     const placeholders = emails.map(() => "?").join(", ");
-    const result = await env.DB.prepare(`SELECT u.id, u.username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM firebase_identities f JOIN users u ON u.id = f.user_id WHERE u.id != ? AND f.email IN (${placeholders}) ORDER BY u.display_name LIMIT 100`)
+    const result = await env.DB.prepare(`SELECT u.id, u.username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM firebase_identities f JOIN users u ON u.id = f.user_id WHERE u.id != ? AND f.email IN (${placeholders}) AND u.username NOT LIKE '%@%' ORDER BY u.display_name LIMIT 100`)
       .bind(user!.id, ...emails).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
   }
@@ -263,8 +263,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     // Firebase accounts use their email as the username, so never reveal emails by partial match:
     // handle-style usernames match by substring, email usernames only on an exact match.
     const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
-    const result = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND ((username NOT LIKE '%@%' AND (username LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')) OR username = ?) ORDER BY username LIMIT 10")
-      .bind(user!.id, pattern, pattern, query).all<UserRow>();
+    const result = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND ((username NOT LIKE '%@%' AND (username LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')) ) ORDER BY username LIMIT 10")
+      .bind(user!.id, pattern, pattern).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
   }
 
