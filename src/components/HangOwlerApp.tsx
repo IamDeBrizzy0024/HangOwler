@@ -20,7 +20,7 @@ import {
 
 type TabKey = "chats" | "calls" | "contacts" | "settings" | "profile";
 type FilterType = "all" | "private" | "group";
-type SettingsSubView = "menu" | "preferences" | "support";
+type SettingsSubView = "menu" | "notifications" | "privacy" | "appearance" | "language" | "advanced" | "support";
 function decodeVapidKey(value: string): Uint8Array {
   const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4);
   return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
@@ -1111,7 +1111,7 @@ export function HangOwlerApp() {
         <section className="chats-screen chats-screen-redesign">
           <header className="top-bar chats-top-redesign">
             <div><h1>{appText.chats}</h1><p>{appText.chatsSubtitle}</p></div>
-            <button type="button" onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); setActiveTab("contacts"); }}><span aria-hidden="true">＋</span> {appText.newChat}</button>
+            <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); setActiveTab("contacts"); }}><span aria-hidden="true">＋</span></button>
           </header>
 
           <div className="chat-search chat-search-redesign">
@@ -1193,7 +1193,7 @@ export function HangOwlerApp() {
         <section className="contacts-screen">
           <header className="top-bar contacts-top">
             <div><h1>{appText.contactsHeading}</h1><p>{appText.contactsSubtitle}</p></div>
-            <button type="button" className="sync-pill" onClick={handleImportContacts} disabled={contactImportBusy}>{contactImportBusy ? "Loading…" : appText.contacts}</button>
+            <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} onClick={() => { setCreatingChat(true); setNewChatIsGroup(false); setNewChatName(""); }}><span aria-hidden="true">＋</span></button>
           </header>
           {creatingChat ? (
             <div className="contact-picker">
@@ -1245,6 +1245,7 @@ export function HangOwlerApp() {
                 <span aria-hidden="true">⌕</span>
                 <input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={appText.searchPeople} aria-label={appText.searchPeople} />
               </label>
+              <button type="button" className="contacts-import-link" onClick={handleImportContacts} disabled={contactImportBusy}>{contactImportBusy ? "…" : appText.contacts}</button>
               {contactImportMessage && <p className="contact-picker-hint" role="status">{contactImportMessage}</p>}
               {contactMatches.length > 0 && <div className="contact-directory-list">
                 {contactMatches.map(person => <div className="contact-person-row" key={person.id}>
@@ -1296,34 +1297,35 @@ export function HangOwlerApp() {
       {activeTab === "settings" && (
         <section className="settings-screen settings-screen-premium" style={{ ["--settings-accent" as string]: preferences.accentColor } as React.CSSProperties}>
           <header className="settings-heading"><div className="settings-heading-icon">⚙</div><div><h1>{appText.settings}</h1><p>{appText.settingsSubtitle}</p></div></header>
-          <button type="button" className="settings-profile-shortcut" onClick={() => setActiveTab("profile")}>
+          {settingsView==="menu" && <button type="button" className="settings-profile-shortcut" onClick={() => setActiveTab("profile")}>
             <span className="settings-profile-avatar">{profile.displayName.trim().charAt(0).toUpperCase() || "H"}</span>
             <span><strong>{profile.displayName || profile.username}</strong><small>@{profile.username}</small></span>
             <b>›</b>
-          </button>
+          </button>}
+          {settingsView==="menu" && <>
           <div className="settings-preferences-label">{appText.preferencesLabel}</div>
-          <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">◎</span><div><h2>{appText.language}</h2><p>{appText.language}</p></div></div><label className="settings-option"><strong>{appText.language}</strong><select aria-label={appText.language} value={authLanguage} onChange={e => changeLanguage(e.target.value as AuthLanguage)}><option value="en">English</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="ar">العربية</option><option value="pt">Português</option><option value="es">Español</option></select></label></section>
-            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♧</span><div><h2>{appText.notifications}</h2><p>{appText.notificationInfo}</p></div></div>
+          <div className="settings-menu-list"><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("notifications")}><span><strong>{appText.notifications}</strong><small>{appText.notificationInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("privacy")}><span><strong>{appText.privacy}</strong><small>{appText.privacyInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("appearance")}><span><strong>{appText.appearance}</strong><small>{appText.appearanceInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("language")}><span><strong>{appText.language}</strong><small>{Object.values(AUTH_TRANSLATIONS).slice(0,3).map(t=>t.language).join(", ")} +3</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("support")}><span><strong>{appText.help}</strong><small>{appText.supportInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("advanced")}><span><strong>{appText.advanced}</strong><small>{appText.advancedInfo}</small></span><b aria-hidden="true">›</b></button></div><section className="settings-quick-appearance"><h2>{appText.appearance}</h2><p>{appText.appearanceInfo}</p><div className="settings-theme-choice" role="group" aria-label="Theme">{([{value:"dark",label:appText.dark},{value:"light",label:appText.light},{value:"system",label:appText.system}] as const).map(option=><button key={option.value} type="button" aria-pressed={preferences.theme===option.value} className={preferences.theme===option.value?"selected":""} onClick={()=>setPreferences(p=>({...p,theme:option.value}))}>{option.label}</button>)}</div></section>
+          </>}
+          {settingsView!=="menu" && settingsView!=="support" && <button type="button" className="settings-back" aria-label={appText.settings} onClick={()=>setSettingsView("menu")}>‹ <span>{appText.settings}</span></button>}
+{settingsView==="notifications" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♧</span><div><h2>{appText.notifications}</h2><p>{appText.notificationInfo}</p></div></div>
               <div className="settings-option"><div><strong>{appText.messageNotifications}</strong><small>{appText.newMessages}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.notificationsEnabled} onChange={async e => { const enabled=e.target.checked; if(enabled && "Notification" in window && Notification.permission!=="granted"){const permission=await Notification.requestPermission();if(permission!=="granted"){setPreferences(p=>({...p,notificationsEnabled:false}));alert("Notifications were not allowed. You can enable them in browser settings.");return;}} if(enabled && !("Notification" in window)){alert("This browser does not support notifications.");return;} try{if(!authToken)throw new Error("Sign in to enable device notifications.");await setPushSubscription(authToken,enabled);setPreferences(p=>({...p,notificationsEnabled:enabled}));}catch(error){setPreferences(p=>({...p,notificationsEnabled:false}));alert(error instanceof Error?error.message:"Notification setup failed.");} }}/><span/></label></div>
               <div className="settings-option settings-option-muted"><div><strong>{appText.eventReminders}</strong><small>{appText.remindersSoon}</small></div><span className="settings-soon">{appText.comingSoon}</span></div>
               <div className="settings-option settings-option-muted"><div><strong>{appText.invites}</strong><small>{appText.invitesSoon}</small></div><span className="settings-soon">{appText.comingSoon}</span></div>
-              <div className="settings-option settings-option-muted"><div><strong>{appText.marketing}</strong><small>{appText.marketingInfo}</small></div><span className="settings-soon">{appText.comingSoon}</span></div></section>
-            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♢</span><div><h2>{appText.privacy}</h2><p>{appText.privacyInfo}</p></div></div>
+              <div className="settings-option settings-option-muted"><div><strong>{appText.marketing}</strong><small>{appText.marketingInfo}</small></div><span className="settings-soon">{appText.comingSoon}</span></div></section></div>}
+{settingsView==="privacy" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♢</span><div><h2>{appText.privacy}</h2><p>{appText.privacyInfo}</p></div></div>
               <div className="settings-option"><div><strong>{appText.readReceipts}</strong><small>{appText.saveReceipts}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.readReceipts} onChange={e=>setPreferences(p=>({...p,readReceipts:e.target.checked}))}/><span/></label></div>
               <button className="settings-link-row" type="button" onClick={()=>setActiveTab("profile")}><span><strong>{appText.onlineStatus}</strong><small>{appText.manageAvailability}</small></span><b>›</b></button>
-              <div className="settings-option settings-option-muted"><div><strong>{appText.visibility}</strong><small>{appText.visibilitySoon}</small></div><span className="settings-soon">{appText.comingSoon}</span></div></section>
-            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">▦</span><div><h2>{appText.hangoutPrefs}</h2><p>{appText.hangoutInfo}</p></div></div>
-              <div className="settings-option settings-option-muted"><div><strong>{appText.hangoutType}</strong><small>{appText.groupHangout}</small></div><span className="settings-soon">{appText.comingSoon}</span></div>
-              <div className="settings-option settings-option-muted"><div><strong>{appText.maxParticipants}</strong><small>{appText.participantInfo}</small></div><span className="settings-soon">{appText.comingSoon}</span></div></section>
-            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">◉</span><div><h2>{appText.appearance}</h2><p>{appText.appearanceInfo}</p></div></div>
+              <div className="settings-option settings-option-muted"><div><strong>{appText.visibility}</strong><small>{appText.visibilitySoon}</small></div><span className="settings-soon">{appText.comingSoon}</span></div></section></div>}
+{settingsView==="appearance" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">◉</span><div><h2>{appText.appearance}</h2><p>{appText.appearanceInfo}</p></div></div>
               <div className="settings-theme-row"><strong>{appText.theme}</strong><div className="settings-theme-choice" role="group" aria-label="Theme">{([{value:"dark",label:appText.dark},{value:"light",label:appText.light},{value:"system",label:appText.system}] as const).map(option=><button key={option.value} type="button" aria-pressed={preferences.theme===option.value} className={preferences.theme===option.value?"selected":""} onClick={()=>setPreferences(p=>({...p,theme:option.value}))}>{option.label}</button>)}</div></div>
-              <div className="settings-colour-row"><strong>{appText.accent}</strong><div className="settings-colours" role="group" aria-label="Accent colour">{["#8b5cf6","#3568ff","#08b69a","#a7c900","#ff922e","#e12b88"].map(color=><button key={color} type="button" aria-label={"Use "+color+" accent"} aria-pressed={preferences.accentColor===color} className={preferences.accentColor===color?"selected":""} style={{backgroundColor:color}} onClick={()=>setPreferences(p=>({...p,accentColor:color}))}/>)}</div></div><p className="settings-footnote">{appText.colourSaved}</p></section>
-            <section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">⚒</span><div><h2>{appText.advanced}</h2><p>{appText.advancedInfo}</p></div></div>
+              <div className="settings-colour-row"><strong>{appText.accent}</strong><div className="settings-colours" role="group" aria-label="Accent colour">{["#8b5cf6","#3568ff","#08b69a","#a7c900","#ff922e","#e12b88"].map(color=><button key={color} type="button" aria-label={"Use "+color+" accent"} aria-pressed={preferences.accentColor===color} className={preferences.accentColor===color?"selected":""} style={{backgroundColor:color}} onClick={()=>setPreferences(p=>({...p,accentColor:color}))}/>)}</div></div><p className="settings-footnote">{appText.colourSaved}</p></section></div>}
+{settingsView==="language" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">◎</span><div><h2>{appText.language}</h2><p>{appText.language}</p></div></div><label className="settings-option"><strong>{appText.language}</strong><select aria-label={appText.language} value={authLanguage} onChange={e => changeLanguage(e.target.value as AuthLanguage)}><option value="en">English</option><option value="sw">Kiswahili</option><option value="fr">Français</option><option value="ar">العربية</option><option value="pt">Português</option><option value="es">Español</option></select></label></section></div>}
+{settingsView==="advanced" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">⚒</span><div><h2>{appText.advanced}</h2><p>{appText.advancedInfo}</p></div></div>
               <div className="settings-option"><div><strong>{appText.compact}</strong><small>{appText.compactInfo}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.compactMode} onChange={e=>setPreferences(p=>({...p,compactMode:e.target.checked}))}/><span/></label></div>
               <button className="settings-action-row" type="button" onClick={()=>{const payload={exportedAt:new Date().toISOString(),conversations,preferences,profile};const file=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(file);const link=document.createElement("a");link.href=url;link.download="hangowler-data.json";link.click();URL.revokeObjectURL(url);}}><span><strong>{appText.export}</strong><small>{appText.exportInfo}</small></span><b>Export</b></button>
-              <button className="settings-action-row" type="button" onClick={handleExplicitSignOut}><span><strong>{appText.signOut}</strong><small>{appText.signOutInfo}</small></span><b>Sign out</b></button></section>
-            <button className="settings-about" type="button" onClick={()=>setSettingsView("support")}><span className="settings-about-icon">♡</span><span><strong>{appText.about}</strong><small>{appText.version}</small></span><b>›</b></button>
-          </div>
+              <button className="settings-action-row" type="button" onClick={handleExplicitSignOut}><span><strong>{appText.signOut}</strong><small>{appText.signOutInfo}</small></span><b>Sign out</b></button></section><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">▦</span><div><h2>{appText.hangoutPrefs}</h2><p>{appText.hangoutInfo}</p></div></div>
+              <div className="settings-option settings-option-muted"><div><strong>{appText.hangoutType}</strong><small>{appText.groupHangout}</small></div><span className="settings-soon">{appText.comingSoon}</span></div>
+              <div className="settings-option settings-option-muted"><div><strong>{appText.maxParticipants}</strong><small>{appText.participantInfo}</small></div><span className="settings-soon">{appText.comingSoon}</span></div></section></div>}
           {settingsView==="support" && <div className="settings-support-panel"><div className="settings-support-heading"><h2>{appText.help}</h2><button type="button" onClick={()=>setSettingsView("menu")}>Close</button></div><p>{appText.supportInfo}</p><textarea rows={4} value={supportMessage} onChange={e=>setSupportMessage(e.target.value)} placeholder={appText.describeIssue}/><a className="support-email" href={"mailto:support@hangowler.app?subject="+encodeURIComponent("HangOwler support")+"&body="+encodeURIComponent(supportMessage||"Hello HangOwler support, I need help with...")}>{appText.emailSupport}</a></div>}
         </section>
       )}
@@ -1396,13 +1398,7 @@ export function HangOwlerApp() {
               setActiveTab(key);
             }}
           >
-            <span className={`nav-icon nav-icon-${key}`} aria-hidden="true">
-              {key === "chats" && <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>}
-              {key === "calls" && <svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 1.7L7.1 10.3a16 16 0 0 0 6 6l1.9-1.9a2 2 0 0 1 1.7-.6l3 .5a2 2 0 0 1 2.3 2.6Z"/></svg>}
-              {key === "contacts" && <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/></svg>}
-              {key === "settings" && <svg viewBox="0 0 24 24"><path d="M9.7 2.8h4.6l.55 2.25a7.4 7.4 0 0 1 1.55.9l2.2-.7 2.3 4-1.65 1.65a7.4 7.4 0 0 1 0 1.8l1.65 1.65-2.3 4-2.2-.7a7.4 7.4 0 0 1-1.55.9L14.3 20.8H9.7l-.55-2.25a7.4 7.4 0 0 1-1.55-.9l-2.2.7-2.3-4 1.65-1.65a7.4 7.4 0 0 1 0-1.8L3.1 9.25l2.3-4 2.2.7a7.4 7.4 0 0 1 1.55-.9L9.7 2.8Z"/><circle cx="12" cy="11.8" r="3"/></svg>}
-              {key === "profile" && <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>}
-            </span>
+            <span className={`nav-icon nav-icon-${key}`} aria-hidden="true">{({ chats: "◉", calls: "☎\uFE0E", contacts: "◎", settings: "⚙\uFE0E", profile: "♙" } as Record<TabKey, string>)[key]}</span>
             <span className="nav-label">{label}</span>
           </button>
         ))}
