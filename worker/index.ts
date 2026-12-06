@@ -1,9 +1,13 @@
-import { buildPushPayload, type PushSubscription, type VapidKeys } from "@block65/webcrypto-web-push";
+import type { PushSubscription, VapidKeys } from "@block65/webcrypto-web-push";
+import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, validUsername, verifyToken } from "./auth.ts";
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   JWT_SECRET: string;
   VAPID_PRIVATE_KEY: string;
+  /** Public Firebase web API key; defaults to the project key below. Not a secret. */
+  FIREBASE_API_KEY?: string;
+  FIREBASE_PROJECT_ID?: string;
   CHAT_ROOMS: DurableObjectNamespaceLike;
 }
 interface DurableObjectNamespaceLike { idFromName(name: string): unknown; get(id: unknown): { fetch(input: Request | string, init?: RequestInit): Promise<Response> }; }
@@ -25,65 +29,28 @@ type UserRow = { id: string; username: string; display_name: string; password_ha
 type ConversationRow = { id: string; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
 type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string };
 
-const encoder = new TextEncoder();
+const DEFAULT_FIREBASE_API_KEY = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
+const DEFAULT_FIREBASE_PROJECT_ID = "nightowler-15dd5";
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS }
 });
 const error = (message: string, status = 400) => json({ error: message }, status);
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 
-async function passwordHash(password: string, salt: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: encoder.encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
-  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = ""; bytes.forEach((b) => binary += String.fromCharCode(b));
-  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-}
-async function signToken(user: UserRow, secret: string): Promise<string> {
-  const header = toBase64Url(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
-  const payload = toBase64Url(encoder.encode(JSON.stringify({ sub: user.id, username: user.username, exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30 })));
-  const data = `${header}.${payload}`;
-  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(data)));
-  return `${data}.${toBase64Url(signature)}`;
-}
-function fromBase64Url(value: string): Uint8Array {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
-  const binary = atob(padded);
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-}
-
 async function authUser(request: Request, env: Env): Promise<UserRow | null> {
   const protocolToken = request.headers.get("sec-websocket-protocol")?.split(",").map(x => x.trim()).find(x => x.startsWith("bearer."))?.slice(7);
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || protocolToken;
   if (!token) return null;
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3 || parts.some(part => !part)) return null;
-    const [encodedHeader, payload, signature] = parts;
-    const header = JSON.parse(new TextDecoder().decode(fromBase64Url(encodedHeader))) as { alg?: unknown; typ?: unknown };
-    if (header.alg !== "HS256" || header.typ !== "JWT") return null;
-    const key = await crypto.subtle.importKey("raw", encoder.encode(env.JWT_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
-    const data = `${encodedHeader}.${payload}`;
-    const signatureBytes = fromBase64Url(signature);
-    const signatureBuffer = new ArrayBuffer(signatureBytes.byteLength);
-    new Uint8Array(signatureBuffer).set(signatureBytes);
-    if (!await crypto.subtle.verify("HMAC", key, signatureBuffer, encoder.encode(data))) return null;
-    const claims = JSON.parse(new TextDecoder().decode(fromBase64Url(payload))) as { sub?: unknown; exp?: unknown };
-    if (typeof claims.sub !== "string" || !claims.sub || typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp <= Date.now() / 1000) return null;
-    return await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(claims.sub).first<UserRow>();
-  } catch { return null; }
+  const userId = await verifyToken(token, env.JWT_SECRET);
+  if (!userId) return null;
+  // A database failure must surface as a 500 (handled by the top-level catch), not as a 401:
+  // clients treat 401 as "signed out" and would drop a perfectly valid session.
+  return await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
 }
 async function body(request: Request): Promise<Record<string, unknown> | null> {
   try { const value = await request.json(); return value && typeof value === "object" ? value as Record<string, unknown> : null; }
   catch { return null; }
-}
-function validUsername(value: unknown): value is string {
-  return typeof value === "string" && (/^[a-zA-Z0-9_]{3,24}$/.test(value) || (value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)));
 }
 function publicUser(user: UserRow) {
   return { id: user.id, username: user.username, displayName: user.display_name, bio: user.bio ?? "" };
@@ -96,6 +63,7 @@ async function sendConversationPushes(env: Env, conversationId: string, senderId
     env.DB.prepare("SELECT p.id, p.endpoint, p.p256dh, p.auth FROM push_subscriptions p JOIN conversation_members m ON m.user_id = p.user_id WHERE m.conversation_id = ? AND p.user_id != ?").bind(conversationId, senderId).all<{id:string;endpoint:string;p256dh:string;auth:string}>()
   ]);
   if (!keyRow?.value || !env.VAPID_PRIVATE_KEY || !recipients.results?.length) return;
+  const { buildPushPayload } = await import("@block65/webcrypto-web-push");
   const vapid: VapidKeys = { subject: "mailto:support@hangowler.app", publicKey: keyRow.value, privateKey: env.VAPID_PRIVATE_KEY };
   await Promise.all((recipients.results ?? []).map(async (row) => {
     const subscription: PushSubscription = { endpoint: row.endpoint, expirationTime: null, keys: { p256dh: row.p256dh, auth: row.auth } };
@@ -121,7 +89,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     const input = await body(request);
     const idToken = typeof input?.idToken === "string" ? input.idToken : "";
     if (!idToken || idToken.length > 10000) return error("A valid Firebase sign-in token is required.", 401);
-    const firebaseKey = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
+    const firebaseKey = env.FIREBASE_API_KEY || DEFAULT_FIREBASE_API_KEY;
+    const firebaseProject = env.FIREBASE_PROJECT_ID || DEFAULT_FIREBASE_PROJECT_ID;
+    if (!firebaseTokenIsForProject(idToken, firebaseProject)) return error("Firebase sign-in could not be verified.", 401);
     let lookup: Response;
     try {
       lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseKey}`, {
@@ -185,7 +155,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const username = typeof input?.username === "string" ? input.username.trim().toLowerCase() : "";
     const password = typeof input?.password === "string" ? input.password : "";
     const user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
-    if (!user || !password || await passwordHash(password, user.password_salt) !== user.password_hash) return error("Incorrect username or password.", 401);
+    if (!user || !password || !safeEqual(await passwordHash(password, user.password_salt), user.password_hash)) return error("Incorrect username or password.", 401);
     const firebaseIdentity = await env.DB.prepare("SELECT firebase_uid FROM firebase_identities WHERE user_id = ?").bind(user.id).first<{ firebase_uid: string }>();
     if (firebaseIdentity) return error("This account now uses Firebase sign-in. Use your Firebase email and password or Google account.", 401);
     return json({ token: await signToken(user, env.JWT_SECRET), user: publicUser(user) });
@@ -395,7 +365,8 @@ export default {
 };
 
 export class ChatRoom {
-  constructor(private state: DurableObjectStateLike) {}
+  private state: DurableObjectStateLike;
+  constructor(state: DurableObjectStateLike) { this.state = state; }
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/broadcast") {

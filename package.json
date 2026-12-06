@@ -6,8 +6,11 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
+    "typecheck": "tsc -b && tsc -p tsconfig.worker.json",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
     "preview": "vite preview",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "deploy:preview": "wrangler preview"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -22,5 +25,8 @@
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
     "wrangler": "^4.135.0"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }
