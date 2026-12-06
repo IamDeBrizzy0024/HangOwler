@@ -273,7 +273,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!membership) return error("Conversation not found.", 404);
     await env.DB.prepare("DELETE FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).run();
     // Stop delivering live messages to someone who just left. The membership is already gone, so a failure here is only logged.
-    let eviction: { evicted?: number; open?: number } = {};
+    let eviction: { evicted?: number; open?: number; closing?: number } = {};
     try {
       const room = await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/evict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId: user!.id }) });
       eviction = await room.json().catch(() => ({})) as typeof eviction;
@@ -284,7 +284,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     } else if (membership.role === "owner") {
       await env.DB.prepare("UPDATE conversation_members SET role = 'owner' WHERE conversation_id = ? AND user_id = ?").bind(conversationId, next.user_id).run();
     }
-    return json({ left: true, evicted: eviction.evicted, open: eviction.open });
+    return json({ left: true, evicted: eviction.evicted, open: eviction.open, ...(eviction.closing ? { closing: eviction.closing } : {}) });
   }
 
   const locationMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/locations$/i);
@@ -373,6 +373,9 @@ export default {
   }
 };
 
+const WS_CLOSING = 2;
+const EVICT_HANDSHAKE_WAIT_MS = 3000;
+
 export class ChatRoom {
   private state: DurableObjectStateLike;
   constructor(state: DurableObjectStateLike) { this.state = state; }
@@ -389,11 +392,19 @@ export class ChatRoom {
       const input = await request.json().catch(() => null) as { userId?: unknown } | null;
       const userId = typeof input?.userId === "string" ? input.userId : "";
       if (!userId) return error("userId required.", 400);
+      const targets = this.state.getWebSockets(userId);
       let closed = 0;
-      for (const socket of this.state.getWebSockets(userId)) {
+      for (const socket of targets) {
         try { socket.close(4403, "Removed from conversation"); closed++; } catch { /* already closed */ }
       }
-      return json({ evicted: closed, open: this.state.getWebSockets().length });
+      // close() only starts the closing handshake: the socket stays CLOSING (and keeps showing up in
+      // getWebSockets()) until the peer acknowledges. Wait briefly so the response reports whether the
+      // handshake really finished instead of the instant after close() was called.
+      const stillClosing = () => targets.filter((socket) => socket.readyState === WS_CLOSING).length;
+      const deadline = Date.now() + EVICT_HANDSHAKE_WAIT_MS;
+      while (stillClosing() > 0 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50));
+      const closing = stillClosing();
+      return json({ evicted: closed, open: this.state.getWebSockets().length, ...(closing ? { closing } : {}) });
     }
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return error("WebSocket upgrade required.", 426);
     const socketOwner = request.headers.get("x-hangowler-user") ?? "";

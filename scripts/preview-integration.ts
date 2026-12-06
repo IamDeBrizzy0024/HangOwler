@@ -44,6 +44,8 @@ const nextMessage = (socket: WebSocket) => new Promise<any>((resolve, reject) =>
 
 let directId = "", groupId = "";
 let groupSocketB: WebSocket | undefined;
+const groupSocketT0 = Date.now();
+const groupSocketLog: string[] = [];
 
 await check("health endpoint returns ok", async () => {
   const r = await api("/api/health"); expect(r.status === 200 && r.data.ok === true, `status ${r.status} ${JSON.stringify(r.data)}`);
@@ -109,6 +111,10 @@ await check("group chat: create, invite, list members, owner-only invites", asyn
   expect((await api(`/api/conversations/${groupId}/members`, { token: tokens.B })).data.members.length === 2, "member list wrong");
   expect((await api(`/api/conversations/${groupId}/members`, { method: "POST", token: tokens.B, body: { username: users[2].username } })).status === 403, "non-owner could invite");
   groupSocketB = await openSocket(groupId, tokens.B);
+  // Record everything this socket reports, so a failure in the leave check can say what actually happened.
+  for (const type of ["message", "error", "close"] as const) {
+    groupSocketB.addEventListener(type, (event: any) => groupSocketLog.push(`${Date.now() - groupSocketT0}ms ${type}${type === "close" ? ` code=${event.code} reason="${event.reason}" wasClean=${event.wasClean}` : ""}`));
+  }
 });
 await check("location sharing: share, see, stop", async () => {
   expect((await api(`/api/conversations/${directId}/locations`, { method: "POST", token: tokens.A, body: { latitude: -6.1659, longitude: 39.2026, accuracy: 10 } })).data.shared === true, "share failed");
@@ -128,7 +134,16 @@ await check("leaving a conversation removes only the caller's membership", async
   const socketClosed = new Promise<boolean>((resolve) => { groupSocketB!.onclose = () => resolve(true); setTimeout(() => resolve(false), 10000); });
   const left = await api(`/api/conversations/${groupId}`, { method: "DELETE", token: tokens.B });
   expect(left.data.left === true, "leave failed");
-  expect(await socketClosed, `the member who left still has an open live socket (leave response: ${JSON.stringify(left.data)})`);
+  const closed = await socketClosed;
+  let diagnostics = "";
+  if (!closed) {
+    // Evidence only: the check still fails below. Keep watching the socket to learn whether the close is
+    // late or never arrives, and what the client's own socket state is.
+    const stateAtTimeout = groupSocketB!.readyState;
+    await new Promise((resolve) => setTimeout(resolve, 20000));
+    diagnostics = ` | client readyState at 10s=${stateAtTimeout}, at 30s=${groupSocketB!.readyState} | socket events: ${groupSocketLog.join("; ") || "none"}`;
+  }
+  expect(closed, `the member who left still has an open live socket (leave response: ${JSON.stringify(left.data)})${diagnostics}`);
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.B })).status === 404, "left member still has access");
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.A })).status === 200, "owner lost access");
 });
