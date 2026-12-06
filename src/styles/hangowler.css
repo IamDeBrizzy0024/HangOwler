@@ -916,3 +916,20 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   min-width: 0;
   flex: 1 1 auto;
 }
+
+
+/* Forgot-password action matches the current HangOwler auth card UI. */
+.auth-premium .auth-forgot-button{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  width:100%;min-height:48px;margin:12px 0 0;padding:0 15px;
+  border:1px solid #332b43;border-radius:14px;
+  background:#261f35;color:#c4adff;font:inherit;font-size:.9rem;font-weight:650;
+  text-align:start;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.auth-premium .auth-forgot-button b{font-size:1.35rem;font-weight:500;line-height:1;color:#a78bfa}
+.auth-premium .auth-forgot-button:hover:not(:disabled){background:#302543;border-color:#7655b5}
+.auth-premium .auth-forgot-button:active:not(:disabled){transform:scale(.99)}
+.auth-premium .auth-forgot-button:focus-visible{outline:2px solid #a78bfa;outline-offset:3px}
+.auth-premium .auth-forgot-button:disabled{opacity:.55;cursor:wait}
+.auth-premium .auth-error.auth-success{padding:11px 13px;border:1px solid #28634b;border-radius:13px;background:#142b24;color:#a7e7c5;line-height:1.45}
+@media(prefers-reduced-motion:reduce){.auth-premium .auth-forgot-button{transition:none}}
