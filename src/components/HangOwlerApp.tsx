@@ -904,7 +904,7 @@ export function HangOwlerApp() {
               <div className="chat-dropdown" role="menu">
                 <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); }}>Request location approval</button>
                 <button type="button" role="menuitem" onClick={() => { void shareCurrentLocation(); setMenuOpen(false); }}>Share my location (after approval)</button>
-                <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); }}>Stop sharing my location</button>
+                {sharedLocations.some(location => location.owner_id === userId && Date.parse(location.expires_at) > Date.now()) && <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); }}>Stop sharing my location</button>}
                 {activeConversation.isGroup && <button type="button" role="menuitem" onClick={async () => {
                   try {
                     const data = await api(`/api/conversations/${activeConversation.id}/members`);
