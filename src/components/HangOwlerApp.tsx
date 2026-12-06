@@ -931,7 +931,7 @@ export function HangOwlerApp() {
       {activeTab === "calls" && (
         <section className="calls-screen calls-screen-redesign">
           <header className="calls-heading-redesign">
-            <div><h1>{appText.calls}</h1><p>{appText.callingInfo}</p></div>
+            <div><h1>{appText.calls}</h1></div>
             <span className="calls-heading-icon" aria-hidden="true">☎</span>
           </header>
           <div className="calls-empty-state">
