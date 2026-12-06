@@ -138,6 +138,8 @@ export function HangOwlerApp() {
   const [searchTerm, setSearchTerm] = useState("");
 
   const [creatingChat, setCreatingChat] = useState(false);
+  const [creatingConversation, setCreatingConversation] = useState(false);
+  const [createConversationError, setCreateConversationError] = useState("");
   const [newChatName, setNewChatName] = useState("");
   const [newChatIsGroup, setNewChatIsGroup] = useState(false);
   const [userSearchResults, setUserSearchResults] = useState<Array<{ id: string; username: string; displayName: string }>>([]);
@@ -563,29 +565,47 @@ export function HangOwlerApp() {
 
   async function handleCreateConversation(e: React.FormEvent) {
     e.preventDefault();
+    if (creatingConversation) return;
     const cleaned = newChatName.trim();
-    if (!cleaned) return;
+    if (!cleaned) {
+      setCreateConversationError(newChatIsGroup ? "Enter a name for your group first." : "Enter a username to start a private chat.");
+      return;
+    }
+    if (cleaned.length > 80) {
+      setCreateConversationError("Keep the conversation name to 80 characters or fewer.");
+      return;
+    }
 
-    if (authToken) {
-      try {
+    setCreatingConversation(true);
+    setCreateConversationError("");
+    try {
+      if (authToken) {
         const data = await api("/api/conversations", { method: "POST", body: JSON.stringify({ title: cleaned, isGroup: newChatIsGroup }) });
         const newConv: Conversation = { ...data.conversation, messages: [] };
-        setConversations(prev => [newConv, ...prev]); setNewChatName(""); setNewChatIsGroup(false); setCreatingChat(false); openConversation(newConv.id); return;
-      } catch (error) { alert(error instanceof Error ? error.message : "Could not create chat."); return; }
+        setConversations(prev => [newConv, ...prev.filter(item => item.id !== newConv.id)]);
+        setNewChatName("");
+        setNewChatIsGroup(false);
+        setCreatingChat(false);
+        openConversation(newConv.id);
+        return;
+      }
+      const newConv: Conversation = {
+        id: `conv-${Date.now()}`,
+        title: cleaned,
+        isGroup: newChatIsGroup,
+        lastMessage: "Conversation started",
+        messages: [],
+      };
+      setConversations(prev => [newConv, ...prev]);
+      setNewChatName("");
+      setNewChatIsGroup(false);
+      setCreatingChat(false);
+      openConversation(newConv.id);
+    } catch (error) {
+      setCreateConversationError(error instanceof Error ? error.message : "Could not create the conversation. Please try again.");
+    } finally {
+      setCreatingConversation(false);
     }
-    const newConv: Conversation = {
-      id: `conv-${Date.now()}`,
-      title: cleaned,
-      isGroup: newChatIsGroup,
-      lastMessage: "Conversation started",
-      messages: [],
-    };
-
-    setConversations((prev) => [newConv, ...prev]);
-    setNewChatName("");
-    setNewChatIsGroup(false);
-    setCreatingChat(false);
-    openConversation(newConv.id);
   }
 
   async function handleSendMessage(e: React.FormEvent) {
@@ -1123,9 +1143,10 @@ export function HangOwlerApp() {
               </div>
               {newChatIsGroup ? (
                 <form className="contact-picker-form" onSubmit={handleCreateConversation}>
-                  <label>{appText.groupName}<input type="text" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={appText.groupPlaceholder} /></label>
+                  <label>{appText.groupName}<input type="text" maxLength={80} required value={newChatName} onChange={e => { setNewChatName(e.target.value); setCreateConversationError(""); }} placeholder={appText.groupPlaceholder} /></label>
                   <p className="contact-picker-hint">{appText.inviteLater}</p>
-                  <button className="contact-start-button" type="submit">{appText.createGroup}</button>
+                  {createConversationError && <p className="contact-picker-error" role="alert">{createConversationError}</p>}
+                  <button className="contact-start-button" type="submit" disabled={creatingConversation || !newChatName.trim()}>{creatingConversation ? "Creating…" : appText.createGroup}</button>
                 </form>
               ) : (
                 <form className="contact-directory" onSubmit={handleCreateConversation}>
@@ -1143,7 +1164,7 @@ export function HangOwlerApp() {
                   {userSearchResults.some(person => person.username === newChatName.replace(/^@/, "").toLowerCase()) && <button className="contact-start-button" type="submit">{appText.startPrivate}</button>}
                 </form>
               )}
-              <button className="contact-cancel-button" type="button" onClick={() => { setCreatingChat(false); setNewChatName(""); }}>{appText.cancel}</button>
+              <button className="contact-cancel-button" type="button" disabled={creatingConversation} onClick={() => { setCreatingChat(false); setNewChatName(""); setCreateConversationError(""); }}>{appText.cancel}</button>
             </div>
           ) : (
             <div className="contacts-directory-home">
