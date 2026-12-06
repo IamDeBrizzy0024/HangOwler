@@ -31,6 +31,7 @@ type MessageRow = { id: string; conversation_id: string; sender_id: string; text
 
 const DEFAULT_FIREBASE_API_KEY = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
 const DEFAULT_FIREBASE_PROJECT_ID = "nightowler-15dd5";
+// __Host- requires Secure, Path=/, and no Domain attribute; prevents sibling-subdomain cookie injection.
 const SESSION_COOKIE = "__Host-hangowler_session";
 const sessionCookie = (token: string, clear = false) => `${SESSION_COOKIE}=${clear ? "" : token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${clear ? 0 : 60 * 60 * 24 * 30}`;
 function cookieValue(request: Request, name: string): string {
