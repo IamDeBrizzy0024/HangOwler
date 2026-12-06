@@ -1090,3 +1090,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .profile-screen-figma .profile-top-redesign>button{flex:none;padding:10px 14px;border:0;border-radius:18px;background:#1b1726;color:#f8f6fc;font-size:12px;font-weight:600;white-space:nowrap}
 .bottom-nav .nav-tab{min-width:0;overflow:hidden}
 .bottom-nav .nav-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:9.5px}
+.chats-screen-redesign .chats-section-label{text-transform:none!important;letter-spacing:0!important;font-size:18px!important;font-weight:600!important;color:var(--fg-text)!important}
+.chats-screen-redesign .filter-row.chat-filter-redesign{background:transparent!important;border:0!important;padding-top:0;padding-bottom:6px}
+.chats-screen-redesign .chat-search-redesign{padding-inline:16px}
+.thread-item-redesign .thread-meta{margin-top:22px}
+.profile-screen-figma .profile-top-redesign>button{box-shadow:none!important}
