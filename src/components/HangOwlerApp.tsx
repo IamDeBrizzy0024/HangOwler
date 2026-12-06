@@ -435,11 +435,11 @@ export function HangOwlerApp() {
         if (!response.ok) return;
         const data = await response.json();
         if (stopped) return;
-        const messages = (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({
+        const messages = (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null }) => ({
           id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text,
-          timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined
         }));
-        setConversations(prev => prev.map(conv => conv.id === activeChatId ? { ...conv, messages, lastMessage: messages[messages.length - 1]?.text ?? "No messages yet" } : conv));
+        setConversations(prev => prev.map(conv => conv.id === activeChatId ? { ...conv, messages, lastMessage: messages[messages.length - 1]?.text || (messages[messages.length - 1]?.attachmentName ? `Attachment: ${messages[messages.length - 1].attachmentName}` : "No messages yet") } : conv));
       } catch { /* keep the last successfully loaded messages visible */ }
     };
     const startFallback = () => {
@@ -977,6 +977,7 @@ export function HangOwlerApp() {
           <input
             ref={fileInputRef}
             type="file"
+            accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain"
             hidden
             onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)}
           />
