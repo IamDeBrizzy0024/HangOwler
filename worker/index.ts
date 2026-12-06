@@ -86,7 +86,7 @@ async function body(request: Request): Promise<Record<string, unknown> | null> {
   catch { return null; }
 }
 function publicUser(user: UserRow) {
-  return { id: user.id, username: user.username, displayName: user.display_name, bio: user.bio ?? "" };
+  return { id: user.id, username: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.username) ? "" : user.username, displayName: user.display_name, bio: user.bio ?? "" };
 }
 
 
@@ -222,7 +222,17 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ unsubscribed: true });
   }
 
-  if (request.method === "GET" && path === "/api/auth/me") return json({ user: publicUser(user!) });
+  if (request.method === "GET" && path === "/api/auth/me") return json({ user: publicUser(user!), usernameRequired: !validUsername(user!.username) });
+
+  if (request.method === "PATCH" && path === "/api/profile/username") {
+    const input = await body(request);
+    const username = typeof input?.username === "string" ? input.username.trim().replace(/^@/, "") : "";
+    if (!validUsername(username)) return error("Choose a username with 3–24 letters, numbers or underscores. Email addresses are not usernames.");
+    try { await env.DB.prepare("UPDATE users SET username = ? WHERE id = ?").bind(username, user!.id).run(); }
+    catch { return error("That username is already taken. Choose another one.", 409); }
+    const updated = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(user!.id).first<UserRow>();
+    return updated ? json({ user: publicUser(updated), usernameRequired: false }) : error("Could not update username.", 500);
+  }
 
   if (request.method === "PATCH" && path === "/api/auth/me") {
     const input = await body(request);
@@ -241,7 +251,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       : [];
     if (emails.length === 0) return json({ users: [] });
     const placeholders = emails.map(() => "?").join(", ");
-    const result = await env.DB.prepare(`SELECT id, username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND username IN (${placeholders}) ORDER BY display_name LIMIT 100`)
+    const result = await env.DB.prepare(`SELECT u.id, u.username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM firebase_identities f JOIN users u ON u.id = f.user_id WHERE u.id != ? AND f.email IN (${placeholders}) ORDER BY u.display_name LIMIT 100`)
       .bind(user!.id, ...emails).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
   }
@@ -339,37 +349,14 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ left: true, evicted: eviction.evicted, open: eviction.open, ...(eviction.closing ? { closing: eviction.closing } : {}) });
   }
 
-  const locationMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/locations$/i);
+  const locationMatch = path.match(/^\\/api\\/conversations\\/([a-f0-9-]+)\\/locations$/i);
   if (locationMatch) {
     const conversationId = locationMatch[1];
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
-    if (request.method === "GET") {
-      const result = await env.DB.prepare("SELECT l.id, l.owner_id, u.username, u.display_name, l.latitude, l.longitude, l.accuracy, l.expires_at, l.updated_at FROM location_shares l JOIN users u ON u.id = l.owner_id WHERE l.conversation_id = ? AND l.is_active = 1 AND l.expires_at > ? ORDER BY l.updated_at DESC").bind(conversationId, now()).all<Record<string, unknown>>();
-      return json({ locations: result.results ?? [] });
-    }
-    if (request.method === "POST") {
-      const input = await body(request);
-      const action = input?.action;
-      if (action === "stop") {
-        await env.DB.prepare("UPDATE location_shares SET is_active = 0, updated_at = ? WHERE conversation_id = ? AND owner_id = ? AND is_active = 1").bind(now(), conversationId, user!.id).run();
-        return json({ stopped: true });
-      }
-      const latitude = Number(input?.latitude);
-      const longitude = Number(input?.longitude);
-      const accuracy = Number(input?.accuracy);
-      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) return error("A valid GPS location is required.");
-      const active = await env.DB.prepare("SELECT id FROM location_shares WHERE conversation_id = ? AND owner_id = ? AND is_active = 1 ORDER BY updated_at DESC LIMIT 1").bind(conversationId, user!.id).first<{id:string}>();
-      const shareId = active?.id ?? id();
-      const updated = now();
-      const expires = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-      if (active) {
-        await env.DB.prepare("UPDATE location_shares SET latitude = ?, longitude = ?, accuracy = ?, expires_at = ?, updated_at = ? WHERE id = ?").bind(latitude, longitude, Number.isFinite(accuracy) ? accuracy : null, expires, updated, shareId).run();
-      } else {
-        await env.DB.prepare("INSERT INTO location_shares (id, conversation_id, owner_id, latitude, longitude, accuracy, expires_at, updated_at, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)").bind(shareId, conversationId, user!.id, latitude, longitude, Number.isFinite(accuracy) ? accuracy : null, expires, updated).run();
-      }
-      return json({ shared: true, id: shareId, expiresAt: expires });
-    }
+    // Legacy location API has no recipient-consent record: fail closed.
+    if (request.method === "GET") return json({ locations: [], sharingDisabled: true });
+    if (request.method === "POST") return error("Location sharing is disabled until the recipient explicitly approves a request.", 423);
   }
 
   // Per-user call inbox: one authenticated socket per signed-in client, so an incoming call
