@@ -764,3 +764,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .settings-preferences-label{margin:3px 0 -5px}
 .hangowler-main[data-theme="light"] .settings-profile-shortcut{background:#fff!important;border-color:#dce0eb!important;color:#202235!important}
 .hangowler-main[data-theme="light"] .settings-profile-shortcut small{color:#626b80}
+
+
+/* Contacts directory: Figma People section and explicit message actions. */
+.contacts-people-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px}
+.contacts-people-heading h2{margin:0;color:#f8f6fc;font-size:1.05rem;font-weight:750;letter-spacing:-.02em}
+.contacts-people-heading>span{color:#a7a0b5;font-size:.75rem}
+.contacts-directory-home .contact-person-row{min-height:70px;padding:11px 2px;border-bottom:1px solid #ffffff12}
+.contact-person-message{flex:0 0 auto;min-height:34px;padding:0 12px;border:1px solid #59427f!important;border-radius:10px!important;background:#35264f!important;color:#f8f6fc!important;font-size:.74rem;font-weight:750}
+.hangowler-main[data-theme="light"] .contacts-people-heading h2{color:#202235}
+.hangowler-main[data-theme="light"] .contacts-directory-home .contact-person-row{border-color:#e7e9f0;color:#202235}
+.hangowler-main[data-theme="light"] .contact-person-message{background:#f0eaff!important;border-color:#d9cafa!important;color:#51338c!important}
