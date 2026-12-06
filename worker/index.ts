@@ -420,6 +420,9 @@ export default {
   }
 };
 
+const WS_CLOSING = 2;
+const EVICT_HANDSHAKE_WAIT_MS = 2000;
+
 export class ChatRoom {
   private state: DurableObjectStateLike;
   constructor(state: DurableObjectStateLike) { this.state = state; }
@@ -450,9 +453,13 @@ export class ChatRoom {
       for (const socket of targets) {
         try { socket.close(4403, "Removed from conversation"); closed++; } catch { /* already closed */ }
       }
-      // The DO removes sockets from its open set as soon as close() is initiated.
-      // Do not wait for the remote client's close event: some WebSocket clients delay it.
-      return json({ evicted: closed, open: this.state.getWebSockets().length });
+      // close() only starts the handshake; the socket stays CLOSING until the peer acknowledges it.
+      // Wait briefly for that acknowledgement so the response reports what is really still open.
+      const stillClosing = () => targets.filter((socket) => socket.readyState === WS_CLOSING).length;
+      const deadline = Date.now() + EVICT_HANDSHAKE_WAIT_MS;
+      while (stillClosing() > 0 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50));
+      const closing = stillClosing();
+      return json({ evicted: closed, open: this.state.getWebSockets().length, ...(closing ? { closing } : {}) });
     }
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return error("WebSocket upgrade required.", 426);
     const socketOwner = request.headers.get("x-hangowler-user") ?? "";

@@ -45,7 +45,7 @@ const nextMessage = (socket: WebSocket) => new Promise<any>((resolve, reject) =>
 
 let directId = "", groupId = "";
 let groupSocketB: WebSocket | undefined;
-let groupSocketT0 = Date.now();
+const groupSocketT0 = Date.now();
 const groupSocketLog: string[] = [];
 
 await check("health endpoint returns ok", async () => {
@@ -130,26 +130,31 @@ await check("push subscription lifecycle", async () => {
   expect((await api("/api/push/subscribe", { method: "POST", token: tokens.A, body: { endpoint, keys: { p256dh: "k", auth: "a" } } })).data.subscribed === true, "subscribe failed");
   expect((await api("/api/push/unsubscribe", { method: "POST", token: tokens.A, body: { endpoint } })).data.unsubscribed === true, "unsubscribe failed");
 });
-// Diagnostic only (never recorded as a pass or a fail): how long this Node client takes to see a close that IT started.
-try {
-  const probe = await openSocket(directId, tokens.A);
-  const started = Date.now();
-  const elapsed = await new Promise<string>((resolve) => { probe.onclose = () => resolve(`${Date.now() - started}ms`); setTimeout(() => resolve(">10000ms"), 10000); probe.close(1000, "probe"); });
-  console.log(`INFO  client-initiated close event took ${elapsed}`);
-} catch (cause) { console.log(`INFO  client-initiated close probe could not run: ${cause instanceof Error ? cause.message : cause}`); }
+// Cloudflare tears the TCP connection down ~10.4s after a SERVER-initiated close (measured on Preview with Node 24: identical for
+// close codes 4403, 1000 and none; client-initiated closes finish in <40ms). Node's WebSocket never hangs up first, whereas
+// browsers do. So the final `close` event gets a window that comfortably covers that platform timer; everything that proves the
+// leaver is cut off (server handshake, socket no longer OPEN, no further delivery) is asserted on a much tighter clock below.
+const PLATFORM_TEARDOWN_WINDOW_MS = 30000;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 await check("leaving a conversation removes only the caller's membership", async () => {
+  const socket = groupSocketB!;
+  // Register listeners before DELETE: the close handshake can finish before the HTTP response reaches this process.
+  const closeEvent = new Promise<{ code: number; clean: boolean } | null>((resolve) => { socket.onclose = (event) => resolve({ code: event.code, clean: event.wasClean }); setTimeout(() => resolve(null), PLATFORM_TEARDOWN_WINDOW_MS); });
+  let deliveredAfterLeaving = 0;
+  socket.addEventListener("message", () => { deliveredAfterLeaving++; });
   const left = await api(`/api/conversations/${groupId}`, { method: "DELETE", token: tokens.B });
-  expect(left.status === 200 && left.data.left === true, `leave failed: ${left.status} ${JSON.stringify(left.data)}`);
-  // The DO starts the close handshake immediately; the remote client observes it asynchronously.
-  expect(left.data.evicted === 1, `server did not initiate caller socket eviction: ${JSON.stringify(left.data)}`);
-  if (groupSocketB!.readyState === WebSocket.OPEN) {
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("evicted WebSocket did not complete its close handshake within 5s")), 5000);
-      groupSocketB!.once("close", () => { clearTimeout(timer); resolve(); });
-    });
-  }
-  expect(groupSocketB!.readyState === WebSocket.CLOSED, "the member who left still has a live WebSocket");
+  expect(left.data.left === true, "leave failed");
+  expect(left.data.evicted === 1 && left.data.open === 0 && !left.data.closing, `the chat room did not finish closing the leaver's socket (leave response: ${JSON.stringify(left.data)})`);
+  const stillOpenDeadline = Date.now() + 3000;
+  while (socket.readyState === 1 && Date.now() < stillOpenDeadline) await sleep(50);
+  expect(socket.readyState !== 1, `the member who left still has an OPEN live socket 3s later (leave response: ${JSON.stringify(left.data)})`);
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.B })).status === 404, "left member still has access");
+  const afterLeave = await api(`/api/conversations/${groupId}/messages`, { method: "POST", token: tokens.A, body: { text: `after B left ${Date.now()}` } });
+  expect(afterLeave.status === 201, "owner lost access");
+  const closed = await closeEvent;
+  expect(closed, `the leaver's socket never reached CLOSED within ${PLATFORM_TEARDOWN_WINDOW_MS / 1000}s (events: ${groupSocketLog.join("; ") || "none"})`);
+  expect(closed.code === 4403 && closed.clean, `unexpected close: code ${closed.code}, clean ${closed.clean}`);
+  expect(deliveredAfterLeaving === 0, `${deliveredAfterLeaving} live message(s) were delivered to a member who had already left`);
   expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.A })).status === 200, "owner lost access");
   expect((await api(`/api/conversations/${groupId}/members`, { token: tokens.A })).data.members.every((member: any) => member.user_id !== users[1].id), "left member remains in the group");
 });
