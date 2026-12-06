@@ -66,7 +66,7 @@ export async function verifyToken(token: string, secret: string, nowSeconds = Ma
 }
 
 export function validUsername(value: unknown): value is string {
-  return typeof value === "string" && (/^[a-zA-Z0-9_]{3,24}$/.test(value) || (value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)));
+  return typeof value === "string" && /^[a-zA-Z0-9_]{3,24}$/.test(value);
 }
 
 /**
