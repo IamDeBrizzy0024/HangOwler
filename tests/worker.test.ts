@@ -60,11 +60,19 @@ test("health endpoint works without auth and sets security headers", async () =>
   assert.equal(response.headers.get("cache-control"), "no-store");
 });
 
-test("protected routes require a token", async () => {
+test("protected routes require an HttpOnly cookie and reject JavaScript bearer tokens", async () => {
   const { env } = makeEnv(fakeDb());
   for (const path of ["/api/auth/me", "/api/conversations", "/api/users/search?q=ab", "/api/not-a-route"]) {
     assert.equal((await call(env, path)).status, 401, path);
   }
+  const token = await signToken({ id: owl.id as string, username: owl.username as string }, SECRET);
+  assert.equal((await call(env, "/api/auth/me", { headers: { authorization: `Bearer ${token}` } })).status, 401);
+});
+
+test("cross-origin state-changing requests are blocked", async () => {
+  const { env } = makeEnv(fakeDb());
+  const response = await call(env, "/api/auth/logout", { method: "POST", headers: { origin: "https://attacker.example" } });
+  assert.equal(response.status, 403);
 });
 
 test("garbage and expired tokens are rejected with 401", async () => {
@@ -107,6 +115,9 @@ test("legacy login rejects wrong passwords and Firebase-linked accounts", async 
   assert.equal((await call(makeEnv(plain).env, "/api/auth/login", body("wrong-password"))).status, 401);
   const ok = await call(makeEnv(plain).env, "/api/auth/login", body("right-password"));
   assert.equal(ok.status, 200);
+  assert.match(ok.headers.get("set-cookie") ?? "", /HttpOnly/);
+  assert.match(ok.headers.get("set-cookie") ?? "", /Secure/);
+  assert.match(ok.headers.get("set-cookie") ?? "", /SameSite=Strict/);
   assert.equal(await verifyToken(ok.headers.get("set-cookie")?.match(/hangowler_session=([^;]+)/)?.[1] ?? "", SECRET), owl.id);
 });
 
