@@ -645,6 +645,20 @@ export function HangOwlerApp() {
     setActiveTab("chats");
   }
 
+  const [systemTheme, setSystemTheme] = useState<"dark" | "light">(() =>
+    window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark"
+  );
+  const effectiveTheme = preferences.theme === "system" ? systemTheme : preferences.theme;
+
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const update = () => setSystemTheme(media.matches ? "light" : "dark");
+    update();
+    media.addEventListener?.("change", update);
+    return () => media.removeEventListener?.("change", update);
+  }, []);
+
   if (authLoading) return <div className="hangowler-signed-out"><h2>HangOwler</h2><p>Checking your secure session…</p></div>;
 
   if (!profile.isAuthenticated) {
@@ -852,20 +866,6 @@ export function HangOwlerApp() {
       </div>
     );
   }
-
-  const [systemTheme, setSystemTheme] = useState<"dark" | "light">(() =>
-    window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark"
-  );
-  const effectiveTheme = preferences.theme === "system" ? systemTheme : preferences.theme;
-
-  useEffect(() => {
-    if (!window.matchMedia) return;
-    const media = window.matchMedia("(prefers-color-scheme: light)");
-    const update = () => setSystemTheme(media.matches ? "light" : "dark");
-    update();
-    media.addEventListener?.("change", update);
-    return () => media.removeEventListener?.("change", update);
-  }, []);
 
   return (
     <div
