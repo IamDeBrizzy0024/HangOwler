@@ -404,4 +404,10 @@ export class ChatRoom {
     this.state.acceptWebSocket(server, [socketOwner]);
     return new Response(null, { status: 101, webSocket: client, headers: { "Sec-WebSocket-Protocol": "hangowler" } } as ResponseInit);
   }
+  // Complete the WebSocket closing handshake when a client acknowledges a
+  // server-initiated close (for example, after leaving a conversation).
+  // This is safe with web_socket_auto_reply_to_close enabled as well.
+  webSocketClose(socket: WebSocket, code: number, reason: string): void {
+    try { socket.close(code, reason); } catch { /* the runtime may have completed the handshake */ }
+  }
 }
