@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { initializeApp } from "firebase/app";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup, signOut, inMemoryPersistence, setPersistence } from "firebase/auth";
 import { firebaseConfig } from "../firebase";
+import { CallController, type CallState } from "../calls";
+import { CallOverlay } from "./CallOverlay";
+import { callText } from "../callText";
 
 const firebaseApp = initializeApp(firebaseConfig);
 const firebaseAuth = getAuth(firebaseApp);
@@ -237,10 +240,10 @@ export function HangOwlerApp() {
     const response = await fetch("/api/conversations", { credentials: "same-origin" });
     if (!response.ok) throw new Error("Could not load your conversations.");
     const data = await response.json();
-    const remote = await Promise.all((data.conversations ?? []).map(async (item: { id: string; title: string; is_group: number; last_message?: string }) => {
+    const remote = await Promise.all((data.conversations ?? []).map(async (item: { id: string; title: string; is_group: number; peer_id?: string | null; last_message?: string }) => {
       const messagesResponse = await fetch(`/api/conversations/${item.id}/messages`, { headers: { } });
       const messagesData = messagesResponse.ok ? await messagesResponse.json() : { messages: [] };
-      return { id: item.id, title: item.title, isGroup: !!item.is_group, lastMessage: item.last_message || "No messages yet", messages: (messagesData.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) };
+      return { id: item.id, title: item.title, isGroup: !!item.is_group, peerId: item.peer_id ?? undefined, lastMessage: item.last_message || "No messages yet", messages: (messagesData.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })) };
     }));
     setConversations(remote);
   }
@@ -696,6 +699,7 @@ export function HangOwlerApp() {
   }
 
   function handleExplicitSignOut() {
+    callController.endCall();
     void fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
     void signOut(firebaseAuth).catch(() => {
       // The HangOwler session is cleared even if Firebase cleanup fails.
@@ -727,6 +731,29 @@ export function HangOwlerApp() {
     media.addEventListener?.("change", update);
     return () => media.removeEventListener?.("change", update);
   }, []);
+
+  // Voice/video calling stays behind a Preview-only switch (?calls=1) until it has been verified end-to-end on real devices.
+  const callsEnabled = useMemo(() => {
+    try {
+      const flag = new URLSearchParams(window.location.search).get("calls");
+      if (flag === "1") window.localStorage.setItem("hangowler_calls_preview", "1");
+      if (flag === "0") window.localStorage.removeItem("hangowler_calls_preview");
+      return window.localStorage.getItem("hangowler_calls_preview") === "1";
+    } catch { return false; }
+  }, []);
+  const callController = useMemo(() => new CallController(), []);
+  const [callState, setCallState] = useState<CallState>(() => callController.getState());
+  const callT = callText(authLanguage);
+  useEffect(() => callController.subscribe(setCallState), [callController]);
+  useEffect(() => {
+    if (!callsEnabled || !profile.isAuthenticated) return;
+    callController.startInbox();
+    return () => callController.stopInbox();
+  }, [callsEnabled, profile.isAuthenticated, callController]);
+  useEffect(() => {
+    document.documentElement.lang = authLanguage;
+    document.documentElement.dir = authLanguage === "ar" ? "rtl" : "ltr";
+  }, [authLanguage]);
 
   if (authLoading) return <div className="hangowler-signed-out"><h2>HangOwler</h2><p>Checking your secure session…</p></div>;
 
@@ -791,11 +818,18 @@ export function HangOwlerApp() {
 
     return (
       <div className="hangowler-chat-room">
+        {callsEnabled && <CallOverlay controller={callController} state={callState} language={authLanguage} />}
         <header className="chat-room-header">
           <button type="button" onClick={closeConversation}>
             Back
           </button>
           <h2>{headerLabel}</h2>
+          {callsEnabled && !activeConversation.isGroup && activeConversation.peerId && (
+            <div className="chat-call-actions">
+              <button type="button" className="chat-call-button" aria-label={callT.voiceCall} title={callT.voiceCall} disabled={callState.phase !== "idle"} onClick={() => void callController.startCall(activeConversation.id, activeConversation.peerId!, headerLabel, "audio")}>✆</button>
+              <button type="button" className="chat-call-button" aria-label={callT.videoCall} title={callT.videoCall} disabled={callState.phase !== "idle"} onClick={() => void callController.startCall(activeConversation.id, activeConversation.peerId!, headerLabel, "video")}>▶</button>
+            </div>
+          )}
           <div className="chat-room-menu">
             <button
               type="button"
@@ -945,6 +979,7 @@ export function HangOwlerApp() {
       style={{ ["--app-accent" as string]: preferences.accentColor } as React.CSSProperties}
       className={`hangowler-main ${preferences.compactMode ? "is-compact" : ""}`}
     >
+      {callsEnabled && <CallOverlay controller={callController} state={callState} language={authLanguage} />}
       {activeTab === "chats" && (
         <section className="chats-screen chats-screen-redesign">
           <header className="top-bar chats-top-redesign">
@@ -989,19 +1024,41 @@ export function HangOwlerApp() {
         <section className="calls-screen calls-screen-redesign calls-screen-figma">
           <header className="calls-heading-redesign">
             <div><h1>{appText.calls}</h1><p>{appText.callsSubtitle}</p></div>
-            <button type="button" className="calls-new-button" disabled aria-disabled="true" title="Voice and video calling are not available yet">{appText.newCallSoon}</button>
+            {!callsEnabled && <button type="button" className="calls-new-button" disabled aria-disabled="true" title={appText.callingInfo}>{appText.newCallSoon}</button>}
           </header>
-          <div className="calls-filter-row" aria-label="Call history filters">
-            <span className="selected">{appText.allCalls}</span><span aria-disabled="true">{appText.missedCalls}</span><span aria-disabled="true">{appText.recentCalls}</span>
-          </div>
-          <div className="calls-history-empty">
-            <div className="calls-history-section">{appText.today}</div>
-            <div className="calls-empty-state">
-              <span className="calls-empty-icon" aria-hidden="true">◔</span>
-              <strong>{appText.callingNext}</strong>
-              <p>{appText.callingInfo}</p>
+          {callsEnabled ? (
+            <div className="calls-history-empty">
+              <div className="calls-history-section">{callT.startCallTitle}</div>
+              <p className="calls-note">{callT.startCallBody}</p>
+              {conversations.filter(c => !c.isGroup && c.peerId).length === 0 ? (
+                <div className="calls-empty-state"><span className="calls-empty-icon" aria-hidden="true">◔</span><p>{callT.noPrivateChats}</p></div>
+              ) : (
+                <ul className="calls-people">
+                  {conversations.filter(c => !c.isGroup && c.peerId).map(c => (
+                    <li key={c.id} className="calls-person">
+                      <span className="calls-person-avatar" aria-hidden="true">{(c.title.trim().charAt(0) || "?").toUpperCase()}</span>
+                      <strong>{c.title}</strong>
+                      <button type="button" className="chat-call-button" aria-label={`${callT.voiceCall}: ${c.title}`} disabled={callState.phase !== "idle"} onClick={() => void callController.startCall(c.id, c.peerId!, c.title, "audio")}>✆</button>
+                      <button type="button" className="chat-call-button" aria-label={`${callT.videoCall}: ${c.title}`} disabled={callState.phase !== "idle"} onClick={() => void callController.startCall(c.id, c.peerId!, c.title, "video")}>▶</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="calls-note small">{callT.callsNote}</p>
             </div>
-          </div>
+          ) : (<>
+            <div className="calls-filter-row" aria-label={appText.allCalls}>
+              <span className="selected">{appText.allCalls}</span><span aria-disabled="true">{appText.missedCalls}</span><span aria-disabled="true">{appText.recentCalls}</span>
+            </div>
+            <div className="calls-history-empty">
+              <div className="calls-history-section">{appText.today}</div>
+              <div className="calls-empty-state">
+                <span className="calls-empty-icon" aria-hidden="true">◔</span>
+                <strong>{appText.callingNext}</strong>
+                <p>{appText.callingInfo}</p>
+              </div>
+            </div>
+          </>)}
         </section>
       )}
 

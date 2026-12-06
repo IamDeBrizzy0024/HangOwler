@@ -88,5 +88,5 @@ export const SECURITY_HEADERS: Record<string, string> = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   "x-frame-options": "DENY",
-  "permissions-policy": "camera=(), microphone=(), payment=()"
+  "permissions-policy": "camera=(self), microphone=(self), payment=()"
 };

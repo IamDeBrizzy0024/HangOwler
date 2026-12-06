@@ -11,6 +11,8 @@ export interface Conversation {
   id: string;
   title: string;
   isGroup: boolean;
+  /** The other member of a private chat (used to address calls); undefined for groups. */
+  peerId?: string;
   lastMessage: string;
   messages: ChatMessage[];
 }

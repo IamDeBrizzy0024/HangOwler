@@ -8,6 +8,8 @@ on:
     paths:
       - ".github/workflows/preview-deploy.yml"
       - "scripts/preview-integration.ts"
+      - "scripts/preview-calls-e2e.ts"
+      - "public/**"
       - "worker/**"
       - "src/**"
       - "wrangler.jsonc"
@@ -143,6 +145,27 @@ jobs:
           set -o pipefail
           node scripts/preview-integration.ts 2>&1 | tee "$RUNNER_TEMP/integration.log"
           { echo; echo '```'; tail -n 40 "$RUNNER_TEMP/integration.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Install Chromium for the two-browser call test (test tooling only; package.json is unchanged)
+        run: |
+          npm install --no-save --no-fund --no-audit playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Two-browser WebRTC call test against the Preview (fake camera and microphone)
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+          E2E_OUT: ${{ runner.temp }}/e2e-artifacts
+        run: |
+          set -o pipefail
+          node scripts/preview-calls-e2e.ts 2>&1 | tee "$RUNNER_TEMP/calls-e2e.log"
+          { echo; echo '### Call test'; echo '```'; tail -n 30 "$RUNNER_TEMP/calls-e2e.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload call screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: call-e2e
+          path: |
+            ${{ runner.temp }}/e2e-artifacts
+            ${{ runner.temp }}/calls-e2e.log
+          if-no-files-found: ignore
       - name: Remove the throwaway test data from the Preview database
         if: always() && steps.seed.outcome == 'success'
         env:

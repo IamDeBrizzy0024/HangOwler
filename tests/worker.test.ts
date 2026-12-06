@@ -254,10 +254,63 @@ test("call signalling requires conversation membership and an authorized convers
   const { env } = makeEnv(memberDb);
   const response = await call(env, "/api/conversations/11111111-1111-4111-8111-111111111111/call-signal", await authed({
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ targetId: "22222222-2222-4222-8222-222222222222", signal: { type: "offer", sdp: "v=0" } })
+    body: JSON.stringify({ targetId: "22222222-2222-4222-8222-222222222222", signal: { type: "offer", callId: "call-abc12345", media: "video", sdp: "v=0", injected: "dropped" } })
   }));
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { sent: true });
+  assert.deepEqual(await response.json(), { sent: true, delivered: 0 });
+});
+
+test("call signals go only to the recipient's own inbox, sanitised, with the verified sender", async () => {
+  const db = fakeDb([userRule, { match: /conversation_members/, first: () => ({ ok: 1 }) }]);
+  const seen: Array<{ room: string; body: string }> = [];
+  const { env } = makeEnv(db, { CHAT_ROOMS: { idFromName: (n: string) => n, get: (room: string) => ({ fetch: async (_u: unknown, init?: RequestInit) => { seen.push({ room, body: String(init?.body) }); return new Response(JSON.stringify({ sockets: 2 })); } }) } });
+  const target = "22222222-2222-4222-8222-222222222222";
+  const response = await call(env, "/api/conversations/11111111-1111-4111-8111-111111111111/call-signal", await authed({
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ targetId: target, senderId: "spoofed", signal: { type: "ice-candidate", callId: "call-abc12345", candidate: { candidate: "candidate:1 1 udp 1 1.2.3.4 5 typ host", sdpMid: "0", sdpMLineIndex: 0, evil: 1 }, evil: 1 } })
+  }));
+  assert.deepEqual(await response.json(), { sent: true, delivered: 2 });
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].room, `inbox:${target}`);
+  const sent = JSON.parse(seen[0].body);
+  assert.equal(sent.senderId, owl.id);
+  assert.equal(sent.targetId, target);
+  assert.deepEqual(sent.signal, { type: "ice-candidate", callId: "call-abc12345", candidate: { candidate: "candidate:1 1 udp 1 1.2.3.4 5 typ host", sdpMid: "0", sdpMLineIndex: 0 } });
+});
+
+test("call signals with malformed content are rejected", async () => {
+  const db = fakeDb([userRule, { match: /conversation_members/, first: () => ({ ok: 1 }) }]);
+  const { env } = makeEnv(db);
+  const bad: unknown[] = [
+    { type: "offer", callId: "call-abc12345", media: "video" },
+    { type: "offer", callId: "call-abc12345", sdp: "v=0" },
+    { type: "offer", callId: "x", media: "audio", sdp: "v=0" },
+    { type: "offer", callId: "call-abc12345", media: "audio", sdp: "v".repeat(12001) },
+    { type: "answer", callId: "call-abc12345" },
+    { type: "ice-candidate", callId: "call-abc12345", candidate: "string" },
+    { type: "ice-candidate", callId: "call-abc12345", candidate: { candidate: "c", sdpMLineIndex: -1 } },
+    { type: "ring", callId: "call-abc12345" },
+    "offer", null
+  ];
+  for (const signal of bad) {
+    const response = await call(env, "/api/conversations/11111111-1111-4111-8111-111111111111/call-signal", await authed({
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ targetId: "22222222-2222-4222-8222-222222222222", signal })
+    }));
+    assert.equal(response.status, 400, JSON.stringify(signal));
+  }
+  for (const type of ["reject", "hangup", "busy"]) {
+    const ok = await call(env, "/api/conversations/11111111-1111-4111-8111-111111111111/call-signal", await authed({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ targetId: "22222222-2222-4222-8222-222222222222", signal: { type, callId: "call-abc12345" } }) }));
+    assert.equal(ok.status, 200, type);
+  }
+});
+
+test("call inbox socket requires authentication and is tagged with the verified user", async () => {
+  const { env } = makeEnv(fakeDb([userRule]));
+  assert.equal((await call(env, "/api/calls/live", { headers: { upgrade: "websocket" } })).status, 401);
+  const seen: Array<{ room: string; user: string | null }> = [];
+  const { env: env2 } = makeEnv(fakeDb([userRule]), { CHAT_ROOMS: { idFromName: (n: string) => n, get: (room: string) => ({ fetch: async (req: Request) => { seen.push({ room, user: req.headers.get("x-hangowler-user") }); return new Response("{}"); } }) } });
+  await call(env2, "/api/calls/live", await authed({ headers: { upgrade: "websocket", "x-hangowler-user": "spoofed" } }));
+  assert.deepEqual(seen, [{ room: `inbox:${owl.id}`, user: owl.id }]);
 });
 
 test("call signalling rejects recipients outside the conversation", async () => {
@@ -268,7 +321,7 @@ test("call signalling rejects recipients outside the conversation", async () => 
   const { env } = makeEnv(db);
   const response = await call(env, "/api/conversations/11111111-1111-4111-8111-111111111111/call-signal", await authed({
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ targetId: "33333333-3333-4333-8333-333333333333", signal: { type: "offer" } })
+    body: JSON.stringify({ targetId: "33333333-3333-4333-8333-333333333333", signal: { type: "offer", callId: "call-abc12345", media: "audio", sdp: "v=0" } })
   }));
   assert.equal(response.status, 403);
 });
@@ -353,4 +406,11 @@ test("a live-socket request that did not come through the authenticated Worker r
   const room = new ChatRoom({ acceptWebSocket() {}, getWebSockets: () => [] });
   const response = await room.fetch(new Request("https://chat-room/api/conversations/x/live", { headers: { upgrade: "websocket" } }));
   assert.equal(response.status, 401);
+});
+
+test("Permissions-Policy lets this origin (and only this origin) use the microphone and camera for calls", async () => {
+  const response = await call(makeEnv(fakeDb()).env, "/api/health");
+  assert.equal(response.headers.get("permissions-policy"), "camera=(self), microphone=(self), payment=()");
+  const headersFile = (await import("node:fs")).readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
+  assert.match(headersFile, /Permissions-Policy: camera=\(self\), microphone=\(self\), payment=\(\)/);
 });

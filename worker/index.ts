@@ -26,7 +26,7 @@ interface D1PreparedStatement {
 interface D1Result<T> { results: T[]; success: boolean; meta?: { changes?: number }; }
 
 type UserRow = { id: string; username: string; display_name: string; password_hash: string; password_salt: string; bio: string | null; created_at: string };
-type ConversationRow = { id: string; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
+type ConversationRow = { id: string; peer_id?: string | null; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
 type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string };
 
 const DEFAULT_FIREBASE_API_KEY = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
@@ -43,6 +43,34 @@ const json = (data: unknown, status = 200, headers: Record<string,string> = {}) 
 const error = (message: string, status = 400) => json({ error: message }, status);
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
+
+const CALL_SIGNAL_TYPES = ["offer", "answer", "ice-candidate", "reject", "hangup", "busy"];
+/** Whitelist-validate a call signal. Returns a sanitized copy, or null when anything is malformed. */
+export function cleanCallSignal(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const type = typeof raw.type === "string" ? raw.type : "";
+  if (!CALL_SIGNAL_TYPES.includes(type)) return null;
+  const callId = typeof raw.callId === "string" ? raw.callId : "";
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(callId)) return null;
+  const out: Record<string, unknown> = { type, callId };
+  if (type === "offer" || type === "answer") {
+    if (typeof raw.sdp !== "string" || !raw.sdp || raw.sdp.length > 12000) return null;
+    out.sdp = raw.sdp;
+    if (type === "offer") {
+      if (raw.media !== "audio" && raw.media !== "video") return null;
+      out.media = raw.media;
+    }
+  }
+  if (type === "ice-candidate") {
+    const c = raw.candidate as Record<string, unknown> | null;
+    if (!c || typeof c !== "object" || typeof c.candidate !== "string" || c.candidate.length > 2000) return null;
+    const mid = c.sdpMid ?? null; const index = c.sdpMLineIndex ?? null;
+    if ((mid !== null && (typeof mid !== "string" || mid.length > 64)) || (index !== null && (!Number.isInteger(index) || (index as number) < 0 || (index as number) > 16))) return null;
+    out.candidate = { candidate: c.candidate, sdpMid: mid, sdpMLineIndex: index };
+  }
+  return out;
+}
 
 async function authUser(request: Request, env: Env): Promise<UserRow | null> {
   const token = cookieValue(request, SESSION_COOKIE);
@@ -232,8 +260,8 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   if (request.method === "GET" && path === "/api/conversations") {
     // For private chats the stored title is the creator's view of the other person; show each member the *other* person's name.
-    const result = await env.DB.prepare("SELECT c.id, CASE WHEN c.is_group = 1 THEN c.title ELSE COALESCE((SELECT u.display_name FROM conversation_members om JOIN users u ON u.id = om.user_id WHERE om.conversation_id = c.id AND om.user_id != ? LIMIT 1), c.title) END AS title, c.is_group, c.created_at, c.updated_at, c.last_message FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE m.user_id = ? ORDER BY c.updated_at DESC")
-      .bind(user!.id, user!.id).all<ConversationRow>();
+    const result = await env.DB.prepare("SELECT c.id, CASE WHEN c.is_group = 1 THEN c.title ELSE COALESCE((SELECT u.display_name FROM conversation_members om JOIN users u ON u.id = om.user_id WHERE om.conversation_id = c.id AND om.user_id != ? LIMIT 1), c.title) END AS title, CASE WHEN c.is_group = 1 THEN NULL ELSE (SELECT pm.user_id FROM conversation_members pm WHERE pm.conversation_id = c.id AND pm.user_id != ? LIMIT 1) END AS peer_id, c.is_group, c.created_at, c.updated_at, c.last_message FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE m.user_id = ? ORDER BY c.updated_at DESC")
+      .bind(user!.id, user!.id, user!.id).all<ConversationRow>();
     return json({ conversations: result.results ?? [] });
   }
 
@@ -344,6 +372,15 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
   }
 
+  // Per-user call inbox: one authenticated socket per signed-in client, so an incoming call
+  // reaches the callee whichever screen or conversation they currently have open.
+  if (path === "/api/calls/live" && request.method === "GET") {
+    if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return error("WebSocket upgrade required.", 426);
+    const forwarded = new Request(request);
+    forwarded.headers.set("x-hangowler-user", user!.id);
+    return env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(`inbox:${user!.id}`)).fetch(forwarded);
+  }
+
   const callSignalMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/call-signal$/i);
   if (callSignalMatch && request.method === "POST") {
     const conversationId = callSignalMatch[1];
@@ -351,20 +388,21 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!member) return error("Conversation not found.", 404);
     const input = await body(request);
     const targetId = typeof input?.targetId === "string" ? input.targetId : "";
-    const signal = input?.signal as Record<string, unknown> | undefined;
-    const type = typeof signal?.type === "string" ? signal.type : "";
-    if (!targetId || targetId === user!.id || !["offer", "answer", "ice-candidate", "reject", "hangup", "busy"].includes(type)) return error("Invalid call signal.", 400);
+    if (!targetId || targetId === user!.id) return error("Invalid call signal.", 400);
     const target = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, targetId).first();
     if (!target) return error("Call recipient is not in this conversation.", 403);
-    const serialized = JSON.stringify(signal);
-    if (serialized.length > 16000) return error("Call signal is too large.", 413);
-    const roomId = env.CHAT_ROOMS.idFromName(conversationId);
-    await env.CHAT_ROOMS.get(roomId).fetch("https://chat-room/broadcast", {
+    const signal = cleanCallSignal(input?.signal);
+    if (!signal) return error("Invalid call signal.", 400);
+    if (JSON.stringify(signal).length > 16000) return error("Call signal is too large.", 413);
+    const inbox = env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(`inbox:${targetId}`));
+    const result = await inbox.fetch("https://chat-room/broadcast", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ kind: "call-signal", conversationId, senderId: user!.id, targetId, signal })
+      body: JSON.stringify({ kind: "call-signal", conversationId, senderId: user!.id, senderName: user!.display_name, targetId, signal })
     });
-    return json({ sent: true });
+    const delivery = await result.json().catch(() => ({})) as { sockets?: number };
+    // `delivered` is how many of the recipient's live sockets received it; 0 means they are offline.
+    return json({ sent: true, delivered: Number(delivery.sockets) || 0 });
   }
 
   const liveMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/live$/i);

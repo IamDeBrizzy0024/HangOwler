@@ -851,3 +851,31 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
  .auth-premium{padding-left:15px;padding-right:15px}
 }
 
+
+/* ── Calls ─────────────────────────────────────────────────────────────── */
+.chat-call-actions { display: flex; gap: 8px; margin-inline-start: auto; margin-inline-end: 8px; }
+.chat-call-button { min-width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line, #2a2438); background: var(--surface, #1b1726); color: inherit; font-size: 16px; cursor: pointer; }
+.chat-call-button:disabled { opacity: .45; cursor: not-allowed; }
+.calls-people { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+.calls-person { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--surface, #1b1726); }
+.calls-person strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calls-person-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--app-accent, #8b5cf6); color: #fff; font-weight: 700; }
+.calls-note { color: var(--muted, #a79fbd); font-size: 14px; line-height: 1.45; margin: 8px 0; }
+.calls-note.small { font-size: 12px; }
+.call-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: #0e0b16; color: #fff; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); overflow: hidden; }
+.call-remote-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; }
+.call-remote-video.visible { opacity: 1; }
+.call-center { position: relative; z-index: 1; margin-top: 12vh; text-align: center; display: grid; gap: 8px; justify-items: center; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+.call-avatar { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-size: 40px; font-weight: 700; background: #8b5cf6; }
+.call-peer { margin: 8px 0 0; font-size: 24px; }
+.call-status { margin: 0; font-size: 16px; opacity: .85; font-variant-numeric: tabular-nums; }
+.call-error { margin: 8px 0 0; max-width: 320px; font-size: 14px; color: #ffb4b4; }
+.call-local-video { position: absolute; z-index: 2; top: max(16px, env(safe-area-inset-top)); inset-inline-end: 16px; width: 104px; height: 148px; object-fit: cover; border-radius: 16px; border: 2px solid rgba(255,255,255,.35); background: #000; transform: scaleX(-1); }
+.call-local-video.off { opacity: .25; }
+.call-camera-off-note { position: absolute; z-index: 2; top: calc(max(16px, env(safe-area-inset-top)) + 156px); inset-inline-end: 16px; font-size: 11px; opacity: .8; }
+.call-controls { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.call-btn { display: grid; justify-items: center; gap: 6px; min-width: 72px; padding: 12px 8px; border-radius: 20px; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 22px; cursor: pointer; }
+.call-btn small { font-size: 11px; }
+.call-btn.active { background: #fff; color: #0e0b16; }
+.call-btn.accept { background: #1f9d55; }
+.call-btn.decline { background: #d64545; }
