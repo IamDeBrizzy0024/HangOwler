@@ -15,6 +15,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "184282400124-67jk1gsoahmitc49noo7u09t1kpp3rti.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.hangowler.beta",
+            "certificate_hash": "19b869914ba1756730253cec63282d907a1638a0"
+          }
+        },
+        {
           "client_id": "184282400124-bb59r6de26sbgj7l02569aeegdc7lku5.apps.googleusercontent.com",
           "client_type": 3
         }
