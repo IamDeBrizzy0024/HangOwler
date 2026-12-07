@@ -752,13 +752,71 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ read: false });
   }
 
+  // Message controls: every operation is scoped to a conversation the caller belongs to.
+  const messageAction = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages\/([a-f0-9-]+)(?:\/(pin|reactions))?$/i);
+  if (messageAction) {
+    const conversationId = messageAction[1]; const messageId = messageAction[2]; const action = messageAction[3] ?? "";
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(conversationId,user!.id).first();
+    if (!member) return error("Conversation not found.",404);
+    const message = await env.DB.prepare("SELECT id,sender_id,text,deleted_at FROM messages WHERE id=? AND conversation_id=?").bind(messageId,conversationId).first<{id:string;sender_id:string;text:string;deleted_at:string|null}>();
+    if (!message) return error("Message not found.",404);
+    if (action === "pin" && request.method === "POST") {
+      await env.DB.prepare("UPDATE messages SET pinned_at=? WHERE id=? AND conversation_id=?").bind(now(),messageId,conversationId).run();
+      await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({kind:"message-pinned",conversationId,messageId,pinnedAt:now(),pinnedBy:user!.id})});
+      return json({pinned:true});
+    }
+    if (action === "pin" && request.method === "DELETE") {
+      await env.DB.prepare("UPDATE messages SET pinned_at=NULL WHERE id=? AND conversation_id=?").bind(messageId,conversationId).run();
+      await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({kind:"message-unpinned",conversationId,messageId})});
+      return json({pinned:false});
+    }
+    if (action === "reactions" && request.method === "POST") {
+      if (message.deleted_at) return error("Deleted messages cannot be reacted to.",409);
+      const input = await body(request); const emoji = typeof input?.emoji === "string" ? input.emoji : "";
+      if (!["👍","❤️","😂","😮","😢","🙏","🔥","🎉"].includes(emoji)) return error("Choose a supported reaction.");
+      await env.DB.prepare("INSERT INTO message_reactions (message_id,user_id,emoji,created_at) VALUES (?,?,?,?) ON CONFLICT(message_id,user_id) DO UPDATE SET emoji=excluded.emoji,created_at=excluded.created_at").bind(messageId,user!.id,emoji,now()).run();
+      const reactions = await env.DB.prepare("SELECT emoji,COUNT(*) AS count FROM message_reactions WHERE message_id=? GROUP BY emoji ORDER BY emoji").bind(messageId).all<{emoji:string;count:number}>();
+      await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({kind:"message-reactions",conversationId,messageId,reactions:reactions.results ?? []})});
+      return json({reactions:reactions.results ?? []});
+    }
+    if (action === "reactions" && request.method === "DELETE") {
+      await env.DB.prepare("DELETE FROM message_reactions WHERE message_id=? AND user_id=?").bind(messageId,user!.id).run();
+      const reactions = await env.DB.prepare("SELECT emoji,COUNT(*) AS count FROM message_reactions WHERE message_id=? GROUP BY emoji ORDER BY emoji").bind(messageId).all<{emoji:string;count:number}>();
+      await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({kind:"message-reactions",conversationId,messageId,reactions:reactions.results ?? []})});
+      return json({reactions:reactions.results ?? []});
+    }
+    if (!action && request.method === "PATCH") {
+      if (message.sender_id !== user!.id) return error("Only the sender can edit this message.",403);
+      if (message.deleted_at) return error("Deleted messages cannot be edited.",409);
+      const input = await body(request); const text = typeof input?.text === "string" ? input.text.trim() : "";
+      if (!text || text.length > 10000) return error("Edited message must contain 1–10,000 characters.");
+      const editedAt = now();
+      await env.DB.prepare("UPDATE messages SET text=?,edited_at=? WHERE id=? AND conversation_id=? AND sender_id=?").bind(text,editedAt,messageId,conversationId,user!.id).run();
+      await env.DB.prepare("UPDATE conversations SET last_message=?,updated_at=? WHERE id=? AND last_message=?").bind(text.slice(0,240),editedAt,conversationId,message.text.slice(0,240)).run();
+      const updated = {kind:"message-edited",conversationId,messageId,text,editedAt};
+      await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(updated)});
+      return json({message:{id:messageId,text,editedAt}});
+    }
+    if (!action && request.method === "DELETE") {
+      if (message.sender_id !== user!.id) return error("Only the sender can delete this message.",403);
+      const deletedAt = now();
+      await env.DB.batch([
+        env.DB.prepare("UPDATE messages SET text='',attachment_name=NULL,attachment_data_url=NULL,deleted_at=? WHERE id=? AND conversation_id=? AND sender_id=?").bind(deletedAt,messageId,conversationId,user!.id),
+        env.DB.prepare("DELETE FROM message_reactions WHERE message_id=?").bind(messageId)
+      ]);
+      const updated = {kind:"message-deleted",conversationId,messageId,deletedAt};
+      await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(updated)});
+      return json({deleted:true,deletedAt});
+    }
+  }
+
   const messagesMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages$/i);
   if (messagesMatch) {
     const conversationId = messagesMatch[1];
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     if (request.method === "GET") {
-      const result = await env.DB.prepare("SELECT m.id, m.conversation_id, m.sender_id, m.text, m.created_at, m.attachment_name, m.attachment_data_url, (SELECT COUNT(*) FROM conversation_members cm JOIN conversation_read_receipts rr ON rr.conversation_id=cm.conversation_id AND rr.user_id=cm.user_id WHERE cm.conversation_id=m.conversation_id AND cm.user_id!=m.sender_id AND rr.last_read_at>=m.created_at) AS read_by_count FROM (SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) m ORDER BY m.created_at ASC").bind(conversationId).all<MessageRow>();
+      const result = await env.DB.prepare("SELECT m.id, m.conversation_id, m.sender_id, m.text, m.created_at, m.attachment_name, m.attachment_data_url, m.edited_at, m.deleted_at, m.pinned_at, (SELECT COUNT(*) FROM conversation_members cm JOIN conversation_read_receipts rr ON rr.conversation_id=cm.conversation_id AND rr.user_id=cm.user_id WHERE cm.conversation_id=m.conversation_id AND cm.user_id!=m.sender_id AND rr.last_read_at>=m.created_at) AS read_by_count FROM (SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url, edited_at, deleted_at, pinned_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) m ORDER BY m.created_at ASC").bind(conversationId).all<MessageRow>();
       return json({ messages: result.results ?? [] });
     }
     if (request.method === "POST") {
