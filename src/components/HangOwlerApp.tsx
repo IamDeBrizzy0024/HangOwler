@@ -756,7 +756,6 @@ export function HangOwlerApp() {
     };
     void refresh();
     try {
-      const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
       const socketOrigin = API_BASE_URL || window.location.origin;
       const socketUrl = new URL(`/api/conversations/${activeChatId}/live`, socketOrigin);
       socketUrl.protocol = socketUrl.protocol === "https:" ? "wss:" : "ws:";
