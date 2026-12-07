@@ -1,0 +1,180 @@
+// Integration test against a deployed HangOwler PREVIEW. Run by .github/workflows/preview-deploy.yml.
+// Uses throwaway users seeded into the Preview D1 database and session tokens minted with the
+// Preview's own random JWT secret. Nothing here talks to production.
+import WebSocket from "ws";
+import { signToken } from "../worker/auth.ts";
+
+const base = (process.env.PREVIEW_URL ?? "").replace(/\/$/, "");
+const secret = process.env.JWT_SECRET ?? "";
+const users = ["A", "B", "C"].map((key) => ({ key, id: process.env[`USER_${key}_ID`] ?? "", username: process.env[`USER_${key}_NAME`] ?? "" }));
+if (!base || !secret || users.some((u) => !u.id || !u.username)) { console.error("Missing PREVIEW_URL, JWT_SECRET or USER_* environment variables."); process.exit(2); }
+
+const results: Array<{ name: string; ok: boolean; detail?: string }> = [];
+async function check(name: string, fn: () => Promise<void>) {
+  try { await fn(); results.push({ name, ok: true }); console.log(`PASS  ${name}`); }
+  catch (error) { const detail = error instanceof Error ? error.message : String(error); results.push({ name, ok: false, detail }); console.log(`FAIL  ${name}\n      ${detail}`); }
+}
+function expect(condition: unknown, message: string): asserts condition { if (!condition) throw new Error(message); }
+
+const tokens: Record<string, string> = {};
+for (const u of users) tokens[u.key] = await signToken({ id: u.id, username: u.username }, secret);
+
+async function api(path: string, options: { method?: string; token?: string; body?: unknown } = {}) {
+  // Preview secrets can take a short time to propagate to every edge isolate after deployment.
+  // Retry authenticated 401s briefly; persistent failures still fail the test, and anonymous
+  // requests are never retried or granted access.
+  let response: Response | undefined;
+  for (let attempt = 0; attempt < (options.token ? 4 : 1); attempt++) {
+    response = await fetch(base + path, {
+      method: options.method ?? "GET",
+      headers: { origin: base, ...(options.body ? { "content-type": "application/json" } : {}), ...(options.token ? { cookie: `__Host-hangowler_session=${options.token}` } : {}) },
+      ...(options.body ? { body: JSON.stringify(options.body) } : {})
+    });
+    if (response.status !== 401 || attempt === 3) break;
+    await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
+  }
+  const text = await response!.text();
+  let data: any = {}; try { data = text ? JSON.parse(text) : {}; } catch { /* non-JSON body */ }
+  return { status: response!.status, data, headers: response!.headers };
+}
+function openSocket(conversationId: string, token?: string): Promise<WebSocket> {
+  return new Promise((resolve, reject) => {
+    const url = base.replace(/^http/, "ws") + `/api/conversations/${conversationId}/live`;
+    const socket = new WebSocket(url, ["hangowler"], { headers: token ? { Cookie: `__Host-hangowler_session=${token}` } : {} });
+    const timer = setTimeout(() => { try { socket.close(); } catch {} reject(new Error("WebSocket did not open within 15s")); }, 15000);
+    socket.onopen = () => { clearTimeout(timer); resolve(socket); };
+    socket.onerror = () => { clearTimeout(timer); reject(new Error("WebSocket connection refused")); };
+  });
+}
+const nextMessage = (socket: WebSocket) => new Promise<any>((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error("No live message within 15s")), 15000);
+  socket.onmessage = (event) => { clearTimeout(timer); resolve(JSON.parse(String(event.data))); };
+});
+
+let directId = "", groupId = "";
+let groupSocketB: WebSocket | undefined;
+const groupSocketT0 = Date.now();
+const groupSocketLog: string[] = [];
+
+await check("health endpoint returns ok", async () => {
+  const r = await api("/api/health"); expect(r.status === 200 && r.data.ok === true, `status ${r.status} ${JSON.stringify(r.data)}`);
+  expect(r.headers.get("x-content-type-options") === "nosniff", "security header missing");
+});
+await check("browser-style navigation to /api/health still reaches the Worker (not the SPA page)", async () => {
+  const response = await fetch(base + "/api/health", { headers: { "sec-fetch-mode": "navigate", accept: "text/html" } });
+  expect((response.headers.get("content-type") ?? "").includes("json"), `got ${response.headers.get("content-type")}`);
+});
+await check("the SPA shell is served at /", async () => { const response = await fetch(base + "/"); expect(response.status === 200 && (await response.text()).includes('id="root"'), "index.html not served"); });
+await check("API requires authentication", async () => { expect((await api("/api/auth/me")).status === 401, "expected 401"); expect((await api("/api/conversations")).status === 401, "expected 401"); });
+await check("forged and garbage tokens are rejected", async () => { expect((await api("/api/auth/me", { token: "garbage" })).status === 401, "garbage accepted"); expect((await api("/api/auth/me", { token: await signToken({ id: users[0].id, username: "x" }, "wrong-secret") })).status === 401, "wrong-secret token accepted"); });
+await check("JavaScript-readable bearer tokens are rejected", async () => { const response = await fetch(base + "/api/auth/me", { headers: { authorization: `Bearer ${tokens.A}` } }); expect(response.status === 401, `bearer token accepted: ${response.status}`); });
+await check("legacy registration is closed", async () => { expect((await api("/api/auth/register", { method: "POST", body: { username: "x", password: "y" } })).status === 410, "expected 410"); });
+await check("Firebase endpoint rejects missing, garbage and wrong-project tokens", async () => {
+  expect((await api("/api/auth/firebase", { method: "POST", body: {} })).status === 401, "empty token accepted");
+  expect((await api("/api/auth/firebase", { method: "POST", body: { idToken: "garbage" } })).status === 401, "garbage token accepted");
+  const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url");
+  const foreign = `${b64({ alg: "RS256" })}.${b64({ aud: "other-project", iss: "https://securetoken.google.com/other-project" })}.sig`;
+  expect((await api("/api/auth/firebase", { method: "POST", body: { idToken: foreign } })).status === 401, "foreign-project token accepted");
+});
+await check("Firebase endpoint asks Google to verify a correctly-shaped but forged token and refuses it", async () => {
+  const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url");
+  const project = "nightowler-15dd5";
+  const forged = `${b64({ alg: "RS256", kid: "x" })}.${b64({ aud: project, iss: `https://securetoken.google.com/${project}`, sub: "forged", exp: 4102444800 })}.c2ln`;
+  const r = await api("/api/auth/firebase", { method: "POST", body: { idToken: forged } }); expect(r.status === 401, `expected 401 got ${r.status}`);
+});
+await check("seeded users can read their profile without leaking secrets", async () => {
+  const r = await api("/api/auth/me", { token: tokens.A }); expect(r.status === 200 && r.data.user?.id === users[0].id, `status ${r.status}`);
+  expect(!JSON.stringify(r.data).match(/password|hash|salt/i), "password material leaked");
+});
+await check("profile update persists", async () => {
+  const r = await api("/api/auth/me", { method: "PATCH", token: tokens.A, body: { displayName: "CI Owl A", bio: "integration test" } }); expect(r.status === 200 && r.data.user.displayName === "CI Owl A", `status ${r.status}`);
+  expect((await api("/api/auth/me", { token: tokens.A })).data.user.bio === "integration test", "bio not persisted");
+});
+await check("user search finds handle-style users", async () => { const r = await api(`/api/users/search?q=${encodeURIComponent(users[1].username.slice(0, 12))}`, { token: tokens.A }); expect(r.data.users?.some((u: any) => u.username === users[1].username), "B not found"); });
+await check("direct conversation is created once and shows the OTHER person's name to each side", async () => {
+  const r = await api("/api/conversations", { method: "POST", token: tokens.A, body: { title: users[1].username, isGroup: false } }); expect(r.status === 201 && r.data.conversation?.id, `status ${r.status} ${JSON.stringify(r.data)}`); directId = r.data.conversation.id;
+  const again = await api("/api/conversations", { method: "POST", token: tokens.A, body: { title: users[1].username, isGroup: false } }); expect(again.data.conversation?.id === directId, "duplicate conversation created");
+  const listA = (await api("/api/conversations", { token: tokens.A })).data.conversations.find((c: any) => c.id === directId);
+  const listB = (await api("/api/conversations", { token: tokens.B })).data.conversations.find((c: any) => c.id === directId);
+  expect(listA && listB, "conversation missing for a participant"); expect(listA.title === "CI Owl B", `A sees "${listA.title}"`); expect(listB.title === "CI Owl A", `B sees "${listB.title}"`);
+});
+await check("non-members cannot read, write or connect to a conversation", async () => {
+  expect((await api(`/api/conversations/${directId}/messages`, { token: tokens.C })).status === 404, "outsider read");
+  expect((await api(`/api/conversations/${directId}/messages`, { method: "POST", token: tokens.C, body: { text: "hi" } })).status === 404, "outsider write");
+  let connected = false; try { (await openSocket(directId, tokens.C)).close(); connected = true; } catch { /* expected */ }
+  expect(!connected, "outsider opened a live socket");
+});
+await check("live chat: message sent by A arrives on B's WebSocket and is stored", async () => {
+  const socket = await openSocket(directId, tokens.B);
+  try {
+    const pending = nextMessage(socket); const text = `hello from CI ${Date.now()}`;
+    const sent = await api(`/api/conversations/${directId}/messages`, { method: "POST", token: tokens.A, body: { text } }); expect(sent.status === 201, `send status ${sent.status}`);
+    const live = await pending; expect(live.text === text && live.senderId === users[0].id, `unexpected live payload ${JSON.stringify(live)}`);
+    const history = await api(`/api/conversations/${directId}/messages`, { token: tokens.B }); expect(history.data.messages.some((m: any) => m.text === text), "message not in history");
+  } finally { socket.close(); }
+});
+await check("WebSocket without a token is refused", async () => { let connected = false; try { (await openSocket(directId)).close(); connected = true; } catch { /* expected */ } expect(!connected, "anonymous socket accepted"); });
+await check("message validation", async () => { for (const text of ["", "   "]) expect((await api(`/api/conversations/${directId}/messages`, { method: "POST", token: tokens.A, body: { text } })).status === 400, "blank accepted"); });
+await check("group chat: create, invite, list members, owner-only invites", async () => {
+  const g = await api("/api/conversations", { method: "POST", token: tokens.A, body: { title: "CI Group", isGroup: true } }); expect(g.status === 201, `status ${g.status}`); groupId = g.data.conversation.id;
+  expect((await api(`/api/conversations/${groupId}/members`, { method: "POST", token: tokens.A, body: { username: users[1].username } })).status === 201, "invite failed");
+  expect((await api(`/api/conversations/${groupId}/members`, { token: tokens.B })).data.members.length === 2, "member list wrong");
+  expect((await api(`/api/conversations/${groupId}/members`, { method: "POST", token: tokens.B, body: { username: users[2].username } })).status === 403, "non-owner could invite");
+  groupSocketB = await openSocket(groupId, tokens.B);
+  // Record everything this socket reports, so a failure in the leave check can say what actually happened.
+  for (const type of ["message", "error", "close"] as const) {
+    groupSocketB.addEventListener(type, (event: any) => groupSocketLog.push(`${Date.now() - groupSocketT0}ms ${type}${type === "close" ? ` code=${event.code} reason="${event.reason}" wasClean=${event.wasClean}` : ""}`));
+  }
+});
+await check("location sharing: request approval, share, see, stop", async () => {
+  const request = await api(`/api/conversations/${directId}/locations/requests`, { method: "POST", token: tokens.A, body: {} });
+  expect(request.status === 200 && request.data.requested === 1, `approval request failed: ${request.status} ${JSON.stringify(request.data)}`);
+  const pending = await api(`/api/conversations/${directId}/locations/requests`, { token: tokens.B });
+  expect(pending.data.requests?.some((r: any) => r.owner_id === users[0].id), "B did not receive location approval request");
+  const approved = await api(`/api/conversations/${directId}/locations/requests/${users[0].id}`, { method: "POST", token: tokens.B, body: { decision: "approve" } });
+  expect(approved.data.decision === "approved", "B could not approve location sharing");
+  const shared = await api(`/api/conversations/${directId}/locations`, { method: "POST", token: tokens.A, body: { latitude: -6.1659, longitude: 39.2026, accuracy: 10 } });
+  expect(shared.data.shared === true, `share failed: ${shared.status} ${JSON.stringify(shared.data)}`);
+  expect((await api(`/api/conversations/${directId}/locations`, { token: tokens.B })).data.locations.some((l: any) => l.owner_id === users[0].id), "B cannot see location");
+  expect((await api(`/api/conversations/${directId}/locations`, { method: "DELETE", token: tokens.A })).data.stopped === true, "stop failed");
+  expect(!(await api(`/api/conversations/${directId}/locations`, { token: tokens.B })).data.locations.some((l: any) => l.owner_id === users[0].id), "location still visible");
+  expect((await api(`/api/conversations/${directId}/locations`, { method: "POST", token: tokens.A, body: { latitude: 999, longitude: 0 } })).status === 400, "bad GPS accepted");
+});
+await check("push subscription lifecycle", async () => {
+  const endpoint = `https://push.example.invalid/${users[0].id}`;
+  expect((await api("/api/push/subscribe", { method: "POST", token: tokens.A, body: { endpoint, keys: { p256dh: "k", auth: "a" } } })).data.subscribed === true, "subscribe failed");
+  expect((await api("/api/push/unsubscribe", { method: "POST", token: tokens.A, body: { endpoint } })).data.unsubscribed === true, "unsubscribe failed");
+});
+// Cloudflare tears the TCP connection down ~10.4s after a SERVER-initiated close (measured on Preview with Node 24: identical for
+// close codes 4403, 1000 and none; client-initiated closes finish in <40ms). Node's WebSocket never hangs up first, whereas
+// browsers do. So the final `close` event gets a window that comfortably covers that platform timer; everything that proves the
+// leaver is cut off (server handshake, socket no longer OPEN, no further delivery) is asserted on a much tighter clock below.
+const PLATFORM_TEARDOWN_WINDOW_MS = 30000;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+await check("leaving a conversation removes only the caller's membership", async () => {
+  const socket = groupSocketB!;
+  // Register listeners before DELETE: the close handshake can finish before the HTTP response reaches this process.
+  const closeEvent = new Promise<{ code: number; clean: boolean } | null>((resolve) => { socket.onclose = (event) => resolve({ code: event.code, clean: event.wasClean }); setTimeout(() => resolve(null), PLATFORM_TEARDOWN_WINDOW_MS); });
+  let deliveredAfterLeaving = 0;
+  socket.addEventListener("message", () => { deliveredAfterLeaving++; });
+  const left = await api(`/api/conversations/${groupId}`, { method: "DELETE", token: tokens.B });
+  expect(left.data.left === true, "leave failed");
+  expect(left.data.evicted === 1 && left.data.open === 0 && !left.data.closing, `the chat room did not finish closing the leaver's socket (leave response: ${JSON.stringify(left.data)})`);
+  const stillOpenDeadline = Date.now() + 3000;
+  while (socket.readyState === 1 && Date.now() < stillOpenDeadline) await sleep(50);
+  expect(socket.readyState !== 1, `the member who left still has an OPEN live socket 3s later (leave response: ${JSON.stringify(left.data)})`);
+  expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.B })).status === 404, "left member still has access");
+  const afterLeave = await api(`/api/conversations/${groupId}/messages`, { method: "POST", token: tokens.A, body: { text: `after B left ${Date.now()}` } });
+  expect(afterLeave.status === 201, "owner lost access");
+  const closed = await closeEvent;
+  expect(closed, `the leaver's socket never reached CLOSED within ${PLATFORM_TEARDOWN_WINDOW_MS / 1000}s (events: ${groupSocketLog.join("; ") || "none"})`);
+  expect(closed.code === 4403 && closed.clean, `unexpected close: code ${closed.code}, clean ${closed.clean}`);
+  expect(deliveredAfterLeaving === 0, `${deliveredAfterLeaving} live message(s) were delivered to a member who had already left`);
+  expect((await api(`/api/conversations/${groupId}/messages`, { token: tokens.A })).status === 200, "owner lost access");
+  expect((await api(`/api/conversations/${groupId}/members`, { token: tokens.A })).data.members.every((member: any) => member.user_id !== users[1].id), "left member remains in the group");
+});
+await check("unknown API route is 404 when signed in", async () => { expect((await api("/api/not-a-route", { token: tokens.A })).status === 404, "expected 404"); });
+
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} preview checks passed`);
+process.exit(failed.length ? 1 : 0);
