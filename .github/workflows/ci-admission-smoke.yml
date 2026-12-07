@@ -1,0 +1,21 @@
+name: HangOwler CI Admission Smoke Test
+on:
+  push:
+    branches: [test/firebase-auth-verification]
+    paths:
+      - ".github/workflows/ci-admission-smoke.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hangowler-ci-admission-smoke
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Confirm GitHub Actions can create and start a job
+        run: |
+          echo "GitHub Actions successfully created a job for HangOwler."
+          node --version
