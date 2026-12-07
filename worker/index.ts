@@ -373,6 +373,72 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ users: (result.results ?? []).map(publicUser) });
   }
 
+  // Channels are a separate publishing product, not group conversations.
+  if (path === "/api/channels" && request.method === "GET") {
+    const result = await env.DB.prepare(
+      "SELECT c.id, c.title, c.username, c.description, c.is_public, c.owner_id, c.created_at, (SELECT COUNT(*) FROM channel_subscribers s WHERE s.channel_id=c.id) AS subscriber_count, EXISTS(SELECT 1 FROM channel_subscribers s WHERE s.channel_id=c.id AND s.user_id=?) AS subscribed FROM channels c WHERE c.is_public=1 OR EXISTS(SELECT 1 FROM channel_subscribers s WHERE s.channel_id=c.id AND s.user_id=?) ORDER BY c.updated_at DESC LIMIT 100"
+    ).bind(user!.id, user!.id).all<Record<string, unknown>>();
+    return json({ channels: result.results ?? [] });
+  }
+
+  if (path === "/api/channels" && request.method === "POST") {
+    const input = await body(request);
+    const title = typeof input?.title === "string" ? input.title.trim() : "";
+    const username = typeof input?.username === "string" ? input.username.trim().replace(/^@/, "").toLowerCase() : "";
+    const description = typeof input?.description === "string" ? input.description.trim() : "";
+    const isPublic = input?.isPublic !== false;
+    if (title.length < 2 || title.length > 60) return error("Channel name must be 2–60 characters.");
+    if (!validUsername(username)) return error("Channel username must be 3–24 letters, numbers or underscores.");
+    if (description.length > 255) return error("Channel description must be 255 characters or less.");
+    const channelId = id(); const created = now();
+    try {
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO channels (id, owner_id, title, username, description, is_public, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(channelId, user!.id, title, username, description, isPublic ? 1 : 0, created, created),
+        env.DB.prepare("INSERT INTO channel_subscribers (channel_id, user_id, role, joined_at) VALUES (?, ?, 'owner', ?)").bind(channelId, user!.id, created)
+      ]);
+    } catch { return error("That channel username is already taken. Choose another.", 409); }
+    return json({ channel: { id: channelId, title, username, description, is_public: isPublic ? 1 : 0, owner_id: user!.id, subscriber_count: 1, subscribed: 1 } }, 201);
+  }
+
+  const channelMatch = path.match(/^\/api\/channels\/([a-f0-9-]+)(?:\/(subscribe|posts))?$/i);
+  if (channelMatch) {
+    const channelId = channelMatch[1];
+    const action = channelMatch[2] ?? "";
+    const channel = await env.DB.prepare("SELECT id, owner_id, title, username, description, is_public FROM channels WHERE id=?").bind(channelId).first<{id:string;owner_id:string;title:string;username:string;description:string;is_public:number}>();
+    if (!channel) return error("Channel not found.", 404);
+    const membership = await env.DB.prepare("SELECT role FROM channel_subscribers WHERE channel_id=? AND user_id=?").bind(channelId, user!.id).first<{role:string}>();
+    if (action === "subscribe" && request.method === "POST") {
+      if (!channel.is_public && !membership) return error("This is a private channel. Ask its owner for an invite.", 403);
+      await env.DB.prepare("INSERT OR IGNORE INTO channel_subscribers (channel_id,user_id,role,joined_at) VALUES (?,?,'subscriber',?)").bind(channelId,user!.id,now()).run();
+      return json({ subscribed: true });
+    }
+    if (action === "subscribe" && request.method === "DELETE") {
+      if (membership?.role === "owner") return error("The channel owner cannot leave their own channel. Transfer ownership or delete it first.", 409);
+      await env.DB.prepare("DELETE FROM channel_subscribers WHERE channel_id=? AND user_id=?").bind(channelId,user!.id).run();
+      return json({ subscribed: false });
+    }
+    if (action === "posts" && request.method === "GET") {
+      if (!channel.is_public && !membership) return error("Channel not found.", 404);
+      const posts = await env.DB.prepare("SELECT p.id,p.text,p.created_at,p.edited_at,p.author_id,u.display_name AS author_name FROM channel_posts p JOIN users u ON u.id=p.author_id WHERE p.channel_id=? ORDER BY p.created_at DESC LIMIT 100").bind(channelId).all<Record<string,unknown>>();
+      return json({ posts: posts.results ?? [] });
+    }
+    if (action === "posts" && request.method === "POST") {
+      if (!membership || !["owner","admin"].includes(membership.role)) return error("Only channel owners and admins can publish posts.", 403);
+      const input = await body(request);
+      const content = typeof input?.text === "string" ? input.text.trim() : "";
+      if (!content || content.length > 10000) return error("A channel post must be 1–10,000 characters.");
+      const postId = id(); const created = now();
+      await env.DB.prepare("INSERT INTO channel_posts (id,channel_id,author_id,text,created_at) VALUES (?,?,?,?,?)").bind(postId,channelId,user!.id,content,created).run();
+      await env.DB.prepare("UPDATE channels SET updated_at=? WHERE id=?").bind(created,channelId).run();
+      return json({ post: { id:postId, channel_id:channelId, author_id:user!.id, text:content, created_at:created } },201);
+    }
+    if (!action && request.method === "GET") {
+      if (!channel.is_public && !membership) return error("Channel not found.",404);
+      const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM channel_subscribers WHERE channel_id=?").bind(channelId).first<{total:number}>();
+      return json({ channel: { ...channel, subscriber_count:count?.total ?? 0, subscribed:Boolean(membership), role:membership?.role ?? null } });
+    }
+  }
+
   if (request.method === "GET" && path === "/api/conversations") {
     // For private chats the stored title is the creator's view of the other person; show each member the *other* person's name.
     const result = await env.DB.prepare("SELECT c.id, CASE WHEN c.is_group = 1 THEN c.title ELSE COALESCE((SELECT u.display_name FROM conversation_members om JOIN users u ON u.id = om.user_id WHERE om.conversation_id = c.id AND om.user_id != ? LIMIT 1), c.title) END AS title, CASE WHEN c.is_group = 1 THEN NULL ELSE (SELECT pm.user_id FROM conversation_members pm WHERE pm.conversation_id = c.id AND pm.user_id != ? LIMIT 1) END AS peer_id, c.is_group, c.created_at, c.updated_at, c.last_message FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE m.user_id = ? ORDER BY c.updated_at DESC")
