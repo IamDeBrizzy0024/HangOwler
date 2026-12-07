@@ -1,6 +1,13 @@
 package com.hangowler.beta;
 
 import android.Manifest;
+import android.content.Context;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.os.Build;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -16,6 +23,54 @@ import com.google.firebase.messaging.FirebaseMessaging;
   @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
 })
 public class HangOwlerPushPlugin extends Plugin {
+  private Ringtone incomingRingtone;
+  private Vibrator incomingVibrator;
+
+  @PluginMethod
+  public void startIncomingAlert(PluginCall call) {
+    try {
+      Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+      if (ringtoneUri == null) ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+      if (incomingRingtone == null && ringtoneUri != null) {
+        incomingRingtone = RingtoneManager.getRingtone(getContext(), ringtoneUri);
+        if (Build.VERSION.SDK_INT >= 28) incomingRingtone.setLooping(true);
+      }
+      if (incomingRingtone != null && !incomingRingtone.isPlaying()) incomingRingtone.play();
+      if (Build.VERSION.SDK_INT >= 31) {
+        VibratorManager manager = (VibratorManager) getContext().getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+        incomingVibrator = manager == null ? null : manager.getDefaultVibrator();
+      } else {
+        incomingVibrator = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+      }
+      if (incomingVibrator != null && incomingVibrator.hasVibrator()) {
+        long[] pattern = {0, 700, 450, 700, 900};
+        if (Build.VERSION.SDK_INT >= 26) incomingVibrator.vibrate(VibrationEffect.createWaveform(pattern, 0));
+        else incomingVibrator.vibrate(pattern, 0);
+      }
+      call.resolve();
+    } catch (Exception error) {
+      call.reject("Could not start incoming-call ringtone and vibration.", error);
+    }
+  }
+
+  @PluginMethod
+  public void stopIncomingAlert(PluginCall call) {
+    stopAlert();
+    call.resolve();
+  }
+
+  private void stopAlert() {
+    try { if (incomingRingtone != null && incomingRingtone.isPlaying()) incomingRingtone.stop(); } catch (Exception ignored) { }
+    try { if (incomingVibrator != null) incomingVibrator.cancel(); } catch (Exception ignored) { }
+  }
+
+  @Override
+  protected void handleOnDestroy() {
+    stopAlert();
+    super.handleOnDestroy();
+  }
+
+
   @PluginMethod
   public void requestPermission(PluginCall call) {
     if (Build.VERSION.SDK_INT < 33) {
