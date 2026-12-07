@@ -742,7 +742,7 @@ export function HangOwlerApp() {
       socket.onmessage = event => {
         if (stopped) return;
         try {
-          const message = JSON.parse(String(event.data)) as { kind?: string; id?: string; senderId?: string; text?: string; createdAt?: string; attachmentName?: string|null; attachmentDataUrl?: string|null; conversationId?: string; senderName?: string; signal?: unknown };
+          const message = JSON.parse(String(event.data)) as { kind?: string; id?: string; messageId?: string; senderId?: string; text?: string; createdAt?: string; editedAt?: string; deletedAt?: string; pinnedAt?: string; reactions?: Array<{emoji:string;count:number}>; attachmentName?: string|null; attachmentDataUrl?: string|null; conversationId?: string; senderName?: string; signal?: unknown };
           if (message.kind === "call-signal") {
             void callController.onSignal(message as Parameters<CallController["onSignal"]>[0]);
             return;
