@@ -475,7 +475,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (invited.id === user!.id) return error("You already own this channel.");
       if (await env.DB.prepare("SELECT 1 AS ok FROM channel_subscribers WHERE channel_id=? AND user_id=?").bind(channelId,invited.id).first()) return error("That person is already a channel member.",409);
       await env.DB.prepare("INSERT INTO channel_invites (channel_id,user_id,invited_by,created_at) VALUES (?,?,?,?) ON CONFLICT(channel_id,user_id) DO UPDATE SET invited_by=excluded.invited_by,created_at=excluded.created_at").bind(channelId,invited.id,user!.id,now()).run();
-      void sendUserPush(env,invited.id,"HangOwler channel invitation",user!.display_name+" invited you to "+channel.title,"/#contacts","channel-invite-"+channelId);
+      await sendUserPush(env,invited.id,"HangOwler channel invitation",user!.display_name+" invited you to "+channel.title,"/#contacts","channel-invite-"+channelId);
       return json({ invited:true },201);
     }
     if (action === "posts" && request.method === "GET") {
@@ -606,7 +606,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
     const created = now();
     await env.DB.prepare("INSERT INTO group_invites (id,conversation_id,inviter_id,invitee_id,status,created_at,updated_at) VALUES (?,?,?,?,'pending',?,?) ON CONFLICT(conversation_id,invitee_id) DO UPDATE SET inviter_id=excluded.inviter_id,status='pending',updated_at=excluded.updated_at").bind(id(),conversationId,user!.id,invited.id,created,created).run();
-    void sendUserPush(env,invited.id,"HangOwler group invitation",user!.display_name+" invited you to "+conversation.title,"/#contacts","group-invite-"+conversationId);
+    await sendUserPush(env,invited.id,"HangOwler group invitation",user!.display_name+" invited you to "+conversation.title,"/#contacts","group-invite-"+conversationId);
     return json({ invited: true }, 201);
   }
 
