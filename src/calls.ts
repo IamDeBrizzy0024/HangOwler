@@ -62,7 +62,7 @@ export class CallController {
   private state: CallState = idle();
   private listeners = new Set<(state: CallState) => void>();
   private inboxListeners = new Set<(connected: boolean) => void>();
-  private inboxListeners = new Set<(connected: boolean) => void>();
+  private inboxConnected = false;
   private pc: RTCPeerConnection | null = null;
   private inbox: WebSocket | null = null;
   private inboxWanted = false;
@@ -91,7 +91,8 @@ export class CallController {
     return () => { this.inboxListeners.delete(listener); };
   }
   private setInboxConnected(connected: boolean) {
-    if (connected === this.inboxOpen) return;
+    if (connected === this.inboxConnected) return;
+    this.inboxConnected = connected;
     this.inboxListeners.forEach((listener) => listener(connected));
   }
   private set(patch: Partial<CallState>) { this.state = { ...this.state, ...patch }; this.listeners.forEach((l) => l(this.state)); }
@@ -104,7 +105,11 @@ export class CallController {
     const url = `${scheme}//${window.location.host}/api/calls/live`;
     const socket = this.deps.wsFactory ? this.deps.wsFactory(url) : new WebSocket(url, ["hangowler"]);
     this.inbox = socket;
-    socket.onopen = () => { this.inboxAttempts = 0; this.setInboxConnected(true); };
+    socket.onopen = () => {
+      if (this.inbox !== socket || !this.inboxWanted) return;
+      this.inboxAttempts = 0;
+      this.setInboxConnected(true);
+    };
     socket.onmessage = (event) => { try { this.onSignal(JSON.parse(String(event.data)) as InboundSignal); } catch { /* ignore malformed frames */ } };
     socket.onclose = () => {
       if (this.inbox === socket) this.inbox = null;
@@ -122,7 +127,7 @@ export class CallController {
     this.setInboxConnected(false);
     try { socket?.close(); } catch { /* ignore */ }
   }
-  get inboxOpen(): boolean { return this.inbox?.readyState === 1; }
+  get inboxOpen(): boolean { return this.inboxConnected && this.inbox?.readyState === 1; }
 
   // ── signalling out ─────────────────────────────────────────────────────────
   private async send(signal: Record<string, unknown>, conversationId = this.state.conversationId, peerId = this.state.peerId): Promise<number> {
