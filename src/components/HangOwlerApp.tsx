@@ -275,6 +275,8 @@ export function HangOwlerApp() {
   const [supportMessage, setSupportMessage] = useState("");
 
   const [userId, setUserId] = useState("");
+  // Tracks a verified server identity independently of React render timing while startup data loads.
+  const identityLoadedRef = useRef(false);
   const [authToken, setAuthToken] = useState<string>("cookie-session");
   const [authLoading, setAuthLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
@@ -485,6 +487,8 @@ export function HangOwlerApp() {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Could not finish Firebase sign-in.");
+    if (!data?.user?.id) throw new Error("Firebase sign-in returned no HangOwler account.");
+    identityLoadedRef.current = true;
     window.localStorage.removeItem("hangowler_token");
     setConversations([]);
     setAuthToken("cookie-session"); setUserId(data.user.id);
@@ -668,6 +672,7 @@ export function HangOwlerApp() {
         setUserId(data.user.id);
         const displayName = String(data.user.displayName ?? "").trim();
         const username = String(data.user.username ?? "").trim();
+        identityLoadedRef.current = Boolean(displayName || username);
         setProfile(prev => ({ ...prev, displayName: displayName || username, username, bio: data.user.bio ?? "", profileVisibility: data.user.profileVisibility ?? "public", isAuthenticated: true }));
         setUsernameRequired(Boolean(data.usernameRequired));
         setUsernameDraft(username);
@@ -677,8 +682,10 @@ export function HangOwlerApp() {
         // Never render an empty authenticated profile (the misleading single "H" avatar).
         if (!cancelled && await restoreSessionFromFirebase()) return;
         if (!cancelled) {
-          const hasLoadedIdentity = Boolean(profile.displayName.trim() || profile.username.trim());
-          setProfile(prev => ({ ...prev, isAuthenticated: hasLoadedIdentity }));
+          // Do not use the stale profile captured before /api/auth/me completed: a later
+          // conversations/messages failure must not erase a successfully loaded identity.
+          const hasLoadedIdentity = identityLoadedRef.current || Boolean(profile.displayName.trim() || profile.username.trim());
+          setProfile(prev => ({ ...prev, isAuthenticated: hasLoadedIdentity || Boolean(prev.displayName.trim() || prev.username.trim()) }));
           if (!hasLoadedIdentity) {
             setAuthMode("login");
             setAuthError("HangOwler couldn't load your account details. Your account hasn't been deleted. Check your connection and sign in again.");
