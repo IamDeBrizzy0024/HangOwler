@@ -1151,7 +1151,6 @@ export function HangOwlerApp() {
   // Voice and video calling are enabled in Preview and the beta app.
   const callsEnabled = true;
   const [callState, setCallState] = useState<CallState>(() => callController.getState());
-  const [callInboxConnected, setCallInboxConnected] = useState(false);
   const [callHistory, setCallHistory] = useState<CallHistoryEntry[]>(() => {
     try { const saved = JSON.parse(window.localStorage.getItem("hangowler_call_history") || "[]"); return Array.isArray(saved) ? saved.filter((item: any) => item && typeof item.callId === "string" && typeof item.conversationId === "string" && typeof item.peerId === "string").slice(0,100) : []; } catch { return []; }
   });
@@ -1160,7 +1159,6 @@ export function HangOwlerApp() {
   const lastLoggedCall = useRef<string | null>(null);
   const callT = callText(authLanguage);
   useEffect(() => callController.subscribe(setCallState), [callController]);
-  useEffect(() => callController.subscribeInbox(setCallInboxConnected), [callController]);
   useEffect(() => {
     if (!callsEnabled || !profile.isAuthenticated) return;
     callController.startInbox();
@@ -1733,7 +1731,7 @@ export function HangOwlerApp() {
             <strong>{profile.displayName || profile.username}</strong>
             <span>@{profile.username}</span>
             {profile.bio?.trim() && <p>{profile.bio}</p>}
-            <span className={`profile-availability-badge ${callInboxConnected ? "online" : "away"}`}><i />{callInboxConnected ? appText.online : appText.away}</span>
+            <span className={`profile-availability-badge ${profile.status === "online" ? "online" : "away"}`}><i />{profile.status === "online" ? appText.online : appText.away}</span>
           </div>
           <div className="profile-stats-card">
             <div><b>—</b><small>Contacts</small></div>
