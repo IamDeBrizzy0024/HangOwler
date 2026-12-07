@@ -736,6 +736,13 @@ async function route(request: Request, env: Env): Promise<Response> {
     await env.DB.prepare("INSERT INTO conversation_read_receipts (conversation_id,user_id,last_read_at) VALUES (?,?,?) ON CONFLICT(conversation_id,user_id) DO UPDATE SET last_read_at=excluded.last_read_at").bind(conversationId,user!.id,readAt).run();
     return json({ read: true, readAt });
   }
+  if (readMatch && request.method === "DELETE") {
+    const conversationId = readMatch[1];
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
+    if (!member) return error("Conversation not found.", 404);
+    await env.DB.prepare("DELETE FROM conversation_read_receipts WHERE conversation_id=? AND user_id=?").bind(conversationId,user!.id).run();
+    return json({ read: false });
+  }
 
   const messagesMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages$/i);
   if (messagesMatch) {
