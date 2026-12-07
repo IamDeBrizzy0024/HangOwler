@@ -140,8 +140,12 @@ await check("WebSocket without a token is refused", async () => { let connected 
 await check("message validation", async () => { for (const text of ["", "   "]) expect((await api(`/api/conversations/${directId}/messages`, { method: "POST", token: tokens.A, body: { text } })).status === 400, "blank accepted"); });
 await check("group chat: create, invite, list members, owner-only invites", async () => {
   const g = await api("/api/conversations", { method: "POST", token: tokens.A, body: { title: "CI Group", isGroup: true } }); expect(g.status === 201, `status ${g.status}`); groupId = g.data.conversation.id;
-  expect((await api(`/api/conversations/${groupId}/members`, { method: "POST", token: tokens.A, body: { username: users[1].username } })).status === 201, "invite failed");
-  expect((await api(`/api/conversations/${groupId}/members`, { token: tokens.B })).data.members.length === 2, "member list wrong");
+  const invitation = await api(`/api/conversations/${groupId}/members`, { method: "POST", token: tokens.A, body: { username: users[1].username } });
+  expect(invitation.status === 201 && invitation.data.invited === true, "group invitation was not created");
+  const inbox = await api("/api/group-invites", { token: tokens.B });
+  expect(inbox.data.invites?.some((invite: any) => invite.conversation_id === groupId), "invitee did not receive the pending invitation");
+  expect((await api(`/api/conversations/${groupId}/invites/accept`, { method: "POST", token: tokens.B })).data.accepted === true, "invitee could not accept the invitation");
+  expect((await api(`/api/conversations/${groupId}/members`, { token: tokens.B })).data.members.length === 2, "member list wrong after acceptance");
   expect((await api(`/api/conversations/${groupId}/members`, { method: "POST", token: tokens.B, body: { username: users[2].username } })).status === 403, "non-owner could invite");
   groupSocketB = await openSocket(groupId, tokens.B);
   // Record everything this socket reports, so a failure in the leave check can say what actually happened.
