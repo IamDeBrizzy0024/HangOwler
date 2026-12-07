@@ -189,17 +189,17 @@ jobs:
           set -euo pipefail
           SHA="$(cat "$RUNNER_TEMP/apk.sha256")"
           printf '{"versionCode":%s,"versionName":"%s","sha256":"%s"}\\n' "$VERSION_CODE" "$VERSION_NAME" "$SHA" > "$RUNNER_TEMP/update.json"
-          npx wrangler r2 bucket create hangowler-beta-updates 2>/dev/null || true
-          npx wrangler r2 object put hangowler-beta-updates/latest.apk --remote --file "$RUNNER_TEMP/HangOwler-beta.apk" --content-type application/vnd.android.package-archive
-          npx wrangler r2 object put hangowler-beta-updates/latest.json --remote --file "$RUNNER_TEMP/update.json" --content-type application/json
-          # Read both objects back from the real bucket and compare, so a local-only or partial upload fails here.
-          npx wrangler r2 object get hangowler-beta-updates/latest.apk --remote --file "$RUNNER_TEMP/roundtrip.apk"
-          npx wrangler r2 object get hangowler-beta-updates/latest.json --remote --file "$RUNNER_TEMP/roundtrip.json"
+          NS=eb0ad82fee6041099c56a995a934b2b1
+          npx wrangler kv key put latest.apk --namespace-id "$NS" --remote --path "$RUNNER_TEMP/HangOwler-beta.apk"
+          npx wrangler kv key put latest.json --namespace-id "$NS" --remote --path "$RUNNER_TEMP/update.json"
+          # Read both values back from the real namespace and compare, so a partial or local-only upload fails here.
+          npx wrangler kv key get latest.apk --namespace-id "$NS" --remote > "$RUNNER_TEMP/roundtrip.apk"
+          npx wrangler kv key get latest.json --namespace-id "$NS" --remote > "$RUNNER_TEMP/roundtrip.json"
           test "$(sha256sum "$RUNNER_TEMP/roundtrip.apk" | awk '{print $1}')" = "$SHA"
           cmp "$RUNNER_TEMP/roundtrip.json" "$RUNNER_TEMP/update.json"
-          echo "Signed APK (sha256 $SHA) and update metadata are in the remote R2 bucket and read back identically."
+          echo "Signed APK (sha256 $SHA) and update metadata are in the remote KV namespace and read back identically."
       - name: Build summary
         if: always()
         run: |
           echo "Native APK updater is included. Debug APK artifact is available for testing." >> "$GITHUB_STEP_SUMMARY"
-          if [ "$HAS_SIGNING" = "true" ]; then echo "Signed APK and Preview update feed uploaded to R2." >> "$GITHUB_STEP_SUMMARY"; else echo "Permanent signing secrets are not configured; no installable self-update has been published. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ "$HAS_SIGNING" = "true" ]; then echo "Signed APK and Preview update feed uploaded to Workers KV." >> "$GITHUB_STEP_SUMMARY"; else echo "Permanent signing secrets are not configured; no installable self-update has been published. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD." >> "$GITHUB_STEP_SUMMARY"; fi

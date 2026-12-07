@@ -9,9 +9,12 @@ interface Env {
   FIREBASE_API_KEY?: string;
   FIREBASE_PROJECT_ID?: string;
   CHAT_ROOMS: DurableObjectNamespaceLike;
-  APP_UPDATES: R2BucketLike;
+  /** Beta update feed storage: Workers KV (free tier). R2 is optional and used only if bound. */
+  APP_UPDATES_KV?: KVNamespaceLike;
+  APP_UPDATES?: R2BucketLike;
 }
 interface R2ObjectLike { body: ReadableStream<Uint8Array>; }
+interface KVNamespaceLike { get(key: string, type: "stream"): Promise<ReadableStream<Uint8Array> | null>; }
 interface R2BucketLike { get(key: string): Promise<R2ObjectLike | null>; }
 interface DurableObjectNamespaceLike { idFromName(name: string): unknown; get(id: unknown): { fetch(input: Request | string, init?: RequestInit): Promise<Response> }; }
 interface DurableObjectStateLike { acceptWebSocket(socket: WebSocket, tags?: string[]): void; getWebSockets(tag?: string): WebSocket[]; }
@@ -112,6 +115,13 @@ async function sendConversationPushes(env: Env, conversationId: string, senderId
   }));
 }
 
+async function readUpdateObject(env: Env, key: string): Promise<ReadableStream<Uint8Array> | null> {
+  const fromKv = env.APP_UPDATES_KV ? await env.APP_UPDATES_KV.get(key, "stream") : null;
+  if (fromKv) return fromKv;
+  const fromR2 = env.APP_UPDATES ? await env.APP_UPDATES.get(key) : null;
+  return fromR2?.body ?? null;
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -120,14 +130,14 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!origin || origin !== url.origin) return error("Cross-origin request blocked.", 403);
   }
   if (request.method === "GET" && path === "/api/app-update") {
-    const update = await env.APP_UPDATES.get("latest.json");
+    const update = await readUpdateObject(env, "latest.json");
     if (!update) return error("No beta update has been published.", 404);
-    return new Response(update.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS } });
+    return new Response(update, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS } });
   }
   if ((request.method === "GET" || request.method === "HEAD") && path === "/api/app-update/apk") {
-    const apk = await env.APP_UPDATES.get("latest.apk");
+    const apk = await readUpdateObject(env, "latest.apk");
     if (!apk) return error("No beta APK has been published.", 404);
-    return new Response(request.method === "HEAD" ? null : apk.body, { headers: { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-beta.apk"', "cache-control": "public, max-age=300", ...SECURITY_HEADERS } });
+    return new Response(request.method === "HEAD" ? null : apk, { headers: { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-beta.apk"', "cache-control": "public, max-age=300", ...SECURITY_HEADERS } });
   }
   if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
   if (request.method === "GET" && path === "/api/push/public-key") {

@@ -8,7 +8,8 @@
   "compatibility_date": "2026-12-04",
   "preview_urls": true,
   "observability": { "enabled": true },
-  "r2_buckets": [{ "binding": "APP_UPDATES", "bucket_name": "hangowler-beta-updates" }],
+  // Beta update feed (signed APK + metadata). KV is free; R2 needs enabling in the dashboard first, so it is not bound.
+  "kv_namespaces": [{ "binding": "APP_UPDATES_KV", "id": "eb0ad82fee6041099c56a995a934b2b1" }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -37,6 +38,7 @@
     }
   ],
   "previews": {
+    "kv_namespaces": [{ "binding": "APP_UPDATES_KV", "id": "eb0ad82fee6041099c56a995a934b2b1" }],
     "d1_databases": [
       {
         "binding": "DB",
