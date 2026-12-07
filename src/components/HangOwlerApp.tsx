@@ -1259,6 +1259,36 @@ export function HangOwlerApp() {
           </button>
           <h2>{headerLabel}</h2>
 
+          {callsEnabled && !activeConversation.isGroup && activeConversation.peerId && (
+            <div className="chat-room-call-actions" role="group" aria-label="Call options">
+              <button
+                type="button"
+                className="chat-call-button chat-room-call-button"
+                aria-label={`${callT.voiceCall}: ${headerLabel}`}
+                title={callT.voiceCall}
+                disabled={callState.phase !== "idle"}
+                onClick={() => void callController.startCall(activeConversation.id, activeConversation.peerId!, headerLabel, "audio")}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M6.6 3.8 9.2 3.3l2 4.8-2.1 1.5a14.1 14.1 0 0 0 5.3 5.3l1.5-2.1 4.8 2-.5 2.6a2 2 0 0 1-2.2 1.6A16.5 16.5 0 0 1 5 5.9a2 2 0 0 1 1.6-2.1Z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="chat-call-button chat-room-call-button chat-room-video-button"
+                aria-label={`${callT.videoCall}: ${headerLabel}`}
+                title={callT.videoCall}
+                disabled={callState.phase !== "idle"}
+                onClick={() => void callController.startCall(activeConversation.id, activeConversation.peerId!, headerLabel, "video")}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <rect x="3" y="6" width="12.5" height="12" rx="2.5" />
+                  <path d="m15.5 10 5-3v10l-5-3z" />
+                </svg>
+              </button>
+            </div>
+          )}
+
           <div className="chat-room-menu">
             <button
               type="button"
