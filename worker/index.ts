@@ -705,15 +705,22 @@ async function route(request: Request, env: Env): Promise<Response> {
     const signal = cleanCallSignal(input?.signal);
     if (!signal) return error("Invalid call signal.", 400);
     if (JSON.stringify(signal).length > 16000) return error("Call signal is too large.", 413);
-    const inbox = env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(`inbox:${targetId}`));
-    const result = await inbox.fetch("https://chat-room/broadcast", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ kind: "call-signal", conversationId, senderId: user!.id, senderName: user!.display_name, targetId, signal })
-    });
-    const delivery = await result.json().catch(() => ({})) as { sockets?: number };
-    // `delivered` is how many of the recipient's live sockets received it; 0 means they are offline.
-    return json({ sent: true, delivered: Number(delivery.sockets) || 0 });
+    const payload = JSON.stringify({ kind: "call-signal", conversationId, senderId: user!.id, senderName: user!.display_name, targetId, signal });
+    const deliver = async (roomName: string): Promise<number> => {
+      const room = env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(roomName));
+      const result = await room.fetch("https://chat-room/broadcast", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: payload
+      });
+      const delivery = await result.json().catch(() => ({})) as { sockets?: number };
+      return Number(delivery.sockets) || 0;
+    };
+    // Prefer the always-on per-user inbox. If it is reconnecting, fall back to
+    // the recipient's live socket in this conversation so an active chat still rings.
+    let delivered = await deliver(`inbox:${targetId}`);
+    if (delivered === 0) delivered = await deliver(conversationId);
+    return json({ sent: true, delivered });
   }
 
   const liveMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/live$/i);
