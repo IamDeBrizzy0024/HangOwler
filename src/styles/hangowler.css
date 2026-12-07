@@ -1680,3 +1680,14 @@ input, textarea, [contenteditable="true"] {
 .hangowler-chat-room .sticker-grid button:active,
 .hangowler-chat-room .attachment-picker button:active{transform:scale(.94);background:#493761}
 .hangowler-chat-room .chat-room-messages{min-height:0}
+
+
+/* Telegram-inspired rich media inside chat bubbles */
+.chat-media-link{display:block;max-width:min( min(72vw,420px),100%);overflow:hidden;border-radius:14px}
+.chat-media-image,.chat-media-video{display:block;width:100%;max-width:420px;max-height:360px;object-fit:cover;border-radius:14px;background:#100d19}
+.chat-media-video{object-fit:contain}
+.attachment-preview-image,.attachment-preview-video{display:block;width:64px;height:64px;flex:0 0 64px;object-fit:cover;border-radius:10px;background:#100d19}
+.attachment-preview-video{object-fit:contain}
+.message-attachment{display:flex;flex-direction:column;gap:6px;min-width:0}
+.message-attachment small{overflow-wrap:anywhere}
+.bubble .message-attachment{margin-top:5px}
