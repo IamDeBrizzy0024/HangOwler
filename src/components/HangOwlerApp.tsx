@@ -1447,6 +1447,7 @@ export function HangOwlerApp() {
             {!callsEnabled && <button type="button" className="calls-new-button" disabled aria-disabled="true" title={appText.callingInfo}>{appText.newCallSoon}</button>}
           </header>
           {callsEnabled ? (
+            <>
             <div className="calls-filter-row" role="group" aria-label={appText.calls}>
               <button type="button" className={callHistoryFilter==="all"?"selected":""} aria-pressed={callHistoryFilter==="all"} onClick={()=>setCallHistoryFilter("all")}>{appText.allCalls}</button>
               <button type="button" className={callHistoryFilter==="missed"?"selected":""} aria-pressed={callHistoryFilter==="missed"} onClick={()=>setCallHistoryFilter("missed")}>{appText.missedCalls}</button>
@@ -1483,6 +1484,7 @@ export function HangOwlerApp() {
                   </li>
                 ))}</ul>}
             </section>
+            </>
           ) : (<>
             <div className="calls-filter-row" aria-label={appText.allCalls}>
               <span className="selected">{appText.allCalls}</span><span aria-disabled="true">{appText.missedCalls}</span><span aria-disabled="true">{appText.recentCalls}</span>
