@@ -226,16 +226,16 @@ jobs:
           SHA="$(cat "$RUNNER_TEMP/apk.sha256")"
           printf '{"versionCode":%s,"versionName":"%s","sha256":"%s"}\n' "$VERSION_CODE" "$VERSION_NAME" "$SHA" > "$RUNNER_TEMP/update.json"
           NS=eb0ad82fee6041099c56a995a934b2b1
-          if ! npx wrangler kv key put write-probe --namespace-id "$NS" --remote --path "$RUNNER_TEMP/apk.sha256" > "$RUNNER_TEMP/kv-probe.txt" 2>&1; then
-            cat "$RUNNER_TEMP/kv-probe.txt" | grep -v "^$" | tail -8
-            echo "::error::CLOUDFLARE_API_TOKEN cannot write to Workers KV (Cloudflare 'Authentication error 10000'). Edit that token in the Cloudflare dashboard and add the permission Account > Workers KV Storage > Edit, then re-run this workflow. The signed APK from this run is available as the HangOwler-Signed-Release-APK artifact."
-            exit 1
-          fi
-          npx wrangler kv key put latest.apk --namespace-id "$NS" --remote --path "$RUNNER_TEMP/HangOwler-beta.apk"
-          npx wrangler kv key put latest.json --namespace-id "$NS" --remote --path "$RUNNER_TEMP/update.json"
-          # Read both values back from the real namespace and compare, so a partial or local-only upload fails here.
-          npx wrangler kv key get latest.apk --namespace-id "$NS" --remote > "$RUNNER_TEMP/roundtrip.apk"
-          npx wrangler kv key get latest.json --namespace-id "$NS" --remote > "$RUNNER_TEMP/roundtrip.json"
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/$NS/values"
+          AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          # Use the KV HTTP API for binary-safe upload and read-back verification.
+          curl --fail-with-body --silent --show-error --request PUT "$API/latest.apk" --header "$AUTH" --header "Content-Type: application/octet-stream" --data-binary @"$RUNNER_TEMP/HangOwler-beta.apk" --output "$RUNNER_TEMP/put-apk.json"
+          jq -e '.success == true' "$RUNNER_TEMP/put-apk.json" >/dev/null
+          curl --fail-with-body --silent --show-error --request PUT "$API/latest.json" --header "$AUTH" --header "Content-Type: application/json" --data-binary @"$RUNNER_TEMP/update.json" --output "$RUNNER_TEMP/put-update.json"
+          jq -e '.success == true' "$RUNNER_TEMP/put-update.json" >/dev/null
+          # Read the raw values back from the remote namespace and verify both byte-for-byte.
+          curl --fail-with-body --silent --show-error "$API/latest.apk" --header "$AUTH" --output "$RUNNER_TEMP/roundtrip.apk"
+          curl --fail-with-body --silent --show-error "$API/latest.json" --header "$AUTH" --output "$RUNNER_TEMP/roundtrip.json"
           test "$(sha256sum "$RUNNER_TEMP/roundtrip.apk" | awk '{print $1}')" = "$SHA"
           cmp "$RUNNER_TEMP/roundtrip.json" "$RUNNER_TEMP/update.json"
           echo "Signed APK (sha256 $SHA) and update metadata are in the remote KV namespace and read back identically."
