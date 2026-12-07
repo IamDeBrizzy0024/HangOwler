@@ -684,6 +684,7 @@ export function HangOwlerApp() {
     let stopped = false;
     let fallbackTimer: number | undefined;
     let socket: WebSocket | undefined;
+    let markedRead = false;
     const refresh = async () => {
       try {
         const response = await fetch(`/api/conversations/${activeChatId}/messages`, { headers: { } });
@@ -698,6 +699,7 @@ export function HangOwlerApp() {
           timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0)
         }));
         setConversations(prev => prev.map(conv => conv.id === activeChatId ? { ...conv, messages, lastMessage: messages[messages.length - 1]?.text || (messages[messages.length - 1]?.attachmentName ? `Attachment: ${messages[messages.length - 1].attachmentName}` : "No messages yet") } : conv));
+        if (!markedRead && preferences.readReceipts) { markedRead = true; void api("/api/conversations/" + activeChatId + "/read", { method: "POST" }).catch(() => undefined); }
       } catch { /* keep the last successfully loaded messages visible */ }
     };
     const startFallback = () => {
@@ -1669,7 +1671,7 @@ export function HangOwlerApp() {
               <div className="settings-option"><div><strong>{appText.messageNotifications}</strong><small>{appText.newMessages}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.notificationsEnabled} onChange={async e => { const enabled=e.target.checked; try{if(!authToken)throw new Error("Sign in to enable device notifications.");await setPushSubscription(authToken,enabled);setPreferences(p=>({...p,notificationsEnabled:enabled}));}catch(error){setPreferences(p=>({...p,notificationsEnabled:false}));alert(error instanceof Error?error.message:"Notification setup failed.");} }}/><span/></label></div>
               <button className="settings-link-row" type="button" onClick={()=>{setChannelView(false);setCreatingChat(false);setActiveTab("contacts");}}><span><strong>{appText.invites}</strong><small>{appText.invitesSoon}</small></span><b>›</b></button></section></div>}
 {settingsView==="privacy" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♢</span><div><h2>{appText.privacy}</h2><p>{appText.privacyInfo}</p></div></div>
-              <div className="settings-option"><div><strong>{appText.readReceipts}</strong><small>{appText.saveReceipts}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.readReceipts} onChange={e=>{const enabled=e.target.checked;setPreferences(p=>({...p,readReceipts:enabled}));if(enabled&&authToken&&activeChatId)void api("/api/conversations/"+activeChatId+"/read",{method:"POST"}).catch(()=>undefined);}}/><span/></label></div>
+              <div className="settings-option"><div><strong>{appText.readReceipts}</strong><small>{appText.saveReceipts}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.readReceipts} onChange={async e=>{const enabled=e.target.checked;try{if(!authToken)throw new Error("Sign in to change read receipts.");if(activeChatId)await api("/api/conversations/"+activeChatId+"/read",{method:enabled?"POST":"DELETE"});setPreferences(p=>({...p,readReceipts:enabled}));}catch(error){alert(error instanceof Error?error.message:"Could not update read receipts.");}}}/><span/></label></div>
               <button className="settings-link-row" type="button" onClick={()=>setActiveTab("profile")}><span><strong>{appText.onlineStatus}</strong><small>{appText.manageAvailability}</small></span><b>›</b></button>
               <label className="settings-option"><div><strong>{appText.visibility}</strong><small>{appText.visibilityHint}</small></div><select aria-label={appText.visibility} value={profile.profileVisibility ?? "public"} onChange={async e=>{const value=e.target.value as "public"|"private";try{const result=await api("/api/auth/me",{method:"PATCH",body:JSON.stringify({displayName:profile.displayName,bio:profile.bio??"",profileVisibility:value})});setProfile(p=>({...p,profileVisibility:result.user.profileVisibility??value}));}catch(error){alert(error instanceof Error?error.message:"Could not update profile visibility.");}}}><option value="public">{appText.publicProfile}</option><option value="private">{appText.privateProfile}</option></select></label></section></div>}
 {settingsView==="appearance" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">◉</span><div><h2>{appText.appearance}</h2><p>{appText.appearanceInfo}</p></div></div>
