@@ -495,6 +495,20 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ conversation: { id: conversationId, title, isGroup, lastMessage: "Conversation started", messages: [] } }, 201);
   }
 
+  const reportMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/report$/i);
+  if (reportMatch && request.method === "POST") {
+    const conversationId = reportMatch[1];
+    const membership = await env.DB.prepare("SELECT role FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first<{role:string}>();
+    if (!membership) return error("Conversation not found.", 404);
+    const group = await env.DB.prepare("SELECT is_group FROM conversations WHERE id = ?").bind(conversationId).first<{is_group:number}>();
+    if (!group?.is_group) return error("Only group conversations can be reported.", 400);
+    const input = await body(request);
+    const reason = typeof input?.reason === "string" ? input.reason.trim() : "";
+    if (reason.length < 5 || reason.length > 1000) return error("Please enter a report reason between 5 and 1,000 characters.");
+    await env.DB.prepare("INSERT INTO group_reports (id,conversation_id,reporter_id,reason,created_at) VALUES (?,?,?,?,?)").bind(id(),conversationId,user!.id,reason,now()).run();
+    return json({ reported: true }, 201);
+  }
+
   const memberMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/members$/i);
   if (memberMatch && request.method === "GET") {
     const access = await env.DB.prepare("SELECT role FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(memberMatch[1], user!.id).first<{role:string}>();
