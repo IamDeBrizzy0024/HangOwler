@@ -116,25 +116,29 @@ export function HangOwlerApp() {
   const [conversations, setConversations] = useState<Conversation[]>(
     initial.conversations
   );
-  async function setPushSubscription(token: string, enabled: boolean): Promise<void> {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) throw new Error("Push notifications are not supported by this browser.");
-  const registration = await navigator.serviceWorker.register("/sw.js");
+  async function setPushSubscription(_token: string, enabled: boolean): Promise<void> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) throw new Error("Push notifications are not supported by this browser. Try installing HangOwler from Chrome.");
+  const registration = await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+  // register() can resolve while the worker is still installing. PushManager requires an active worker.
+  await navigator.serviceWorker.ready;
+  const activeRegistration = await navigator.serviceWorker.getRegistration("/") ?? registration;
   if (!enabled) {
-    const existing = await registration.pushManager.getSubscription();
+    const existing = await activeRegistration.pushManager.getSubscription();
     if (existing) {
-      await fetch("/api/push/unsubscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: existing.endpoint }) });
+      const response = await fetch("/api/push/unsubscribe", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: existing.endpoint }) });
+      if (!response.ok) throw new Error("Could not turn off notifications on this device. Please try again.");
       await existing.unsubscribe();
     }
     return;
   }
-  if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error("Notification permission was not granted.");
-  const keyResponse = await fetch("/api/push/public-key");
-  if (!keyResponse.ok) throw new Error("Background notifications are not configured yet.");
+  if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error("Notification permission was not granted. Allow notifications in your browser or device settings, then try again.");
+  const keyResponse = await fetch("/api/push/public-key", { credentials: "include", cache: "no-store" });
+  if (!keyResponse.ok) throw new Error("Background notifications are not configured on this server yet.");
   const { publicKey } = await keyResponse.json() as { publicKey: string };
-  let subscription = await registration.pushManager.getSubscription();
-  if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(publicKey).buffer as ArrayBuffer });
-  const response = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(subscription.toJSON()) });
-  if (!response.ok) throw new Error("Could not register this device for push notifications.");
+  let subscription = await activeRegistration.pushManager.getSubscription();
+  if (!subscription) subscription = await activeRegistration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(publicKey).buffer as ArrayBuffer });
+  const response = await fetch("/api/push/subscribe", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(subscription.toJSON()) });
+  if (!response.ok) throw new Error("Could not register this device for push notifications. Please check your connection and try again.");
 }
 
   const [preferences, setPreferences] = useState<AppPreferences>(
@@ -229,6 +233,20 @@ export function HangOwlerApp() {
     }
     if (!response.ok) throw new Error(data.error || "Request failed. Please try again.");
     return data;
+  }
+
+  function openContactComposer() {
+    // Explicitly leave any open chat and reset the picker so the + action always opens a fresh flow.
+    setActiveChatId(null);
+    setActiveTab("contacts");
+    setCreatingChat(true);
+    setCreatingConversation(false);
+    setCreateConversationError("");
+    setNewChatIsGroup(false);
+    setNewChatName("");
+    setGroupMemberSearch("");
+    setSelectedGroupMembers([]);
+    setUserSearchResults([]);
   }
 
   async function handleImportContacts() {
@@ -1225,7 +1243,7 @@ export function HangOwlerApp() {
         <section className="contacts-screen">
           <header className="top-bar contacts-top">
             <div><h1>{appText.contactsHeading}</h1><p>{appText.contactsSubtitle}</p></div>
-            <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} onClick={() => { setCreatingChat(true); setNewChatIsGroup(false); setNewChatName(""); }}><span aria-hidden="true">＋</span></button>
+            <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} onClick={openContactComposer}><span aria-hidden="true">＋</span></button>
           </header>
           {creatingChat ? (
             <div className="contact-picker">
