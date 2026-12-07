@@ -72,6 +72,21 @@ test("an outgoing call asks for media, sends a targeted offer and rings", async 
   assert.equal(sent.at(-1)!.body.signal.type, "hangup");
 });
 
+test("an online recipient whose inbox is reconnecting gets the offer before offline is shown", async () => {
+  installBrowser(); peers.length = 0; streams = []; mediaError = null;
+  let attempts = 0;
+  const fetchImpl = (async () => {
+    attempts++;
+    return new Response(JSON.stringify({ sent: true, delivered: attempts >= 3 ? 1 : 0 }));
+  }) as typeof fetch;
+  const controller = new CallController({ fetchImpl });
+  await controller.startCall(CONV, PEER, "Peer", "audio");
+  assert.equal(attempts, 3, "the caller should retry while the recipient inbox reconnects");
+  assert.equal(controller.getState().phase, "calling");
+  assert.equal(controller.getState().error, null);
+  controller.endCall();
+});
+
 test("calling someone with no live socket ends honestly as offline and releases the devices", async () => {
   const { controller } = setup(0);
   await controller.startCall(CONV, PEER, "Peer", "audio");
