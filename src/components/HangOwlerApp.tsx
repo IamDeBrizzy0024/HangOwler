@@ -392,7 +392,12 @@ export function HangOwlerApp() {
     const remote = await Promise.all((data.conversations ?? []).map(async (item: { id: string; title: string; is_group: number; peer_id?: string | null; last_message?: string }) => {
       const messagesResponse = await fetch(`/api/conversations/${item.id}/messages`, { headers: { } });
       const messagesData = messagesResponse.ok ? await messagesResponse.json() : { messages: [] };
-      return { id: item.id, title: item.title, isGroup: !!item.is_group, peerId: item.peer_id ?? undefined, lastMessage: item.last_message || "No messages yet", messages: (messagesData.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined })) };
+      let clearedAt = "";
+      try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[item.id] ?? ""; } catch { /* ignore damaged local cache */ }
+      const visibleMessages = (messagesData.messages ?? []).filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
+      const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined }));
+      const latest = visibleMessages[visibleMessages.length - 1];
+      return { id: item.id, title: item.title, isGroup: !!item.is_group, peerId: item.peer_id ?? undefined, lastMessage: latest?.text || latest?.attachment_name || "No messages yet", messages };
     }));
     setConversations(remote);
   }
@@ -970,20 +975,23 @@ export function HangOwlerApp() {
     setMenuOpen(false);
   }
 
-  function reportGroupLocally(conversation: Conversation) {
+  async function reportGroup(conversation: Conversation) {
     const reason = window.prompt("Why are you reporting this group?");
     if (!reason?.trim()) return;
     try {
-      const reports = JSON.parse(window.localStorage.getItem("hangowler_group_reports") || "[]");
-      reports.push({ conversationId: conversation.id, groupName: conversation.title, reason: reason.trim(), createdAt: new Date().toISOString() });
-      window.localStorage.setItem("hangowler_group_reports", JSON.stringify(reports));
-      alert("Report saved on this device. It has not been sent to HangOwler support yet.");
-    } catch { alert("Could not save this report on this device."); }
+      await api(`/api/conversations/${conversation.id}/report`, { method: "POST", body: JSON.stringify({ reason: reason.trim() }) });
+      alert("Your report was sent to HangOwler for review.");
+    } catch (error) { alert(error instanceof Error ? error.message : "Could not submit this report."); }
     setMenuOpen(false);
   }
 
   function handleClearMessages(conversationId: string) {
-    if (!window.confirm("Clear all messages in this conversation?")) return;
+    if (!window.confirm("Clear all messages in this conversation on this device? Other members' copies will not be affected.")) return;
+    try {
+      const cleared = JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>;
+      cleared[conversationId] = new Date().toISOString();
+      window.localStorage.setItem("hangowler_cleared_chats", JSON.stringify(cleared));
+    } catch { alert("Could not save the local chat-clear setting."); return; }
     setConversations((prev) =>
       prev.map((conv) =>
         conv.id === conversationId
@@ -1185,7 +1193,7 @@ export function HangOwlerApp() {
                 <div className="chat-dropdown-heading">{moreMenuOpen ? "More" : activeConversation.isGroup ? "Group options" : "Conversation options"}</div>
                 {moreMenuOpen ? <>
                   <button type="button" role="menuitem" onClick={() => setMoreMenuOpen(false)}>‹ Back</button>
-                  {activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => reportGroupLocally(activeConversation)}>Report group</button>}
+                  {activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => void reportGroup(activeConversation)}>Report group</button>}
                   <button type="button" role="menuitem" onClick={() => handleClearMessages(activeConversation.id)}>Clear chat</button>
                   <button type="button" role="menuitem" onClick={() => exportConversation(activeConversation)}>Export chat</button>
                   <button type="button" role="menuitem" onClick={() => addGroupToList(activeConversation.id)}>Add to list</button>
