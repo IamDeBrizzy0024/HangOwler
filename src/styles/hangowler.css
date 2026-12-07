@@ -1736,3 +1736,31 @@ input *, textarea *, [contenteditable="true"] * {
     radial-gradient(ellipse at 18% 18%, rgba(112, 91, 255, .18), transparent 58%),
     radial-gradient(ellipse at 88% 72%, rgba(34, 190, 190, .10), transparent 54%);
 }
+
+
+/* Dedicated Channels hub */
+.contacts-channels-button {
+  border: 1px solid #5147bd !important;
+  border-radius: 999px !important;
+  padding: 10px 14px !important;
+  color: #fff !important;
+  background: #28234a !important;
+  font-weight: 700;
+}
+.channels-hub { display:flex; flex:1; min-height:0; flex-direction:column; gap:14px; padding:14px 16px; overflow-y:auto; background:#100d19; color:#f8f6fc; }
+.channels-hub h3 { margin:4px 0 0; font-size:1rem; }
+.channels-hub .contact-picker-heading { flex-shrink:0; }
+.channel-create-form,.channel-publish-form { display:grid; gap:9px; padding:14px; border:1px solid #332b43; border-radius:14px; background:#171426; }
+.channel-create-form input,.channel-create-form textarea,.channel-publish-form textarea { width:100%; min-width:0; padding:12px; border:1px solid #3b3452; border-radius:10px; color:#fff; background:#0e0c18; font:inherit; }
+.channel-create-form textarea,.channel-publish-form textarea { min-height:76px; resize:vertical; }
+.channel-create-form button,.channel-publish-form button,.channel-subscribe-button { border:0; border-radius:10px; padding:11px 14px; color:#fff; background:#6655e8; font-weight:700; }
+.channel-directory-list,.channel-post-list { display:grid; gap:10px; }
+.channel-directory-card { display:flex; align-items:center; gap:10px; padding:12px; border:1px solid #332b43; border-radius:13px; background:#171426; }
+.channel-card-open { display:grid; flex:1; min-width:0; gap:4px; border:0; padding:0; text-align:left; color:inherit; background:transparent; }
+.channel-card-open small,.channel-post small { color:#a9a1b8; }
+.channel-card-open span { color:#c6c0d3; font-size:.86rem; overflow-wrap:anywhere; }
+.channel-subscribe-button { flex-shrink:0; }
+.channel-back-link { align-self:flex-start; border:0; padding:6px 0; color:#b9b2ff; background:transparent; }
+.channel-post { padding:14px; border:1px solid #332b43; border-radius:13px; background:#171426; }
+.channel-post p { margin:0 0 10px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.channel-post small { font-size:.75rem; }
