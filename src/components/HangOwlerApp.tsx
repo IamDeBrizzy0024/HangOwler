@@ -199,6 +199,7 @@ export function HangOwlerApp() {
   const [groupMembers, setGroupMembers] = useState<Array<{id:string;displayName:string;username:string;publicUsername?:string}>>([]);
   const [groupInviteUsername, setGroupInviteUsername] = useState("");
   const [groupInviteBusy, setGroupInviteBusy] = useState(false);
+  const [groupCanInvite, setGroupCanInvite] = useState(false);
 
   const [draftText, setDraftText] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1191,7 +1192,7 @@ export function HangOwlerApp() {
                       setMenuOpen(false); setMoreMenuOpen(false);
                       try {
                         const data = await api(`/api/conversations/${activeConversation.id}/members`);
-                        setGroupMembers(data.members ?? []);
+                        setGroupMembers(data.members ?? []); setGroupCanInvite(data.canInvite === true);
                       } catch (error) { setGroupMembersError(error instanceof Error ? error.message : "Could not load group members."); }
                       finally { setGroupMembersBusy(false); }
                     }}>View members</button>
@@ -1604,7 +1605,7 @@ export function HangOwlerApp() {
               <button type="button" aria-label="Close members" onClick={()=>setGroupMembersOpen(false)}>✕</button>
             </header>
             {groupMembersBusy ? <p role="status">Loading members…</p> : groupMembersError ? <p role="alert">{groupMembersError}</p> : groupMembers.length ? groupMembers.map(member=><div key={member.id} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 0",borderBottom:"1px solid var(--border,rgba(255,255,255,.1))"}}><span aria-hidden="true" style={{width:38,height:38,borderRadius:"50%",display:"grid",placeItems:"center",background:"var(--accent,#8055e8)"}}>{member.displayName?.charAt(0)?.toUpperCase()||"?"}</span><span><strong>{member.displayName}</strong><br/><small>@{member.publicUsername||member.username}</small></span></div>) : <p>No members found.</p>}
-            {groupMembers.some(member=>member.id===userId) && <form onSubmit={async e=>{e.preventDefault();if(!groupInviteUsername.trim()||groupInviteBusy)return;setGroupInviteBusy(true);setGroupMembersError("");try{const result=await api(`/api/conversations/${activeConversation.id}/members`,{method:"POST",body:JSON.stringify({username:groupInviteUsername.trim()})});setGroupMembers(previous=>previous.some(member=>member.id===result.member.id)?previous:[...previous,result.member]);setGroupInviteUsername("");}catch(error){setGroupMembersError(error instanceof Error?error.message:"Could not invite this person.");}finally{setGroupInviteBusy(false);}}} style={{display:"flex",gap:8,marginTop:16}}>
+            {groupCanInvite && <form onSubmit={async e=>{e.preventDefault();if(!groupInviteUsername.trim()||groupInviteBusy)return;setGroupInviteBusy(true);setGroupMembersError("");try{const result=await api(`/api/conversations/${activeConversation.id}/members`,{method:"POST",body:JSON.stringify({username:groupInviteUsername.trim()})});setGroupMembers(previous=>previous.some(member=>member.id===result.member.id)?previous:[...previous,result.member]);setGroupInviteUsername("");}catch(error){setGroupMembersError(error instanceof Error?error.message:"Could not invite this person.");}finally{setGroupInviteBusy(false);}}} style={{display:"flex",gap:8,marginTop:16}}>
               <input aria-label="Invite by username" value={groupInviteUsername} onChange={e=>setGroupInviteUsername(e.target.value)} placeholder="@username" maxLength={24} style={{minWidth:0,flex:1}}/>
               <button type="submit" disabled={groupInviteBusy||!groupInviteUsername.trim()}>{groupInviteBusy?"Adding…":"Invite"}</button>
             </form>}
