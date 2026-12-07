@@ -492,7 +492,7 @@ export function HangOwlerApp() {
     window.localStorage.removeItem("hangowler_token");
     setConversations([]);
     setAuthToken("cookie-session"); setUserId(data.user.id);
-    setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, profileVisibility: data.user.profileVisibility ?? "public", status: "Online", isAuthenticated: true });
+    setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, profileVisibility: data.user.profileVisibility ?? "public", status: data.user.status ?? "Online", isAuthenticated: true });
     setUsernameRequired(Boolean(data.usernameRequired));
     setUsernameDraft(data.user.username || "");
     if (!data.usernameRequired) await loadRemoteConversations(data.token, data.user.id);
@@ -633,7 +633,7 @@ export function HangOwlerApp() {
           window.localStorage.removeItem("hangowler_token");
           setConversations([]);
           setAuthToken("cookie-session"); setUserId(legacy.user.id);
-          setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, profileVisibility: legacy.user.profileVisibility ?? "public", status: "Online", isAuthenticated: true });
+          setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, profileVisibility: legacy.user.profileVisibility ?? "public", status: legacy.user.status ?? "Online", isAuthenticated: true });
           setUsernameRequired(false);
           await loadRemoteConversations(legacy.token, legacy.user.id);
         } else throw firebaseError;
@@ -673,7 +673,7 @@ export function HangOwlerApp() {
         const displayName = String(data.user.displayName ?? "").trim();
         const username = String(data.user.username ?? "").trim();
         identityLoadedRef.current = Boolean(displayName || username);
-        setProfile(prev => ({ ...prev, displayName: displayName || username, username, bio: data.user.bio ?? "", profileVisibility: data.user.profileVisibility ?? "public", isAuthenticated: true }));
+        setProfile(prev => ({ ...prev, displayName: displayName || username, username, bio: data.user.bio ?? "", profileVisibility: data.user.profileVisibility ?? "public", status: data.user.status ?? "Online", isAuthenticated: true }));
         setUsernameRequired(Boolean(data.usernameRequired));
         setUsernameDraft(username);
         if (!data.usernameRequired) await loadRemoteConversations(authToken, data.user.id);
@@ -1814,11 +1814,6 @@ export function HangOwlerApp() {
       {activeTab === "settings" && (
         <section className="settings-screen settings-screen-premium" style={{ ["--settings-accent" as string]: preferences.accentColor } as React.CSSProperties}>
           <header className="settings-heading"><div className="settings-heading-icon">⚙</div><div><h1>{appText.settings}</h1><p>{appText.settingsSubtitle}</p></div></header>
-          {settingsView==="menu" && <button type="button" className="settings-profile-shortcut" onClick={() => setActiveTab("profile")}>
-            <span className="settings-profile-avatar">{profile.displayName.trim().charAt(0).toUpperCase() || "H"}</span>
-            <span><strong>{profile.displayName || profile.username}</strong><small>@{profile.username}</small></span>
-            <b>›</b>
-          </button>}
           {settingsView==="menu" && <>
           <div className="settings-preferences-label">{appText.preferencesLabel}</div>
           <div className="settings-menu-list"><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("notifications")}><span><strong>{appText.notifications}</strong><small>{appText.notificationInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("privacy")}><span><strong>{appText.privacy}</strong><small>{appText.privacyInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("appearance")}><span><strong>{appText.appearance}</strong><small>{appText.appearanceInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("language")}><span><strong>{appText.language}</strong><small>{Object.values(AUTH_TRANSLATIONS).slice(0,3).map(t=>t.language).join(", ")} +3</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("support")}><span><strong>{appText.help}</strong><small>{appText.supportInfo}</small></span><b aria-hidden="true">›</b></button><button type="button" className="settings-menu-row" onClick={()=>setSettingsView("advanced")}><span><strong>{appText.advanced}</strong><small>{appText.advancedInfo}</small></span><b aria-hidden="true">›</b></button></div><section className="settings-quick-appearance"><h2>{appText.appearance}</h2><p>{appText.appearanceInfo}</p><div className="settings-theme-choice" role="group" aria-label="Theme">{([{value:"dark",label:appText.dark},{value:"light",label:appText.light},{value:"system",label:appText.system}] as const).map(option=><button key={option.value} type="button" aria-pressed={preferences.theme===option.value} className={preferences.theme===option.value?"selected":""} onClick={()=>setPreferences(p=>({...p,theme:option.value}))}>{option.label}</button>)}</div></section>
@@ -1831,7 +1826,6 @@ export function HangOwlerApp() {
               <button className="settings-link-row" type="button" onClick={()=>{setChannelView(false);setCreatingChat(false);setActiveTab("contacts");}}><span><strong>{appText.invites}</strong><small>{appText.invitesSoon}</small></span><b>›</b></button></section></div>}
 {settingsView==="privacy" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♢</span><div><h2>{appText.privacy}</h2><p>{appText.privacyInfo}</p></div></div>
               <div className="settings-option"><div><strong>{appText.readReceipts}</strong><small>{appText.saveReceipts}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.readReceipts} onChange={async e=>{const enabled=e.target.checked;try{if(!authToken)throw new Error("Sign in to change read receipts.");if(activeChatId)await api("/api/conversations/"+activeChatId+"/read",{method:enabled?"POST":"DELETE"});setPreferences(p=>({...p,readReceipts:enabled}));}catch(error){alert(error instanceof Error?error.message:"Could not update read receipts.");}}}/><span/></label></div>
-              <button className="settings-link-row" type="button" onClick={()=>setActiveTab("profile")}><span><strong>{appText.onlineStatus}</strong><small>{appText.manageAvailability}</small></span><b>›</b></button>
               <label className="settings-option"><div><strong>{appText.visibility}</strong><small>{appText.visibilityHint}</small></div><select aria-label={appText.visibility} value={profile.profileVisibility ?? "public"} onChange={async e=>{const value=e.target.value as "public"|"private";try{const result=await api("/api/auth/me",{method:"PATCH",body:JSON.stringify({displayName:profile.displayName,bio:profile.bio??"",profileVisibility:value})});setProfile(p=>({...p,profileVisibility:result.user.profileVisibility??value}));}catch(error){alert(error instanceof Error?error.message:"Could not update profile visibility.");}}}><option value="public">{appText.publicProfile}</option><option value="private">{appText.privateProfile}</option></select></label></section></div>}
 {settingsView==="appearance" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">◉</span><div><h2>{appText.appearance}</h2><p>{appText.appearanceInfo}</p></div></div>
               <div className="settings-theme-row"><strong>{appText.theme}</strong><div className="settings-theme-choice" role="group" aria-label="Theme">{([{value:"dark",label:appText.dark},{value:"light",label:appText.light},{value:"system",label:appText.system}] as const).map(option=><button key={option.value} type="button" aria-pressed={preferences.theme===option.value} className={preferences.theme===option.value?"selected":""} onClick={()=>setPreferences(p=>({...p,theme:option.value}))}>{option.label}</button>)}</div></div>
@@ -1877,7 +1871,9 @@ export function HangOwlerApp() {
             <strong>{profile.displayName || profile.username}</strong>
             <span>@{profile.username}</span>
             {profile.bio?.trim() && <p>{profile.bio}</p>}
-            <span className={`profile-availability-badge ${profile.status.toLowerCase() === "online" ? "online" : "away"}`}><i />{profile.status.toLowerCase() === "online" ? appText.online : appText.away}</span>
+            <div className="profile-presence-picker" role="group" aria-label="Online visibility">
+              {([{value:"Online",label:"Online",tone:"online"},{value:"Busy",label:"Busy",tone:"busy"},{value:"Idle",label:"Idle",tone:"idle"}] as const).map(option=><button key={option.value} type="button" className={`profile-presence-pill ${option.tone} ${profile.status===option.value?"selected":""}`} aria-pressed={profile.status===option.value} disabled={!authToken} onClick={async()=>{try{await api("/api/auth/me",{method:"PATCH",body:JSON.stringify({status:option.value})});setProfile(p=>({...p,status:option.value}));}catch(error){alert(error instanceof Error?error.message:"Could not update your online visibility.");}}}><i aria-hidden="true"/>{option.label}</button>)}
+            </div>
           </div>
           <div className="profile-stats-card">
             <div><b>—</b><small>Contacts</small></div>
@@ -1890,8 +1886,8 @@ export function HangOwlerApp() {
               const cleaned = nameDraft.trim();
               if (!cleaned) return;
               try {
-                if (authToken) await api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim(), profileVisibility: profile.profileVisibility ?? "public" }) });
-                setProfile(prev => ({ ...prev, displayName: cleaned, bio: bioDraft.trim(), profileVisibility: prev.profileVisibility ?? "public" }));
+                if (authToken) await api("/api/auth/me", { method: "PATCH", body: JSON.stringify({ displayName: cleaned, bio: bioDraft.trim(), profileVisibility: profile.profileVisibility ?? "public", status: profile.status }) });
+                setProfile(prev => ({ ...prev, displayName: cleaned, bio: bioDraft.trim(), profileVisibility: prev.profileVisibility ?? "public", status: prev.status }));
                 setEditingProfile(false);
               } catch (error) { alert(error instanceof Error ? error.message : "Profile could not be saved."); }
             }}>
