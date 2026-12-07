@@ -1278,3 +1278,4 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .contact-person-message { width: 70px; height: 32px; border-radius: 16px; border: 0; background: #8b5cf6; color: #fff; font-size: 12px; font-weight: 600; flex: none; }
 .contacts-import-link { display: block; margin: 16px auto 0; background: none; border: 0; color: #a7a0b5; font-size: 12px; text-decoration: underline; }
 .bottom-nav button:focus-visible, .bottom-nav button.active { outline: none; }
+.hangowler-main .bottom-nav .nav-tab.active, .hangowler-main .bottom-nav button.active { box-shadow: none !important; outline: none; border-color: transparent; }
