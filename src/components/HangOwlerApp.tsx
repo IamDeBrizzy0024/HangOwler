@@ -122,7 +122,8 @@ export function HangOwlerApp() {
       const plugin = nativePlugins.Plugins?.HangOwlerPush;
       if (!plugin?.getToken || !plugin.requestPermission) throw new Error("Native notification support is missing. Please install the latest HangOwler beta APK.");
       if (!enabled) {
-        await api("/api/push/fcm/unregister", { method: "POST", body: JSON.stringify({}) });
+        const existing = await plugin.getToken?.();
+        await api("/api/push/fcm/unregister", { method: "POST", body: JSON.stringify({ token: existing?.token ?? "" }) });
         await plugin.deleteToken?.();
         return;
       }
