@@ -387,7 +387,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const profileVisibility: "public" | "private" = requestedVisibility ?? user!.profile_visibility ?? "public";
     const status: "Online" | "Busy" | "Idle" = requestedStatus ?? user!.status ?? "Online";
     if (!displayName || displayName.length > 40 || bio.length > 160) return error("Please check your display name and bio lengths.");
-    await env.DB.prepare("undefined").bind(displayName, bio, profileVisibility, status, user!.id).run();
+    await env.DB.prepare("UPDATE users SET display_name = ?, bio = ?, profile_visibility = ?, status = ? WHERE id = ?").bind(displayName, bio, profileVisibility, status, user!.id).run();
     const updated = { ...user!, display_name: displayName, bio, profile_visibility: profileVisibility, status };
     return json({ user: publicUser(updated) });
   }
