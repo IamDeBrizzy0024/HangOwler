@@ -39,7 +39,7 @@ jobs:
       - name: Install dependencies and Capacitor tooling
         run: |
           npm ci --no-fund
-          npm install --no-save --no-package-lock @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-firebase/authentication@7.2.0
+          npm install --no-save --no-package-lock --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-firebase/authentication@7.2.0
       - name: Test and build web app
         run: |
           npm run typecheck
