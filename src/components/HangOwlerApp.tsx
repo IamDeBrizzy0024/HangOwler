@@ -1351,6 +1351,10 @@ export function HangOwlerApp() {
                 <button type="button" className="contact-picker-back" aria-label={appText.cancel} disabled={creatingConversation} onClick={() => { setCreatingChat(false); setNewChatName(""); setGroupMemberSearch(""); setSelectedGroupMembers([]); setCreateConversationError(""); }}>‹</button>
                 <h2>{contactsText.selectContact}</h2>
               </div>
+              <div className="contact-mode-selector" role="group" aria-label="Choose conversation type">
+                <button type="button" aria-pressed={!newChatIsGroup} className={!newChatIsGroup ? "active" : ""} onClick={() => { setNewChatIsGroup(false); setGroupMemberSearch(""); setSelectedGroupMembers([]); setCreateConversationError(""); }}>{appText.people}</button>
+                <button type="button" aria-pressed={newChatIsGroup} className={newChatIsGroup ? "active" : ""} onClick={() => { setNewChatIsGroup(true); setNewChatName(""); setCreateConversationError(""); }}>{appText.groups}</button>
+              </div>
               {(() => {
                 const query = (newChatIsGroup ? groupMemberSearch : newChatName).trim();
                 const setQuery = (value: string) => { newChatIsGroup ? setGroupMemberSearch(value) : setNewChatName(value); setCreateConversationError(""); };
