@@ -656,13 +656,23 @@ async function route(request: Request, env: Env): Promise<Response> {
     return env.CHAT_ROOMS.get(roomId).fetch(forwarded);
   }
 
+  const readMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/read$/i);
+  if (readMatch && request.method === "POST") {
+    const conversationId = readMatch[1];
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
+    if (!member) return error("Conversation not found.", 404);
+    const readAt = now();
+    await env.DB.prepare("INSERT INTO conversation_read_receipts (conversation_id,user_id,last_read_at) VALUES (?,?,?) ON CONFLICT(conversation_id,user_id) DO UPDATE SET last_read_at=excluded.last_read_at").bind(conversationId,user!.id,readAt).run();
+    return json({ read: true, readAt });
+  }
+
   const messagesMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages$/i);
   if (messagesMatch) {
     const conversationId = messagesMatch[1];
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     if (request.method === "GET") {
-      const result = await env.DB.prepare("SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url FROM (SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) ORDER BY created_at ASC").bind(conversationId).all<MessageRow>();
+      const result = await env.DB.prepare("SELECT m.id, m.conversation_id, m.sender_id, m.text, m.created_at, m.attachment_name, m.attachment_data_url, (SELECT COUNT(*) FROM conversation_members cm JOIN conversation_read_receipts rr ON rr.conversation_id=cm.conversation_id AND rr.user_id=cm.user_id WHERE cm.conversation_id=m.conversation_id AND cm.user_id!=m.sender_id AND rr.last_read_at>=m.created_at) AS read_by_count FROM (SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) m ORDER BY m.created_at ASC").bind(conversationId).all<MessageRow>();
       return json({ messages: result.results ?? [] });
     }
     if (request.method === "POST") {
