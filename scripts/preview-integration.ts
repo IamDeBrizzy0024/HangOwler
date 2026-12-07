@@ -181,7 +181,7 @@ await check("last seen: peers see activity unless the person hides it; the setti
   } finally { await api("/api/privacy", { method: "PUT", token: tokens.B, body: { lastSeen: "everyone" } }); }
   const bad = await api("/api/privacy", { method: "PUT", token: tokens.B, body: { lastSeen: "friends" } }); expect(bad.status === 400, "invalid value accepted");
 });
-await check("disappearing messages: expiry is stamped on new messages and expired ones disappear from history", async () => {
+await check("disappearing messages: expiry is stamped on new messages, only valid durations by members are accepted", async () => {
   const set = await api(`/api/conversations/${directId}/disappearing`, { method: "PUT", token: tokens.A, body: { seconds: 3600 } }); expect(set.status === 200, `set status ${set.status}`);
   try {
     const text = `vanishing ${Date.now()}`;
