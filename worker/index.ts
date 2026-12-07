@@ -377,7 +377,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path === "/api/channels" && request.method === "GET") {
     const result = await env.DB.prepare(
       "SELECT c.id, c.title, c.username, c.description, c.is_public, c.owner_id, c.created_at, (SELECT COUNT(*) FROM channel_subscribers s WHERE s.channel_id=c.id) AS subscriber_count, (SELECT s.role FROM channel_subscribers s WHERE s.channel_id=c.id AND s.user_id=? LIMIT 1) AS role, EXISTS(SELECT 1 FROM channel_subscribers s WHERE s.channel_id=c.id AND s.user_id=?) AS subscribed FROM channels c WHERE c.is_public=1 OR EXISTS(SELECT 1 FROM channel_subscribers s WHERE s.channel_id=c.id AND s.user_id=?) ORDER BY c.updated_at DESC LIMIT 100"
-    ).bind(user!.id, user!.id).all<Record<string, unknown>>();
+    ).bind(user!.id, user!.id, user!.id).all<Record<string, unknown>>();
     return json({ channels: result.results ?? [] });
   }
 
