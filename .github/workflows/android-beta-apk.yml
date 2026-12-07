@@ -47,6 +47,8 @@ jobs:
           npm ci --no-fund
           npm install --save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-firebase/authentication@7.2.0
       - name: Test and build web app
+        env:
+          VITE_API_BASE_URL: https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev
         run: |
           npm run typecheck
           npm test
