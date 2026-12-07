@@ -446,7 +446,7 @@ export function HangOwlerApp() {
       let clearedAt = "";
       try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[item.id] ?? ""; } catch { /* ignore damaged local cache */ }
       const visibleMessages = (messagesData.messages ?? []).filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
-      const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0) }));
+      const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [] }));
       const latest = visibleMessages[visibleMessages.length - 1];
       return { id: item.id, title: item.title, isGroup: !!item.is_group, peerId: item.peer_id ?? undefined, lastMessage: latest?.text || latest?.attachment_name || "No messages yet", messages };
     }));
@@ -726,7 +726,7 @@ export function HangOwlerApp() {
         const visibleMessages = (data.messages ?? []).filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
         const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number }) => ({
           id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text,
-          timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0)
+          timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : []
         }));
         setConversations(prev => prev.map(conv => conv.id === activeChatId ? { ...conv, messages, lastMessage: messages[messages.length - 1]?.text || (messages[messages.length - 1]?.attachmentName ? `Attachment: ${messages[messages.length - 1].attachmentName}` : "No messages yet") } : conv));
         if (!markedRead && preferences.readReceipts) { markedRead = true; void api("/api/conversations/" + activeChatId + "/read", { method: "POST" }).catch(() => undefined); }
@@ -745,6 +745,22 @@ export function HangOwlerApp() {
           const message = JSON.parse(String(event.data)) as { kind?: string; id?: string; senderId?: string; text?: string; createdAt?: string; attachmentName?: string|null; attachmentDataUrl?: string|null; conversationId?: string; senderName?: string; signal?: unknown };
           if (message.kind === "call-signal") {
             void callController.onSignal(message as Parameters<CallController["onSignal"]>[0]);
+            return;
+          }
+          if (message.kind === "message-edited" && message.messageId) {
+            setConversations(prev => prev.map(conv => conv.id !== activeChatId ? conv : {...conv,messages:conv.messages.map(item => item.id === message.messageId ? {...item,text:message.text ?? item.text,editedAt:message.editedAt} : item)}));
+            return;
+          }
+          if (message.kind === "message-deleted" && message.messageId) {
+            setConversations(prev => prev.map(conv => conv.id !== activeChatId ? conv : {...conv,messages:conv.messages.map(item => item.id === message.messageId ? {...item,text:"",attachmentName:undefined,attachmentDataUrl:undefined,deletedAt:message.deletedAt} : item)}));
+            return;
+          }
+          if ((message.kind === "message-pinned" || message.kind === "message-unpinned") && message.messageId) {
+            setConversations(prev => prev.map(conv => conv.id !== activeChatId ? conv : {...conv,messages:conv.messages.map(item => item.id === message.messageId ? {...item,pinnedAt:message.kind === "message-pinned" ? message.pinnedAt : undefined} : item)}));
+            return;
+          }
+          if (message.kind === "message-reactions" && message.messageId) {
+            setConversations(prev => prev.map(conv => conv.id !== activeChatId ? conv : {...conv,messages:conv.messages.map(item => item.id === message.messageId ? {...item,reactions:message.reactions ?? []} : item)}));
             return;
           }
           if (!message.id || typeof message.text !== "string" || typeof message.createdAt !== "string") return;
