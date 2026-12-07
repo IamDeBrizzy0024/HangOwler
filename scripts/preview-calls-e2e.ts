@@ -22,7 +22,7 @@ async function check(name: string, fn: () => Promise<void>) {
   try { await fn(); results.push({ name, ok: true }); console.log(`PASS  ${name}`); }
   catch (error) { results.push({ name, ok: false }); console.log(`FAIL  ${name}\n      ${error instanceof Error ? error.message : String(error)}`); }
   // Every check starts from a clean slate: close its browsers so no stale inbox socket stays online.
-  finally { while (contexts.length) await contexts.pop()!.close().catch(() => undefined); }
+  finally { while (contexts.length) await contexts.pop()!.close().catch(() => undefined); await sleep(1500); }
 }
 function expect(condition: unknown, message: string): asserts condition { if (!condition) throw new Error(message); }
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
