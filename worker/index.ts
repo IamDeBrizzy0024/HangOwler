@@ -482,7 +482,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const input = await body(request);
       const username = typeof input?.username === "string" ? input.username.trim().replace(/^@/,"").toLowerCase() : "";
       if (!validUsername(username)) return error("Enter a valid HangOwler username.");
-      const invited = await env.DB.prepare("SELECT id FROM users WHERE public_username=?").bind(username).first<{id:string}>();
+      const invited = await env.DB.prepare("SELECT id FROM users WHERE public_username=? COLLATE NOCASE").bind(username).first<{id:string}>();
       if (!invited) return error("No HangOwler account found with that username.",404);
       if (invited.id === user!.id) return error("You already own this channel.");
       if (await env.DB.prepare("SELECT 1 AS ok FROM channel_subscribers WHERE channel_id=? AND user_id=?").bind(channelId,invited.id).first()) return error("That person is already a channel member.",409);
@@ -532,7 +532,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!isGroup) {
       const username = requested.replace(/^@/, "").toLowerCase();
       if (!validUsername(username)) return error("Enter the other person's @username (3–24 letters, numbers or underscores).");
-      recipient = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = ?").bind(username).first<UserRow>();
+      recipient = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = ? COLLATE NOCASE").bind(username).first<UserRow>();
       if (!recipient) return error("No HangOwler account found with that username.", 404);
       if (recipient.id === user!.id) return error("You cannot start a chat with yourself.");
       title = recipient.display_name;
@@ -609,7 +609,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!inviteUserId && !validUsername(username)) return error("Enter a valid HangOwler username.");
     const invited = inviteUserId
       ? await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(inviteUserId).first<UserRow>()
-      : await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = ?").bind(username).first<UserRow>();
+      : await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = ? COLLATE NOCASE").bind(username).first<UserRow>();
     if (!invited) return error("No HangOwler account found with that username.", 404);
     if (invited.id === user!.id) return error("You are already the group owner.");
     if (await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, invited.id).first()) return error("That person is already a group member.", 409);
