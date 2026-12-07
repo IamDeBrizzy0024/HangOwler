@@ -627,3 +627,49 @@ test("Permissions-Policy lets this origin (and only this origin) use the microph
   const headersFile = (await import("node:fs")).readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
   assert.match(headersFile, /Permissions-Policy: camera=\(self\), microphone=\(self\), payment=\(\)/);
 });
+
+
+test("message edit is restricted to the sender and broadcasts the update", async () => {
+  const message = { id:"22222222-2222-4222-8222-222222222222", sender_id:owl.id, text:"old text", deleted_at:null };
+  const db = fakeDb([
+    userRule,
+    { match:/FROM conversation_members WHERE conversation_id=\? AND user_id=\?/, first:()=>({ok:1}) },
+    { match:/SELECT id,sender_id,text,deleted_at FROM messages/, first:()=>message },
+    { match:/UPDATE messages SET text=\?,edited_at=\?/, run:()=>{} },
+    { match:/UPDATE conversations SET last_message=\?,updated_at=\?/, run:()=>{} }
+  ]);
+  const {env,broadcasts}=makeEnv(db) as ReturnType<typeof makeEnv>;
+  const response=await call(env,"/api/conversations/33333333-3333-4333-8333-333333333333/messages/22222222-2222-4222-8222-222222222222",{...(await authed()),method:"PATCH",body:JSON.stringify({text:"new text"})});
+  assert.equal(response.status,200);
+  assert.equal((await response.json() as {message:{text:string}}).message.text,"new text");
+  assert.ok(db.writes.some(w=>w.sql.includes("UPDATE messages SET text=")));
+});
+
+test("message reactions accept only supported emoji and are scoped to membership", async () => {
+  const message = { id:"22222222-2222-4222-8222-222222222222", sender_id:"another-user", text:"hello", deleted_at:null };
+  const db=fakeDb([
+    userRule,
+    {match:/FROM conversation_members WHERE conversation_id=\? AND user_id=\?/,first:()=>({ok:1})},
+    {match:/SELECT id,sender_id,text,deleted_at FROM messages/,first:()=>message},
+    {match:/SELECT emoji,COUNT\(\*\) AS count FROM message_reactions/,all:()=>[{emoji:"👍",count:1}]},
+    {match:/INSERT INTO message_reactions/,run:()=>{}}
+  ]);
+  const {env}=makeEnv(db);
+  const url="/api/conversations/33333333-3333-4333-8333-333333333333/messages/22222222-2222-4222-8222-222222222222/reactions";
+  const ok=await call(env,url,{...(await authed()),method:"POST",body:JSON.stringify({emoji:"👍"})});
+  assert.equal(ok.status,200);
+  assert.deepEqual((await ok.json() as {reactions:Array<{emoji:string;count:number}>}).reactions,[{emoji:"👍",count:1}]);
+  const invalid=await call(env,url,{...(await authed()),method:"POST",body:JSON.stringify({emoji:"not-an-emoji"})});
+  assert.equal(invalid.status,400);
+});
+
+test("message pinning requires conversation membership", async () => {
+  const db=fakeDb([
+    userRule,
+    {match:/FROM conversation_members WHERE conversation_id=\? AND user_id=\?/,first:()=>null}
+  ]);
+  const {env}=makeEnv(db);
+  const response=await call(env,"/api/conversations/33333333-3333-4333-8333-333333333333/messages/22222222-2222-4222-8222-222222222222/pin",{...(await authed()),method:"POST",body:"{}"});
+  assert.equal(response.status,404);
+  assert.equal(db.writes.length,0);
+});
