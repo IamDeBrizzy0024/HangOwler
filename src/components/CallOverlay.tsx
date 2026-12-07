@@ -44,7 +44,7 @@ export function CallOverlay({ controller, state, language }: { controller: CallC
   const remoteHasVideo = !!state.remoteStream?.getVideoTracks().length;
 
   return (
-    <div className={`call-overlay call-${state.phase}`} role="dialog" aria-modal="true" aria-label={state.peerName || t.voiceCall} data-call-phase={state.phase}>
+    <div className={`call-overlay call-${state.phase}${video && remoteHasVideo && state.phase === "connected" ? " call-video-active" : ""}`} role="dialog" aria-modal="true" aria-label={state.peerName || t.voiceCall} data-call-phase={state.phase}>
       {/* Always mounted: it is also what plays the remote audio on voice calls. */}
       <video ref={remoteRef} className={`call-remote-video${video && remoteHasVideo && state.phase === "connected" ? " visible" : ""}`} autoPlay playsInline aria-label={t.remoteVideo} />
       <div className="call-center">
