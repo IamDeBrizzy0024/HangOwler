@@ -238,6 +238,7 @@ export function HangOwlerApp() {
   const [groupInvitesError, setGroupInvitesError] = useState("");
 
   const [draftText, setDraftText] = useState("");
+  const [messageActionError, setMessageActionError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [groupChatSettings, setGroupChatSettings] = useState<Record<string, { mediaVisible: boolean; restricted: boolean; favorite: boolean; lists: string[] }>>(() => {
@@ -965,6 +966,30 @@ export function HangOwlerApp() {
     }
   }
 
+  async function runMessageAction(message: Conversation["messages"][number], action: "edit" | "delete" | "pin" | "react") {
+    if (!activeConversation || !authToken) return;
+    const base = "/api/conversations/" + activeConversation.id + "/messages/" + message.id;
+    try {
+      setMessageActionError("");
+      if (action === "edit") {
+        const text = window.prompt("Edit message", message.text);
+        if (text === null || !text.trim()) return;
+        const data = await api(base, { method:"PATCH", body:JSON.stringify({text}) });
+        setConversations(prev => prev.map(conv => conv.id !== activeConversation.id ? conv : {...conv,messages:conv.messages.map(item => item.id === message.id ? {...item,text:data.message.text,editedAt:data.message.editedAt} : item)}));
+      } else if (action === "delete") {
+        if (!window.confirm("Delete this message for everyone?")) return;
+        await api(base,{method:"DELETE"});
+        setConversations(prev => prev.map(conv => conv.id !== activeConversation.id ? conv : {...conv,messages:conv.messages.map(item => item.id === message.id ? {...item,text:"",attachmentName:undefined,attachmentDataUrl:undefined,deletedAt:new Date().toISOString()} : item)}));
+      } else if (action === "pin") {
+        const pinned = Boolean(message.pinnedAt);
+        await api(base + "/pin",{method:pinned ? "DELETE" : "POST"});
+        setConversations(prev => prev.map(conv => conv.id !== activeConversation.id ? conv : {...conv,messages:conv.messages.map(item => item.id === message.id ? {...item,pinnedAt:pinned ? undefined : new Date().toISOString()} : item)}));
+      } else {
+        const data = await api(base + "/reactions",{method:"POST",body:JSON.stringify({emoji:"👍"})});
+        setConversations(prev => prev.map(conv => conv.id !== activeConversation.id ? conv : {...conv,messages:conv.messages.map(item => item.id === message.id ? {...item,reactions:data.reactions} : item)}));
+      }
+    } catch (error) { setMessageActionError(error instanceof Error ? error.message : "Message action failed."); }
+  }
   async function handleSendMessage(e: React.FormEvent) {
     e.preventDefault();
     if (!activeConversation) return;
@@ -1370,10 +1395,13 @@ export function HangOwlerApp() {
         </section>}
         {locationStatus && <p className="location-status" role="status">{locationStatus}</p>}
         {sharedLocations.map(location => <p className="shared-location-item" key={location.owner_id}>📍 {location.display_name}: <a href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`} target="_blank" rel="noreferrer">{appText.viewMap}</a> · expires {new Date(location.expires_at).toLocaleTimeString()}</p>)}
+        {messageActionError && <p className="message-action-error" role="status">{messageActionError}</p>}
         <div className="chat-room-messages">
           {activeConversation.messages.map((msg) => (
             <div key={msg.id} className={`bubble bubble-${msg.sender}`}>
-              {msg.text && <p>{msg.text}</p>}
+              {msg.pinnedAt && <small className="message-pinned-label">📌 Pinned</small>}
+              {msg.deletedAt ? <p className="message-deleted-label">This message was deleted</p> : msg.text && <p>{msg.text}</p>}
+              {msg.editedAt && !msg.deletedAt && <small className="message-edited-label">edited</small>}
               {msg.attachmentName && (!activeConversation.isGroup || groupChatSettings[activeConversation.id]?.mediaVisible !== false) && (
                 <div className="message-attachment">
                   {msg.attachmentDataUrl?.startsWith("data:image/") ? (
@@ -1388,6 +1416,12 @@ export function HangOwlerApp() {
                 </div>
               )}
               <span>{msg.timestamp}</span>{msg.sender === "me" && (msg.readByCount ?? 0) > 0 && <small aria-label={"Seen by " + msg.readByCount + " members"} title={"Seen by " + msg.readByCount}>✓✓</small>}
+              {!msg.deletedAt && authToken && <div className="message-actions" aria-label="Message actions">
+                <button type="button" title="React with thumbs up" aria-label="React with thumbs up" onClick={() => void runMessageAction(msg,"react")}>👍</button>
+                <button type="button" title={msg.pinnedAt ? "Unpin message" : "Pin message"} aria-label={msg.pinnedAt ? "Unpin message" : "Pin message"} onClick={() => void runMessageAction(msg,"pin")}>{msg.pinnedAt ? "Unpin" : "Pin"}</button>
+                {msg.sender === "me" && <><button type="button" title="Edit message" aria-label="Edit message" onClick={() => void runMessageAction(msg,"edit")}>Edit</button><button type="button" title="Delete message" aria-label="Delete message" onClick={() => void runMessageAction(msg,"delete")}>Delete</button></>}
+              </div>}
+              {msg.reactions?.length ? <div className="message-reactions">{msg.reactions.map((reaction:{emoji:string;count:number}) => <span key={reaction.emoji}>{reaction.emoji} {reaction.count}</span>)}</div> : null}
             </div>
           ))}
         </div>
