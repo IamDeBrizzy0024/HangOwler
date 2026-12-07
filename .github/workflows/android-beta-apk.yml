@@ -55,6 +55,8 @@ jobs:
           mkdir -p android/app/src/main/java/com/hangowler/beta android/app/src/main/res/xml
           cp android-native/ApkUpdatePlugin.java android/app/src/main/java/com/hangowler/beta/
           cp android-native/MainActivity.java android/app/src/main/java/com/hangowler/beta/
+          cp android-native/HangOwlerPushPlugin.java android/app/src/main/java/com/hangowler/beta/
+          cp android-native/HangOwlerFirebaseMessagingService.java android/app/src/main/java/com/hangowler/beta/
           cp android-native/google-services.json android/app/google-services.json
           cp android-native/file_paths.xml android/app/src/main/res/xml/
           cp -r android-native/res/. android/app/src/main/res/
@@ -62,7 +64,13 @@ jobs:
           from pathlib import Path
           p=Path("android/app/src/main/AndroidManifest.xml")
           s=p.read_text()
-          s=s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\\n    <application', 1)
+          s=s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\\n    <application', 1)
+          messaging = """
+                <service android:name=".HangOwlerFirebaseMessagingService" android:exported="false">
+                    <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+                </service>
+          """
+          s=s.replace('</application>', messaging+'\\n    </application>', 1)
           provider = """
                   <provider
                       android:name="androidx.core.content.FileProvider"
