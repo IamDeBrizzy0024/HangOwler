@@ -36,7 +36,7 @@ interface D1PreparedStatement {
 }
 interface D1Result<T> { results: T[]; success: boolean; meta?: { changes?: number }; }
 
-type UserRow = { id: string; username: string; public_username?: string | null; display_name: string; password_hash: string; password_salt: string; bio: string | null; created_at: string };
+type UserRow = { id: string; username: string; public_username?: string | null; display_name: string; password_hash: string; password_salt: string; bio: string | null; profile_visibility?: "public" | "private"; created_at: string };
 type ConversationRow = { id: string; peer_id?: string | null; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
 type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string; attachment_name?: string | null; attachment_data_url?: string | null };
 
@@ -90,14 +90,14 @@ async function authUser(request: Request, env: Env): Promise<UserRow | null> {
   if (!userId) return null;
   // A database failure must surface as a 500 (handled by the top-level catch), not as a 401:
   // clients treat 401 as "signed out" and would drop a perfectly valid session.
-  return await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
+  return await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
 }
 async function body(request: Request): Promise<Record<string, unknown> | null> {
   try { const value = await request.json(); return value && typeof value === "object" ? value as Record<string, unknown> : null; }
   catch { return null; }
 }
 function publicUser(user: UserRow) {
-  return { id: user.id, username: user.public_username ?? "", displayName: user.display_name, bio: user.bio ?? "" };
+  return { id: user.id, username: user.public_username ?? "", displayName: user.display_name, bio: user.bio ?? "", profileVisibility: user.profile_visibility ?? "public" };
 }
 
 
@@ -343,9 +343,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     const input = await body(request);
     const displayName = typeof input?.displayName === "string" ? input.displayName.trim() : user!.display_name;
     const bio = typeof input?.bio === "string" ? input.bio.trim() : (user!.bio ?? "");
+    const profileVisibility = input?.profileVisibility === undefined ? (user!.profile_visibility ?? "public") : input.profileVisibility;
     if (!displayName || displayName.length > 40 || bio.length > 160) return error("Please check your display name and bio lengths.");
-    await env.DB.prepare("UPDATE users SET display_name = ?, bio = ? WHERE id = ?").bind(displayName, bio, user!.id).run();
-    const updated = { ...user!, display_name: displayName, bio };
+    if (profileVisibility !== "public" && profileVisibility !== "private") return error("Choose public or private profile visibility.");
+    await env.DB.prepare("UPDATE users SET display_name = ?, bio = ?, profile_visibility = ? WHERE id = ?").bind(displayName, bio, profileVisibility, user!.id).run();
+    const updated = { ...user!, display_name: displayName, bio, profile_visibility: profileVisibility };
     return json({ user: publicUser(updated) });
   }
 
@@ -356,7 +358,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       : [];
     if (emails.length === 0) return json({ users: [] });
     const placeholders = emails.map(() => "?").join(", ");
-    const result = await env.DB.prepare(`SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM firebase_identities f JOIN users u ON u.id = f.user_id WHERE u.id != ? AND f.email IN (${placeholders}) AND u.public_username IS NOT NULL ORDER BY u.display_name LIMIT 100`)
+    const result = await env.DB.prepare(`SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM firebase_identities f JOIN users u ON u.id = f.user_id WHERE u.id != ? AND f.email IN (${placeholders}) AND u.public_username IS NOT NULL AND u.profile_visibility != 'private' ORDER BY u.display_name LIMIT 100`)
       .bind(user!.id, ...emails).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
   }
@@ -368,7 +370,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     // Firebase accounts use their email as the username, so never reveal emails by partial match:
     // handle-style usernames match by substring, email usernames only on an exact match.
     const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
-    const result = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND ((public_username IS NOT NULL AND (public_username LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')) ) ORDER BY username LIMIT 10")
+    const result = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id != ? AND profile_visibility != 'private' AND ((public_username IS NOT NULL AND (public_username LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')) ) ORDER BY username LIMIT 10")
       .bind(user!.id, pattern, pattern).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
   }
