@@ -710,3 +710,18 @@ test("message replies reject targets outside the conversation or already deleted
   assert.equal(response.status, 404);
   assert.equal(db.writes.length, 0);
 });
+
+
+test("deleting a message redacts quoted reply snapshots", async () => {
+  const messageId = "22222222-2222-4222-8222-222222222222";
+  const conversationId = "33333333-3333-4333-8333-333333333333";
+  const db = fakeDb([
+    userRule,
+    { match: /FROM conversation_members WHERE conversation_id=\\? AND user_id=\\?/, first: () => ({ ok: 1 }) },
+    { match: /SELECT id,sender_id,text,deleted_at FROM messages/, first: () => ({ id: messageId, sender_id: owl.id, text: "secret quoted text", deleted_at: null }) }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/conversations/" + conversationId + "/messages/" + messageId, await authed({ method: "DELETE" }));
+  assert.equal(response.status, 200);
+  assert.ok(db.writes.some(write => /UPDATE messages SET reply_to_text=/.test(write.sql) && write.args[0] === messageId));
+});
