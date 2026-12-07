@@ -1717,3 +1717,22 @@ input *, textarea *, [contenteditable="true"] * {
   color: inherit;
   background: transparent;
 }
+
+
+/* Full-viewport auth / splash background: keep the gradient continuous
+   behind the owl, copy, and loading indicator on every screen size. */
+.hangowler-signed-out {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 18% 18%, rgba(112, 91, 255, .28), transparent 56%),
+    radial-gradient(ellipse at 88% 72%, rgba(34, 190, 190, .16), transparent 52%),
+    linear-gradient(155deg, #171b35 0%, #101522 58%, #100d19 100%);
+}
+.hangowler-signed-out::before {
+  inset: 0;
+  height: auto;
+  background:
+    radial-gradient(ellipse at 18% 18%, rgba(112, 91, 255, .18), transparent 58%),
+    radial-gradient(ellipse at 88% 72%, rgba(34, 190, 190, .10), transparent 54%);
+}
