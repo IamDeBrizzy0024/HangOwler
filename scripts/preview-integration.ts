@@ -163,6 +163,28 @@ await check("location sharing: request approval, share, see, stop", async () => 
   expect(!(await api(`/api/conversations/${directId}/locations`, { token: tokens.B })).data.locations.some((l: any) => l.owner_id === users[0].id), "location still visible");
   expect((await api(`/api/conversations/${directId}/locations`, { method: "POST", token: tokens.A, body: { latitude: 999, longitude: 0 } })).status === 400, "bad GPS accepted");
 });
+await check("channels: create, publish, subscribe, read feed, enforce private access and permissions", async () => {
+  const suffix = Date.now().toString(36);
+  const created = await api("/api/channels", { method: "POST", token: tokens.A, body: { title: "CI Channel", username: `ci_${suffix}`, description: "Preview integration channel", isPublic: true } });
+  expect(created.status === 201 && created.data.channel?.id, `channel create failed: ${created.status} ${JSON.stringify(created.data)}`);
+  const channelId = created.data.channel.id;
+  expect(created.data.channel.subscribed === 1, "owner was not subscribed automatically");
+  const ownerFeed = await api(`/api/channels/${channelId}/posts`, { method: "POST", token: tokens.A, body: { text: "Channel post from Preview CI" } });
+  expect(ownerFeed.status === 201 && ownerFeed.data.post?.text === "Channel post from Preview CI", `owner publish failed: ${ownerFeed.status}`);
+  expect((await api(`/api/channels/${channelId}/posts`, { token: tokens.B })).data.posts?.length === 1, "public feed was not visible to non-subscriber");
+  expect((await api(`/api/channels/${channelId}/subscribe`, { method: "POST", token: tokens.B })).data.subscribed === true, "subscribe failed");
+  expect((await api("/api/channels", { token: tokens.B })).data.channels?.some((c: any) => c.id === channelId && c.subscribed), "subscriber channel missing from directory");
+  expect((await api(`/api/channels/${channelId}/subscribe`, { method: "DELETE", token: tokens.B })).data.subscribed === false, "unsubscribe failed");
+  expect((await api(`/api/channels/${channelId}/posts`, { method: "POST", token: tokens.B, body: { text: "Unauthorized post" } })).status === 403, "subscriber was allowed to publish");
+  expect((await api(`/api/channels/${channelId}/subscribe`, { method: "DELETE", token: tokens.A })).status === 409, "owner was allowed to leave own channel");
+  const privateChannel = await api("/api/channels", { method: "POST", token: tokens.A, body: { title: "CI Private", username: `priv_${suffix}`, isPublic: false } });
+  expect(privateChannel.status === 201, `private channel create failed: ${privateChannel.status}`);
+  const privateId = privateChannel.data.channel.id;
+  expect((await api(`/api/channels/${privateId}`, { token: tokens.C })).status === 404, "private channel leaked to outsider");
+  expect((await api(`/api/channels/${privateId}/subscribe`, { method: "POST", token: tokens.C })).status === 403, "outsider subscribed to private channel");
+  expect((await api(`/api/channels/${privateId}/posts`, { token: tokens.C })).status === 404, "outsider read private feed");
+  expect((await api("/api/channels", { method: "POST", token: tokens.A, body: { title: "X", username: `bad_${suffix}` } })).status === 400, "invalid channel title accepted");
+});
 await check("push subscription lifecycle", async () => {
   const endpoint = `https://push.example.invalid/${users[0].id}`;
   expect((await api("/api/push/subscribe", { method: "POST", token: tokens.A, body: { endpoint, keys: { p256dh: "k", auth: "a" } } })).data.subscribed === true, "subscribe failed");
