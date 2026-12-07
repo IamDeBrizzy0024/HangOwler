@@ -631,26 +631,37 @@ export function HangOwlerApp() {
         }
         const response = await fetch("/api/auth/me", { credentials: "include" });
         if (response.status === 401) {
-          // On web, or when native Firebase had no saved user, try Firebase recovery once.
-          if (!nativeSessionChecked && await restoreSessionFromFirebase()) return;
-          // Only a definitive "not signed in" answer from the server ends the session.
+          // A first native Firebase restoration can fail transiently while the plugin
+          // or network is starting. Retry it before treating the server 401 as sign-out.
+          if (await restoreSessionFromFirebase()) return;
           window.localStorage.removeItem("hangowler_token");
           if (!cancelled) { setConversations([]); setAuthToken(""); setProfile(prev => ({ ...prev, isAuthenticated: false })); }
           return;
         }
         if (!response.ok) throw new Error("Session check failed");
         const data = await response.json();
+        if (!data?.user?.id) throw new Error("The account session returned no profile.");
         if (cancelled) return;
         setConversations([]);
         setUserId(data.user.id);
-        setProfile(prev => ({ ...prev, displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, profileVisibility: data.user.profileVisibility ?? "public", isAuthenticated: true }));
+        const displayName = String(data.user.displayName ?? "").trim();
+        const username = String(data.user.username ?? "").trim();
+        setProfile(prev => ({ ...prev, displayName: displayName || username, username, bio: data.user.bio ?? "", profileVisibility: data.user.profileVisibility ?? "public", isAuthenticated: true }));
         setUsernameRequired(Boolean(data.usernameRequired));
-        setUsernameDraft(data.user.username || "");
+        setUsernameDraft(username);
         if (!data.usernameRequired) await loadRemoteConversations(authToken, data.user.id);
       } catch {
-        // Offline, timeout or a temporary server error must never sign the user out:
-        // keep the saved token and the cached profile, and let the next request retry.
-        if (!cancelled) setProfile(prev => ({ ...prev, isAuthenticated: true }));
+        // Retry Firebase-backed session recovery after a transient API/network failure.
+        // Never render an empty authenticated profile (the misleading single "H" avatar).
+        if (!cancelled && await restoreSessionFromFirebase()) return;
+        if (!cancelled) {
+          const hasLoadedIdentity = Boolean(profile.displayName.trim() || profile.username.trim());
+          setProfile(prev => ({ ...prev, isAuthenticated: hasLoadedIdentity }));
+          if (!hasLoadedIdentity) {
+            setAuthMode("login");
+            setAuthError("HangOwler couldn't load your account details. Your account hasn't been deleted. Check your connection and sign in again.");
+          }
+        }
       } finally { if (!cancelled) setAuthLoading(false); }
     })();
     return () => { cancelled = true; };
