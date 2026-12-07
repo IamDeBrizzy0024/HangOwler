@@ -134,6 +134,24 @@ await check("the call inbox only delivers to the targeted user (tagged with the 
   expect((await api(`/api/conversations/${conversationId}/call-signal`, tokens.A, "POST", { targetId: users[1].id, signal: { type: "busy", callId: "e2e-inbox-0002" } })).data.delivered === 0, "delivered count should be 0 when the recipient has no open inbox");
 });
 
+await check("call signalling falls back to an active conversation socket while the per-user inbox is reconnecting", async () => {
+  const inbox = await new Promise<WebSocket>((resolve, reject) => {
+    const socket = new WebSocket(base.replace(/^http/, "ws") + `/api/conversations/${conversationId}/live`, ["hangowler"], { headers: { Cookie: `__Host-hangowler_session=${tokens.B}` } });
+    socket.onopen = () => resolve(socket); socket.onerror = () => reject(new Error("conversation socket refused"));
+  });
+  const received = new Promise<any>((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("fallback call signal was not received")), 3000);
+    inbox.once("message", data => { clearTimeout(timeout); resolve(JSON.parse(String(data))); });
+  });
+  const sent = await api(`/api/conversations/${conversationId}/call-signal`, tokens.A, "POST", {
+    targetId: users[1].id, signal: { type: "busy", callId: "e2e-fallback-0001" }
+  });
+  expect(sent.status === 200 && sent.data.delivered === 1, `fallback delivery failed: ${JSON.stringify(sent.data)}`);
+  const message = await received;
+  expect(message.kind === "call-signal" && message.senderId === users[0].id && message.signal.callId === "e2e-fallback-0001", "fallback delivered the wrong signal");
+  inbox.close();
+});
+
 await check("VIDEO call A→B: ring, accept, audio+video flow both ways, controls, hang up releases devices", async () => {
   const a = await newUser("A"); const b = await newUser("B");
   await b.waitForLoadState("networkidle");
