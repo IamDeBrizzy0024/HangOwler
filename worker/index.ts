@@ -496,6 +496,29 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ conversation: { id: conversationId, title, isGroup, lastMessage: "Conversation started", messages: [] } }, 201);
   }
 
+  if (request.method === "GET" && path === "/api/group-invites") {
+    const result = await env.DB.prepare("SELECT gi.id,gi.conversation_id,c.title,gi.inviter_id,u.display_name AS inviter_name,u.public_username AS inviter_username,gi.created_at FROM group_invites gi JOIN conversations c ON c.id=gi.conversation_id JOIN users u ON u.id=gi.inviter_id WHERE gi.invitee_id=? AND gi.status='pending' ORDER BY gi.created_at DESC LIMIT 50").bind(user!.id).all<Record<string,unknown>>();
+    return json({ invites: result.results ?? [] });
+  }
+
+  const groupInviteDecision = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/invites\/(accept|decline)$/i);
+  if (groupInviteDecision && request.method === "POST") {
+    const conversationId = groupInviteDecision[1];
+    const decision = groupInviteDecision[2];
+    const invite = await env.DB.prepare("SELECT id FROM group_invites WHERE conversation_id=? AND invitee_id=? AND status='pending'").bind(conversationId,user!.id).first<{id:string}>();
+    if (!invite) return error("This group invitation is no longer pending.",404);
+    const updated = now();
+    if (decision === "accept") {
+      await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO conversation_members (conversation_id,user_id,role,joined_at) VALUES (?,?,'member',?)").bind(conversationId,user!.id,updated),
+        env.DB.prepare("UPDATE group_invites SET status='accepted',updated_at=? WHERE id=?").bind(updated,invite.id)
+      ]);
+      return json({ accepted:true });
+    }
+    await env.DB.prepare("UPDATE group_invites SET status='declined',updated_at=? WHERE id=?").bind(updated,invite.id).run();
+    return json({ declined:true });
+  }
+
   const reportMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/report$/i);
   if (reportMatch && request.method === "POST") {
     const conversationId = reportMatch[1];
@@ -536,8 +559,10 @@ async function route(request: Request, env: Env): Promise<Response> {
       : await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = ?").bind(username).first<UserRow>();
     if (!invited) return error("No HangOwler account found with that username.", 404);
     if (invited.id === user!.id) return error("You are already the group owner.");
-    await env.DB.prepare("INSERT OR IGNORE INTO conversation_members (conversation_id, user_id, role, joined_at) VALUES (?, ?, 'member', ?)").bind(conversationId, invited.id, now()).run();
-    return json({ member: publicUser(invited) }, 201);
+    if (await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, invited.id).first()) return error("That person is already a group member.", 409);
+    const created = now();
+    await env.DB.prepare("INSERT INTO group_invites (id,conversation_id,inviter_id,invitee_id,status,created_at,updated_at) VALUES (?,?,?,?,'pending',?,?) ON CONFLICT(conversation_id,invitee_id) DO UPDATE SET inviter_id=excluded.inviter_id,status='pending',updated_at=excluded.updated_at").bind(id(),conversationId,user!.id,invited.id,created,created).run();
+    return json({ invited: true }, 201);
   }
 
   const leaveMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)$/i);
