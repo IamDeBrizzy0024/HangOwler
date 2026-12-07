@@ -322,31 +322,56 @@ export class CallController {
     const nextFacing = this.facing === "user" ? "environment" : "user";
     let fresh: MediaStream | null = null;
     try {
-      // Prefer an explicitly labelled rear/front camera when the browser exposes
-      // device labels. Some Android WebViews expose only one device until a
-      // permissioned stream is active, so retain facingMode as a fallback.
+      // Device IDs are the most reliable selector in Android WebView. Labels
+      // are not always exposed, so also try every non-active camera ID before
+      // falling back to facingMode constraints.
       let devices: MediaDeviceInfo[] = [];
-      try { devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput"); } catch { /* use facingMode */ }
-      const labelMatch = devices.find((d) => nextFacing === "environment"
-        ? /back|rear|environment|world/i.test(d.label)
-        : /front|user|facetime/i.test(d.label));
-      if (labelMatch) {
-        try { fresh = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: labelMatch.deviceId } }, audio: false }); } catch { /* try facingMode */ }
+      try {
+        devices = (await navigator.mediaDevices.enumerateDevices())
+          .filter((device) => device.kind === "videoinput" && !!device.deviceId);
+      } catch { /* facingMode fallback below */ }
+
+      const activeTrack = stream.getVideoTracks()[0];
+      const activeDeviceId = activeTrack?.getSettings?.().deviceId;
+      const labelMatch = devices.find((device) => device.deviceId !== activeDeviceId && (
+        nextFacing === "environment"
+          ? /back|rear|environment|world/i.test(device.label)
+          : /front|user|facetime/i.test(device.label)
+      ));
+      const alternatives = [
+        ...(labelMatch ? [labelMatch] : []),
+        ...devices.filter((device) => device.deviceId !== activeDeviceId && device.deviceId !== labelMatch?.deviceId)
+      ];
+
+      const tryCamera = async (constraints: MediaTrackConstraints): Promise<MediaStream | null> => {
+        try {
+          const candidate = await navigator.mediaDevices.getUserMedia({ video: constraints, audio: false });
+          if (candidate.getVideoTracks().length) return candidate;
+          candidate.getTracks().forEach((track) => track.stop());
+        } catch { /* try the next camera selector */ }
+        return null;
+      };
+
+      for (const device of alternatives) {
+        fresh = await tryCamera({ deviceId: { exact: device.deviceId } });
+        if (fresh) break;
       }
-      if (!fresh) {
-        try { fresh = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: nextFacing } }, audio: false }); }
-        catch { fresh = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: nextFacing } }, audio: false }); }
-      }
-      const track = fresh.getVideoTracks()[0];
-      const sender = pc.getSenders().find((s) => s.track?.kind === "video");
-      if (!track || !sender) { fresh.getTracks().forEach((t) => t.stop()); return; }
+      if (!fresh) fresh = await tryCamera({ facingMode: { exact: nextFacing } });
+      if (!fresh) fresh = await tryCamera({ facingMode: { ideal: nextFacing } });
+
+      const track = fresh?.getVideoTracks()[0];
+      const sender = pc.getSenders().find((candidate) => candidate.track?.kind === "video");
+      if (!track || !sender) { fresh?.getTracks().forEach((candidate) => candidate.stop()); return; }
       track.enabled = !this.state.cameraOff;
       await sender.replaceTrack(track);
-      stream.getVideoTracks().forEach((t) => { stream.removeTrack(t); t.stop(); });
+      stream.getVideoTracks().forEach((oldTrack) => { stream.removeTrack(oldTrack); oldTrack.stop(); });
       stream.addTrack(track);
       this.facing = nextFacing;
       this.set({ localStream: stream, canSwitchCamera: true });
-    } catch { fresh?.getTracks().forEach((t) => t.stop()); /* retain the active camera */ }
+    } catch {
+      fresh?.getTracks().forEach((track) => track.stop());
+      // Keep the current camera alive if the requested camera is unavailable.
+    }
   }
 
   // ── signalling in ──────────────────────────────────────────────────────────
