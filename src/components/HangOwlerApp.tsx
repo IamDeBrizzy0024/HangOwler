@@ -1531,7 +1531,7 @@ export function HangOwlerApp() {
                     {newChatIsGroup && <div className="group-create-footer">
                       <p className="contact-picker-hint">{contactsText.membersSelected.replace("{n}", String(selectedGroupMembers.length))} · {selectedGroupMembers.length + 1}/{preferences.maxParticipants} participants</p>
                       <input type="text" maxLength={80} required value={newChatName} onChange={e => { setNewChatName(e.target.value); setCreateConversationError(""); }} placeholder={appText.groupPlaceholder} aria-label={appText.groupName} />
-                      <button className="contact-start-button" type="submit" disabled={creatingConversation || !newChatName.trim()}>{creatingConversation ? contactsText.creating : appText.createGroup}</button>
+                      <button className="contact-start-button" type="submit" disabled={creatingConversation || !newChatName.trim() || selectedGroupMembers.length + 1 > preferences.maxParticipants}>{creatingConversation ? contactsText.creating : appText.createGroup}</button>
                     </div>}
                   </form>
                 );
