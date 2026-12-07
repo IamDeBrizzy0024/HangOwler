@@ -25,7 +25,7 @@ public class HangOwlerFirebaseMessagingService extends FirebaseMessagingService 
     String body = message.getData().getOrDefault("body",
       message.getNotification() != null && message.getNotification().getBody() != null
         ? message.getNotification().getBody() : "You have a new message");
-    createChannel();
+    ensureChannel(this);
     Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
     PendingIntent pending = launch == null ? null : PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     NotificationCompat.Builder notification = new NotificationCompat.Builder(this, CHANNEL_ID)
@@ -37,12 +37,12 @@ public class HangOwlerFirebaseMessagingService extends FirebaseMessagingService 
     catch (SecurityException ignored) { }
   }
 
-  private void createChannel() {
+  public static void ensureChannel(Context context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      NotificationManager manager = getSystemService(NotificationManager.class);
+      NotificationManager manager = context.getSystemService(NotificationManager.class);
       if (manager == null) return;
       if (manager.getNotificationChannel(CHANNEL_ID) != null) return;
-      Uri sound = Uri.parse("android.resource://" + getPackageName() + "/raw/hangowler_owl_hoot");
+      Uri sound = Uri.parse("android.resource://" + context.getPackageName() + "/raw/hangowler_owl_hoot");
       AudioAttributes attributes = new AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_NOTIFICATION)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
