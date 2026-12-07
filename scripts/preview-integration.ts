@@ -56,6 +56,29 @@ let groupSocketB: WebSocket | undefined;
 const groupSocketT0 = Date.now();
 const groupSocketLog: string[] = [];
 
+await check("update feed: /api/app-update returns valid metadata and /api/app-update/apk serves the APK with the published SHA-256", async () => {
+  // The signed APK is published by the Android workflow that runs for the same push, so allow it time to land.
+  let metaResponse: Response | undefined;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    metaResponse = await fetch(base + "/api/app-update");
+    if (metaResponse.status === 200) break;
+    await new Promise((resolve) => setTimeout(resolve, 15000));
+  }
+  expect(metaResponse?.status === 200, `no update metadata was published (last status ${metaResponse?.status})`);
+  expect(/json/.test(metaResponse!.headers.get("content-type") ?? ""), "metadata is not JSON");
+  const meta = (await metaResponse!.json()) as { versionCode?: number; versionName?: string; sha256?: string };
+  expect(Number.isInteger(meta.versionCode) && meta.versionCode! > 0, "metadata versionCode invalid");
+  expect(typeof meta.versionName === "string" && meta.versionName.length > 0, "metadata versionName missing");
+  expect(typeof meta.sha256 === "string" && /^[0-9a-f]{64}$/.test(meta.sha256), "metadata sha256 invalid");
+  const apk = await fetch(base + "/api/app-update/apk");
+  expect(apk.status === 200 && /android\.package-archive/.test(apk.headers.get("content-type") ?? ""), `APK endpoint ${apk.status} ${apk.headers.get("content-type")}`);
+  const bytes = new Uint8Array(await apk.arrayBuffer());
+  expect(bytes.length > 1_000_000 && bytes[0] === 0x50 && bytes[1] === 0x4b, `APK payload is not a zip/APK (${bytes.length} bytes)`);
+  const digest = Buffer.from(await crypto.subtle.digest("SHA-256", bytes)).toString("hex");
+  expect(digest === meta.sha256, `APK sha256 ${digest} does not match published ${meta.sha256}`);
+  console.log(`      update feed: version ${meta.versionName} (code ${meta.versionCode}), ${bytes.length} bytes, sha256 ${digest}`);
+});
+
 await check("health endpoint returns ok", async () => {
   const r = await api("/api/health"); expect(r.status === 200 && r.data.ok === true, `status ${r.status} ${JSON.stringify(r.data)}`);
   expect(r.headers.get("x-content-type-options") === "nosniff", "security header missing");

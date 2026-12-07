@@ -165,6 +165,19 @@ jobs:
           ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/HangOwler-beta.apk"
           sha256sum "$RUNNER_TEMP/HangOwler-beta.apk" | awk '{print $1}' > "$RUNNER_TEMP/apk.sha256"
+      - name: Verify the APK is signed with the permanent key
+        if: env.HAS_SIGNING == 'true'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs "$RUNNER_TEMP/HangOwler-beta.apk" > "$RUNNER_TEMP/apksigner.txt"
+          grep -E "^Verifies|Verified using|certificate SHA-256" "$RUNNER_TEMP/apksigner.txt"
+          APK_FP=$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apksigner.txt" | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+          KS_FP=$(keytool -list -keystore "$RUNNER_TEMP/hangowler-release.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD | sed -n 's/.*SHA-256): //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+          test -n "$APK_FP" && test "$APK_FP" = "$KS_FP"
+          echo "APK signing certificate matches the permanent keystore (SHA-256 $APK_FP)."
       - name: Publish APK and public Preview update feed
         if: env.HAS_SIGNING == 'true'
         env:
@@ -177,9 +190,14 @@ jobs:
           SHA="$(cat "$RUNNER_TEMP/apk.sha256")"
           printf '{"versionCode":%s,"versionName":"%s","sha256":"%s"}\\n' "$VERSION_CODE" "$VERSION_NAME" "$SHA" > "$RUNNER_TEMP/update.json"
           npx wrangler r2 bucket create hangowler-beta-updates 2>/dev/null || true
-          npx wrangler r2 object put hangowler-beta-updates/latest.apk --file "$RUNNER_TEMP/HangOwler-beta.apk" --content-type application/vnd.android.package-archive
-          npx wrangler r2 object put hangowler-beta-updates/latest.json --file "$RUNNER_TEMP/update.json" --content-type application/json
-          echo "Signed APK and public update metadata uploaded to private R2 storage."
+          npx wrangler r2 object put hangowler-beta-updates/latest.apk --remote --file "$RUNNER_TEMP/HangOwler-beta.apk" --content-type application/vnd.android.package-archive
+          npx wrangler r2 object put hangowler-beta-updates/latest.json --remote --file "$RUNNER_TEMP/update.json" --content-type application/json
+          # Read both objects back from the real bucket and compare, so a local-only or partial upload fails here.
+          npx wrangler r2 object get hangowler-beta-updates/latest.apk --remote --file "$RUNNER_TEMP/roundtrip.apk"
+          npx wrangler r2 object get hangowler-beta-updates/latest.json --remote --file "$RUNNER_TEMP/roundtrip.json"
+          test "$(sha256sum "$RUNNER_TEMP/roundtrip.apk" | awk '{print $1}')" = "$SHA"
+          cmp "$RUNNER_TEMP/roundtrip.json" "$RUNNER_TEMP/update.json"
+          echo "Signed APK (sha256 $SHA) and update metadata are in the remote R2 bucket and read back identically."
       - name: Build summary
         if: always()
         run: |
