@@ -64,13 +64,13 @@ jobs:
           from pathlib import Path
           p=Path("android/app/src/main/AndroidManifest.xml")
           s=p.read_text()
-          s=s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\\n    <application', 1)
+          s=s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application', 1)
           messaging = """
                 <service android:name=".HangOwlerFirebaseMessagingService" android:exported="false">
                     <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
                 </service>
           """
-          s=s.replace('</application>', messaging+'\\n    </application>', 1)
+          s=s.replace('</application>', messaging+'\n    </application>', 1)
           provider = """
                   <provider
                       android:name="androidx.core.content.FileProvider"
@@ -80,7 +80,7 @@ jobs:
                       <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
                   </provider>
           """
-          s=s.replace('</application>', provider+'\\n    </application>', 1)
+          s=s.replace('</application>', provider+'\n    </application>', 1)
           p.write_text(s)
           root=Path("android/build.gradle")
           root.write_text(root.read_text()+'''\nbuildscript {\n    repositories { google(); mavenCentral() }\n    dependencies { classpath 'com.google.gms:google-services:4.4.2' }\n}\n''')
@@ -209,7 +209,7 @@ jobs:
         run: |
           set -euo pipefail
           SHA="$(cat "$RUNNER_TEMP/apk.sha256")"
-          printf '{"versionCode":%s,"versionName":"%s","sha256":"%s"}\\n' "$VERSION_CODE" "$VERSION_NAME" "$SHA" > "$RUNNER_TEMP/update.json"
+          printf '{"versionCode":%s,"versionName":"%s","sha256":"%s"}\n' "$VERSION_CODE" "$VERSION_NAME" "$SHA" > "$RUNNER_TEMP/update.json"
           NS=eb0ad82fee6041099c56a995a934b2b1
           if ! npx wrangler kv key put write-probe --namespace-id "$NS" --remote --path "$RUNNER_TEMP/apk.sha256" > "$RUNNER_TEMP/kv-probe.txt" 2>&1; then
             cat "$RUNNER_TEMP/kv-probe.txt" | grep -v "^$" | tail -8
