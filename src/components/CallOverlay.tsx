@@ -63,7 +63,7 @@ export function CallOverlay({ controller, state, language }: { controller: CallC
         {live && <>
           <button type="button" className={`call-btn${state.muted ? " active" : ""}`} aria-pressed={state.muted} onClick={() => controller.toggleMute()}><span aria-hidden="true">{state.muted ? "🔇" : "🎙"}</span><small>{state.muted ? t.unmute : t.mute}</small></button>
           {video && <button type="button" className={`call-btn${state.cameraOff ? " active" : ""}`} aria-pressed={state.cameraOff} onClick={() => controller.toggleCamera()}><span aria-hidden="true">{state.cameraOff ? "🚫" : "📷"}</span><small>{state.cameraOff ? t.cameraOn : t.cameraOff}</small></button>}
-          {video && state.canSwitchCamera && <button type="button" className="call-btn" onClick={() => void controller.switchCamera()}><span aria-hidden="true">⟲</span><small>{t.switchCamera}</small></button>}
+          {video && <button type="button" className="call-btn" onClick={() => void controller.switchCamera()} aria-label={t.switchCamera}><span aria-hidden="true">⟲</span><small>{t.switchCamera}</small></button>}
           <button type="button" className="call-btn decline" onClick={() => controller.endCall()}><span aria-hidden="true">✕</span><small>{t.hangUp}</small></button>
         </>}
         {state.phase === "ended" && <button type="button" className="call-btn" onClick={() => controller.dismissEnded()}><span aria-hidden="true">✓</span><small>{t.dismiss}</small></button>}
