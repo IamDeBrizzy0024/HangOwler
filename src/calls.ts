@@ -61,6 +61,7 @@ export function mediaErrorCode(error: unknown): CallErrorCode {
 export class CallController {
   private state: CallState = idle();
   private listeners = new Set<(state: CallState) => void>();
+  private inboxListeners = new Set<(connected: boolean) => void>();
   private pc: RTCPeerConnection | null = null;
   private inbox: WebSocket | null = null;
   private inboxWanted = false;
@@ -83,6 +84,15 @@ export class CallController {
     return () => { this.listeners.delete(listener); };
   }
   getState(): CallState { return this.state; }
+  subscribeInbox(listener: (connected: boolean) => void): () => void {
+    this.inboxListeners.add(listener);
+    listener(this.inboxOpen);
+    return () => { this.inboxListeners.delete(listener); };
+  }
+  private setInboxConnected(connected: boolean) {
+    if (connected === this.inboxOpen) return;
+    this.inboxListeners.forEach((listener) => listener(connected));
+  }
   private set(patch: Partial<CallState>) { this.state = { ...this.state, ...patch }; this.listeners.forEach((l) => l(this.state)); }
 
   // ── inbox socket (incoming calls) ──────────────────────────────────────────
@@ -93,10 +103,11 @@ export class CallController {
     const url = `${scheme}//${window.location.host}/api/calls/live`;
     const socket = this.deps.wsFactory ? this.deps.wsFactory(url) : new WebSocket(url, ["hangowler"]);
     this.inbox = socket;
-    socket.onopen = () => { this.inboxAttempts = 0; };
+    socket.onopen = () => { this.inboxAttempts = 0; this.setInboxConnected(true); };
     socket.onmessage = (event) => { try { this.onSignal(JSON.parse(String(event.data)) as InboundSignal); } catch { /* ignore malformed frames */ } };
     socket.onclose = () => {
       if (this.inbox === socket) this.inbox = null;
+      this.setInboxConnected(false);
       if (!this.inboxWanted) return;
       const delay = Math.min(30_000, 1000 * 2 ** this.inboxAttempts++);
       this.inboxRetry = setTimeout(() => this.startInbox(), delay);
@@ -107,6 +118,7 @@ export class CallController {
     this.inboxWanted = false;
     clearTimeout(this.inboxRetry);
     const socket = this.inbox; this.inbox = null;
+    this.setInboxConnected(false);
     try { socket?.close(); } catch { /* ignore */ }
   }
   get inboxOpen(): boolean { return this.inbox?.readyState === 1; }
