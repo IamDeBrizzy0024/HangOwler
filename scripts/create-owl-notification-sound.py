@@ -4,8 +4,10 @@ import math
 import struct
 import sys
 import wave
+from pathlib import Path
 
 output = sys.argv[1] if len(sys.argv) > 1 else "hangowler_owl_hoot.wav"
+Path(output).parent.mkdir(parents=True, exist_ok=True)
 sample_rate = 44100
 duration = 1.25
 samples = []
