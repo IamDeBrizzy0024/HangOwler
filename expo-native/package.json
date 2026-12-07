@@ -7,8 +7,7 @@
     "start": "expo start",
     "android": "expo run:android",
     "doctor": "expo-doctor",
-    "prebuild": "expo prebuild",
-    "build": ":"
+    "prebuild": "expo prebuild"
   },
   "dependencies": {
     "expo": "~58.0.0",
