@@ -350,6 +350,24 @@ export function HangOwlerApp() {
     if (!data.usernameRequired) await loadRemoteConversations(data.token, data.user.id);
   }
 
+  async function restoreSessionFromFirebase(): Promise<boolean> {
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const current = await FirebaseAuthentication.getCurrentUser();
+        if (current.user) {
+          const tokenResult = await FirebaseAuthentication.getIdToken({ forceRefresh: true });
+          if (tokenResult.token) { await finishFirebaseIdToken(tokenResult.token, Boolean(current.user.emailVerified)); return true; }
+        }
+      }
+      await firebasePersistenceReady;
+      await firebaseAuth.authStateReady();
+      const user = firebaseAuth.currentUser;
+      if (!user) return false;
+      await finishFirebaseIdToken(await user.getIdToken(true), user.emailVerified);
+      return true;
+    } catch { return false; }
+  }
+
   async function finishFirebaseSignIn(firebaseUser: import("firebase/auth").User) {
     if (!firebaseUser.emailVerified) {
       const signedInWithGoogle = firebaseUser.providerData.some(
@@ -483,6 +501,8 @@ export function HangOwlerApp() {
       try {
         const response = await fetch("/api/auth/me", { credentials: "include" });
         if (response.status === 401) {
+          // The cookie is gone (e.g. Android cleared it). If Firebase still remembers the user, quietly start a new session.
+          if (await restoreSessionFromFirebase()) return;
           // Only a definitive "not signed in" answer from the server ends the session.
           window.localStorage.removeItem("hangowler_token");
           if (!cancelled) { setConversations([]); setAuthToken(""); setProfile(prev => ({ ...prev, isAuthenticated: false })); }

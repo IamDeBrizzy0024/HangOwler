@@ -201,7 +201,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if ((request.method === "GET" || request.method === "HEAD") && path === "/api/app-update/apk") {
     const apk = await readUpdateObject(env, "latest.apk");
     if (!apk) return error("No beta APK has been published.", 404);
-    return new Response(request.method === "HEAD" ? null : apk, { headers: { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-beta.apk"', "cache-control": "public, max-age=300", ...SECURITY_HEADERS } });
+    return new Response(request.method === "HEAD" ? null : apk, { headers: { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-beta.apk"', "cache-control": "no-store", ...SECURITY_HEADERS } });
   }
   if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
   if (request.method === "GET" && path === "/api/push/public-key") {
