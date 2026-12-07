@@ -376,6 +376,52 @@ test("location sharing requires explicit per-recipient approval and can be stopp
   assert.deepEqual(await stop.json(), { stopped: true });
 });
 
+test("private channel invitations are restricted to channel owners and target valid public usernames", async () => {
+  const channelId = "33333333-3333-4333-8333-333333333333";
+  const invited = { id: "44444444-4444-4444-8444-444444444444" };
+  const db = fakeDb([
+    userRule,
+    { match: /SELECT id, owner_id, title, username, description, is_public FROM channels/, first: () => ({ id: channelId, owner_id: owl.id, title: "Private", username: "private_room", description: "", is_public: 0 }) },
+    { match: /SELECT role FROM channel_subscribers/, first: () => ({ role: "owner" }) },
+    { match: /SELECT id FROM users WHERE public_username/, first: () => invited },
+    { match: /SELECT 1 AS ok FROM channel_subscribers/, first: () => null }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, `/api/channels/${channelId}/invites`, await authed({ method: "POST", body: JSON.stringify({ username: "friend_1" }) }));
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { invited: true });
+  assert.ok(db.writes.some(write => write.sql.includes("INSERT INTO channel_invites")));
+});
+
+test("private channel subscriptions require and consume an invitation", async () => {
+  const channelId = "33333333-3333-4333-8333-333333333333";
+  const db = fakeDb([
+    userRule,
+    { match: /SELECT id, owner_id, title, username, description, is_public FROM channels/, first: () => ({ id: channelId, owner_id: "owner", title: "Private", username: "private_room", description: "", is_public: 0 }) },
+    { match: /SELECT role FROM channel_subscribers/, first: () => null },
+    { match: /SELECT 1 AS ok FROM channel_invites/, first: () => ({ ok: 1 }) }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, `/api/channels/${channelId}/subscribe`, await authed({ method: "POST", body: "{}" }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { subscribed: true });
+  assert.ok(db.writes.some(write => write.sql.includes("INSERT OR IGNORE INTO channel_subscribers")));
+  assert.ok(db.writes.some(write => write.sql.includes("DELETE FROM channel_invites")));
+});
+
+test("private channel subscription is denied without an invitation", async () => {
+  const channelId = "33333333-3333-4333-8333-333333333333";
+  const db = fakeDb([
+    userRule,
+    { match: /SELECT id, owner_id, title, username, description, is_public FROM channels/, first: () => ({ id: channelId, owner_id: "owner", title: "Private", username: "private_room", description: "", is_public: 0 }) },
+    { match: /SELECT role FROM channel_subscribers/, first: () => null },
+    { match: /SELECT 1 AS ok FROM channel_invites/, first: () => null }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, `/api/channels/${channelId}/subscribe`, await authed({ method: "POST", body: "{}" }));
+  assert.equal(response.status, 403);
+});
+
 test("cloud messages accept bounded supported attachments and reject invalid data URLs", async () => {
   const db = fakeDb([userRule, { match: /FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) }]);
   const { env } = makeEnv(db);
