@@ -137,7 +137,7 @@ async function sendFcmConversationPushes(env: Env, conversationId: string, sende
   if (!account?.project_id) { console.warn("FCM service account is not configured; Android push delivery is pending."); return; }
   const accessToken = await getFcmAccessToken(env);
   await Promise.all(devices.results.map(async device => {
-    const response = await fetch("https://fcm.googleapis.com/v1/projects/"+account.project_id+"/messages:send",{method:"POST",headers:{authorization:"Bearer "+accessToken,"content-type":"application/json"},body:JSON.stringify({message:{token:device.token,notification:{title:"New HangOwler message",body:messageText.slice(0,180)},data:{conversationId,url:"/#chat-"+conversationId}}})});
+    const response = await fetch("https://fcm.googleapis.com/v1/projects/"+account.project_id+"/messages:send",{method:"POST",headers:{authorization:"Bearer "+accessToken,"content-type":"application/json"},body:JSON.stringify({message:{token:device.token,android:{priority:"HIGH"},data:{title:"New HangOwler message",body:messageText.slice(0,180),conversationId,url:"/#chat-"+conversationId}}})});
     if (response.status===404 || response.status===400) {
       const result = await response.clone().json().catch(()=>({})) as {error?:{details?:Array<{errorCode?:string}>}};
       if (response.status===404 || JSON.stringify(result).includes("UNREGISTERED")) await env.DB.prepare("DELETE FROM fcm_device_tokens WHERE id=?").bind(device.id).run();
@@ -154,7 +154,7 @@ async function sendUserPush(env: Env, userId: string, title: string, messageText
     if (!account.project_id) return;
     const accessToken = await getFcmAccessToken(env);
     await Promise.all(devices.results.map(async device => {
-      const response = await fetch("https://fcm.googleapis.com/v1/projects/"+account.project_id+"/messages:send",{method:"POST",headers:{authorization:"Bearer "+accessToken,"content-type":"application/json"},body:JSON.stringify({message:{token:device.token,notification:{title,body:messageText.slice(0,180)},data:{url,tag}}})});
+      const response = await fetch("https://fcm.googleapis.com/v1/projects/"+account.project_id+"/messages:send",{method:"POST",headers:{authorization:"Bearer "+accessToken,"content-type":"application/json"},body:JSON.stringify({message:{token:device.token,android:{priority:"HIGH"},data:{title,body:messageText.slice(0,180),url,tag}}})});
       if (response.status===404 || response.status===400) {
         const result = await response.clone().json().catch(()=>({})) as {error?:{details?:Array<{errorCode?:string}>}};
         if (response.status===404 || JSON.stringify(result).includes("UNREGISTERED")) await env.DB.prepare("DELETE FROM fcm_device_tokens WHERE id=?").bind(device.id).run();
