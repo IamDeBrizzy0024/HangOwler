@@ -146,6 +146,43 @@ async function sendFcmConversationPushes(env: Env, conversationId: string, sende
   }));
 }
 
+async function sendUserPush(env: Env, userId: string, title: string, messageText: string, url: string, tag: string): Promise<void> {
+  const fcmDelivery = (async () => {
+    const devices = await env.DB.prepare("SELECT id,token FROM fcm_device_tokens WHERE user_id=?").bind(userId).all<{id:string;token:string}>();
+    if (!devices.results?.length || !env.FCM_SERVICE_ACCOUNT_JSON) return;
+    const account = JSON.parse(env.FCM_SERVICE_ACCOUNT_JSON) as {project_id?:string};
+    if (!account.project_id) return;
+    const accessToken = await getFcmAccessToken(env);
+    await Promise.all(devices.results.map(async device => {
+      const response = await fetch("https://fcm.googleapis.com/v1/projects/"+account.project_id+"/messages:send",{method:"POST",headers:{authorization:"Bearer "+accessToken,"content-type":"application/json"},body:JSON.stringify({message:{token:device.token,notification:{title,body:messageText.slice(0,180)},data:{url,tag}}})});
+      if (response.status===404 || response.status===400) {
+        const result = await response.clone().json().catch(()=>({})) as {error?:{details?:Array<{errorCode?:string}>}};
+        if (response.status===404 || JSON.stringify(result).includes("UNREGISTERED")) await env.DB.prepare("DELETE FROM fcm_device_tokens WHERE id=?").bind(device.id).run();
+        else console.warn("FCM rejected an invitation notification:",response.status);
+      } else if (!response.ok) console.warn("FCM invitation notification failed:",response.status,await response.text());
+    }));
+  })().catch(cause => console.warn("FCM invitation notification failed",cause));
+  const webPushDelivery = (async () => {
+    const [keyRow, recipients] = await Promise.all([
+      env.DB.prepare("SELECT value FROM app_settings WHERE key=?").bind("vapid_public_key").first<{value:string}>(),
+      env.DB.prepare("SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=?").bind(userId).all<{id:string;endpoint:string;p256dh:string;auth:string}>()
+    ]);
+    if (!keyRow?.value || !env.VAPID_PRIVATE_KEY || !recipients.results?.length) return;
+    const { buildPushPayload } = await import("@block65/webcrypto-web-push");
+    const vapid: VapidKeys = { subject: "mailto:support@hangowler.app", publicKey: keyRow.value, privateKey: env.VAPID_PRIVATE_KEY };
+    await Promise.all(recipients.results.map(async row => {
+      const subscription: PushSubscription = { endpoint:row.endpoint, expirationTime:null, keys:{p256dh:row.p256dh,auth:row.auth} };
+      try {
+        const payload = await buildPushPayload({data:JSON.stringify({title,body:messageText.slice(0,180),url,tag})},subscription,vapid);
+        const response = await fetch(row.endpoint,payload);
+        if (response.status===404 || response.status===410) await env.DB.prepare("DELETE FROM push_subscriptions WHERE id=?").bind(row.id).run();
+        else if (!response.ok) console.warn("Web push invitation notification failed:",response.status);
+      } catch (cause) { console.warn("Web push invitation notification failed",cause); }
+    }));
+  })().catch(cause => console.warn("Web push invitation notification failed",cause));
+  await Promise.all([fcmDelivery,webPushDelivery]);
+}
+
 async function sendConversationPushes(env: Env, conversationId: string, senderId: string, messageText: string): Promise<void> {
   const fcmDelivery = sendFcmConversationPushes(env, conversationId, senderId, messageText).catch(cause => console.warn('FCM push delivery failed', cause));
   const [keyRow, recipients] = await Promise.all([
