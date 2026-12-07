@@ -1062,15 +1062,8 @@ export function HangOwlerApp() {
     return () => media.removeEventListener?.("change", update);
   }, []);
 
-  // Voice/video calling stays behind a Preview-only switch (?calls=1) until it has been verified end-to-end on real devices.
-  const callsEnabled = useMemo(() => {
-    try {
-      const flag = new URLSearchParams(window.location.search).get("calls");
-      if (flag === "1") window.localStorage.setItem("hangowler_calls_preview", "1");
-      if (flag === "0") window.localStorage.removeItem("hangowler_calls_preview");
-      return window.localStorage.getItem("hangowler_calls_preview") === "1";
-    } catch { return false; }
-  }, []);
+  // Voice and video calling are enabled in Preview and the beta app.
+  const callsEnabled = true;
   const callController = useMemo(() => new CallController(), []);
   const [callState, setCallState] = useState<CallState>(() => callController.getState());
   const callT = callText(authLanguage);
