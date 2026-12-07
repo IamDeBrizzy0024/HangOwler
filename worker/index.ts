@@ -376,8 +376,8 @@ async function route(request: Request, env: Env): Promise<Response> {
   // Channels are a separate publishing product, not group conversations.
   if (path === "/api/channels" && request.method === "GET") {
     const result = await env.DB.prepare(
-      "SELECT c.id, c.title, c.username, c.description, c.is_public, c.owner_id, c.created_at, (SELECT COUNT(*) FROM channel_subscribers s WHERE s.channel_id=c.id) AS subscriber_count, (SELECT s.role FROM channel_subscribers s WHERE s.channel_id=c.id AND s.user_id=? LIMIT 1) AS role, EXISTS(SELECT 1 FROM channel_subscribers s WHERE s.channel_id=c.id AND s.user_id=?) AS subscribed FROM channels c WHERE c.is_public=1 OR EXISTS(SELECT 1 FROM channel_subscribers s WHERE s.channel_id=c.id AND s.user_id=?) ORDER BY c.updated_at DESC LIMIT 100"
-    ).bind(user!.id, user!.id, user!.id).all<Record<string, unknown>>();
+      "SELECT c.id, c.title, c.username, c.description, c.is_public, c.owner_id, c.created_at, (SELECT COUNT(*) FROM channel_subscribers s WHERE s.channel_id=c.id) AS subscriber_count, (SELECT s.role FROM channel_subscribers s WHERE s.channel_id=c.id AND s.user_id=? LIMIT 1) AS role, EXISTS(SELECT 1 FROM channel_subscribers s WHERE s.channel_id=c.id AND s.user_id=?) AS subscribed, EXISTS(SELECT 1 FROM channel_invites i WHERE i.channel_id=c.id AND i.user_id=?) AS invited FROM channels c WHERE c.is_public=1 OR EXISTS(SELECT 1 FROM channel_subscribers s WHERE s.channel_id=c.id AND s.user_id=?) OR EXISTS(SELECT 1 FROM channel_invites i WHERE i.channel_id=c.id AND i.user_id=?) ORDER BY c.updated_at DESC LIMIT 100"
+    ).bind(user!.id, user!.id, user!.id, user!.id, user!.id).all<Record<string, unknown>>();
     return json({ channels: result.results ?? [] });
   }
 
@@ -400,7 +400,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ channel: { id: channelId, title, username, description, is_public: isPublic ? 1 : 0, owner_id: user!.id, subscriber_count: 1, subscribed: 1 } }, 201);
   }
 
-  const channelMatch = path.match(/^\/api\/channels\/([a-f0-9-]+)(?:\/(subscribe|posts))?$/i);
+  const channelMatch = path.match(/^\/api\/channels\/([a-f0-9-]+)(?:\/(subscribe|posts|invites))?$/i);
   if (channelMatch) {
     const channelId = channelMatch[1];
     const action = channelMatch[2] ?? "";
@@ -408,7 +408,15 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!channel) return error("Channel not found.", 404);
     const membership = await env.DB.prepare("SELECT role FROM channel_subscribers WHERE channel_id=? AND user_id=?").bind(channelId, user!.id).first<{role:string}>();
     if (action === "subscribe" && request.method === "POST") {
-      if (!channel.is_public && !membership) return error("This is a private channel. Ask its owner for an invite.", 403);
+      if (!channel.is_public && !membership) {
+        const invite = await env.DB.prepare("SELECT 1 AS ok FROM channel_invites WHERE channel_id=? AND user_id=?").bind(channelId,user!.id).first();
+        if (!invite) return error("This private channel requires an invitation.", 403);
+        await env.DB.batch([
+          env.DB.prepare("INSERT OR IGNORE INTO channel_subscribers (channel_id,user_id,role,joined_at) VALUES (?,?,'subscriber',?)").bind(channelId,user!.id,now()),
+          env.DB.prepare("DELETE FROM channel_invites WHERE channel_id=? AND user_id=?").bind(channelId,user!.id)
+        ]);
+        return json({ subscribed: true });
+      }
       await env.DB.prepare("INSERT OR IGNORE INTO channel_subscribers (channel_id,user_id,role,joined_at) VALUES (?,?,'subscriber',?)").bind(channelId,user!.id,now()).run();
       return json({ subscribed: true });
     }
@@ -416,6 +424,18 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (membership?.role === "owner") return error("The channel owner cannot leave their own channel. Transfer ownership or delete it first.", 409);
       await env.DB.prepare("DELETE FROM channel_subscribers WHERE channel_id=? AND user_id=?").bind(channelId,user!.id).run();
       return json({ subscribed: false });
+    }
+    if (action === "invites" && request.method === "POST") {
+      if (membership?.role !== "owner" && membership?.role !== "admin") return error("Only channel owners and admins can invite members.",403);
+      const input = await body(request);
+      const username = typeof input?.username === "string" ? input.username.trim().replace(/^@/,"").toLowerCase() : "";
+      if (!validUsername(username)) return error("Enter a valid HangOwler username.");
+      const invited = await env.DB.prepare("SELECT id FROM users WHERE public_username=?").bind(username).first<{id:string}>();
+      if (!invited) return error("No HangOwler account found with that username.",404);
+      if (invited.id === user!.id) return error("You already own this channel.");
+      if (await env.DB.prepare("SELECT 1 AS ok FROM channel_subscribers WHERE channel_id=? AND user_id=?").bind(channelId,invited.id).first()) return error("That person is already a channel member.",409);
+      await env.DB.prepare("INSERT INTO channel_invites (channel_id,user_id,invited_by,created_at) VALUES (?,?,?,?) ON CONFLICT(channel_id,user_id) DO UPDATE SET invited_by=excluded.invited_by,created_at=excluded.created_at").bind(channelId,invited.id,user!.id,now()).run();
+      return json({ invited:true },201);
     }
     if (action === "posts" && request.method === "GET") {
       if (!channel.is_public && !membership) return error("Channel not found.", 404);
