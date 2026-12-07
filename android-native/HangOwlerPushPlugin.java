@@ -2,6 +2,7 @@ package com.hangowler.beta;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.Intent;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
@@ -9,6 +10,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.os.Build;
+import android.provider.Settings;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -70,6 +72,30 @@ public class HangOwlerPushPlugin extends Plugin {
     super.handleOnDestroy();
   }
 
+
+
+  @PluginMethod
+  public void openNotificationSettings(PluginCall call) {
+    try {
+      Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+      intent.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+      getActivity().startActivity(intent);
+      call.resolve();
+    } catch (Exception error) {
+      call.reject("Could not open Android notification settings.", error);
+    }
+  }
+
+  @PluginMethod
+  public void openRingtoneSettings(PluginCall call) {
+    try {
+      Intent intent = new Intent(Settings.ACTION_SOUND_SETTINGS);
+      getActivity().startActivity(intent);
+      call.resolve();
+    } catch (Exception error) {
+      call.reject("Could not open Android sound settings.", error);
+    }
+  }
 
   @PluginMethod
   public void requestPermission(PluginCall call) {
