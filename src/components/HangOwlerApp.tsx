@@ -1447,6 +1447,11 @@ export function HangOwlerApp() {
             {!callsEnabled && <button type="button" className="calls-new-button" disabled aria-disabled="true" title={appText.callingInfo}>{appText.newCallSoon}</button>}
           </header>
           {callsEnabled ? (
+            <div className="calls-filter-row" role="group" aria-label={appText.calls}>
+              <button type="button" className={callHistoryFilter==="all"?"selected":""} aria-pressed={callHistoryFilter==="all"} onClick={()=>setCallHistoryFilter("all")}>{appText.allCalls}</button>
+              <button type="button" className={callHistoryFilter==="missed"?"selected":""} aria-pressed={callHistoryFilter==="missed"} onClick={()=>setCallHistoryFilter("missed")}>{appText.missedCalls}</button>
+              <button type="button" className={callHistoryFilter==="recent"?"selected":""} aria-pressed={callHistoryFilter==="recent"} onClick={()=>setCallHistoryFilter("recent")}>{appText.recentCalls}</button>
+            </div>
             <div className="calls-history-empty">
               <div className="calls-history-section">{callT.startCallTitle}</div>
               <p className="calls-note">{callT.startCallBody}</p>
@@ -1466,6 +1471,18 @@ export function HangOwlerApp() {
               )}
               <p className="calls-note small">{callT.callsNote}</p>
             </div>
+            <section className="calls-history-empty" aria-label={appText.calls}>
+              <div className="calls-history-section">{appText.allCalls}</div>
+              {callHistory.filter(item => callHistoryFilter === "all" || (callHistoryFilter === "missed" ? item.direction === "incoming" && item.connectedAt === null : item.connectedAt !== null)).length === 0
+                ? <p className="calls-note">{callT.startCallBody}</p>
+                : <ul className="calls-people">{callHistory.filter(item => callHistoryFilter === "all" || (callHistoryFilter === "missed" ? item.direction === "incoming" && item.connectedAt === null : item.connectedAt !== null)).map(item => (
+                  <li key={item.callId} className="calls-person">
+                    <span className="calls-person-avatar" aria-hidden="true">{(item.peerName.trim().charAt(0) || "?").toUpperCase()}</span>
+                    <span style={{display:"grid",flex:1,minWidth:0}}><strong>{item.peerName}</strong><small>{item.media === "video" ? callT.videoCall : callT.voiceCall} · {item.direction === "incoming" ? "↙" : "↗"} · {new Date(item.endedAt).toLocaleString()}</small><small>{item.connectedAt ? callT.callEnded : appText.missedCalls}</small></span>
+                    <button type="button" className="chat-call-button" aria-label={item.media === "video" ? callT.videoCall : callT.voiceCall} disabled={callState.phase !== "idle" || !item.peerId} onClick={() => void callController.startCall(item.conversationId,item.peerId,item.peerName,item.media)}>{item.media === "video" ? "▶" : "✆"}</button>
+                  </li>
+                ))}</ul>}
+            </section>
           ) : (<>
             <div className="calls-filter-row" aria-label={appText.allCalls}>
               <span className="selected">{appText.allCalls}</span><span aria-disabled="true">{appText.missedCalls}</span><span aria-disabled="true">{appText.recentCalls}</span>
