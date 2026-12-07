@@ -1262,3 +1262,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .group-member-option span{display:grid;gap:3px;min-width:0}
 .group-member-option strong,.group-member-option small{overflow-wrap:anywhere}
 
+
+/* Contacts — Figma frame 2:42 (people rows, See all, import link) */
+.contacts-screen { padding-left: 24px; padding-right: 24px; }
+.contacts-screen .contacts-home-search { margin-left: 0; margin-right: 0; }
+.contacts-group-cta { background: #241d35; border: 1px solid #332b43; border-radius: 18px; min-height: 88px; padding: 18px 20px; display: flex; align-items: center; text-align: start; }
+.contacts-group-cta-icon, .contacts-group-cta > b { display: none; }
+.contacts-people-heading { display: flex; align-items: center; justify-content: space-between; }
+.contacts-see-all { background: none; border: 0; color: #8b5cf6; font-size: 12px; font-weight: 600; padding: 4px 0; cursor: pointer; }
+.contact-person-row { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+.contact-person-avatar { width: 46px; height: 46px; border-radius: 50%; background: #352a49; color: #f8f6fc; display: grid; place-items: center; font-weight: 700; flex: none; }
+.contact-person-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.contact-person-info strong { font-size: 14px; color: #f8f6fc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contact-person-info small { font-size: 10px; color: #a7a0b5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contact-person-message { width: 70px; height: 32px; border-radius: 16px; border: 0; background: #8b5cf6; color: #fff; font-size: 12px; font-weight: 600; flex: none; }
+.contacts-import-link { display: block; margin: 16px auto 0; background: none; border: 0; color: #a7a0b5; font-size: 12px; text-decoration: underline; }
+.bottom-nav button:focus-visible, .bottom-nav button.active { outline: none; }

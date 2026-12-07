@@ -1,5 +1,6 @@
 import { checkForAppUpdate } from "../appUpdate";
 import { UPDATE_TEXT } from "../updateText";
+import { CONTACTS_TEXT, GOOGLE_SETUP_TEXT } from "../contactsText";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { initializeApp } from "firebase/app";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signOut, inMemoryPersistence, setPersistence } from "firebase/auth";
@@ -215,6 +216,10 @@ export function HangOwlerApp() {
   const authText = { ...AUTH_TRANSLATIONS[authLanguage], ...AUTH_EXTRA[authLanguage] };
   const appText = APP_TRANSLATIONS[authLanguage];
   const updateText = UPDATE_TEXT[authLanguage];
+  const contactsText = CONTACTS_TEXT[authLanguage];
+  const [showAllPeople, setShowAllPeople] = useState(false);
+  const knownPeople = conversations.filter(item => !item.isGroup);
+  const visiblePeople = showAllPeople ? knownPeople : knownPeople.slice(0, 4);
   const changeLanguage = changeAuthLanguage;
   function changeAuthLanguage(language: AuthLanguage) { setAuthLanguage(language); window.localStorage.setItem("hangowler_auth_language", language); }
   const [signupStep, setSignupStep] = useState<1 | 2>(1);
@@ -403,7 +408,9 @@ export function HangOwlerApp() {
     } catch (error) {
       const code = typeof error === "object" && error !== null && "code" in error ? String((error as {code?: unknown}).code ?? "") : "";
       if (Capacitor.isNativePlatform() && code !== "SIGN_IN_CANCELED" && code !== "auth/popup-closed-by-user") {
-        setAuthError(error instanceof Error ? error.message : "Native Google sign-in failed. Please try again.");
+        const raw = error instanceof Error ? error.message : "";
+        if (/no credentials? available|NoCredential/i.test(raw) || /NoCredential/i.test(code)) setAuthError(GOOGLE_SETUP_TEXT[authLanguage]);
+        else setAuthError(raw || "Native Google sign-in failed. Please try again.");
       } else if (code === "SIGN_IN_CANCELED" || code === "auth/popup-closed-by-user") {
         setAuthError("Google sign-in was canceled.");
       } else {
@@ -414,7 +421,7 @@ export function HangOwlerApp() {
 
   async function handleForgotPassword() {
     const email = authUsername.trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setAuthError(authText.resetEmailRequired);
       return;
     }
@@ -1312,8 +1319,8 @@ export function HangOwlerApp() {
               {newChatIsGroup ? (
                 <form className="contact-picker-form" onSubmit={handleCreateConversation}>
                   <label>{appText.groupName}<input type="text" maxLength={80} required value={newChatName} onChange={e => { setNewChatName(e.target.value); setCreateConversationError(""); }} placeholder={appText.groupPlaceholder} /></label>
-                  <label className="group-member-search">Add people now (optional)
-                    <input type="search" value={groupMemberSearch} onChange={e => setGroupMemberSearch(e.target.value)} placeholder="Search @username or name..." />
+                  <label className="group-member-search">{contactsText.addPeople}
+                    <input type="search" value={groupMemberSearch} onChange={e => setGroupMemberSearch(e.target.value)} placeholder={contactsText.memberSearch} />
                   </label>
                   <div className="contact-directory-list group-member-results">
                     {userSearchResults.map(person => <label className="group-member-option" key={person.id}>
@@ -1321,15 +1328,15 @@ export function HangOwlerApp() {
                       <span><strong>{person.displayName}</strong><small>@{person.username}</small></span>
                     </label>)}
                   </div>
-                  <p className="contact-picker-hint">{selectedGroupMembers.length} member(s) selected. You can also invite people after creating the group.</p>
+                  <p className="contact-picker-hint">{contactsText.membersSelected.replace("{n}", String(selectedGroupMembers.length))}</p>
                   {createConversationError && <p className="contact-picker-error" role="alert">{createConversationError}</p>}
-                  <button className="contact-start-button" type="submit" disabled={creatingConversation || !newChatName.trim()}>{creatingConversation ? "Creating…" : appText.createGroup}</button>
+                  <button className="contact-start-button" type="submit" disabled={creatingConversation || !newChatName.trim()}>{creatingConversation ? contactsText.creating : appText.createGroup}</button>
                 </form>
               ) : (
                 <form className="contact-directory" onSubmit={handleCreateConversation}>
                   <label className="contact-directory-search"><span>⌕</span><input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={appText.searchPeople} /></label>
                   {userSearchLoading && <p className="contact-picker-hint">{appText.searching}</p>}
-                  {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>Find your people</strong><p>{appText.typeTwo}</p></div>}
+                  {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>{appText.contactsHeading}</strong><p>{appText.typeTwo}</p></div>}
                   {!userSearchLoading && newChatName.trim().length >= 2 && userSearchResults.length === 0 && <div className="contact-directory-empty"><strong>{appText.noPeople}</strong><p>{appText.tryName}</p></div>}
                   <div className="contact-directory-list">
                     {userSearchResults.map(person => <button type="button" className="contact-person-row" key={person.id} onClick={() => { setNewChatName(person.username); }}>
@@ -1349,7 +1356,6 @@ export function HangOwlerApp() {
                 <span aria-hidden="true">⌕</span>
                 <input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={appText.searchPeople} aria-label={appText.searchPeople} />
               </label>
-              <button type="button" className="contacts-import-link" onClick={handleImportContacts} disabled={contactImportBusy}>{contactImportBusy ? "…" : appText.contacts}</button>
               {contactImportMessage && <p className="contact-picker-hint" role="status">{contactImportMessage}</p>}
               {contactMatches.length > 0 && <div className="contact-directory-list">
                 {contactMatches.map(person => <div className="contact-person-row" key={person.id}>
@@ -1361,15 +1367,15 @@ export function HangOwlerApp() {
                       const conversation = { ...data.conversation, messages: [] } as Conversation;
                       setConversations(prev => [conversation, ...prev.filter(item => item.id !== conversation.id)]);
                       openConversation(conversation.id);
-                    } catch (error) { alert(error instanceof Error ? error.message : "Could not start chat."); }
+                    } catch (error) { alert(error instanceof Error ? error.message : contactsText.startChatFailed); }
                   }}>{appText.messageAction}</button>
                 </div>)}
               </div>}
               {unmatchedContacts.length > 0 && <div className="contact-directory-list">
                 {unmatchedContacts.map((person, index) => <div className="contact-person-row" key={`${person.name}-${person.email ?? index}`}>
                   <span className="contact-person-avatar">{person.name.charAt(0).toUpperCase()}</span>
-                  <span className="contact-person-info"><strong>{person.name}</strong><small>{person.email || "Not registered yet"}</small></span>
-                  <button type="button" className="contact-person-message" onClick={() => void handleInviteContact(person.name)}>Invite</button>
+                  <span className="contact-person-info"><strong>{person.name}</strong><small>{person.email || contactsText.notRegistered}</small></span>
+                  <button type="button" className="contact-person-message" onClick={() => void handleInviteContact(person.name)}>{contactsText.invite}</button>
                 </div>)}
               </div>}
               <div className="contacts-directory-kicker">{appText.directory}</div>
@@ -1378,13 +1384,18 @@ export function HangOwlerApp() {
                 <p>{appText.findPeople}</p>
               </div>
               <button className="contacts-group-cta" type="button" onClick={() => { setCreatingChat(true); setNewChatIsGroup(true); setNewChatName(""); }}>
-                <span className="contacts-group-cta-icon">＋</span>
                 <span><strong>{appText.groupCtaTitle}</strong><small>{appText.groupCtaBody}</small></span>
-                <b>›</b>
               </button>
-              <div className="contacts-people-heading"><h2>{appText.people}</h2><span>{newChatName.trim().length >= 2 ? userSearchResults.length : ""}</span></div>
+              <div className="contacts-people-heading"><h2>{appText.people}</h2>{newChatName.trim().length < 2 && knownPeople.length > 4 ? <button type="button" className="contacts-see-all" onClick={() => setShowAllPeople(value => !value)}>{showAllPeople ? contactsText.showLess : contactsText.seeAll}</button> : <span>{newChatName.trim().length >= 2 ? userSearchResults.length : ""}</span>}</div>
               {userSearchLoading && <p className="contact-picker-hint">{appText.searching}</p>}
-              {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>{appText.contactsWelcomeTitle}</strong><p>{appText.findPrompt}</p></div>}
+              {newChatName.trim().length < 2 && knownPeople.length === 0 && <div className="contact-directory-empty"><strong>{contactsText.noChatsYet}</strong><p>{contactsText.noChatsYetBody}</p></div>}
+              {newChatName.trim().length < 2 && knownPeople.length > 0 && <div className="contact-directory-list">
+                {visiblePeople.map(person => <div className="contact-person-row" key={person.id}>
+                  <span className="contact-person-avatar">{person.title.trim().slice(0, 2).toUpperCase()}</span>
+                  <span className="contact-person-info"><strong>{person.title}</strong><small>{person.lastMessage}</small></span>
+                  <button type="button" className="contact-person-message" onClick={() => openConversation(person.id)}>{appText.messageAction}</button>
+                </div>)}
+              </div>}
               {!userSearchLoading && newChatName.trim().length >= 2 && userSearchResults.length === 0 && <div className="contact-directory-empty"><strong>{appText.noPeople}</strong><p>{appText.tryName}</p></div>}
               <div className="contact-directory-list">
                 {userSearchResults.map(person => <div className="contact-person-row" key={person.id}>
@@ -1393,6 +1404,7 @@ export function HangOwlerApp() {
                   <button type="button" className="contact-person-message" onClick={() => { setCreatingChat(true); setNewChatIsGroup(false); setNewChatName(person.username); }}>{appText.messageAction}</button>
                 </div>)}
               </div>
+              <button type="button" className="contacts-import-link" onClick={handleImportContacts} disabled={contactImportBusy}>{contactImportBusy ? contactsText.loading : contactsText.importContacts}</button>
             </div>
           )}
         </section>
