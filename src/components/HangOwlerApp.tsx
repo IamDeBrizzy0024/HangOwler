@@ -656,7 +656,10 @@ export function HangOwlerApp() {
         if (!response.ok) return;
         const data = await response.json();
         if (stopped) return;
-        const messages = (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number }) => ({
+        let clearedAt = "";
+        try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[activeChatId] ?? ""; } catch { /* ignore damaged local cache */ }
+        const visibleMessages = (data.messages ?? []).filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
+        const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number }) => ({
           id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text,
           timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0)
         }));
