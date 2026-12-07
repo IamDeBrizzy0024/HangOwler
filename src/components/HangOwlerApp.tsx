@@ -117,29 +117,44 @@ export function HangOwlerApp() {
     initial.conversations
   );
   async function setPushSubscription(_token: string, enabled: boolean): Promise<void> {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) throw new Error("Push notifications are not supported by this browser. Try installing HangOwler from Chrome.");
-  const registration = await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
-  // register() can resolve while the worker is still installing. PushManager requires an active worker.
-  await navigator.serviceWorker.ready;
-  const activeRegistration = await navigator.serviceWorker.getRegistration("/") ?? registration;
-  if (!enabled) {
-    const existing = await activeRegistration.pushManager.getSubscription();
-    if (existing) {
-      const response = await fetch("/api/push/unsubscribe", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: existing.endpoint }) });
-      if (!response.ok) throw new Error("Could not turn off notifications on this device. Please try again.");
-      await existing.unsubscribe();
+    const nativePlugins = (window as Window & { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: Record<string, { requestPermission?: () => Promise<{granted?: boolean;requested?: boolean}>; getToken?: () => Promise<{token:string}>; deleteToken?: () => Promise<void> }> } }).Capacitor;
+    if (nativePlugins?.isNativePlatform?.()) {
+      const plugin = nativePlugins.Plugins?.HangOwlerPush;
+      if (!plugin?.getToken || !plugin.requestPermission) throw new Error("Native notification support is missing. Please install the latest HangOwler beta APK.");
+      if (!enabled) {
+        await api("/api/push/fcm/unregister", { method: "POST", body: JSON.stringify({}) });
+        await plugin.deleteToken?.();
+        return;
+      }
+      const permission = await plugin.requestPermission();
+      if (!permission.granted) throw new Error("Android's notification permission was requested. Allow HangOwler notifications, then switch this setting on again.");
+      const { token } = await plugin.getToken();
+      if (!token) throw new Error("Android did not return a notification token. Please try again.");
+      await api("/api/push/fcm/register", { method: "POST", body: JSON.stringify({ token, platform: "android" }) });
+      return;
     }
-    return;
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) throw new Error("Push notifications are not supported in this browser.");
+    const registration = await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+    await navigator.serviceWorker.ready;
+    const activeRegistration = await navigator.serviceWorker.getRegistration("/") ?? registration;
+    if (!enabled) {
+      const existing = await activeRegistration.pushManager.getSubscription();
+      if (existing) {
+        const response = await fetch("/api/push/unsubscribe", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: existing.endpoint }) });
+        if (!response.ok) throw new Error("Could not turn off notifications on this device. Please try again.");
+        await existing.unsubscribe();
+      }
+      return;
+    }
+    if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error("Notification permission was not granted. Allow notifications in your browser or device settings, then try again.");
+    const keyResponse = await fetch("/api/push/public-key", { credentials: "include", cache: "no-store" });
+    if (!keyResponse.ok) throw new Error("Background notifications are not configured on this server yet.");
+    const { publicKey } = await keyResponse.json() as { publicKey: string };
+    let subscription = await activeRegistration.pushManager.getSubscription();
+    if (!subscription) subscription = await activeRegistration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(publicKey).buffer as ArrayBuffer });
+    const response = await fetch("/api/push/subscribe", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(subscription.toJSON()) });
+    if (!response.ok) throw new Error("Could not register this device for push notifications. Please check your connection and try again.");
   }
-  if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error("Notification permission was not granted. Allow notifications in your browser or device settings, then try again.");
-  const keyResponse = await fetch("/api/push/public-key", { credentials: "include", cache: "no-store" });
-  if (!keyResponse.ok) throw new Error("Background notifications are not configured on this server yet.");
-  const { publicKey } = await keyResponse.json() as { publicKey: string };
-  let subscription = await activeRegistration.pushManager.getSubscription();
-  if (!subscription) subscription = await activeRegistration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(publicKey).buffer as ArrayBuffer });
-  const response = await fetch("/api/push/subscribe", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(subscription.toJSON()) });
-  if (!response.ok) throw new Error("Could not register this device for push notifications. Please check your connection and try again.");
-}
 
   const [preferences, setPreferences] = useState<AppPreferences>(
     initial.preferences
@@ -1367,7 +1382,7 @@ export function HangOwlerApp() {
           </>}
           {settingsView!=="menu" && settingsView!=="support" && <button type="button" className="settings-back" aria-label={appText.settings} onClick={()=>setSettingsView("menu")}>‹ <span>{appText.settings}</span></button>}
 {settingsView==="notifications" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♧</span><div><h2>{appText.notifications}</h2><p>{appText.notificationInfo}</p></div></div>
-              <div className="settings-option"><div><strong>{appText.messageNotifications}</strong><small>{appText.newMessages}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.notificationsEnabled} onChange={async e => { const enabled=e.target.checked; if(enabled && "Notification" in window && Notification.permission!=="granted"){const permission=await Notification.requestPermission();if(permission!=="granted"){setPreferences(p=>({...p,notificationsEnabled:false}));alert("Notifications were not allowed. You can enable them in browser settings.");return;}} if(enabled && !("Notification" in window)){alert("This browser does not support notifications.");return;} try{if(!authToken)throw new Error("Sign in to enable device notifications.");await setPushSubscription(authToken,enabled);setPreferences(p=>({...p,notificationsEnabled:enabled}));}catch(error){setPreferences(p=>({...p,notificationsEnabled:false}));alert(error instanceof Error?error.message:"Notification setup failed.");} }}/><span/></label></div>
+              <div className="settings-option"><div><strong>{appText.messageNotifications}</strong><small>{appText.newMessages}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.notificationsEnabled} onChange={async e => { const enabled=e.target.checked; try{if(!authToken)throw new Error("Sign in to enable device notifications.");await setPushSubscription(authToken,enabled);setPreferences(p=>({...p,notificationsEnabled:enabled}));}catch(error){setPreferences(p=>({...p,notificationsEnabled:false}));alert(error instanceof Error?error.message:"Notification setup failed.");} }}/><span/></label></div>
               <div className="settings-option settings-option-muted"><div><strong>{appText.eventReminders}</strong><small>{appText.remindersSoon}</small></div><span className="settings-soon">{appText.comingSoon}</span></div>
               <div className="settings-option settings-option-muted"><div><strong>{appText.invites}</strong><small>{appText.invitesSoon}</small></div><span className="settings-soon">{appText.comingSoon}</span></div>
               <div className="settings-option settings-option-muted"><div><strong>{appText.marketing}</strong><small>{appText.marketingInfo}</small></div><span className="settings-soon">{appText.comingSoon}</span></div></section></div>}
