@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "HangOwler",
+    "slug": "hangowler",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "hangowler",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.hangowler.beta",
+      "versionCode": 1,
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "INTERNET"
+      ]
+    },
+    "plugins": [
+      "expo-build-properties"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": ""
+      }
+    }
+  }
+}
