@@ -6,6 +6,10 @@ export interface ChatMessage {
   attachmentName?: string;
   attachmentDataUrl?: string;
   readByCount?: number;
+  editedAt?: string;
+  deletedAt?: string;
+  pinnedAt?: string;
+  reactions?: Array<{ emoji: string; count: number }>;
 }
 
 export interface Conversation {
