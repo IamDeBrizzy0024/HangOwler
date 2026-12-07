@@ -19,6 +19,13 @@ const firebaseApp = initializeApp(firebaseConfig);
 const firebaseAuth = getAuth(firebaseApp);
 // Persist the Firebase refresh credential across app restarts so the backend session can be restored if the HttpOnly cookie is cleared by the Android WebView.
 const firebasePersistenceReady = setPersistence(firebaseAuth, browserLocalPersistence);
+
+// Android's bundled WebView has a localhost origin. Route API and realtime traffic to the beta Worker.
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+function apiUrl(path: string): string {
+  return API_BASE_URL ? new URL(path, API_BASE_URL + "/").toString() : path;
+}
+
 import {
   type AppPreferences,
   type Conversation,
@@ -175,19 +182,19 @@ export function HangOwlerApp() {
     if (!enabled) {
       const existing = await activeRegistration.pushManager.getSubscription();
       if (existing) {
-        const response = await fetch("/api/push/unsubscribe", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: existing.endpoint }) });
+        const response = await fetch(apiUrl("/api/push/unsubscribe"), { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: existing.endpoint }) });
         if (!response.ok) throw new Error("Could not turn off notifications on this device. Please try again.");
         await existing.unsubscribe();
       }
       return;
     }
     if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error("Notification permission was not granted. Allow notifications in your browser or device settings, then try again.");
-    const keyResponse = await fetch("/api/push/public-key", { credentials: "include", cache: "no-store" });
+    const keyResponse = await fetch(apiUrl("/api/push/public-key"), { credentials: "include", cache: "no-store" });
     if (!keyResponse.ok) throw new Error("Background notifications are not configured on this server yet.");
     const { publicKey } = await keyResponse.json() as { publicKey: string };
     let subscription = await activeRegistration.pushManager.getSubscription();
     if (!subscription) subscription = await activeRegistration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeVapidKey(publicKey).buffer as ArrayBuffer });
-    const response = await fetch("/api/push/subscribe", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(subscription.toJSON()) });
+    const response = await fetch(apiUrl("/api/push/subscribe"), { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(subscription.toJSON()) });
     if (!response.ok) throw new Error("Could not register this device for push notifications. Please check your connection and try again.");
   }
 
@@ -302,7 +309,7 @@ export function HangOwlerApp() {
   const [locationRequests, setLocationRequests] = useState<Array<{owner_id:string;display_name:string;public_username:string|null}>>([]);
 
   async function api(path: string, options: RequestInit = {}) {
-    const response = await fetch(path, {
+    const response = await fetch(apiUrl(path), {
       ...options,
       // Always send the authenticated session cookie and bypass stale cached API responses.
       credentials: "include",
@@ -473,7 +480,7 @@ export function HangOwlerApp() {
       await FirebaseAuthentication.signOut().catch(() => undefined);
       throw new Error("Google has not confirmed this email address. Please verify it with Google and try again.");
     }
-    const response = await fetch("/api/auth/firebase", {
+    const response = await fetch(apiUrl("/api/auth/firebase"), {
       method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
     });
     const data = await response.json().catch(() => ({}));
@@ -615,7 +622,7 @@ export function HangOwlerApp() {
         const code = (firebaseError as {code?:string}).code ?? "";
         if (code === "auth/email-not-verified") throw firebaseError;
         if (code === "auth/user-not-found" || code === "auth/invalid-email" || code === "auth/invalid-credential" || code === "auth/operation-not-allowed") {
-          const legacy = await fetch("/api/auth/login", {
+          const legacy = await fetch(apiUrl("/api/auth/login"), {
             method: "POST", headers: { "content-type": "application/json" },
             body: JSON.stringify({ username: authUsername, password: authPassword })
           }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
@@ -644,7 +651,7 @@ export function HangOwlerApp() {
           nativeSessionChecked = true;
           if (await restoreSessionFromFirebase()) return;
         }
-        const response = await fetch("/api/auth/me", { credentials: "include" });
+        const response = await fetch(apiUrl("/api/auth/me"), { credentials: "include" });
         if (response.status === 401) {
           // A first native Firebase restoration can fail transiently while the plugin
           // or network is starting. Retry it before treating the server 401 as sign-out.
@@ -750,7 +757,10 @@ export function HangOwlerApp() {
     void refresh();
     try {
       const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
-      socket = new WebSocket(`${scheme}//${window.location.host}/api/conversations/${activeChatId}/live`, ["hangowler"]);
+      const socketOrigin = API_BASE_URL || window.location.origin;
+      const socketUrl = new URL(`/api/conversations/${activeChatId}/live`, socketOrigin);
+      socketUrl.protocol = socketUrl.protocol === "https:" ? "wss:" : "ws:";
+      socket = new WebSocket(socketUrl.toString(), ["hangowler"]);
       socket.onmessage = event => {
         if (stopped) return;
         try {
@@ -912,7 +922,7 @@ export function HangOwlerApp() {
     const timer = window.setTimeout(async () => {
       setUserSearchLoading(true);
       try {
-        const response = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`, { headers: { } });
+        const response = await fetch(apiUrl(`/api/users/search?q=${encodeURIComponent(query)}`), { headers: { } });
         const data = response.ok ? await response.json() : { users: [] };
         if (!cancelled) setUserSearchResults(data.users ?? []);
       } catch {
@@ -1185,7 +1195,7 @@ export function HangOwlerApp() {
 
   function handleExplicitSignOut() {
     callController.endCall();
-    void fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    void fetch(apiUrl("/api/auth/logout"), { method: "POST" }).catch(() => undefined);
     void signOut(firebaseAuth).catch(() => {
       // The HangOwler session is cleared even if Firebase cleanup fails.
     });
