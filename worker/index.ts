@@ -473,6 +473,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     const input = await body(request);
     const requested = typeof input?.title === "string" ? input.title.trim() : "";
     const isGroup = input?.isGroup === true;
+    const maxMembers = isGroup ? Number(input?.maxParticipants ?? 50) : 2;
+    if (isGroup && (!Number.isInteger(maxMembers) || maxMembers < 2 || maxMembers > 100)) return error("Group participant limit must be between 2 and 100.");
     if (!requested || requested.length > 80) return error("Enter a valid conversation name or username.");
     let title = requested;
     let recipient: UserRow | null = null;
@@ -488,7 +490,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
     const conversationId = id(); const created = now();
     const statements = [
-      env.DB.prepare("INSERT INTO conversations (id, title, is_group, created_at, updated_at) VALUES (?, ?, ?, ?, ?)").bind(conversationId, title, isGroup ? 1 : 0, created, created),
+      env.DB.prepare("INSERT INTO conversations (id, title, is_group, created_at, updated_at, max_members) VALUES (?, ?, ?, ?, ?, ?)").bind(conversationId, title, isGroup ? 1 : 0, created, created, maxMembers),
       env.DB.prepare("INSERT INTO conversation_members (conversation_id, user_id, role, joined_at) VALUES (?, ?, 'owner', ?)").bind(conversationId, user!.id, created)
     ];
     if (recipient) statements.push(env.DB.prepare("INSERT INTO conversation_members (conversation_id, user_id, role, joined_at) VALUES (?, ?, 'member', ?)").bind(conversationId, recipient.id, created));
@@ -509,10 +511,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!invite) return error("This group invitation is no longer pending.",404);
     const updated = now();
     if (decision === "accept") {
-      await env.DB.batch([
-        env.DB.prepare("INSERT OR IGNORE INTO conversation_members (conversation_id,user_id,role,joined_at) VALUES (?,?,'member',?)").bind(conversationId,user!.id,updated),
-        env.DB.prepare("UPDATE group_invites SET status='accepted',updated_at=? WHERE id=?").bind(updated,invite.id)
-      ]);
+      const added = await env.DB.prepare("INSERT OR IGNORE INTO conversation_members (conversation_id,user_id,role,joined_at) SELECT ?,?,'member',? WHERE (SELECT COUNT(*) FROM conversation_members WHERE conversation_id=?) < (SELECT max_members FROM conversations WHERE id=?)").bind(conversationId,user!.id,updated,conversationId,conversationId).run();
+      if (!added.meta?.changes) return error("This group has reached its participant limit.",409);
+      await env.DB.prepare("UPDATE group_invites SET status='accepted',updated_at=? WHERE id=?").bind(updated,invite.id).run();
       return json({ accepted:true });
     }
     await env.DB.prepare("UPDATE group_invites SET status='declined',updated_at=? WHERE id=?").bind(updated,invite.id).run();
@@ -548,7 +549,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const conversationId = memberMatch[1];
     const owner = await env.DB.prepare("SELECT role FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first<{role:string}>();
     if (!owner || owner.role !== "owner") return error("Only the conversation owner can invite people.", 403);
-    const conversation = await env.DB.prepare("SELECT is_group FROM conversations WHERE id = ?").bind(conversationId).first<{is_group:number}>();
+    const conversation = await env.DB.prepare("SELECT is_group,max_members FROM conversations WHERE id = ?").bind(conversationId).first<{is_group:number;max_members:number}>();
     if (!conversation || !conversation.is_group) return error("People can only be invited to group chats.");
     const input = await body(request);
     const username = typeof input?.username === "string" ? input.username.trim().replace(/^@/, "").toLowerCase() : "";
@@ -560,6 +561,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!invited) return error("No HangOwler account found with that username.", 404);
     if (invited.id === user!.id) return error("You are already the group owner.");
     if (await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, invited.id).first()) return error("That person is already a group member.", 409);
+    const alreadyPending = await env.DB.prepare("SELECT 1 AS ok FROM group_invites WHERE conversation_id=? AND invitee_id=? AND status='pending'").bind(conversationId,invited.id).first();
+    if (!alreadyPending) {
+      const counts = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM conversation_members WHERE conversation_id=?) AS members,(SELECT COUNT(*) FROM group_invites WHERE conversation_id=? AND status='pending') AS pending").bind(conversationId,conversationId).first<{members:number;pending:number}>();
+      if ((counts?.members ?? 0) + (counts?.pending ?? 0) >= (conversation.max_members ?? 50)) return error("This group has reached its invitation limit.",409);
+    }
     const created = now();
     await env.DB.prepare("INSERT INTO group_invites (id,conversation_id,inviter_id,invitee_id,status,created_at,updated_at) VALUES (?,?,?,?,'pending',?,?) ON CONFLICT(conversation_id,invitee_id) DO UPDATE SET inviter_id=excluded.inviter_id,status='pending',updated_at=excluded.updated_at").bind(id(),conversationId,user!.id,invited.id,created,created).run();
     return json({ invited: true }, 201);
