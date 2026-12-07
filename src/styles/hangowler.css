@@ -1738,6 +1738,19 @@ input *, textarea *, [contenteditable="true"] * {
 }
 
 
+/* Pending group invitations */
+.group-invites-panel { display:grid; gap:10px; margin:0 16px 12px; padding:14px; border:1px solid #39314b; border-radius:16px; background:#171426; color:#f8f6fc; }
+.group-invites-panel h2 { margin:0; font-size:1rem; }
+.group-invites-panel>p { margin:0; color:#f0a6a6; font-size:.85rem; }
+.group-invite-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding-top:10px; border-top:1px solid #332b43; }
+.group-invite-row>div { display:grid; flex:1 1 100%; min-width:0; gap:3px; }
+.group-invite-row small { color:#aaa2ba; overflow-wrap:anywhere; }
+.group-invite-row button { border:0; border-radius:9px; padding:9px 13px; color:#fff; background:#6655e8; font-weight:700; }
+.group-invite-row button:last-child { background:#3a3546; }
+.hangowler-main[data-theme="light"] .group-invites-panel { border-color:#d9d8e6; background:#fff; color:#252438; }
+.hangowler-main[data-theme="light"] .group-invite-row { border-color:#e6e4ef; }
+.hangowler-main[data-theme="light"] .group-invite-row small { color:#6d6a7b; }
+
 /* Dedicated Channels hub */
 .contacts-channels-button {
   border: 1px solid #5147bd !important;
