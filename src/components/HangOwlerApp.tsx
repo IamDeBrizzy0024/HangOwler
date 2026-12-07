@@ -1,5 +1,6 @@
 import { checkForAppUpdate } from "../appUpdate";
 import { UPDATE_TEXT } from "../updateText";
+import { CHAT_TEXT } from "../chatText";
 import { CONTACTS_TEXT, GOOGLE_SETUP_TEXT } from "../contactsText";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { initializeApp } from "firebase/app";
@@ -272,6 +273,7 @@ export function HangOwlerApp() {
   const groupPanelText = GROUP_PANEL_TRANSLATIONS[authLanguage];
   const updateText = UPDATE_TEXT[authLanguage];
   const contactsText = CONTACTS_TEXT[authLanguage];
+  const chatText = CHAT_TEXT[authLanguage];
   const [showAllPeople, setShowAllPeople] = useState(false);
   const knownPeople = conversations.filter(item => !item.isGroup);
   const visiblePeople = showAllPeople ? knownPeople : knownPeople.slice(0, 4);
@@ -377,7 +379,7 @@ export function HangOwlerApp() {
     setCreatingChat(true);
     setCreatingConversation(false);
     setCreateConversationError("");
-    setNewChatIsGroup(preferences.defaultHangoutType === "group");
+    setNewChatIsGroup(false);
     setNewChatName("");
     setGroupMemberSearch("");
     setSelectedGroupMembers([]);
@@ -964,13 +966,13 @@ export function HangOwlerApp() {
           reader.readAsDataURL(attachedFile);
         });
       } catch {
-        alert("This file could not be opened. Please try another file.");
+        alert(chatText.fileOpenFailed);
         return;
       }
     }
 
     if (authToken) {
-      if (attachedFile && attachedFile.size > 1024 * 1024) { alert("Cloud attachments are limited to 1 MB."); return; }
+      if (attachedFile && attachedFile.size > 1024 * 1024) { alert(chatText.fileTooBig); return; }
       try {
         const data = await api(`/api/conversations/${activeConversation.id}/messages`, { method: "POST", body: JSON.stringify({ text: trimmed, ...(attachedFile ? { attachmentName: attachedFile.name, attachmentDataUrl } : {}) }) });
         const message = data.message;
@@ -1020,7 +1022,7 @@ export function HangOwlerApp() {
       const current = prev[conversationId] ?? { mediaVisible: true, restricted: false, favorite: false, lists: [] };
       return { ...prev, [conversationId]: { ...current, lists: Array.from(new Set([...current.lists, name.trim()])) } };
     });
-    alert("Group added to your list on this device.");
+    alert(chatText.groupAdded);
   }
 
   function exportConversation(conversation: Conversation) {
@@ -1040,7 +1042,7 @@ export function HangOwlerApp() {
     if (!reason?.trim()) return;
     try {
       await api(`/api/conversations/${conversation.id}/report`, { method: "POST", body: JSON.stringify({ reason: reason.trim() }) });
-      alert("Your report was sent to HangOwler for review.");
+      alert(chatText.reportSent);
     } catch (error) { alert(error instanceof Error ? error.message : "Could not submit this report."); }
     setMenuOpen(false);
   }
@@ -1051,7 +1053,7 @@ export function HangOwlerApp() {
       const cleared = JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>;
       cleared[conversationId] = new Date().toISOString();
       window.localStorage.setItem("hangowler_cleared_chats", JSON.stringify(cleared));
-    } catch { alert("Could not save the local chat-clear setting."); return; }
+    } catch { alert(chatText.clearFailed); return; }
     setConversations((prev) =>
       prev.map((conv) =>
         conv.id === conversationId
@@ -1271,10 +1273,10 @@ export function HangOwlerApp() {
                 <div className="chat-dropdown-heading">{moreMenuOpen ? "More" : activeConversation.isGroup ? "Group options" : "Conversation options"}</div>
                 {moreMenuOpen ? <>
                   <button type="button" role="menuitem" onClick={() => setMoreMenuOpen(false)}>‹ Back</button>
-                  {activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => void reportGroup(activeConversation)}>Report group</button>}
-                  <button type="button" role="menuitem" onClick={() => handleClearMessages(activeConversation.id)}>Clear chat</button>
-                  <button type="button" role="menuitem" onClick={() => exportConversation(activeConversation)}>Export chat</button>
-                  <button type="button" role="menuitem" onClick={() => addGroupToList(activeConversation.id)}>Add to list</button>
+                  {activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => void reportGroup(activeConversation)}>{chatText.reportGroup}</button>}
+                  <button type="button" role="menuitem" onClick={() => handleClearMessages(activeConversation.id)}>{chatText.clearChat}</button>
+                  <button type="button" role="menuitem" onClick={() => exportConversation(activeConversation)}>{chatText.exportChat}</button>
+                  <button type="button" role="menuitem" onClick={() => addGroupToList(activeConversation.id)}>{chatText.addToList}</button>
                   {activeConversation.isGroup && <>
                     <button type="button" role="menuitem" onClick={async () => {
                       groupMembersConversationId.current = activeConversation.id;
@@ -1285,35 +1287,35 @@ export function HangOwlerApp() {
                         setGroupMembers(data.members ?? []); setGroupCanInvite(data.canInvite === true);
                       } catch (error) { setGroupMembersError(error instanceof Error ? error.message : "Could not load group members."); }
                       finally { setGroupMembersBusy(false); }
-                    }}>View members</button>
-                    <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>Leave group</button>
+                    }}>{appText.viewMembers}</button>
+                    <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>{chatText.leaveGroup}</button>
                   </>}
-                  <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); setMoreMenuOpen(false); }}>Request location approval</button>
-                  <button type="button" role="menuitem" onClick={() => { void shareCurrentLocation(); setMenuOpen(false); setMoreMenuOpen(false); }}>Share my location (after approval)</button>
-                  {sharedLocations.some(location => location.owner_id === userId && Date.parse(location.expires_at) > Date.now()) && <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); setMoreMenuOpen(false); }}>Stop sharing my location</button>}
-                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>Close menu</button>
+                  <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); setMoreMenuOpen(false); }}>{chatText.requestLocation}</button>
+                  <button type="button" role="menuitem" onClick={() => { void shareCurrentLocation(); setMenuOpen(false); setMoreMenuOpen(false); }}>{chatText.shareLocationAfter}</button>
+                  {sharedLocations.some(location => location.owner_id === userId && Date.parse(location.expires_at) > Date.now()) && <button type="button" role="menuitem" onClick={() => { void stopLocationSharing(); setMenuOpen(false); setMoreMenuOpen(false); }}>{appText.stopSharing}</button>}
+                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>{appText.closeMenu}</button>
                 </> : <>
-                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); closeConversation(); setActiveTab("contacts"); setCreatingChat(true); setNewChatIsGroup(true); }}>New group</button>
-                  <button type="button" role="menuitem" onClick={() => { const term = window.prompt("Search messages in this conversation:"); if (term?.trim()) { const matches = activeConversation.messages.filter(message => message.text.toLowerCase().includes(term.trim().toLowerCase())); alert(matches.length ? matches.map(message => `${message.timestamp}: ${message.text}`).join("\\n\\n") : "No matching messages found."); } }}>Search</button>
-                  <button type="button" role="menuitem" aria-haspopup="true" aria-expanded={moreMenuOpen} onClick={() => setMoreMenuOpen(true)}>More ›</button>
-                  {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>{authToken ? "Leave conversation" : "Delete conversation"}</button>}
-                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>Close menu</button>
+                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); closeConversation(); setActiveTab("contacts"); setCreatingChat(true); setNewChatIsGroup(true); }}>{appText.newGroup}</button>
+                  <button type="button" role="menuitem" onClick={() => { const term = window.prompt(chatText.searchPrompt); if (term?.trim()) { const matches = activeConversation.messages.filter(message => message.text.toLowerCase().includes(term.trim().toLowerCase())); alert(matches.length ? matches.map(message => `${message.timestamp}: ${message.text}`).join("\\n\\n") : chatText.noMatchesFound); } }}>{appText.search}</button>
+                  <button type="button" role="menuitem" aria-haspopup="true" aria-expanded={moreMenuOpen} onClick={() => setMoreMenuOpen(true)}>{chatText.more}</button>
+                  {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>{authToken ? appText.leaveConversation : appText.deleteConversation}</button>}
+                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>{appText.closeMenu}</button>
                 </>}
               </div>
             )}
           </div>
         </header>
 
-        {locationRequests.length > 0 && <section className="location-approval-panel" aria-label="Location sharing requests">
-          <strong>Location sharing requests</strong>
+        {locationRequests.length > 0 && <section className="location-approval-panel" aria-label={chatText.locationRequests}>
+          <strong>{chatText.locationRequests}</strong>
           {locationRequests.map(request => <div className="location-approval-row" key={request.owner_id}>
-            <span>{request.display_name} (@{request.public_username || "user"}) wants to share their live location with you.</span>
-            <button type="button" onClick={() => void decideLocationRequest(request.owner_id, "approve")}>Approve</button>
-            <button type="button" onClick={() => void decideLocationRequest(request.owner_id, "decline")}>Decline</button>
+            <span>{chatText.locationWants.replace("{name}", request.display_name).replace("{user}", request.public_username || "user")}</span>
+            <button type="button" onClick={() => void decideLocationRequest(request.owner_id, "approve")}>{chatText.approve}</button>
+            <button type="button" onClick={() => void decideLocationRequest(request.owner_id, "decline")}>{chatText.decline}</button>
           </div>)}
         </section>}
         {locationStatus && <p className="location-status" role="status">{locationStatus}</p>}
-        {sharedLocations.map(location => <p className="shared-location-item" key={location.owner_id}>📍 {location.display_name}: <a href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`} target="_blank" rel="noreferrer">View shared location</a> · expires {new Date(location.expires_at).toLocaleTimeString()}</p>)}
+        {sharedLocations.map(location => <p className="shared-location-item" key={location.owner_id}>📍 {location.display_name}: <a href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`} target="_blank" rel="noreferrer">{appText.viewMap}</a> · expires {new Date(location.expires_at).toLocaleTimeString()}</p>)}
         <div className="chat-room-messages">
           {activeConversation.messages.map((msg) => (
             <div key={msg.id} className={`bubble bubble-${msg.sender}`}>
@@ -1327,7 +1329,7 @@ export function HangOwlerApp() {
                   ) : msg.attachmentDataUrl?.startsWith("data:video/") ? (
                     <video className="chat-media-video" src={msg.attachmentDataUrl} controls playsInline preload="metadata" aria-label={msg.attachmentName} />
                   ) : (
-                    <><small>📎 {msg.attachmentName}</small>{msg.attachmentDataUrl && <a href={msg.attachmentDataUrl} download={msg.attachmentName}>Open / Download file</a>}</>
+                    <><small>📎 {msg.attachmentName}</small>{msg.attachmentDataUrl && <a href={msg.attachmentDataUrl} download={msg.attachmentName}>{appText.openDownload}</a>}</>
                   )}
                 </div>
               )}
@@ -1337,10 +1339,10 @@ export function HangOwlerApp() {
         </div>
 
         {attachmentMenuOpen && (
-          <div className="attachment-picker" role="dialog" aria-label="Choose attachment type">
-            <button type="button" onClick={() => { setAttachmentMenuOpen(false); photoInputRef.current?.click(); }}>🖼️ <span>Photos & videos</span></button>
-            <button type="button" onClick={() => { setAttachmentMenuOpen(false); cameraInputRef.current?.click(); }}>📷 <span>Take a photo</span></button>
-            <button type="button" onClick={() => { setAttachmentMenuOpen(false); fileInputRef.current?.click(); }}>📄 <span>Browse files</span></button>
+          <div className="attachment-picker" role="dialog" aria-label={chatText.attachmentType}>
+            <button type="button" onClick={() => { setAttachmentMenuOpen(false); photoInputRef.current?.click(); }}>🖼️ <span>{chatText.photosVideos}</span></button>
+            <button type="button" onClick={() => { setAttachmentMenuOpen(false); cameraInputRef.current?.click(); }}>📷 <span>{chatText.takePhoto}</span></button>
+            <button type="button" onClick={() => { setAttachmentMenuOpen(false); fileInputRef.current?.click(); }}>📄 <span>{chatText.browseFiles}</span></button>
           </div>
         )}
 
@@ -1354,7 +1356,7 @@ export function HangOwlerApp() {
                 </button>
               ))}
             </div>
-            <small>Choose a sticker to add it to your message</small>
+            <small>{chatText.chooseSticker}</small>
           </div>
         )}
 
