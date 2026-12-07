@@ -3,7 +3,7 @@ import { UPDATE_TEXT } from "../updateText";
 import { CONTACTS_TEXT, GOOGLE_SETUP_TEXT } from "../contactsText";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { initializeApp } from "firebase/app";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signOut, inMemoryPersistence, setPersistence } from "firebase/auth";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signOut, browserLocalPersistence, setPersistence } from "firebase/auth";
 import { Capacitor } from "@capacitor/core";
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 import { firebaseConfig } from "../firebase";
@@ -13,8 +13,8 @@ import { callText } from "../callText";
 
 const firebaseApp = initializeApp(firebaseConfig);
 const firebaseAuth = getAuth(firebaseApp);
-// Keep Firebase refresh credentials in memory; the app session itself is held in an HttpOnly cookie.
-const firebasePersistenceReady = setPersistence(firebaseAuth, inMemoryPersistence);
+// Persist the Firebase refresh credential across app restarts so the backend session can be restored if the HttpOnly cookie is cleared by the Android WebView.
+const firebasePersistenceReady = setPersistence(firebaseAuth, browserLocalPersistence);
 import {
   type AppPreferences,
   type Conversation,
