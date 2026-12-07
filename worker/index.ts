@@ -475,6 +475,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (invited.id === user!.id) return error("You already own this channel.");
       if (await env.DB.prepare("SELECT 1 AS ok FROM channel_subscribers WHERE channel_id=? AND user_id=?").bind(channelId,invited.id).first()) return error("That person is already a channel member.",409);
       await env.DB.prepare("INSERT INTO channel_invites (channel_id,user_id,invited_by,created_at) VALUES (?,?,?,?) ON CONFLICT(channel_id,user_id) DO UPDATE SET invited_by=excluded.invited_by,created_at=excluded.created_at").bind(channelId,invited.id,user!.id,now()).run();
+      void sendUserPush(env,invited.id,"HangOwler channel invitation",user!.display_name+" invited you to "+channel.title,"/#contacts","channel-invite-"+channelId);
       return json({ invited:true },201);
     }
     if (action === "posts" && request.method === "GET") {
@@ -586,7 +587,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const conversationId = memberMatch[1];
     const owner = await env.DB.prepare("SELECT role FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first<{role:string}>();
     if (!owner || owner.role !== "owner") return error("Only the conversation owner can invite people.", 403);
-    const conversation = await env.DB.prepare("SELECT is_group,max_members FROM conversations WHERE id = ?").bind(conversationId).first<{is_group:number;max_members:number}>();
+    const conversation = await env.DB.prepare("SELECT is_group,max_members,title FROM conversations WHERE id = ?").bind(conversationId).first<{is_group:number;max_members:number;title:string}>();
     if (!conversation || !conversation.is_group) return error("People can only be invited to group chats.");
     const input = await body(request);
     const username = typeof input?.username === "string" ? input.username.trim().replace(/^@/, "").toLowerCase() : "";
@@ -605,6 +606,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
     const created = now();
     await env.DB.prepare("INSERT INTO group_invites (id,conversation_id,inviter_id,invitee_id,status,created_at,updated_at) VALUES (?,?,?,?,'pending',?,?) ON CONFLICT(conversation_id,invitee_id) DO UPDATE SET inviter_id=excluded.inviter_id,status='pending',updated_at=excluded.updated_at").bind(id(),conversationId,user!.id,invited.id,created,created).run();
+    void sendUserPush(env,invited.id,"HangOwler group invitation",user!.display_name+" invited you to "+conversation.title,"/#contacts","group-invite-"+conversationId);
     return json({ invited: true }, 201);
   }
 
