@@ -422,7 +422,7 @@ test("group reports are stored server-side only for authenticated group members"
   const db = fakeDb([
     userRule,
     { match: /SELECT role FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ role: "member" }) },
-    { match: /SELECT is_group,max_members FROM conversations WHERE id = \?/, first: () => ({ is_group: 1, max_members: 50 }) }
+    { match: /SELECT is_group,max_members FROM conversations WHERE id = \?/, first: () => ({ is_group: 1 }) }
   ]);
   const { env } = makeEnv(db);
   const response = await call(env, `/api/conversations/${conversationId}/report`, await authed({ method: "POST", body: JSON.stringify({ reason: "This group is sending spam." }) }));
@@ -445,7 +445,7 @@ test("group owners create pending invitations instead of adding members immediat
   const db = fakeDb([
     userRule,
     { match: /SELECT role FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ role: "owner" }) },
-    { match: /SELECT is_group FROM conversations WHERE id = \?/, first: () => ({ is_group: 1 }) },
+    { match: /SELECT is_group FROM conversations WHERE id = \?/, first: () => ({ is_group: 1, max_members: 50 }) },
     { match: /SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = \?/, first: () => invited },
     { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => null }
   ]);
