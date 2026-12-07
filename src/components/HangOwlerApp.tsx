@@ -395,7 +395,7 @@ export function HangOwlerApp() {
       let clearedAt = "";
       try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[item.id] ?? ""; } catch { /* ignore damaged local cache */ }
       const visibleMessages = (messagesData.messages ?? []).filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
-      const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined }));
+      const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0) }));
       const latest = visibleMessages[visibleMessages.length - 1];
       return { id: item.id, title: item.title, isGroup: !!item.is_group, peerId: item.peer_id ?? undefined, lastMessage: latest?.text || latest?.attachment_name || "No messages yet", messages };
     }));
@@ -656,9 +656,9 @@ export function HangOwlerApp() {
         if (!response.ok) return;
         const data = await response.json();
         if (stopped) return;
-        const messages = (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null }) => ({
+        const messages = (data.messages ?? []).map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number }) => ({
           id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text,
-          timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined
+          timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0)
         }));
         setConversations(prev => prev.map(conv => conv.id === activeChatId ? { ...conv, messages, lastMessage: messages[messages.length - 1]?.text || (messages[messages.length - 1]?.attachmentName ? `Attachment: ${messages[messages.length - 1].attachmentName}` : "No messages yet") } : conv));
       } catch { /* keep the last successfully loaded messages visible */ }
@@ -675,7 +675,7 @@ export function HangOwlerApp() {
         try {
           const message = JSON.parse(String(event.data)) as { id: string; senderId: string; text: string; createdAt: string; attachmentName?: string|null; attachmentDataUrl?: string|null };
           if (!message.id || typeof message.text !== "string") return;
-          const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined };
+          const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined, readByCount: 0 };
           if (message.senderId !== userId && document.visibilityState === "hidden" && preferences.notificationsEnabled && "Notification" in window && Notification.permission === "granted") {
             navigator.serviceWorker?.ready.then(registration => registration.showNotification("New HangOwler message", {
               body: message.text.slice(0, 120), icon: "/icon-192.png", tag: "hangowler-" + message.id,
@@ -685,6 +685,7 @@ export function HangOwlerApp() {
           setConversations(prev => prev.map(conv => conv.id === activeChatId
             ? { ...conv, lastMessage: mapped.text, messages: conv.messages.some(item => item.id === mapped.id) ? conv.messages : [...conv.messages, mapped] }
             : conv));
+          if (message.senderId !== userId && preferences.readReceipts) void api("/api/conversations/" + activeChatId + "/read", { method: "POST" }).catch(() => undefined);
         } catch { /* ignore malformed socket events */ }
       };
       socket.onopen = () => { if (fallbackTimer !== undefined) { window.clearInterval(fallbackTimer); fallbackTimer = undefined; } };
@@ -781,6 +782,7 @@ export function HangOwlerApp() {
     setEmojiOpen(false);
     setAttachedFile(null);
     setActiveChatId(id);
+    if (authToken && preferences.readReceipts) void api("/api/conversations/" + id + "/read", { method: "POST" }).catch(() => undefined);
   }
 
   function closeConversation() {
@@ -1253,7 +1255,7 @@ export function HangOwlerApp() {
                   )}
                 </div>
               )}
-              <span>{msg.timestamp}</span>
+              <span>{msg.timestamp}</span>{msg.sender === "me" && (msg.readByCount ?? 0) > 0 && <small aria-label={"Seen by " + msg.readByCount + " members"} title={"Seen by " + msg.readByCount}>✓✓</small>}
             </div>
           ))}
         </div>
