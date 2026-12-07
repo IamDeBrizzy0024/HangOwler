@@ -1288,3 +1288,44 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .group-create-footer { position: sticky; bottom: 92px; display: grid; gap: 10px; padding: 12px 0; background: #100d19; }
 .group-create-footer input { height: 48px; border-radius: 16px; border: 1px solid #332b43; background: #1b1726; color: #f8f6fc; padding: 0 16px; }
 .contact-person-arrow { color: #a7a0b5; font-size: 20px; }
+
+
+/* Quiet, branded startup while the saved account session is restored */
+.auth-startup {
+  min-height: 100dvh;
+  gap: 20px;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(139, 92, 246, .16), transparent 48%),
+    #100d19;
+}
+.auth-startup-mark {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 1px solid rgba(183, 156, 255, .42);
+  border-radius: 25px;
+  background: linear-gradient(145deg, #8b5cf6, #5540b8);
+  box-shadow: 0 12px 38px rgba(112, 78, 220, .28);
+  color: #fff;
+  font-size: 2.15rem;
+  font-weight: 800;
+  letter-spacing: -2px;
+  animation: hangowler-startup-breathe 1.8s ease-in-out infinite;
+}
+.auth-startup-ring {
+  width: 22px;
+  height: 22px;
+  border: 2px solid rgba(196, 181, 253, .2);
+  border-top-color: #b7a0ff;
+  border-radius: 50%;
+  animation: hangowler-startup-spin .8s linear infinite;
+}
+@keyframes hangowler-startup-spin { to { transform: rotate(360deg); } }
+@keyframes hangowler-startup-breathe {
+  0%, 100% { transform: scale(1); box-shadow: 0 12px 38px rgba(112, 78, 220, .22); }
+  50% { transform: scale(1.035); box-shadow: 0 14px 44px rgba(112, 78, 220, .38); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-startup-mark, .auth-startup-ring { animation: none; }
+}
