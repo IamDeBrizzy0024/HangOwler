@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "184282400124",
+    "firebase_url": "https://nightowler-15dd5-default-rtdb.firebaseio.com",
+    "project_id": "nightowler-15dd5",
+    "storage_bucket": "nightowler-15dd5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:184282400124:android:43299068e2e5f444e090f9",
+        "android_client_info": {
+          "package_name": "com.hangowler.beta"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "184282400124-bb59r6de26sbgj7l02569aeegdc7lku5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLjRp-lu3hIV7YYppku_adgNWURmSzhRQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "184282400124-bb59r6de26sbgj7l02569aeegdc7lku5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
