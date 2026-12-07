@@ -5,6 +5,7 @@ export interface ChatMessage {
   timestamp: string;
   attachmentName?: string;
   attachmentDataUrl?: string;
+  readByCount?: number;
 }
 
 export interface Conversation {
