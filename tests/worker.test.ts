@@ -97,7 +97,7 @@ test("/api/auth/me returns the public profile and never leaks password material"
   assert.equal(response.status, 200);
   const text = await response.text();
   assert.doesNotMatch(text, /SECRET-HASH|SECRET-SALT|password/i);
-  assert.deepEqual(JSON.parse(text).user, { id: owl.id, username: "owl_one", displayName: "Owl", bio: "hi", profileVisibility: "public" });
+  assert.deepEqual(JSON.parse(text).user, { id: owl.id, username: "owl_one", displayName: "Owl", bio: "hi", profileVisibility: "public", status: "Online" });
   assert.doesNotMatch(text, /owl@example\.com/);
 });
 
@@ -359,7 +359,7 @@ test("contact matching returns only exact registered email matches and public pr
   assert.equal(response.status, 200);
   const text = await response.text();
   assert.doesNotMatch(text, /SECRET|password_hash|password_salt/i);
-  assert.deepEqual(JSON.parse(text).users, [{ id: contact.id, username: "friend_owl", displayName: "Friend", bio: "", profileVisibility: "public" }]);
+  assert.deepEqual(JSON.parse(text).users, [{ id: contact.id, username: "friend_owl", displayName: "Friend", bio: "", profileVisibility: "public", status: "Online" }]);
   assert.doesNotMatch(text, /friend@example\.com/);
 });
 

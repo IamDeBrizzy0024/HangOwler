@@ -61,6 +61,13 @@ async function openChatWith(page: Page, displayName: string) {
   await page.getByText(displayName, { exact: true }).first().waitFor({ timeout: 20000 });
   await page.getByText(displayName, { exact: true }).first().click();
   await page.locator(".hangowler-chat-room").waitFor({ timeout: 10000 });
+  expect((await page.locator(".hangowler-chat-room .chat-call-button").count()) === 0, "the chat page must not offer call buttons");
+}
+// Calls start only from the Calls tab; the chat page deliberately has no call buttons.
+async function callFromTab(page: Page, displayName: string, kind: "Voice call" | "Video call") {
+  if (await page.locator(".hangowler-chat-room").count()) await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.locator(".bottom-nav").getByRole("button", { name: /^Calls/ }).click();
+  await page.getByRole("button", { name: `${kind}: ${displayName}` }).click();
 }
 // The artifact host is not reachable from every review environment, so small JPEGs are also echoed to the log.
 async function shot(page: Page, name: string) {
@@ -156,7 +163,7 @@ await check("VIDEO call A→B: ring, accept, audio+video flow both ways, control
   const a = await newUser("A"); const b = await newUser("B");
   await b.waitForLoadState("networkidle");
   await openChatWith(a, nameOf("B"));
-  await a.getByRole("button", { name: "Video call" }).click();
+  await callFromTab(a, nameOf("B"), "Video call");
   await waitPhase(b, "ringing", 20000);
   expect((await b.locator(".call-peer").textContent())?.includes(nameOf("A")), "callee does not see who is calling");
   expect((await b.getByTestId("call-status").textContent()) === "Incoming video call", "incoming label wrong");
@@ -180,7 +187,7 @@ await check("VOICE call B→A: audio flows both ways, no video, callee-side hang
   const a = await newUser("A"); const b = await newUser("B");
   await a.waitForLoadState("networkidle");
   await openChatWith(b, nameOf("A"));
-  await b.getByRole("button", { name: "Voice call" }).click();
+  await callFromTab(b, nameOf("A"), "Voice call");
   await waitPhase(a, "ringing", 20000);
   expect((await a.getByTestId("call-status").textContent()) === "Incoming voice call", "incoming label wrong");
   await a.locator(".call-btn.accept").click();
@@ -196,7 +203,7 @@ await check("declining a call tells the caller", async () => {
   const a = await newUser("A"); const b = await newUser("B");
   await b.waitForLoadState("networkidle");
   await openChatWith(a, nameOf("B"));
-  await a.getByRole("button", { name: "Voice call" }).click();
+  await callFromTab(a, nameOf("B"), "Voice call");
   await waitPhase(b, "ringing", 20000);
   await b.locator(".call-btn.decline").click();
   await waitPhase(a, "ended", 15000);
@@ -207,7 +214,7 @@ await check("declining a call tells the caller", async () => {
 await check("calling someone who is offline reports it honestly", async () => {
   const a = await newUser("A");
   await openChatWith(a, nameOf("B"));
-  await a.getByRole("button", { name: "Voice call" }).click();
+  await callFromTab(a, nameOf("B"), "Voice call");
   await waitPhase(a, "ended", 15000);
   expect((await a.locator(".call-error").textContent())?.startsWith("They are offline"), "no offline message");
   expect(await tracksReleased(a), "mic still live");
@@ -228,7 +235,7 @@ await check("a denied microphone/camera permission shows a clear message and sen
       }
     });
   });
-  await a.getByRole("button", { name: "Video call" }).click();
+  await callFromTab(a, nameOf("B"), "Video call");
   await waitPhase(a, "ended", 10000);
   expect(await a.evaluate(() => (window as any).__deniedMediaCalls === 1), "the denied-media simulation was not invoked");
   await a.locator(".call-error").waitFor({ state: "visible", timeout: 5000 });
@@ -240,7 +247,7 @@ await check("incoming-call UI follows the selected language (Arabic, right-to-le
   const a = await newUser("A"); const b = await newUser("B", { language: "ar" });
   await b.waitForLoadState("networkidle");
   await openChatWith(a, nameOf("B"));
-  await a.getByRole("button", { name: "Voice call" }).click();
+  await callFromTab(a, nameOf("B"), "Voice call");
   await waitPhase(b, "ringing", 20000);
   expect((await b.getByTestId("call-status").textContent()) === "مكالمة صوتية واردة", "incoming label not in Arabic");
   expect((await b.locator(".call-btn.accept").textContent())?.includes("قبول"), "accept button not in Arabic");
