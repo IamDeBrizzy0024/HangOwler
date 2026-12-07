@@ -130,9 +130,21 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!origin || origin !== url.origin) return error("Cross-origin request blocked.", 403);
   }
   if (request.method === "GET" && path === "/api/app-update") {
-    const update = await readUpdateObject(env, "latest.json");
-    if (!update) return error("No beta update has been published.", 404);
-    return new Response(update, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS } });
+    // Metadata is small text. Read it as text rather than forwarding a KV/R2 stream,
+    // then validate and re-serialize it so the public endpoint always returns one
+    // well-formed JSON document (never stream framing or trailing bytes).
+    const updateText = env.APP_UPDATES_KV
+      ? await env.APP_UPDATES_KV.get("latest.json", "text")
+      : await env.APP_UPDATES?.get("latest.json").then((object) => object?.text() ?? null);
+    if (!updateText) return error("No beta update has been published.", 404);
+    let metadata: unknown;
+    try { metadata = JSON.parse(updateText.replace(/^\\uFEFF/, "").trim()); }
+    catch { return error("Published beta update metadata is invalid.", 503); }
+    if (!metadata || typeof metadata !== "object" || !Number.isInteger((metadata as any).versionCode) ||
+        typeof (metadata as any).versionName !== "string" || !/^[0-9a-f]{64}$/.test((metadata as any).sha256 ?? "")) {
+      return error("Published beta update metadata is incomplete.", 503);
+    }
+    return json(metadata, 200, { "cache-control": "no-store" });
   }
   if ((request.method === "GET" || request.method === "HEAD") && path === "/api/app-update/apk") {
     const apk = await readUpdateObject(env, "latest.apk");
