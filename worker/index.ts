@@ -829,7 +829,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       let replyTo: { id: string; text: string; senderId: string } | null = null;
       if (replyToMessageId) {
         if (!/^[a-f0-9-]{36}$/i.test(replyToMessageId)) return error("Reply target is invalid.");
-        replyTo = await env.DB.prepare("SELECT id, text, sender_id AS senderId FROM messages WHERE id=? AND conversation_id=? AND deleted_at IS NULL").bind(replyToMessageId,conversationId).first<{id:string;text:string;senderId:string}>();
+        replyTo = await env.DB.prepare("SELECT id, COALESCE(NULLIF(text,''),attachment_name,'Attachment') AS text, sender_id AS senderId FROM messages WHERE id=? AND conversation_id=? AND deleted_at IS NULL").bind(replyToMessageId,conversationId).first<{id:string;text:string;senderId:string}>();
         if (!replyTo) return error("The message you are replying to is unavailable.",404);
       }
       if (!messageText && !attachmentDataUrl) return error("Write a message or attach a file.");
