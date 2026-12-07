@@ -1253,3 +1253,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   .contacts-screen .contact-person-message{min-width:68px;padding-inline:10px!important}
 }
 
+/* Interactive group member picker */
+.group-member-search{display:grid;gap:7px;margin-top:12px;color:var(--fg-text,#f8f6fc);font-size:.85rem;font-weight:650}
+.group-member-search input{width:100%;min-height:44px;padding:10px 12px;border:1px solid #59427f;border-radius:12px;background:var(--fg-card,#171323);color:inherit}
+.group-member-results{display:grid;gap:6px;max-height:240px;overflow:auto}
+.group-member-option{display:flex!important;align-items:center;gap:10px!important;padding:10px 12px!important;border:1px solid #393047;border-radius:12px;background:var(--fg-card-2,#211a30)}
+.group-member-option input{width:18px;height:18px;flex:0 0 18px;accent-color:#8b5cf6}
+.group-member-option span{display:grid;gap:3px;min-width:0}
+.group-member-option strong,.group-member-option small{overflow-wrap:anywhere}
+
