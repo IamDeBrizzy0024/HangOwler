@@ -178,6 +178,14 @@ jobs:
           KS_FP=$(keytool -list -keystore "$RUNNER_TEMP/hangowler-release.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD | sed -n 's/.*SHA-256): //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
           test -n "$APK_FP" && test "$APK_FP" = "$KS_FP"
           echo "APK signing certificate matches the permanent keystore (SHA-256 $APK_FP)."
+      - name: Upload the signed release APK as a downloadable artifact
+        if: env.HAS_SIGNING == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HangOwler-Signed-Release-APK-${{ github.run_number }}
+          path: ${{ runner.temp }}/HangOwler-beta.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Publish APK and public Preview update feed
         if: env.HAS_SIGNING == 'true'
         env:
@@ -190,6 +198,11 @@ jobs:
           SHA="$(cat "$RUNNER_TEMP/apk.sha256")"
           printf '{"versionCode":%s,"versionName":"%s","sha256":"%s"}\\n' "$VERSION_CODE" "$VERSION_NAME" "$SHA" > "$RUNNER_TEMP/update.json"
           NS=eb0ad82fee6041099c56a995a934b2b1
+          if ! npx wrangler kv key put write-probe --namespace-id "$NS" --remote --path "$RUNNER_TEMP/apk.sha256" > "$RUNNER_TEMP/kv-probe.txt" 2>&1; then
+            cat "$RUNNER_TEMP/kv-probe.txt" | grep -v "^$" | tail -8
+            echo "::error::CLOUDFLARE_API_TOKEN cannot write to Workers KV (Cloudflare 'Authentication error 10000'). Edit that token in the Cloudflare dashboard and add the permission Account > Workers KV Storage > Edit, then re-run this workflow. The signed APK from this run is available as the HangOwler-Signed-Release-APK artifact."
+            exit 1
+          fi
           npx wrangler kv key put latest.apk --namespace-id "$NS" --remote --path "$RUNNER_TEMP/HangOwler-beta.apk"
           npx wrangler kv key put latest.json --namespace-id "$NS" --remote --path "$RUNNER_TEMP/update.json"
           # Read both values back from the real namespace and compare, so a partial or local-only upload fails here.
