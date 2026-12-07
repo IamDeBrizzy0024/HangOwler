@@ -600,12 +600,13 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (invited.id === user!.id) return error("You are already the group owner.");
     if (await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, invited.id).first()) return error("That person is already a group member.", 409);
     const alreadyPending = await env.DB.prepare("SELECT 1 AS ok FROM group_invites WHERE conversation_id=? AND invitee_id=? AND status='pending'").bind(conversationId,invited.id).first();
-    if (!alreadyPending) {
-      const counts = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM conversation_members WHERE conversation_id=?) AS members,(SELECT COUNT(*) FROM group_invites WHERE conversation_id=? AND status='pending') AS pending").bind(conversationId,conversationId).first<{members:number;pending:number}>();
-      if ((counts?.members ?? 0) + (counts?.pending ?? 0) >= (conversation.participant_limit ?? 50)) return error("This group has reached its invitation limit.",409);
-    }
+    if (alreadyPending) return json({ invited: true });
+    const counts = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM conversation_members WHERE conversation_id=?) AS members,(SELECT COUNT(*) FROM group_invites WHERE conversation_id=? AND status='pending') AS pending").bind(conversationId,conversationId).first<{members:number;pending:number}>();
+    if ((counts?.members ?? 0) + (counts?.pending ?? 0) >= (conversation.participant_limit ?? 250)) return error("This group has reached its invitation limit of 250.",409);
     const created = now();
-    await env.DB.prepare("INSERT INTO group_invites (id,conversation_id,inviter_id,invitee_id,status,created_at,updated_at) VALUES (?,?,?,?,'pending',?,?) ON CONFLICT(conversation_id,invitee_id) DO UPDATE SET inviter_id=excluded.inviter_id,status='pending',updated_at=excluded.updated_at").bind(id(),conversationId,user!.id,invited.id,created,created).run();
+    // Reserve a participant slot atomically so concurrent invitations cannot exceed the cap.
+    const inserted = await env.DB.prepare("INSERT INTO group_invites (id,conversation_id,inviter_id,invitee_id,status,created_at,updated_at) SELECT ?,?,?,?,'pending',?,? WHERE (SELECT COUNT(*) FROM conversation_members WHERE conversation_id=?) + (SELECT COUNT(*) FROM group_invites WHERE conversation_id=? AND status='pending') < (SELECT participant_limit FROM conversations WHERE id=?) ON CONFLICT(conversation_id,invitee_id) DO NOTHING").bind(id(),conversationId,user!.id,invited.id,created,created,conversationId,conversationId,conversationId).run();
+    if (!inserted.meta?.changes) return error("This group has reached its invitation limit of 250.",409);
     await sendUserPush(env,invited.id,"HangOwler group invitation",user!.display_name+" invited you to "+conversation.title,"/#contacts","group-invite-"+conversationId);
     return json({ invited: true }, 201);
   }
