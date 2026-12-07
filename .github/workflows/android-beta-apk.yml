@@ -123,8 +123,20 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --ignore-garbage --decode > "$RUNNER_TEMP/hangowler-release.jks"
-          test -s "$RUNNER_TEMP/hangowler-release.jks"
-          keytool -list -keystore "$RUNNER_TEMP/hangowler-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          KEYSTORE_FILE="$RUNNER_TEMP/hangowler-release.jks"
+          test -s "$KEYSTORE_FILE"
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" > "$RUNNER_TEMP/keystore-list.txt" 2> "$RUNNER_TEMP/keystore-error.txt"; then
+            echo "::error::GitHub could not open the decoded keystore with ANDROID_KEYSTORE_PASSWORD. Check that this secret exactly matches the keystore password entered in Termux."
+            cat "$RUNNER_TEMP/keystore-error.txt"
+            exit 1
+          fi
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2> "$RUNNER_TEMP/alias-error.txt"; then
+            echo "::error::The keystore password is valid, but ANDROID_KEY_ALIAS does not match an entry in this keystore. Available alias names:"
+            sed -n 's/^\([^,]*\),.*/  - \1/p' "$RUNNER_TEMP/keystore-list.txt"
+            cat "$RUNNER_TEMP/alias-error.txt"
+            exit 1
+          fi
+          echo "Keystore password and alias validated successfully."
       - name: Build signed APK
         if: env.HAS_SIGNING == 'true'
         env:
