@@ -1635,3 +1635,48 @@ input, textarea, [contenteditable="true"] {
 .sticker-grid button{min-height:62px;border:1px solid #34304b;border-radius:13px;background:#242039;color:#fff}
 .sticker-grid button span{font-size:2rem}
 .sticker-picker>small{display:block;margin-top:10px;color:#9ca8bd;text-align:center;font-size:.75rem}
+
+
+/* Keep chat pickers visible above the message list and easy to tap on mobile */
+.hangowler-chat-room .emoji-bar,
+.hangowler-chat-room .sticker-picker,
+.hangowler-chat-room .attachment-picker{
+  position:relative;
+  z-index:30;
+  flex:0 0 auto;
+  width:calc(100% - 20px);
+  max-height:min(38dvh,300px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  margin:0 10px 8px;
+  border:1px solid rgba(167,160,181,.2);
+  border-radius:18px;
+  background:#211b2d;
+  box-shadow:0 10px 28px rgba(0,0,0,.35);
+  -webkit-overflow-scrolling:touch;
+}
+.hangowler-chat-room .emoji-bar{
+  display:grid;
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  gap:6px;
+  padding:10px;
+}
+.hangowler-chat-room .emoji-bar button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  min-height:42px;
+  padding:4px;
+  border:0;
+  border-radius:10px;
+  background:#302741;
+  color:#fff;
+  font-size:24px;
+  line-height:1;
+  touch-action:manipulation;
+}
+.hangowler-chat-room .emoji-bar button:active,
+.hangowler-chat-room .sticker-grid button:active,
+.hangowler-chat-room .attachment-picker button:active{transform:scale(.94);background:#493761}
+.hangowler-chat-room .chat-room-messages{min-height:0}
