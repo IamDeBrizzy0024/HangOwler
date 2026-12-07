@@ -1294,25 +1294,23 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .auth-startup {
   min-height: 100dvh;
   gap: 20px;
-  background:
-    radial-gradient(ellipse at 50% 42%, rgba(139, 92, 246, .16), transparent 48%),
-    #100d19;
+  background:radial-gradient(ellipse at 50% 42%,#145c56 0%,#073b39 42%,#041f24 100%);
 }
+.auth-startup-brand { display:flex; flex-direction:column; align-items:center; gap:12px; }
 .auth-startup-mark {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  border: 1px solid rgba(183, 156, 255, .42);
-  border-radius: 25px;
-  background: linear-gradient(145deg, #8b5cf6, #5540b8);
-  box-shadow: 0 12px 38px rgba(112, 78, 220, .28);
-  color: #fff;
-  font-size: 2.15rem;
-  font-weight: 800;
-  letter-spacing: -2px;
-  animation: hangowler-startup-breathe 1.8s ease-in-out infinite;
+  display:grid;
+  place-items:center;
+  width:82px;
+  height:82px;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:27px;
+  background:rgba(255,255,255,.12);
+  box-shadow:0 16px 48px rgba(0,0,0,.2);
+  font-size:43px;
+  animation:hangowler-startup-breathe 1.8s ease-in-out infinite;
 }
+.auth-startup-brand strong { color:#fff; font-size:27px; font-weight:800; letter-spacing:.4px; }
+.auth-startup-brand>span { color:rgba(255,255,255,.68); font-size:12px; letter-spacing:2px; text-transform:uppercase; }
 .auth-startup-ring {
   width: 22px;
   height: 22px;
