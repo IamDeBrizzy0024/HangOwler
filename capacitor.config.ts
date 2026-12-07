@@ -3,13 +3,9 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "com.hangowler.beta",
   appName: "HangOwler",
+  // Package the built app inside the APK. Do not point the native app at the
+  // Preview website: Android should launch its bundled app assets directly.
   webDir: "dist",
-  server: {
-    // Beta APK loads the isolated Preview deployment so web releases can update in-app.
-    url: "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev",
-    cleartext: false,
-    androidScheme: "https"
-  },
   android: {
     allowMixedContent: false
   },
