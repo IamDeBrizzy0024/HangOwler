@@ -38,7 +38,7 @@ interface D1Result<T> { results: T[]; success: boolean; meta?: { changes?: numbe
 
 type UserRow = { id: string; username: string; public_username?: string | null; display_name: string; password_hash: string; password_salt: string; bio: string | null; profile_visibility?: "public" | "private"; created_at: string };
 type ConversationRow = { id: string; peer_id?: string | null; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
-type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string; attachment_name?: string | null; attachment_data_url?: string | null };
+type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string; attachment_name?: string | null; attachment_data_url?: string | null; edited_at?: string | null; deleted_at?: string | null; pinned_at?: string | null; reactions?: string | null };
 
 const DEFAULT_FIREBASE_API_KEY = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
 const DEFAULT_FIREBASE_PROJECT_ID = "nightowler-15dd5";
@@ -816,7 +816,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     if (request.method === "GET") {
-      const result = await env.DB.prepare("SELECT m.id, m.conversation_id, m.sender_id, m.text, m.created_at, m.attachment_name, m.attachment_data_url, m.edited_at, m.deleted_at, m.pinned_at, (SELECT COUNT(*) FROM conversation_members cm JOIN conversation_read_receipts rr ON rr.conversation_id=cm.conversation_id AND rr.user_id=cm.user_id WHERE cm.conversation_id=m.conversation_id AND cm.user_id!=m.sender_id AND rr.last_read_at>=m.created_at) AS read_by_count FROM (SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url, edited_at, deleted_at, pinned_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) m ORDER BY m.created_at ASC").bind(conversationId).all<MessageRow>();
+      const result = await env.DB.prepare("SELECT m.id, m.conversation_id, m.sender_id, m.text, m.created_at, m.attachment_name, m.attachment_data_url, m.edited_at, m.deleted_at, m.pinned_at, (SELECT json_group_array(json_object('emoji',r.emoji,'count',r.count)) FROM (SELECT emoji,COUNT(*) AS count FROM message_reactions WHERE message_id=m.id GROUP BY emoji) r) AS reactions, (SELECT COUNT(*) FROM conversation_members cm JOIN conversation_read_receipts rr ON rr.conversation_id=cm.conversation_id AND rr.user_id=cm.user_id WHERE cm.conversation_id=m.conversation_id AND cm.user_id!=m.sender_id AND rr.last_read_at>=m.created_at) AS read_by_count FROM (SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url, edited_at, deleted_at, pinned_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) m ORDER BY m.created_at ASC").bind(conversationId).all<MessageRow>();
       return json({ messages: result.results ?? [] });
     }
     if (request.method === "POST") {
