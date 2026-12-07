@@ -120,17 +120,31 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --ignore-garbage --decode > "$RUNNER_TEMP/hangowler-release.jks"
           KEYSTORE_FILE="$RUNNER_TEMP/hangowler-release.jks"
           test -s "$KEYSTORE_FILE"
-          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" > "$RUNNER_TEMP/keystore-list.txt" 2> "$RUNNER_TEMP/keystore-error.txt"; then
-            echo "::error::GitHub could not open the decoded keystore with ANDROID_KEYSTORE_PASSWORD. Check that this secret exactly matches the keystore password entered in Termux."
-            cat "$RUNNER_TEMP/keystore-error.txt"
+          # Safe diagnostics: sizes, file type and booleans only. Secret values are never printed.
+          B64_LEN=$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | wc -c)
+          B64_BAD=$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d 'A-Za-z0-9+/=[:space:]' | wc -c)
+          echo "Keystore secret: ${B64_LEN} chars, ${B64_BAD} characters outside the Base64 alphabet (ignored)."
+          echo "Decoded keystore: $(stat -c%s "$KEYSTORE_FILE") bytes, first bytes: $(head -c4 "$KEYSTORE_FILE" | od -An -tx1 | tr -d ' \n') (feedfeed = JKS, 3082... = PKCS12)"
+          echo "Store password secret: length ${#ANDROID_KEYSTORE_PASSWORD}; has leading/trailing space: $([[ "$ANDROID_KEYSTORE_PASSWORD" =~ ^[[:space:]]|[[:space:]]$ ]] && echo yes || echo no); contains CR/LF: $([[ "$ANDROID_KEYSTORE_PASSWORD" == *$'\r'* || "$ANDROID_KEYSTORE_PASSWORD" == *$'\n'* ]] && echo yes || echo no); non-ASCII: $(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | LC_ALL=C grep -q '[^ -~]' && echo yes || echo no)"
+          echo "Alias secret: length ${#ANDROID_KEY_ALIAS}; equals 'hangowler': $([ "$ANDROID_KEY_ALIAS" = "hangowler" ] && echo yes || echo no)"
+          echo "Key password secret: length ${#ANDROID_KEY_PASSWORD}; has leading/trailing space: $([[ "$ANDROID_KEY_PASSWORD" =~ ^[[:space:]]|[[:space:]]$ ]] && echo yes || echo no)"
+          echo "Key password equals store password: $([ "$ANDROID_KEY_PASSWORD" = "$ANDROID_KEYSTORE_PASSWORD" ] && echo yes || echo no)"
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD > "$RUNNER_TEMP/keystore-list.txt" 2>&1; then
+            echo "::error::GitHub could not open the decoded keystore with ANDROID_KEYSTORE_PASSWORD. keytool said:"
+            cat "$RUNNER_TEMP/keystore-list.txt"
+            echo "Password variants tried without printing them (trimmed / CR-stripped):"
+            TRIMMED=$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+            if ANDROID_TRIMMED="$TRIMMED" keytool -list -keystore "$KEYSTORE_FILE" -storepass:env ANDROID_TRIMMED >/dev/null 2>&1; then echo "  -> the trimmed password WORKS: the secret contains stray whitespace or a line break. Re-enter it without a trailing newline."; else echo "  -> trimmed password also fails: the secret does not match the keystore's store password."; fi
             exit 1
           fi
-          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2> "$RUNNER_TEMP/alias-error.txt"; then
+          echo "Store password accepted. Keystore entries:"; cat "$RUNNER_TEMP/keystore-list.txt"
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2> "$RUNNER_TEMP/alias-error.txt"; then
             echo "::error::The keystore password is valid, but ANDROID_KEY_ALIAS does not match an entry in this keystore. Available alias names:"
             sed -n 's/^\([^,]*\),.*/  - \1/p' "$RUNNER_TEMP/keystore-list.txt"
             cat "$RUNNER_TEMP/alias-error.txt"
