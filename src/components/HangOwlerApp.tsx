@@ -184,7 +184,7 @@ export function HangOwlerApp() {
   const [contactImportBusy, setContactImportBusy] = useState(false);
   const [contactImportMessage, setContactImportMessage] = useState("");
   const [channelView, setChannelView] = useState(false);
-  const [channels, setChannels] = useState<Array<{id:string;title:string;username:string;description:string;is_public:number;owner_id:string;subscriber_count:number;subscribed:boolean;role?:string|null}>>([]);
+  const [channels, setChannels] = useState<Array<{id:string;title:string;username:string;description:string;is_public:number;owner_id:string;subscriber_count:number;subscribed:boolean;invited?:boolean;role?:string|null}>>([]);
   const [channelPosts, setChannelPosts] = useState<Array<{id:string;text:string;created_at:string;author_name?:string}>>([]);
   const [activeChannel, setActiveChannel] = useState<string | null>(null);
   const [channelTitle, setChannelTitle] = useState("");
@@ -193,6 +193,8 @@ export function HangOwlerApp() {
   const [channelPostDraft, setChannelPostDraft] = useState("");
   const [channelError, setChannelError] = useState("");
   const [channelBusy, setChannelBusy] = useState(false);
+  const [channelIsPublic, setChannelIsPublic] = useState(true);
+  const [channelInviteUsername, setChannelInviteUsername] = useState("");
   const [groupMembersOpen, setGroupMembersOpen] = useState(false);
   const [groupMembersBusy, setGroupMembersBusy] = useState(false);
   const [groupMembersError, setGroupMembersError] = useState("");
@@ -298,8 +300,8 @@ export function HangOwlerApp() {
     e.preventDefault(); if (channelBusy) return;
     setChannelBusy(true); setChannelError("");
     try {
-      await api("/api/channels", { method:"POST", body:JSON.stringify({title:channelTitle,username:channelUsername,description:channelDescription,isPublic:true}) });
-      setChannelTitle(""); setChannelUsername(""); setChannelDescription("");
+      await api("/api/channels", { method:"POST", body:JSON.stringify({title:channelTitle,username:channelUsername,description:channelDescription,isPublic:channelIsPublic}) });
+      setChannelTitle(""); setChannelUsername(""); setChannelDescription(""); setChannelIsPublic(true);
       await refreshChannels();
     } catch (error) { setChannelError(error instanceof Error ? error.message : "Could not create channel."); }
     finally { setChannelBusy(false); }
@@ -1427,6 +1429,7 @@ export function HangOwlerApp() {
               {activeChannel ? (
                 <>
                   <button type="button" className="channel-back-link" onClick={() => setActiveChannel(null)}>← All channels</button>
+                  {channels.find(c => c.id === activeChannel)?.role && !channels.find(c => c.id === activeChannel)?.is_public && <form className="channel-publish-form" onSubmit={async e=>{e.preventDefault();if(!channelInviteUsername.trim()||channelBusy)return;setChannelBusy(true);setChannelError("");try{await api("/api/channels/"+activeChannel+"/invites",{method:"POST",body:JSON.stringify({username:channelInviteUsername.trim()})});setChannelInviteUsername("");setChannelError("Invitation sent.");}catch(error){setChannelError(error instanceof Error?error.message:"Could not invite member.");}finally{setChannelBusy(false);}}}><input value={channelInviteUsername} onChange={e=>setChannelInviteUsername(e.target.value)} placeholder="Invite @username" maxLength={24}/><button type="submit" disabled={channelBusy||!channelInviteUsername.trim()}>Invite</button></form>}
                   {channels.find(c => c.id === activeChannel)?.role && <form className="channel-publish-form" onSubmit={publishChannelPost}>
                     <textarea value={channelPostDraft} onChange={e=>setChannelPostDraft(e.target.value)} maxLength={10000} placeholder="Write an announcement for your subscribers…" />
                     <button type="submit" disabled={channelBusy || !channelPostDraft.trim()}>Publish post</button>
@@ -1442,13 +1445,14 @@ export function HangOwlerApp() {
                     <input required minLength={2} maxLength={60} value={channelTitle} onChange={e=>setChannelTitle(e.target.value)} placeholder="Channel name" />
                     <input required minLength={3} maxLength={24} pattern="[A-Za-z0-9_]+" value={channelUsername} onChange={e=>setChannelUsername(e.target.value.toLowerCase())} placeholder="@channelusername" />
                     <textarea maxLength={255} value={channelDescription} onChange={e=>setChannelDescription(e.target.value)} placeholder="What is this channel about? (optional)" />
+                    <label style={{display:"flex",alignItems:"center",gap:8}}><input type="checkbox" checked={!channelIsPublic} onChange={e=>setChannelIsPublic(!e.target.checked)} /> Private channel (invite-only)</label>
                     <button type="submit" disabled={channelBusy || !channelTitle.trim() || !channelUsername.trim()}>Create channel</button>
                   </form>
                   <h3>Discover channels</h3>
                   <div className="channel-directory-list">
                     {channels.length === 0 ? <p className="contact-picker-hint">No public channels yet. Create the first one.</p> : channels.map(channel=><article className="channel-directory-card" key={channel.id}>
                       <button type="button" className="channel-card-open" onClick={()=>void openChannel(channel.id)}><strong>{channel.title}</strong><small>@{channel.username} · {channel.subscriber_count} subscribers</small><span>{channel.description || "Public HangOwler channel"}</span></button>
-                      <button type="button" className="channel-subscribe-button" disabled={channelBusy || channel.role==="owner"} onClick={()=>void toggleChannelSubscription(channel)}>{channel.role==="owner" ? "Owner" : channel.subscribed ? "Leave" : "Subscribe"}</button>
+                      <button type="button" className="channel-subscribe-button" disabled={channelBusy || channel.role==="owner" || (!channel.is_public && !channel.invited && !channel.subscribed)} onClick={()=>void toggleChannelSubscription(channel)}>{channel.role==="owner" ? "Owner" : channel.subscribed ? "Leave" : channel.invited ? "Accept invite" : channel.is_public ? "Subscribe" : "Invite only"}</button>
                     </article>)}
                   </div>
                 </>
