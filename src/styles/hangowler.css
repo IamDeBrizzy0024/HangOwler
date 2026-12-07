@@ -1622,3 +1622,16 @@ input, textarea, [contenteditable="true"] {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Chat attachment and sticker pickers */
+.attachment-picker,.sticker-picker{position:relative;z-index:12;margin:0 12px 10px;padding:13px;border:1px solid #34304b;border-radius:18px;background:#1b1726;box-shadow:0 12px 30px #0006}
+.attachment-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.attachment-picker button{min-width:0;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #34304b;border-radius:14px;background:#242039;color:#f8f6fc;font-size:1.35rem}
+.attachment-picker button span{font-size:.72rem;text-align:center;line-height:1.2}
+.sticker-picker-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:#f8f6fc}
+.sticker-picker-heading button{border:0;background:transparent;color:#aeb8cd;font-size:1.1rem;padding:6px}
+.sticker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.sticker-grid button{min-height:62px;border:1px solid #34304b;border-radius:13px;background:#242039;color:#fff}
+.sticker-grid button span{font-size:2rem}
+.sticker-picker>small{display:block;margin-top:10px;color:#9ca8bd;text-align:center;font-size:.75rem}
