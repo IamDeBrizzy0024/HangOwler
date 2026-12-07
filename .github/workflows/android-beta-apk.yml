@@ -188,6 +188,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish APK and public Preview update feed
+        id: publish
         if: env.HAS_SIGNING == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -216,4 +217,10 @@ jobs:
         if: always()
         run: |
           echo "Native APK updater is included. Debug APK artifact is available for testing." >> "$GITHUB_STEP_SUMMARY"
-          if [ "$HAS_SIGNING" = "true" ]; then echo "Signed APK and Preview update feed uploaded to Workers KV." >> "$GITHUB_STEP_SUMMARY"; else echo "Permanent signing secrets are not configured; no installable self-update has been published. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ "$HAS_SIGNING" != "true" ]; then
+            echo "Permanent signing secrets are not configured; no signed APK or Preview update has been published." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ steps.publish.outcome }}" = "success" ]; then
+            echo "Signed APK and Preview update feed were uploaded and read back from Workers KV successfully." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Signed APK was built, certificate-verified, and uploaded as a downloadable artifact. Preview update publishing did NOT complete; see the publish step for the required Cloudflare permission." >> "$GITHUB_STEP_SUMMARY"
+          fi
