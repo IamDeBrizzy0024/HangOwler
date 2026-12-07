@@ -183,6 +183,16 @@ export function HangOwlerApp() {
   const [unmatchedContacts, setUnmatchedContacts] = useState<Array<{ name: string; email?: string }>>([]);
   const [contactImportBusy, setContactImportBusy] = useState(false);
   const [contactImportMessage, setContactImportMessage] = useState("");
+  const [channelView, setChannelView] = useState(false);
+  const [channels, setChannels] = useState<Array<{id:string;title:string;username:string;description:string;is_public:number;owner_id:string;subscriber_count:number;subscribed:boolean;role?:string|null}>>([]);
+  const [channelPosts, setChannelPosts] = useState<Array<{id:string;text:string;created_at:string;author_name?:string}>>([]);
+  const [activeChannel, setActiveChannel] = useState<string | null>(null);
+  const [channelTitle, setChannelTitle] = useState("");
+  const [channelUsername, setChannelUsername] = useState("");
+  const [channelDescription, setChannelDescription] = useState("");
+  const [channelPostDraft, setChannelPostDraft] = useState("");
+  const [channelError, setChannelError] = useState("");
+  const [channelBusy, setChannelBusy] = useState(false);
 
   const [draftText, setDraftText] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -260,6 +270,49 @@ export function HangOwlerApp() {
     }
     if (!response.ok) throw new Error(data.error || "Request failed. Please try again.");
     return data;
+  }
+
+  async function refreshChannels() {
+    const data = await api("/api/channels");
+    setChannels(data.channels ?? []);
+  }
+  async function openChannels() {
+    setChannelView(true); setCreatingChat(false); setActiveChannel(null); setChannelError("");
+    try { await refreshChannels(); } catch (error) { setChannelError(error instanceof Error ? error.message : "Could not load channels."); }
+  }
+  async function openChannel(channelId: string) {
+    setActiveChannel(channelId); setChannelError("");
+    try {
+      const data = await api(`/api/channels/${channelId}/posts`);
+      setChannelPosts(data.posts ?? []);
+    } catch (error) { setChannelError(error instanceof Error ? error.message : "Could not load channel posts."); }
+  }
+  async function createChannel(e: React.FormEvent) {
+    e.preventDefault(); if (channelBusy) return;
+    setChannelBusy(true); setChannelError("");
+    try {
+      await api("/api/channels", { method:"POST", body:JSON.stringify({title:channelTitle,username:channelUsername,description:channelDescription,isPublic:true}) });
+      setChannelTitle(""); setChannelUsername(""); setChannelDescription("");
+      await refreshChannels();
+    } catch (error) { setChannelError(error instanceof Error ? error.message : "Could not create channel."); }
+    finally { setChannelBusy(false); }
+  }
+  async function toggleChannelSubscription(channel: typeof channels[number]) {
+    setChannelBusy(true); setChannelError("");
+    try {
+      await api(`/api/channels/${channel.id}/subscribe`, { method:channel.subscribed ? "DELETE" : "POST" });
+      await refreshChannels();
+    } catch (error) { setChannelError(error instanceof Error ? error.message : "Could not update subscription."); }
+    finally { setChannelBusy(false); }
+  }
+  async function publishChannelPost(e: React.FormEvent) {
+    e.preventDefault(); if (!activeChannel || !channelPostDraft.trim() || channelBusy) return;
+    setChannelBusy(true); setChannelError("");
+    try {
+      await api(`/api/channels/${activeChannel}/posts`, {method:"POST",body:JSON.stringify({text:channelPostDraft})});
+      setChannelPostDraft(""); await openChannel(activeChannel);
+    } catch (error) { setChannelError(error instanceof Error ? error.message : "Could not publish post."); }
+    finally { setChannelBusy(false); }
   }
 
   function openContactComposer() {
@@ -1361,9 +1414,46 @@ export function HangOwlerApp() {
         <section className="contacts-screen">
           {!creatingChat && <header className="top-bar contacts-top">
             <div><h1>{appText.contactsHeading}</h1><p>{appText.contactsSubtitle}</p></div>
-            <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} aria-expanded={creatingChat} aria-controls="contact-picker" onClick={openContactComposer}><span aria-hidden="true">＋</span></button>
+            <button type="button" className="contacts-channels-button" onClick={()=>void openChannels()}>Channels</button><button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} aria-expanded={creatingChat} aria-controls="contact-picker" onClick={openContactComposer}><span aria-hidden="true">＋</span></button>
           </header>}
-          {creatingChat ? (
+          {channelView ? (
+            <div className="channels-hub">
+              <div className="contact-picker-heading contact-picker-bar">
+                <button type="button" className="contact-picker-back" onClick={() => { setChannelView(false); setActiveChannel(null); }}>‹</button>
+                <h2>{activeChannel ? "Channel feed" : "HangOwler Channels"}</h2>
+              </div>
+              {channelError && <p className="contact-picker-error" role="alert">{channelError}</p>}
+              {activeChannel ? (
+                <>
+                  <button type="button" className="channel-back-link" onClick={() => setActiveChannel(null)}>← All channels</button>
+                  {channels.find(c => c.id === activeChannel)?.role && <form className="channel-publish-form" onSubmit={publishChannelPost}>
+                    <textarea value={channelPostDraft} onChange={e=>setChannelPostDraft(e.target.value)} maxLength={10000} placeholder="Write an announcement for your subscribers…" />
+                    <button type="submit" disabled={channelBusy || !channelPostDraft.trim()}>Publish post</button>
+                  </form>}
+                  <div className="channel-post-list">
+                    {channelPosts.length === 0 ? <p className="contact-picker-hint">No posts yet. Be the first to publish an update.</p> : channelPosts.map(post=><article className="channel-post" key={post.id}><p>{post.text}</p><small>{post.author_name || "Channel admin"} · {new Date(post.created_at).toLocaleString()}</small></article>)}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <form className="channel-create-form" onSubmit={createChannel}>
+                    <h3>Create a channel</h3>
+                    <input required minLength={2} maxLength={60} value={channelTitle} onChange={e=>setChannelTitle(e.target.value)} placeholder="Channel name" />
+                    <input required minLength={3} maxLength={24} pattern="[A-Za-z0-9_]+" value={channelUsername} onChange={e=>setChannelUsername(e.target.value.toLowerCase())} placeholder="@channelusername" />
+                    <textarea maxLength={255} value={channelDescription} onChange={e=>setChannelDescription(e.target.value)} placeholder="What is this channel about? (optional)" />
+                    <button type="submit" disabled={channelBusy || !channelTitle.trim() || !channelUsername.trim()}>Create channel</button>
+                  </form>
+                  <h3>Discover channels</h3>
+                  <div className="channel-directory-list">
+                    {channels.length === 0 ? <p className="contact-picker-hint">No public channels yet. Create the first one.</p> : channels.map(channel=><article className="channel-directory-card" key={channel.id}>
+                      <button type="button" className="channel-card-open" onClick={()=>void openChannel(channel.id)}><strong>{channel.title}</strong><small>@{channel.username} · {channel.subscriber_count} subscribers</small><span>{channel.description || "Public HangOwler channel"}</span></button>
+                      <button type="button" className="channel-subscribe-button" disabled={channelBusy || channel.role==="owner"} onClick={()=>void toggleChannelSubscription(channel)}>{channel.role==="owner" ? "Owner" : channel.subscribed ? "Leave" : "Subscribe"}</button>
+                    </article>)}
+                  </div>
+                </>
+              )}
+            </div>
+          ) : creatingChat ? (
             <div className="contact-picker" id="contact-picker">
               <div className="contact-picker-heading contact-picker-bar">
                 <button type="button" className="contact-picker-back" aria-label={appText.cancel} disabled={creatingConversation} onClick={() => { setCreatingChat(false); setNewChatName(""); setGroupMemberSearch(""); setSelectedGroupMembers([]); setCreateConversationError(""); }}>‹</button>
