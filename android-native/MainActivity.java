@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
     registerPlugin(ApkUpdatePlugin.class);
     registerPlugin(HangOwlerPushPlugin.class);
     super.onCreate(savedInstanceState);
+    HangOwlerFirebaseMessagingService.ensureChannel(this);
 
     // Keep Android system chrome visually integrated with HangOwler and let
     // the native keyboard resize the app instead of covering focused fields.
