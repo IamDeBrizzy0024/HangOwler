@@ -802,7 +802,8 @@ async function route(request: Request, env: Env): Promise<Response> {
       const deletedAt = now();
       await env.DB.batch([
         env.DB.prepare("UPDATE messages SET text='',attachment_name=NULL,attachment_data_url=NULL,deleted_at=? WHERE id=? AND conversation_id=? AND sender_id=?").bind(deletedAt,messageId,conversationId,user!.id),
-        env.DB.prepare("DELETE FROM message_reactions WHERE message_id=?").bind(messageId)
+        env.DB.prepare("DELETE FROM message_reactions WHERE message_id=?").bind(messageId),
+        env.DB.prepare("UPDATE messages SET reply_to_text='This message was deleted',reply_to_sender_id=NULL WHERE reply_to_message_id=?").bind(messageId)
       ]);
       const updated = {kind:"message-deleted",conversationId,messageId,deletedAt};
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(updated)});
