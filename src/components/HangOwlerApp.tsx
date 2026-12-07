@@ -1509,13 +1509,9 @@ export function HangOwlerApp() {
               <div className="profile-account-heading">{appText.accountLabel}</div>
               <div className="profile-account-menu">
                 <button type="button" onClick={() => setEditingProfile(true)}><span><strong>{appText.personalInfo}</strong><small>{appText.personalInfoHint}</small></span><b>›</b></button>
-                <button type="button" onClick={() => setActiveTab("settings")}><span><strong>{appText.privacySecurity}</strong><small>{appText.privacySecurityHint}</small></span><b>›</b></button>
-                <button type="button" onClick={() => setActiveTab("settings")}><span><strong>{appText.notificationSettings}</strong><small>{appText.notificationSettingsHint}</small></span><b>›</b></button>
-                <button type="button" onClick={() => { setSettingsView("support"); setActiveTab("settings"); }}><span><strong>{appText.helpSupport}</strong><small>{appText.helpSupportHint}</small></span><b>›</b></button>
               </div>
             </>
           )}
-          <button type="button" className="profile-signout" onClick={handleExplicitSignOut}>⇥ &nbsp; {appText.signOutProfile}</button>
         </section>
       )}
 
