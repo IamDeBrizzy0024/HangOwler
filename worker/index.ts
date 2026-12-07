@@ -13,8 +13,11 @@ interface Env {
   APP_UPDATES_KV?: KVNamespaceLike;
   APP_UPDATES?: R2BucketLike;
 }
-interface R2ObjectLike { body: ReadableStream<Uint8Array>; }
-interface KVNamespaceLike { get(key: string, type: "stream"): Promise<ReadableStream<Uint8Array> | null>; }
+interface R2ObjectLike { body: ReadableStream<Uint8Array>; text(): Promise<string>; }
+interface KVNamespaceLike {
+  get(key: string, type: "stream"): Promise<ReadableStream<Uint8Array> | null>;
+  get(key: string, type: "text"): Promise<string | null>;
+}
 interface R2BucketLike { get(key: string): Promise<R2ObjectLike | null>; }
 interface DurableObjectNamespaceLike { idFromName(name: string): unknown; get(id: unknown): { fetch(input: Request | string, init?: RequestInit): Promise<Response> }; }
 interface DurableObjectStateLike { acceptWebSocket(socket: WebSocket, tags?: string[]): void; getWebSockets(tag?: string): WebSocket[]; }
