@@ -42,6 +42,21 @@ const CONV = "11111111-1111-4111-8111-111111111111", ME = "me", PEER = "peer";
 const offer = (overrides: Record<string, unknown> = {}) => ({ kind: "call-signal" as const, conversationId: CONV, senderId: PEER, senderName: "Peer", signal: { type: "offer", callId: "call-0001-abcd", media: "video" as const, sdp: "v=0 remote", ...overrides } });
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
+test("call availability follows the authenticated inbox socket, not a hardcoded profile label", () => {
+  installBrowser();
+  const socket: any = { readyState: 0, close() { this.readyState = 3; } };
+  const controller = new CallController({ wsFactory: () => socket as WebSocket });
+  const changes: boolean[] = [];
+  controller.subscribeInbox(connected => changes.push(connected));
+  controller.startInbox();
+  assert.deepEqual(changes, [false]);
+  socket.readyState = 1;
+  socket.onopen?.(new Event("open"));
+  assert.deepEqual(changes, [false, true]);
+  controller.stopInbox();
+  assert.deepEqual(changes, [false, true, false]);
+});
+
 test("an outgoing call asks for media, sends a targeted offer and rings", async () => {
   const { controller, sent } = setup();
   await controller.startCall(CONV, PEER, "Peer", "video");
