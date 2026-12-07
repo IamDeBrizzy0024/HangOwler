@@ -55,6 +55,7 @@ jobs:
           mkdir -p android/app/src/main/java/com/hangowler/beta android/app/src/main/res/xml
           cp android-native/ApkUpdatePlugin.java android/app/src/main/java/com/hangowler/beta/
           cp android-native/MainActivity.java android/app/src/main/java/com/hangowler/beta/
+          cp android-native/google-services.json android/app/google-services.json
           cp android-native/file_paths.xml android/app/src/main/res/xml/
           cp -r android-native/res/. android/app/src/main/res/
           python3 - <<'PY'
@@ -73,8 +74,10 @@ jobs:
           """
           s=s.replace('</application>', provider+'\\n    </application>', 1)
           p.write_text(s)
+          root=Path("android/build.gradle")
+          root.write_text(root.read_text()+'''\nbuildscript {\n    repositories { google(); mavenCentral() }\n    dependencies { classpath 'com.google.gms:google-services:4.4.2' }\n}\n''')
           p=Path("android/app/build.gradle")
-          s=p.read_text()+'''
+          s=p.read_text()+'''\n\napply plugin: 'com.google.gms.google-services'\n\ndependencies {\n    implementation platform('com.google.firebase:firebase-bom:33.7.0')\n    implementation 'com.google.firebase:firebase-messaging'\n}\n''' + '''
           android {
               defaultConfig {
                   versionCode Integer.parseInt(System.getenv("HANGOWLER_VERSION_CODE") ?: "1")
