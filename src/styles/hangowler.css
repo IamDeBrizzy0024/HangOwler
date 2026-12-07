@@ -1522,3 +1522,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 @media(prefers-reduced-motion:reduce){
   .hangowler-chat-room button,.contact-mode-selector button,.chats-screen-redesign .filter-row.chat-filter-redesign button{transition:none}
 }
+
+
+/* Discover people entry point */
+.contacts-discover-cta{display:inline-flex;align-items:center;gap:9px;margin:6px 0 0;padding:0!important;border:0!important;background:transparent!important;color:#c4a8ff!important;font-size:.86rem;font-weight:750;text-align:left}
+.contacts-discover-cta span{font-size:1.25rem;transition:transform .18s ease}
+.contacts-discover-cta:active span{transform:translateX(3px)}
+.hangowler-main[data-theme="light"] .contacts-discover-cta{color:#6841b5!important}
