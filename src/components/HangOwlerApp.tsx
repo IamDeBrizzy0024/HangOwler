@@ -765,7 +765,7 @@ export function HangOwlerApp() {
             return;
           }
           if (!message.id || typeof message.text !== "string" || typeof message.createdAt !== "string") return;
-          const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined, readByCount: 0 };
+          const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined, readByCount: 0, replyToMessageId:message.replyToMessageId ?? undefined, replyToText:message.replyToText ?? undefined, replyToSenderId:message.replyToSenderId ?? undefined };
           if (message.senderId !== userId && document.visibilityState === "hidden" && preferences.notificationsEnabled && "Notification" in window && Notification.permission === "granted") {
             navigator.serviceWorker?.ready.then(registration => registration.showNotification("New HangOwler message", {
               body: mapped.text.slice(0, 120), icon: "/icon-192.png", tag: "hangowler-" + message.id,
@@ -875,6 +875,7 @@ export function HangOwlerApp() {
     setMenuOpen(false);
     setEmojiOpen(false);
     setAttachedFile(null);
+    setReplyTarget(null);
     setActiveChatId(id);
     if (authToken && preferences.readReceipts) void api("/api/conversations/" + id + "/read", { method: "POST" }).catch(() => undefined);
   }
