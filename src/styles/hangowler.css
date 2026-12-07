@@ -2030,3 +2030,15 @@ button:disabled, [aria-disabled="true"] {
   .calls-screen-figma .calls-person .chat-call-button { flex-basis: 36px; min-width: 36px; height: 38px; }
   .calls-screen-figma .calls-person-avatar { flex-basis: 36px; width: 36px; height: 36px; }
 }
+
+
+/* Message-level controls */
+.message-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:7px;opacity:.82}
+.message-actions button{border:1px solid var(--app-border,rgba(255,255,255,.14));border-radius:999px;background:transparent;color:inherit;padding:3px 8px;font-size:11px;line-height:1.4;cursor:pointer}
+.message-actions button:active{transform:scale(.96)}
+.message-reactions{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.message-reactions span{border:1px solid var(--app-border,rgba(255,255,255,.16));border-radius:999px;padding:2px 7px;font-size:12px}
+.message-pinned-label,.message-edited-label{display:block;font-size:10px;opacity:.72;margin-bottom:4px}
+.message-deleted-label{opacity:.68;font-style:italic}
+.message-action-error{color:#f87171;font-size:12px;margin:4px 12px}
+@media(hover:hover){.message-actions{opacity:.55}.bubble:hover .message-actions{opacity:1}}
