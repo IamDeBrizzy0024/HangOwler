@@ -26,6 +26,8 @@ export interface AppPreferences {
   readReceipts: boolean;
   accentColor: string;
   theme: AppTheme;
+  defaultHangoutType: "group" | "private";
+  maxParticipants: number;
 }
 
 export interface UserProfileData {
@@ -47,6 +49,8 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   readReceipts: true,
   accentColor: "#8b5cf6",
   theme: "dark",
+  defaultHangoutType: "group",
+  maxParticipants: 20,
 };
 
 export const DEFAULT_PROFILE: UserProfileData = {
