@@ -153,6 +153,7 @@ export function HangOwlerApp() {
   const [newChatName, setNewChatName] = useState("");
   const [newChatIsGroup, setNewChatIsGroup] = useState(false);
   const [selectedGroupMembers, setSelectedGroupMembers] = useState<string[]>([]);
+  const [groupMemberSearch, setGroupMemberSearch] = useState("");
   const [userSearchResults, setUserSearchResults] = useState<Array<{ id: string; username: string; displayName: string }>>([]);
   const [userSearchLoading, setUserSearchLoading] = useState(false);
   const [contactMatches, setContactMatches] = useState<Array<{ id: string; username: string; displayName: string; bio?: string }>>([]);
@@ -623,7 +624,7 @@ export function HangOwlerApp() {
   }
 
   useEffect(() => {
-    const query = newChatName.trim().replace(/^@/, "");
+    const query = (newChatIsGroup ? groupMemberSearch : newChatName).trim().replace(/^@/, "");
     if (!authToken || query.length < 2) {
       setUserSearchResults([]);
       setUserSearchLoading(false);
@@ -643,7 +644,7 @@ export function HangOwlerApp() {
       }
     }, 250);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [authToken, creatingChat, newChatName]);
+  }, [authToken, creatingChat, newChatIsGroup, newChatName, groupMemberSearch]);
 
   async function handleCreateConversation(e: React.FormEvent) {
     e.preventDefault();
@@ -673,6 +674,7 @@ export function HangOwlerApp() {
         setNewChatName("");
         setNewChatIsGroup(false);
         setSelectedGroupMembers([]);
+        setGroupMemberSearch("");
         setCreatingChat(false);
         openConversation(newConv.id);
         return;
@@ -1248,7 +1250,7 @@ export function HangOwlerApp() {
                 <form className="contact-picker-form" onSubmit={handleCreateConversation}>
                   <label>{appText.groupName}<input type="text" maxLength={80} required value={newChatName} onChange={e => { setNewChatName(e.target.value); setCreateConversationError(""); }} placeholder={appText.groupPlaceholder} /></label>
                   <label className="group-member-search">Add people now (optional)
-                    <input type="search" value={newChatName /* group name remains above; search uses separate field */} onChange={e => setNewChatName(e.target.value)} placeholder="Search @username or name..." />
+                    <input type="search" value={groupMemberSearch} onChange={e => setGroupMemberSearch(e.target.value)} placeholder="Search @username or name..." />
                   </label>
                   <div className="contact-directory-list group-member-results">
                     {userSearchResults.map(person => <label className="group-member-option" key={person.id}>
