@@ -26,6 +26,8 @@ import {
 type TabKey = "chats" | "calls" | "contacts" | "settings" | "profile";
 type FilterType = "all" | "private" | "group";
 type SettingsSubView = "menu" | "notifications" | "privacy" | "appearance" | "language" | "advanced" | "support";
+type CallHistoryEntry = { callId:string; conversationId:string; peerId:string; peerName:string; media:"audio"|"video"; direction:"incoming"|"outgoing"; startedAt:number; endedAt:number; connectedAt:number|null; error:string|null };
+type CallHistoryFilter = "all" | "missed" | "recent";
 function decodeVapidKey(value: string): Uint8Array {
   const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4);
   return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
@@ -1129,6 +1131,12 @@ export function HangOwlerApp() {
   const callsEnabled = true;
   const callController = useMemo(() => new CallController(), []);
   const [callState, setCallState] = useState<CallState>(() => callController.getState());
+  const [callHistory, setCallHistory] = useState<CallHistoryEntry[]>(() => {
+    try { const saved = JSON.parse(window.localStorage.getItem("hangowler_call_history") || "[]"); return Array.isArray(saved) ? saved.filter((item: any) => item && typeof item.callId === "string" && typeof item.conversationId === "string" && typeof item.peerId === "string").slice(0,100) : []; } catch { return []; }
+  });
+  const [callHistoryFilter, setCallHistoryFilter] = useState<CallHistoryFilter>("all");
+  const callStartTimes = useRef<Record<string,number>>({});
+  const lastLoggedCall = useRef<string | null>(null);
   const callT = callText(authLanguage);
   useEffect(() => callController.subscribe(setCallState), [callController]);
   useEffect(() => {
