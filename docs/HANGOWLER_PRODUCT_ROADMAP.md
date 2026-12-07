@@ -8,6 +8,13 @@ Release rule: no production deployment or merge to `main` until all required che
 
 Make HangOwler a reliable, privacy-conscious social communication platform. Prioritize real end-to-end functionality, performance, accessibility, security, and sustainable operating costs over decorative controls or feature count. Build independently; do not copy proprietary Telegram Premium services or incompatible code.
 
+## Confirmed product decision
+
+- All HangOwler features are free to every user; do not introduce paid tiers, feature paywalls, or a HangOwler Premium subscription.
+- Apply reasonable technical safeguards such as fair-use quotas, upload size limits, rate limits, retention controls, and abuse prevention. Explain limits clearly; do not turn them into paid upgrades.
+- Preserve HangOwler's own name, owl identity, branding, visual language, navigation personality, and product voice. Recreate useful capabilities independently; do not copy Telegram's branding, interface identity, proprietary services, or code.
+- Feature inspiration is not a commitment to ship every Telegram feature regardless of feasibility. Prioritize useful, secure, accessible, maintainable features that can be genuinely supported by HangOwler.
+
 ## Release principles
 
 1. Every visible control must work end-to-end or be clearly marked as unavailable; no fake buttons.
