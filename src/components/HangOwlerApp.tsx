@@ -194,8 +194,12 @@ export function HangOwlerApp() {
   useEffect(() => { window.localStorage.setItem("hangowler_group_chat_settings", JSON.stringify(groupChatSettings)); }, [groupChatSettings]);
 
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [stickerOpen, setStickerOpen] = useState(false);
+  const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const [contactStatusMsg, setContactStatusMsg] = useState(
     "Tap below to request contact access."
@@ -1191,6 +1195,28 @@ export function HangOwlerApp() {
           ))}
         </div>
 
+        {attachmentMenuOpen && (
+          <div className="attachment-picker" role="dialog" aria-label="Choose attachment type">
+            <button type="button" onClick={() => { setAttachmentMenuOpen(false); photoInputRef.current?.click(); }}>🖼️ <span>Photos & videos</span></button>
+            <button type="button" onClick={() => { setAttachmentMenuOpen(false); cameraInputRef.current?.click(); }}>📷 <span>Take a photo</span></button>
+            <button type="button" onClick={() => { setAttachmentMenuOpen(false); fileInputRef.current?.click(); }}>📄 <span>Browse files</span></button>
+          </div>
+        )}
+
+        {stickerOpen && (
+          <div className="sticker-picker" role="dialog" aria-label="Sticker picker">
+            <div className="sticker-picker-heading"><strong>Stickers</strong><button type="button" onClick={() => setStickerOpen(false)} aria-label="Close stickers">✕</button></div>
+            <div className="sticker-grid">
+              {["🥰","😂","😍","😭","😎","🥳","🤗","😘","❤️","🔥","🎉","🫶","🤩","😴","🙌","💯"].map((sticker, index) => (
+                <button key={index} type="button" aria-label={`Send sticker ${sticker}`} onClick={() => { setDraftText((prev) => prev ? `${prev} ${sticker}` : sticker); setStickerOpen(false); }}>
+                  <span>{sticker}</span>
+                </button>
+              ))}
+            </div>
+            <small>Choose a sticker to add it to your message</small>
+          </div>
+        )}
+
         {emojiOpen && (
           <div className="emoji-bar" aria-label="Emoji picker">
             {EMOJIS.map((emoji) => (
@@ -1221,27 +1247,12 @@ export function HangOwlerApp() {
         )}
 
         <form className="chat-input-bar" onSubmit={handleSendMessage}>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain"
-            hidden
-            onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)}
-          />
-          <button
-            type="button"
-            aria-label="Attach file" title="Attach file" className="composer-icon-button"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            📎
-          </button>
-          <button
-            type="button"
-            aria-label="Toggle emoji picker" title="Emoji" className="composer-icon-button"
-            onClick={() => setEmojiOpen((prev) => !prev)}
-          >
-            ☺
-          </button>
+          <input ref={fileInputRef} type="file" accept="application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
+          <input ref={photoInputRef} type="file" accept="image/*,video/*" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
+          <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
+          <button type="button" aria-label="Attach" title="Attach" className="composer-icon-button" onClick={() => { setEmojiOpen(false); setStickerOpen(false); setAttachmentMenuOpen((prev) => !prev); }}>📎</button>
+          <button type="button" aria-label="Stickers" title="Stickers" className="composer-icon-button" onClick={() => { setEmojiOpen(false); setAttachmentMenuOpen(false); setStickerOpen((prev) => !prev); }}>🩷</button>
+          <button type="button" aria-label="Toggle emoji picker" title="Emoji" className="composer-icon-button" onClick={() => { setStickerOpen(false); setAttachmentMenuOpen(false); setEmojiOpen((prev) => !prev); }}>☺</button>
           <input
             type="text"
             value={draftText}
