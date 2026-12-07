@@ -131,7 +131,7 @@ async function getFcmAccessToken(env: Env): Promise<string> {
   return data.access_token;
 }
 async function sendFcmConversationPushes(env: Env, conversationId: string, senderId: string, messageText: string): Promise<void> {
-  const devices = await env.DB.prepare("SELECT d.id, d.token FROM fcm_device_tokens d JOIN conversation_members m ON m.user_id=d.user_id WHERE m.conversation_id=? AND m.user_id!=?").bind(conversationId,senderId).all<{id:string;token:string}>();
+  const devices = await env.DB.prepare("SELECT d.id, d.token FROM fcm_device_tokens d JOIN conversation_members m ON m.user_id=d.user_id WHERE m.conversation_id=? AND m.user_id!=? AND NOT EXISTS (SELECT 1 FROM conversation_prefs cp WHERE cp.conversation_id=m.conversation_id AND cp.user_id=m.user_id AND cp.muted_until > ?) AND NOT EXISTS (SELECT 1 FROM user_blocks ub WHERE ub.blocker_id=m.user_id AND ub.blocked_id=?)").bind(conversationId,senderId,now(),senderId).all<{id:string;token:string}>();
   if (!devices.results?.length) return;
   const account = env.FCM_SERVICE_ACCOUNT_JSON ? JSON.parse(env.FCM_SERVICE_ACCOUNT_JSON) as {project_id?:string} : null;
   if (!account?.project_id) { console.warn("FCM service account is not configured; Android push delivery is pending."); return; }
@@ -183,11 +183,16 @@ async function sendUserPush(env: Env, userId: string, title: string, messageText
   await Promise.all([fcmDelivery,webPushDelivery]);
 }
 
+// True when, in a private chat, either person has blocked the other.
+async function privateChatBlocked(env: Env, conversationId: string, userId: string): Promise<boolean> {
+  const row = await env.DB.prepare("SELECT 1 AS ok FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id AND m.user_id != ? JOIN user_blocks b ON (b.blocker_id = ? AND b.blocked_id = m.user_id) OR (b.blocked_id = ? AND b.blocker_id = m.user_id) WHERE c.id = ? AND c.is_group = 0").bind(userId, userId, userId, conversationId).first();
+  return Boolean(row);
+}
 async function sendConversationPushes(env: Env, conversationId: string, senderId: string, messageText: string): Promise<void> {
   const fcmDelivery = sendFcmConversationPushes(env, conversationId, senderId, messageText).catch(cause => console.warn('FCM push delivery failed', cause));
   const [keyRow, recipients] = await Promise.all([
     env.DB.prepare("SELECT value FROM app_settings WHERE key = 'vapid_public_key'").first<{value:string}>(),
-    env.DB.prepare("SELECT p.id, p.endpoint, p.p256dh, p.auth FROM push_subscriptions p JOIN conversation_members m ON m.user_id = p.user_id WHERE m.conversation_id = ? AND p.user_id != ?").bind(conversationId, senderId).all<{id:string;endpoint:string;p256dh:string;auth:string}>()
+    env.DB.prepare("SELECT p.id, p.endpoint, p.p256dh, p.auth FROM push_subscriptions p JOIN conversation_members m ON m.user_id = p.user_id WHERE m.conversation_id = ? AND p.user_id != ? AND NOT EXISTS (SELECT 1 FROM conversation_prefs cp WHERE cp.conversation_id = m.conversation_id AND cp.user_id = m.user_id AND cp.muted_until > ?) AND NOT EXISTS (SELECT 1 FROM user_blocks ub WHERE ub.blocker_id = m.user_id AND ub.blocked_id = ?)").bind(conversationId, senderId, now(), senderId).all<{id:string;endpoint:string;p256dh:string;auth:string}>()
   ]);
   if (!keyRow?.value || !env.VAPID_PRIVATE_KEY || !recipients.results?.length) { await fcmDelivery; return; }
   const { buildPushPayload } = await import("@block65/webcrypto-web-push");
@@ -526,6 +531,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (!recipient) return error("No HangOwler account found with that username.", 404);
       if (recipient.id === user!.id) return error("You cannot start a chat with yourself.");
       title = recipient.display_name;
+      if (await env.DB.prepare("SELECT 1 AS ok FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)").bind(user!.id, recipient.id, recipient.id, user!.id).first()) return error("You cannot start a chat with this person.", 403);
       const existing = await env.DB.prepare("SELECT c.id, c.title, c.is_group, c.last_message FROM conversations c JOIN conversation_members a ON a.conversation_id = c.id AND a.user_id = ? JOIN conversation_members b ON b.conversation_id = c.id AND b.user_id = ? WHERE c.is_group = 0 LIMIT 1").bind(user!.id, recipient.id).first<{id:string;title:string;is_group:number;last_message:string|null}>();
       if (existing) return json({ conversation: { id: existing.id, title: recipient.display_name, isGroup: false, lastMessage: existing.last_message || "No messages yet", messages: [] } });
     }
@@ -705,6 +711,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!targetId || targetId === user!.id) return error("Invalid call signal.", 400);
     const target = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, targetId).first();
     if (!target) return error("Call recipient is not in this conversation.", 403);
+    if (await privateChatBlocked(env, conversationId, user!.id)) return error("Calls are unavailable because one of you has blocked the other.", 403);
     const signal = cleanCallSignal(input?.signal);
     if (!signal) return error("Invalid call signal.", 400);
     if (JSON.stringify(signal).length > 16000) return error("Call signal is too large.", 413);
@@ -736,6 +743,51 @@ async function route(request: Request, env: Env): Promise<Response> {
     const forwarded = new Request(request);
     forwarded.headers.set("x-hangowler-user", user!.id);
     return env.CHAT_ROOMS.get(roomId).fetch(forwarded);
+  }
+
+  if (path === "/api/blocks" && request.method === "GET") {
+    const rows = await env.DB.prepare("SELECT u.id AS userId, u.display_name AS displayName, u.public_username AS username, b.created_at AS createdAt FROM user_blocks b JOIN users u ON u.id = b.blocked_id WHERE b.blocker_id = ? ORDER BY b.created_at DESC").bind(user!.id).all<{userId:string;displayName:string;username:string|null;createdAt:string}>();
+    return json({ blocks: rows.results ?? [] });
+  }
+  if (path === "/api/blocks" && request.method === "POST") {
+    const input = await body(request);
+    const targetId = typeof input?.userId === "string" ? input.userId.trim() : "";
+    if (!/^[a-f0-9-]{36}$/i.test(targetId)) return error("Choose a person to block.");
+    if (targetId === user!.id) return error("You cannot block yourself.");
+    const target = await env.DB.prepare("SELECT 1 AS ok FROM users WHERE id = ?").bind(targetId).first();
+    if (!target) return error("That person was not found.", 404);
+    await env.DB.prepare("INSERT OR IGNORE INTO user_blocks (blocker_id, blocked_id, created_at) VALUES (?,?,?)").bind(user!.id, targetId, now()).run();
+    return json({ blocked: true }, 201);
+  }
+  const blockMatch = path.match(/^\/api\/blocks\/([a-f0-9-]{36})$/i);
+  if (blockMatch && request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM user_blocks WHERE blocker_id = ? AND blocked_id = ?").bind(user!.id, blockMatch[1]).run();
+    return json({ blocked: false });
+  }
+  if (path === "/api/conversation-prefs" && request.method === "GET") {
+    const rows = await env.DB.prepare("SELECT conversation_id AS conversationId, muted_until AS mutedUntil, archived FROM conversation_prefs WHERE user_id = ?").bind(user!.id).all<{conversationId:string;mutedUntil:string|null;archived:number}>();
+    return json({ prefs: (rows.results ?? []).map(row => ({ conversationId: row.conversationId, mutedUntil: row.mutedUntil, archived: row.archived === 1 })) });
+  }
+  const prefsMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/prefs$/i);
+  if (prefsMatch && request.method === "PUT") {
+    const conversationId = prefsMatch[1];
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
+    if (!member) return error("Conversation not found.", 404);
+    const input = await body(request);
+    const current = await env.DB.prepare("SELECT muted_until AS mutedUntil, archived FROM conversation_prefs WHERE user_id = ? AND conversation_id = ?").bind(user!.id, conversationId).first<{mutedUntil:string|null;archived:number}>();
+    let mutedUntil = current?.mutedUntil ?? null;
+    let archived = current?.archived === 1;
+    if (input && "mutedUntil" in input) {
+      if (input.mutedUntil === null) mutedUntil = null;
+      else if (typeof input.mutedUntil === "string" && Number.isFinite(Date.parse(input.mutedUntil))) mutedUntil = new Date(Date.parse(input.mutedUntil)).toISOString();
+      else return error("Mute time is invalid.");
+    }
+    if (input && "archived" in input) {
+      if (typeof input.archived !== "boolean") return error("Archived must be true or false.");
+      archived = input.archived;
+    }
+    await env.DB.prepare("INSERT INTO conversation_prefs (user_id, conversation_id, muted_until, archived, updated_at) VALUES (?,?,?,?,?) ON CONFLICT(user_id, conversation_id) DO UPDATE SET muted_until = excluded.muted_until, archived = excluded.archived, updated_at = excluded.updated_at").bind(user!.id, conversationId, mutedUntil, archived ? 1 : 0, now()).run();
+    return json({ conversationId, mutedUntil, archived });
   }
 
   const readMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/read$/i);
@@ -839,6 +891,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (messageText.length > 10000) return error("Message must be no more than 10,000 characters.");
       if (attachmentDataUrl && (!attachmentName || attachmentDataUrl.length > 1400000 || !/^data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/]+=*$/.test(attachmentDataUrl))) return error("Attachment is invalid or exceeds the 1 MB limit.");
       if (attachmentDataUrl && !["image/png","image/jpeg","image/gif","image/webp","video/mp4","video/webm","video/quicktime","application/pdf","text/plain"].includes(attachmentDataUrl.slice(5, attachmentDataUrl.indexOf(";")))) return error("This file type is not supported. Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.");
+      if (await privateChatBlocked(env, conversationId, user!.id)) return error("You cannot send messages in this chat because one of you has blocked the other.", 403);
       const previewText = messageText || `Attachment: ${attachmentName}`;
       const messageId = id(); const created = now();
       await env.DB.batch([

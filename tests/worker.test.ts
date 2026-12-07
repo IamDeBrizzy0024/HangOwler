@@ -283,7 +283,7 @@ test("call signalling requires conversation membership and an authorized convers
 });
 
 test("call signals go only to the recipient's own inbox, sanitised, with the verified sender", async () => {
-  const db = fakeDb([userRule, { match: /conversation_members/, first: () => ({ ok: 1 }) }]);
+  const db = fakeDb([userRule, { match: /FROM conversation_members WHERE/, first: () => ({ ok: 1 }) }]);
   const seen: Array<{ room: string; body: string }> = [];
   const { env } = makeEnv(db, { CHAT_ROOMS: { idFromName: (n: string) => n, get: (room: string) => ({ fetch: async (_u: unknown, init?: RequestInit) => { seen.push({ room, body: String(init?.body) }); return new Response(JSON.stringify({ sockets: 2 })); } }) } });
   const target = "22222222-2222-4222-8222-222222222222";
@@ -301,7 +301,7 @@ test("call signals go only to the recipient's own inbox, sanitised, with the ver
 });
 
 test("call signals with malformed content are rejected", async () => {
-  const db = fakeDb([userRule, { match: /conversation_members/, first: () => ({ ok: 1 }) }]);
+  const db = fakeDb([userRule, { match: /FROM conversation_members WHERE/, first: () => ({ ok: 1 }) }]);
   const { env } = makeEnv(db);
   const bad: unknown[] = [
     { type: "offer", callId: "call-abc12345", media: "video" },
@@ -338,7 +338,7 @@ test("call inbox socket requires authentication and is tagged with the verified 
 test("call signalling rejects recipients outside the conversation", async () => {
   let membershipChecks = 0;
   const db = fakeDb([userRule,
-    { match: /conversation_members/, first: () => (++membershipChecks === 1 ? ({ ok: 1 }) : null) }
+    { match: /FROM conversation_members WHERE/, first: () => (++membershipChecks === 1 ? ({ ok: 1 }) : null) }
   ]);
   const { env } = makeEnv(db);
   const response = await call(env, "/api/conversations/11111111-1111-4111-8111-111111111111/call-signal", await authed({

@@ -147,6 +147,29 @@ await check("typing hints are relayed to the other member only, never echoed or 
     expect(!echoed, "typing hint was echoed back to the sender");
   } finally { a.close(); b.close(); }
 });
+await check("blocking: either side is refused in private chats, new chats and calls; unblocking restores them", async () => {
+  const blocked = await api("/api/blocks", { method: "POST", token: tokens.B, body: { userId: users[0].id } }); expect(blocked.status === 201, `block status ${blocked.status}`);
+  try {
+    const list = await api("/api/blocks", { token: tokens.B }); expect(list.data.blocks?.some((b: any) => b.userId === users[0].id), "block not listed for the blocker");
+    const otherList = await api("/api/blocks", { token: tokens.A }); expect(!otherList.data.blocks?.some((b: any) => b.userId === users[1].id), "the blocked person can see who blocked them");
+    const sendA = await api(`/api/conversations/${directId}/messages`, { method: "POST", token: tokens.A, body: { text: "should be refused" } }); expect(sendA.status === 403, `blocked person could send (${sendA.status})`);
+    const sendB = await api(`/api/conversations/${directId}/messages`, { method: "POST", token: tokens.B, body: { text: "blocker also cannot send" } }); expect(sendB.status === 403, `blocker could send (${sendB.status})`);
+    const call = await api(`/api/conversations/${directId}/call-signal`, { method: "POST", token: tokens.A, body: { targetId: users[1].id, signal: { type: "hangup", callId: "block-test-0001" } } }); expect(call.status === 403, `call signal not refused (${call.status})`);
+    const self = await api("/api/blocks", { method: "POST", token: tokens.A, body: { userId: users[0].id } }); expect(self.status === 400, "self-block accepted");
+  } finally {
+    const undone = await api(`/api/blocks/${users[0].id}`, { method: "DELETE", token: tokens.B }); expect(undone.status === 200, `unblock status ${undone.status}`);
+  }
+  const again = await api(`/api/conversations/${directId}/messages`, { method: "POST", token: tokens.A, body: { text: `unblocked ${Date.now()}` } }); expect(again.status === 201, `send after unblock ${again.status}`);
+});
+await check("mute and archive are per-user chat preferences, members only", async () => {
+  const until = new Date(Date.now() + 3600_000).toISOString();
+  const set = await api(`/api/conversations/${directId}/prefs`, { method: "PUT", token: tokens.A, body: { mutedUntil: until, archived: true } }); expect(set.status === 200 && set.data.archived === true, `set prefs ${set.status}`);
+  const mine = await api("/api/conversation-prefs", { token: tokens.A }); expect(mine.data.prefs?.some((p: any) => p.conversationId === directId && p.archived && p.mutedUntil), "prefs not stored for A");
+  const theirs = await api("/api/conversation-prefs", { token: tokens.B }); expect(!theirs.data.prefs?.some((p: any) => p.conversationId === directId && p.archived), "A's prefs leaked to B");
+  const outsider = await api(`/api/conversations/${directId}/prefs`, { method: "PUT", token: tokens.C, body: { archived: true } }); expect(outsider.status === 404, `non-member could set prefs (${outsider.status})`);
+  const bad = await api(`/api/conversations/${directId}/prefs`, { method: "PUT", token: tokens.A, body: { mutedUntil: "not-a-date" } }); expect(bad.status === 400, `bad mute time accepted (${bad.status})`);
+  const cleared = await api(`/api/conversations/${directId}/prefs`, { method: "PUT", token: tokens.A, body: { mutedUntil: null, archived: false } }); expect(cleared.status === 200 && cleared.data.mutedUntil === null, "could not clear prefs");
+});
 await check("WebSocket without a token is refused", async () => { let connected = false; try { (await openSocket(directId)).close(); connected = true; } catch { /* expected */ } expect(!connected, "anonymous socket accepted"); });
 await check("message validation", async () => { for (const text of ["", "   "]) expect((await api(`/api/conversations/${directId}/messages`, { method: "POST", token: tokens.A, body: { text } })).status === 400, "blank accepted"); });
 await check("group chat: create, invite, list members, owner-only invites", async () => {

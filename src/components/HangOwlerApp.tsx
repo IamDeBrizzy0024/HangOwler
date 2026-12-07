@@ -35,7 +35,7 @@ import {
 } from "./hangowlerStore";
 
 type TabKey = "chats" | "calls" | "contacts" | "settings" | "profile";
-type FilterType = "all" | "private" | "group";
+type FilterType = "all" | "private" | "group" | "archived";
 type SettingsSubView = "menu" | "notifications" | "privacy" | "appearance" | "language" | "advanced" | "support";
 type CallHistoryEntry = { callId:string; conversationId:string; peerId:string; peerName:string; media:"audio"|"video"; direction:"incoming"|"outgoing"; startedAt:number; endedAt:number; connectedAt:number|null; error:string|null };
 type CallHistoryFilter = "all" | "missed" | "recent";
@@ -281,6 +281,9 @@ export function HangOwlerApp() {
   const typingTimerRef = useRef<number | undefined>(undefined);
   const lastTypingSentRef = useRef(0);
   const [typingActive, setTypingActive] = useState(false);
+  const [blockedUsers, setBlockedUsers] = useState<Array<{ userId: string; displayName: string; username: string | null }>>([]);
+  const [chatPrefs, setChatPrefs] = useState<Record<string, { mutedUntil: string | null; archived: boolean }>>({});
+  const isMuted = (id: string) => { const until = chatPrefs[id]?.mutedUntil; return Boolean(until && Date.parse(until) > Date.now()); };
   const [authToken, setAuthToken] = useState<string>("cookie-session");
   const [authLoading, setAuthLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
@@ -830,6 +833,31 @@ export function HangOwlerApp() {
   }, [authToken, activeChatId, userId, preferences.notificationsEnabled, preferences.readReceipts, callController]);
 
   useEffect(() => {
+    if (!authToken || !userId) return;
+    void api("/api/blocks").then(data => setBlockedUsers(data.blocks ?? [])).catch(() => undefined);
+    void api("/api/conversation-prefs").then(data => {
+      const next: Record<string, { mutedUntil: string | null; archived: boolean }> = {};
+      for (const pref of data.prefs ?? []) next[pref.conversationId] = { mutedUntil: pref.mutedUntil, archived: pref.archived === true };
+      setChatPrefs(next);
+    }).catch(() => undefined);
+  }, [authToken, userId]);
+
+  async function updateChatPrefs(conversationId: string, change: { mutedUntil?: string | null; archived?: boolean }) {
+    try {
+      const saved = await api(`/api/conversations/${conversationId}/prefs`, { method: "PUT", body: JSON.stringify(change) });
+      setChatPrefs(prev => ({ ...prev, [conversationId]: { mutedUntil: saved.mutedUntil ?? null, archived: saved.archived === true } }));
+      return true;
+    } catch { alert(chatText.actionFailed); return false; }
+  }
+
+  async function setUserBlocked(person: { userId: string; displayName: string; username: string | null }, blocked: boolean) {
+    try {
+      if (blocked) { await api("/api/blocks", { method: "POST", body: JSON.stringify({ userId: person.userId }) }); setBlockedUsers(prev => prev.some(item => item.userId === person.userId) ? prev : [person, ...prev]); }
+      else { await api(`/api/blocks/${person.userId}`, { method: "DELETE" }); setBlockedUsers(prev => prev.filter(item => item.userId !== person.userId)); }
+    } catch { alert(chatText.actionFailed); }
+  }
+
+  useEffect(() => {
     if (activeTab === "contacts" && authToken) void refreshGroupInvites();
   }, [activeTab, authToken]);
 
@@ -900,16 +928,17 @@ export function HangOwlerApp() {
   const filteredConversations = useMemo(() => {
     const query = searchTerm.trim().toLocaleLowerCase();
     return conversations.filter((conversation) => {
-      const matchesType =
-        filterType === "all" ||
-        (filterType === "group" ? conversation.isGroup : !conversation.isGroup);
+      const archived = chatPrefs[conversation.id]?.archived === true;
+      const matchesType = filterType === "archived"
+        ? archived
+        : !archived && (filterType === "all" || (filterType === "group" ? conversation.isGroup : !conversation.isGroup));
       const matchesSearch =
         !query ||
         conversation.title.toLocaleLowerCase().includes(query) ||
         conversation.lastMessage.toLocaleLowerCase().includes(query);
       return matchesType && matchesSearch;
     });
-  }, [conversations, filterType, searchTerm]);
+  }, [conversations, filterType, searchTerm, chatPrefs]);
 
   function openConversation(id: string) {
     setMenuOpen(false);
@@ -1408,6 +1437,13 @@ export function HangOwlerApp() {
                   <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); closeConversation(); setActiveTab("contacts"); setCreatingChat(true); setNewChatIsGroup(true); }}>{appText.newGroup}</button>
                   <button type="button" role="menuitem" onClick={() => { const term = window.prompt(chatText.searchPrompt); if (term?.trim()) { const matches = activeConversation.messages.filter(message => message.text.toLowerCase().includes(term.trim().toLowerCase())); alert(matches.length ? matches.map(message => `${message.timestamp}: ${message.text}`).join("\\n\\n") : chatText.noMatchesFound); } }}>{appText.search}</button>
                   <button type="button" role="menuitem" aria-haspopup="true" aria-expanded={moreMenuOpen} onClick={() => setMoreMenuOpen(true)}>{chatText.more}</button>
+                  {!activeConversation.isGroup && activeConversation.peerId && (() => {
+                    const peer = { userId: activeConversation.peerId!, displayName: activeConversation.title, username: null as string | null };
+                    const blockedNow = blockedUsers.some(item => item.userId === peer.userId);
+                    return <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); if (blockedNow || window.confirm(chatText.blockConfirm)) void setUserBlocked(peer, !blockedNow); }}>{blockedNow ? chatText.unblockUser : chatText.blockUser}</button>;
+                  })()}
+                  <button type="button" role="menuitem" onClick={() => { const muted = isMuted(activeConversation.id); setMenuOpen(false); setMoreMenuOpen(false); void updateChatPrefs(activeConversation.id, { mutedUntil: muted ? null : new Date(Date.now() + 365 * 86400000).toISOString() }); }}>{isMuted(activeConversation.id) ? chatText.unmuteChat : chatText.muteChat}</button>
+                  <button type="button" role="menuitem" onClick={() => { const archived = chatPrefs[activeConversation.id]?.archived === true; setMenuOpen(false); setMoreMenuOpen(false); void updateChatPrefs(activeConversation.id, { archived: !archived }); }}>{chatPrefs[activeConversation.id]?.archived ? chatText.unarchiveChat : chatText.archiveChat}</button>
                   {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>{authToken ? appText.leaveConversation : appText.deleteConversation}</button>}
                   <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>{appText.closeMenu}</button>
                 </>}
@@ -1511,7 +1547,8 @@ export function HangOwlerApp() {
         )}
 
         {replyTarget && <div className="reply-composer-preview"><div><strong>Replying to {replyTarget.sender === "me" ? "yourself" : "message"}</strong><span>{replyTarget.text || replyTarget.attachmentName || "Attachment"}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyTarget(null)}>✕</button></div>}
-        <form className="chat-input-bar" onSubmit={handleSendMessage}>
+        {!activeConversation.isGroup && Boolean(activeConversation.peerId) && blockedUsers.some(item => item.userId === activeConversation.peerId) && <p className="blocked-notice" role="status">{chatText.blockedNotice}</p>}
+        <form className={`chat-input-bar${!activeConversation.isGroup && blockedUsers.some(item => item.userId === activeConversation.peerId) ? " is-blocked" : ""}`} onSubmit={handleSendMessage}>
           <input ref={fileInputRef} type="file" accept="application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
           <input ref={photoInputRef} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
           <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
@@ -1549,7 +1586,7 @@ export function HangOwlerApp() {
         <section className="chats-screen chats-screen-redesign">
           <header className="top-bar chats-top-redesign">
             <div><h1>{appText.chats}</h1><p>{appText.chatsSubtitle}</p></div>
-            <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(preferences.defaultHangoutType === "group"); setActiveTab("contacts"); }}><span aria-hidden="true">＋</span></button>
+            <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); setActiveTab("contacts"); }}><span aria-hidden="true">＋</span></button>
           </header>
 
           <div className="chat-search chat-search-redesign">
@@ -1562,7 +1599,8 @@ export function HangOwlerApp() {
           <div className="filter-row chat-filter-redesign" role="group" aria-label="Chat filters">
             <button type="button" aria-pressed={filterType === "all"} className={filterType === "all" ? "active" : ""} onClick={() => setFilterType("all")}>{appText.all} <span>{conversations.length}</span></button>
             <button type="button" aria-pressed={filterType === "private"} className={filterType === "private" ? "active" : ""} onClick={() => setFilterType("private")}>{appText.private} <span>{conversations.filter(chat => !chat.isGroup).length}</span></button>
-            <button type="button" aria-pressed={filterType === "group"} className={filterType === "group" ? "active" : ""} onClick={() => setFilterType("group")}>{appText.group} <span>{conversations.filter(chat => chat.isGroup).length}</span></button>
+            <button type="button" aria-pressed={filterType === "group"} className={filterType === "group" ? "active" : ""} onClick={() => setFilterType("group")}>{appText.group} <span>{conversations.filter(chat => chat.isGroup && !chatPrefs[chat.id]?.archived).length}</span></button>
+            {Object.values(chatPrefs).some(pref => pref.archived) && <button type="button" aria-pressed={filterType === "archived"} className={filterType === "archived" ? "active" : ""} onClick={() => setFilterType("archived")}>{chatText.archivedFilter} <span>{conversations.filter(chat => chatPrefs[chat.id]?.archived).length}</span></button>}
           </div>
 
 
@@ -1576,7 +1614,7 @@ export function HangOwlerApp() {
                 return <li key={conv.id}>
                   <button type="button" className="thread-item thread-item-redesign" onClick={() => openConversation(conv.id)}>
                     <span className={`thread-avatar thread-avatar-${index % 5}`}>{initials || "?"}{conv.isGroup && <small>GRP</small>}</span>
-                    <span className="thread-copy"><strong>{conv.title}</strong><span>{conv.lastMessage || "No messages yet"}</span></span>
+                    <span className="thread-copy"><strong>{conv.title}{isMuted(conv.id) ? " 🔕" : ""}</strong><span>{conv.lastMessage || "No messages yet"}</span></span>
                     <span className="thread-meta">{latest?.timestamp ? <time>{latest.timestamp}</time> : null}</span>
                   </button>
                 </li>;
@@ -1819,7 +1857,10 @@ export function HangOwlerApp() {
               <button className="settings-link-row" type="button" onClick={()=>{setChannelView(false);setCreatingChat(false);setActiveTab("contacts");}}><span><strong>{appText.invites}</strong><small>{appText.invitesSoon}</small></span><b>›</b></button></section></div>}
 {settingsView==="privacy" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♢</span><div><h2>{appText.privacy}</h2><p>{appText.privacyInfo}</p></div></div>
               <div className="settings-option"><div><strong>{appText.readReceipts}</strong><small>{appText.saveReceipts}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.readReceipts} onChange={async e=>{const enabled=e.target.checked;try{if(!authToken)throw new Error("Sign in to change read receipts.");if(activeChatId)await api("/api/conversations/"+activeChatId+"/read",{method:enabled?"POST":"DELETE"});setPreferences(p=>({...p,readReceipts:enabled}));}catch(error){alert(error instanceof Error?error.message:"Could not update read receipts.");}}}/><span/></label></div>
-              <label className="settings-option"><div><strong>{appText.visibility}</strong><small>{appText.visibilityHint}</small></div><select aria-label={appText.visibility} value={profile.profileVisibility ?? "public"} onChange={async e=>{const value=e.target.value as "public"|"private";try{const result=await api("/api/auth/me",{method:"PATCH",body:JSON.stringify({displayName:profile.displayName,bio:profile.bio??"",profileVisibility:value})});setProfile(p=>({...p,profileVisibility:result.user.profileVisibility??value}));}catch(error){alert(error instanceof Error?error.message:"Could not update profile visibility.");}}}><option value="public">{appText.publicProfile}</option><option value="private">{appText.privateProfile}</option></select></label></section></div>}
+              <label className="settings-option"><div><strong>{appText.visibility}</strong><small>{appText.visibilityHint}</small></div><select aria-label={appText.visibility} value={profile.profileVisibility ?? "public"} onChange={async e=>{const value=e.target.value as "public"|"private";try{const result=await api("/api/auth/me",{method:"PATCH",body:JSON.stringify({displayName:profile.displayName,bio:profile.bio??"",profileVisibility:value})});setProfile(p=>({...p,profileVisibility:result.user.profileVisibility??value}));}catch(error){alert(error instanceof Error?error.message:"Could not update profile visibility.");}}}><option value="public">{appText.publicProfile}</option><option value="private">{appText.privateProfile}</option></select></label></section>
+              <section className="settings-card" aria-label={chatText.blockedUsers}><div className="settings-card-heading"><span className="settings-card-icon">⊘</span><div><h2>{chatText.blockedUsers}</h2><p>{chatText.blockedUsersInfo}</p></div></div>
+                {blockedUsers.length === 0 ? <p className="settings-footnote">{chatText.noBlocked}</p> : blockedUsers.map(person => <div className="settings-option" key={person.userId}><div><strong>{person.displayName}</strong>{person.username && <small>@{person.username}</small>}</div><button type="button" className="settings-inline-button" onClick={() => void setUserBlocked(person, false)}>{chatText.unblockUser}</button></div>)}
+              </section></div>}
 {settingsView==="appearance" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">◉</span><div><h2>{appText.appearance}</h2><p>{appText.appearanceInfo}</p></div></div>
               <div className="settings-theme-row"><strong>{appText.theme}</strong><div className="settings-theme-choice" role="group" aria-label="Theme">{([{value:"dark",label:appText.dark},{value:"light",label:appText.light},{value:"system",label:appText.system}] as const).map(option=><button key={option.value} type="button" aria-pressed={preferences.theme===option.value} className={preferences.theme===option.value?"selected":""} onClick={()=>setPreferences(p=>({...p,theme:option.value}))}>{option.label}</button>)}</div></div>
               <div className="settings-colour-row"><strong>{appText.accent}</strong><div className="settings-colours" role="group" aria-label="Accent colour">{["#8b5cf6","#3568ff","#08b69a","#a7c900","#ff922e","#e12b88"].map(color=><button key={color} type="button" aria-label={"Use "+color+" accent"} aria-pressed={preferences.accentColor===color} className={preferences.accentColor===color?"selected":""} style={{backgroundColor:color}} onClick={()=>setPreferences(p=>({...p,accentColor:color}))}/>)}</div></div><p className="settings-footnote">{appText.colourSaved}</p></section></div>}
