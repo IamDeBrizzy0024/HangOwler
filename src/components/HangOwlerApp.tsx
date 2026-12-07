@@ -498,11 +498,19 @@ export function HangOwlerApp() {
     let cancelled = false;
     (async () => {
       if (!authToken) { setProfile(prev => ({ ...prev, isAuthenticated: false })); setAuthLoading(false); return; }
+      // On Android, check the native Firebase session first. If it exists, restore the
+      // server session directly instead of waiting for a predictable cookie 401 round-trip.
+      // This keeps the signed-in startup path to one authentication request.
+      let nativeSessionChecked = false;
       try {
+        if (Capacitor.isNativePlatform()) {
+          nativeSessionChecked = true;
+          if (await restoreSessionFromFirebase()) return;
+        }
         const response = await fetch("/api/auth/me", { credentials: "include" });
         if (response.status === 401) {
-          // The cookie is gone (e.g. Android cleared it). If Firebase still remembers the user, quietly start a new session.
-          if (await restoreSessionFromFirebase()) return;
+          // On web, or when native Firebase had no saved user, try Firebase recovery once.
+          if (!nativeSessionChecked && await restoreSessionFromFirebase()) return;
           // Only a definitive "not signed in" answer from the server ends the session.
           window.localStorage.removeItem("hangowler_token");
           if (!cancelled) { setConversations([]); setAuthToken(""); setProfile(prev => ({ ...prev, isAuthenticated: false })); }
