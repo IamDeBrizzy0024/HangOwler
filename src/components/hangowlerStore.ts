@@ -32,6 +32,7 @@ export interface UserProfileData {
   username: string;
   status: string;
   bio?: string;
+  profileVisibility?: "public" | "private";
   isAuthenticated: boolean;
 }
 
@@ -52,6 +53,7 @@ export const DEFAULT_PROFILE: UserProfileData = {
   username: "",
   status: "Online",
   bio: "",
+  profileVisibility: "public",
   isAuthenticated: false,
 };
 
