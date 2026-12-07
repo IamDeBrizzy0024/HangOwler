@@ -8,6 +8,7 @@
   "compatibility_date": "2026-12-04",
   "preview_urls": true,
   "observability": { "enabled": true },
+  "r2_buckets": [{ "binding": "APP_UPDATES", "bucket_name": "hangowler-beta-updates" }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

@@ -14,7 +14,7 @@ on:
       - "vite.config.ts"
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: hangowler-beta-apk
   cancel-in-progress: false
@@ -136,20 +136,23 @@ jobs:
           ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/HangOwler-beta.apk"
           sha256sum "$RUNNER_TEMP/HangOwler-beta.apk" | awk '{print $1}' > "$RUNNER_TEMP/apk.sha256"
-      - name: Publish APK and update feed
+      - name: Publish APK and public Preview update feed
         if: env.HAS_SIGNING == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '316ef76f207f29f188b160485f538f9f' }}
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
-          TAG="beta-${{ github.run_number }}"
+          set -euo pipefail
           SHA="$(cat "$RUNNER_TEMP/apk.sha256")"
-          APK_URL="https://github.com/${{ github.repository }}/releases/download/$TAG/HangOwler-beta.apk"
-          printf '{"versionCode":%s,"versionName":"%s","url":"%s","sha256":"%s"}\\n' "$VERSION_CODE" "$VERSION_NAME" "$APK_URL" "$SHA" > update.json
-          gh release create "$TAG" "$RUNNER_TEMP/HangOwler-beta.apk" update.json --repo "${{ github.repository }}" --target test/firebase-auth-verification --title "HangOwler Beta $VERSION_NAME" --notes "Signed beta APK; isolated Preview backend."
+          printf '{"versionCode":%s,"versionName":"%s","sha256":"%s"}\\n' "$VERSION_CODE" "$VERSION_NAME" "$SHA" > "$RUNNER_TEMP/update.json"
+          npx wrangler r2 bucket create hangowler-beta-updates 2>/dev/null || true
+          npx wrangler r2 object put hangowler-beta-updates/latest.apk --file "$RUNNER_TEMP/HangOwler-beta.apk" --content-type application/vnd.android.package-archive
+          npx wrangler r2 object put hangowler-beta-updates/latest.json --file "$RUNNER_TEMP/update.json" --content-type application/json
+          echo "Signed APK and public update metadata uploaded to private R2 storage."
       - name: Build summary
         if: always()
         run: |
           echo "Native APK updater is included. Debug APK artifact is available for testing." >> "$GITHUB_STEP_SUMMARY"
-          if [ "$HAS_SIGNING" = "true" ]; then echo "Signed APK and update feed published." >> "$GITHUB_STEP_SUMMARY"; else echo "Permanent signing secrets are not configured; automatic APK releases are waiting for signing setup." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ "$HAS_SIGNING" = "true" ]; then echo "Signed APK and Preview update feed uploaded to R2." >> "$GITHUB_STEP_SUMMARY"; else echo "Permanent signing secrets are not configured; no installable self-update has been published. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD." >> "$GITHUB_STEP_SUMMARY"; fi
