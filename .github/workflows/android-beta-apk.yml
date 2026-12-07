@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/android-beta-apk.yml"
       - "android-native/**"
+      - "scripts/create-owl-notification-sound.py"
       - "capacitor.config.ts"
       - "package.json"
       - "package-lock.json"
@@ -67,6 +68,7 @@ jobs:
           cp android-native/MainActivity.java android/app/src/main/java/com/hangowler/beta/
           cp android-native/HangOwlerPushPlugin.java android/app/src/main/java/com/hangowler/beta/
           cp android-native/HangOwlerFirebaseMessagingService.java android/app/src/main/java/com/hangowler/beta/
+          python3 scripts/create-owl-notification-sound.py android/app/src/main/res/raw/hangowler_owl_hoot.wav
           cp android-native/google-services.json android/app/google-services.json
           cp android-native/file_paths.xml android/app/src/main/res/xml/
           cp -r android-native/res/. android/app/src/main/res/
