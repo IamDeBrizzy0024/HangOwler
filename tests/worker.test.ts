@@ -458,7 +458,7 @@ test("group owners create pending invitations instead of adding members immediat
   const db = fakeDb([
     userRule,
     { match: /SELECT role FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ role: "owner" }) },
-    { match: /SELECT is_group,max_members,title FROM conversations WHERE id = \?/, first: () => ({ is_group: 1, max_members: 50, title: "Friends" }) },
+    { match: /SELECT is_group,participant_limit,title FROM conversations WHERE id = \?/, first: () => ({ is_group: 1, participant_limit: 50, title: "Friends" }) },
     { match: /SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = \?/, first: () => invited },
     { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => null }
   ]);
@@ -474,13 +474,13 @@ test("group creation validates and stores the participant limit", async () => {
   const invalidDb = fakeDb([userRule]);
   const invalid = makeEnv(invalidDb);
   assert.equal((await call(invalid.env, "/api/conversations", await authed({ method: "POST", body: JSON.stringify({ title: "Too small", isGroup: true, maxParticipants: 1 }) }))).status, 400);
-  assert.equal((await call(invalid.env, "/api/conversations", await authed({ method: "POST", body: JSON.stringify({ title: "Too large", isGroup: true, maxParticipants: 101 }) }))).status, 400);
+  assert.equal((await call(invalid.env, "/api/conversations", await authed({ method: "POST", body: JSON.stringify({ title: "Too large", isGroup: true, maxParticipants: 251 }) }))).status, 400);
   assert.equal(invalidDb.writes.length, 0);
   const validDb = fakeDb([userRule]);
   const valid = makeEnv(validDb);
   const response = await call(valid.env, "/api/conversations", await authed({ method: "POST", body: JSON.stringify({ title: "Limited group", isGroup: true, maxParticipants: 12 }) }));
   assert.equal(response.status, 201);
-  assert.ok(validDb.writes.some(write => write.sql.includes("max_members") && write.args[5] === 12));
+  assert.ok(validDb.writes.some(write => write.sql.includes("participant_limit") && write.args[5] === 12));
 });
 
 test("group owners cannot invite beyond the configured participant limit", async () => {
@@ -489,7 +489,7 @@ test("group owners cannot invite beyond the configured participant limit", async
   const db = fakeDb([
     userRule,
     { match: /SELECT role FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ role: "owner" }) },
-    { match: /SELECT is_group,max_members,title FROM conversations WHERE id = \?/, first: () => ({ is_group: 1, max_members: 2, title: "Friends" }) },
+    { match: /SELECT is_group,participant_limit,title FROM conversations WHERE id = \?/, first: () => ({ is_group: 1, participant_limit: 2, title: "Friends" }) },
     { match: /SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = \?/, first: () => invited },
     { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => null },
     { match: /SELECT 1 AS ok FROM group_invites WHERE conversation_id=\? AND invitee_id=\? AND status='pending'/, first: () => null },

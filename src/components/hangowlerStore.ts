@@ -50,7 +50,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   accentColor: "#8b5cf6",
   theme: "dark",
   defaultHangoutType: "group",
-  maxParticipants: 20,
+  maxParticipants: 250,
 };
 
 export const DEFAULT_PROFILE: UserProfileData = {

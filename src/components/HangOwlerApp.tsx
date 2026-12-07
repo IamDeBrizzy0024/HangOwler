@@ -1253,12 +1253,7 @@ export function HangOwlerApp() {
             Back
           </button>
           <h2>{headerLabel}</h2>
-          {callsEnabled && !activeConversation.isGroup && activeConversation.peerId && (
-            <div className="chat-call-actions">
-              <button type="button" className="chat-call-button" aria-label={callT.voiceCall} title={callT.voiceCall} disabled={callState.phase !== "idle"} onClick={() => void callController.startCall(activeConversation.id, activeConversation.peerId!, headerLabel, "audio")}>✆</button>
-              <button type="button" className="chat-call-button" aria-label={callT.videoCall} title={callT.videoCall} disabled={callState.phase !== "idle"} onClick={() => void callController.startCall(activeConversation.id, activeConversation.peerId!, headerLabel, "video")}>▶</button>
-            </div>
-          )}
+
           <div className="chat-room-menu">
             <button
               type="button"
@@ -1698,7 +1693,7 @@ export function HangOwlerApp() {
               <button className="settings-action-row" type="button" onClick={()=>{const payload={exportedAt:new Date().toISOString(),conversations,preferences,profile};const file=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(file);const link=document.createElement("a");link.href=url;link.download="hangowler-data.json";link.click();URL.revokeObjectURL(url);}}><span><strong>{appText.export}</strong><small>{appText.exportInfo}</small></span><b>Export</b></button>
               <button className="settings-action-row" type="button" onClick={handleExplicitSignOut}><span><strong>{appText.signOut}</strong><small>{appText.signOutInfo}</small></span><b>Sign out</b></button></section><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">▦</span><div><h2>{appText.hangoutPrefs}</h2><p>{appText.hangoutInfo}</p></div></div>
               <label className="settings-option"><div><strong>{appText.hangoutType}</strong><small>{appText.hangoutInfo}</small></div><select value={preferences.defaultHangoutType} onChange={e=>setPreferences(p=>({...p,defaultHangoutType:e.target.value as "group"|"private"}))}><option value="group">{appText.groupHangout}</option><option value="private">{appText.privateChat}</option></select></label>
-              <label className="settings-option"><div><strong>{appText.maxParticipants}</strong><small>{appText.participantInfo}</small></div><input type="number" min={2} max={100} value={preferences.maxParticipants} onChange={e=>{const value=Number(e.target.value);if(Number.isInteger(value)&&value>=2&&value<=100)setPreferences(p=>({...p,maxParticipants:value}));}} style={{width:88}}/></label></section></div>}
+              <label className="settings-option"><div><strong>{appText.maxParticipants}</strong><small>{appText.participantInfo}</small></div><input type="number" min={2} max={250} value={preferences.maxParticipants} onChange={e=>{const value=Number(e.target.value);if(Number.isInteger(value)&&value>=2&&value<=250)setPreferences(p=>({...p,maxParticipants:value}));}} style={{width:88}}/></label></section></div>}
           {settingsView==="support" && <div className="settings-support-panel"><div className="settings-support-heading"><h2>{appText.help}</h2><button type="button" onClick={()=>setSettingsView("menu")}>Close</button></div><p>{appText.supportInfo}</p><textarea rows={4} value={supportMessage} onChange={e=>setSupportMessage(e.target.value)} placeholder={appText.describeIssue}/><a className="support-email" href={"mailto:support@hangowler.app?subject="+encodeURIComponent("HangOwler support")+"&body="+encodeURIComponent(supportMessage||"Hello HangOwler support, I need help with...")}>{appText.emailSupport}</a></div>}
         </section>
       )}
