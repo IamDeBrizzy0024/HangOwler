@@ -457,6 +457,19 @@ test("group owners create pending invitations instead of adding members immediat
   assert.equal(db.writes.some(write => write.sql.includes("INSERT OR IGNORE INTO conversation_members")), false);
 });
 
+test("group creation validates and stores the participant limit", async () => {
+  const invalidDb = fakeDb([userRule]);
+  const invalid = makeEnv(invalidDb);
+  assert.equal((await call(invalid.env, "/api/conversations", await authed({ method: "POST", body: JSON.stringify({ title: "Too small", isGroup: true, maxParticipants: 1 }) }))).status, 400);
+  assert.equal((await call(invalid.env, "/api/conversations", await authed({ method: "POST", body: JSON.stringify({ title: "Too large", isGroup: true, maxParticipants: 101 }) }))).status, 400);
+  assert.equal(invalidDb.writes.length, 0);
+  const validDb = fakeDb([userRule]);
+  const valid = makeEnv(validDb);
+  const response = await call(valid.env, "/api/conversations", await authed({ method: "POST", body: JSON.stringify({ title: "Limited group", isGroup: true, maxParticipants: 12 }) }));
+  assert.equal(response.status, 201);
+  assert.ok(validDb.writes.some(write => write.sql.includes("max_members") && write.args[5] === 12));
+});
+
 test("invitees can accept a pending group invitation", async () => {
   const conversationId = "77777777-7777-4777-8777-777777777777";
   const db = fakeDb([userRule, { match: /SELECT id FROM group_invites WHERE conversation_id=\? AND invitee_id=\? AND status='pending'/, first: () => ({ id: "invite-id" }) }]);
