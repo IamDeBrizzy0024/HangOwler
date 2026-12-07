@@ -133,13 +133,25 @@ export class CallController {
   private async send(signal: Record<string, unknown>, conversationId = this.state.conversationId, peerId = this.state.peerId): Promise<number> {
     if (!conversationId || !peerId) throw new Error("no peer");
     const doFetch = this.deps.fetchImpl ?? fetch;
-    const response = await doFetch(`/api/conversations/${conversationId}/call-signal`, {
+    const url = `/api/conversations/${conversationId}/call-signal`;
+    const init: RequestInit = {
       method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
       body: JSON.stringify({ targetId: peerId, signal })
-    });
-    if (!response.ok) throw new Error(`signal ${response.status}`);
-    const data = await response.json().catch(() => ({})) as { delivered?: number };
-    return Number(data.delivered) || 0;
+    };
+    // A recipient can be online while their call inbox is briefly reconnecting
+    // (mobile network hand-off, app resume, or WebSocket reconnect). A zero
+    // delivery on the first offer is not proof that the person is offline.
+    // Retry the same call id briefly before showing the offline state.
+    const attempts = signal.type === "offer" ? 7 : 1;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const response = await doFetch(url, init);
+      if (!response.ok) throw new Error(`signal ${response.status}`);
+      const data = await response.json().catch(() => ({})) as { delivered?: number };
+      const delivered = Number(data.delivered) || 0;
+      if (delivered > 0 || attempt === attempts - 1) return delivered;
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+    return 0;
   }
   private sendQuiet(signal: Record<string, unknown>, conversationId?: string | null, peerId?: string | null) {
     void this.send(signal, conversationId ?? this.state.conversationId, peerId ?? this.state.peerId).catch(() => undefined);
