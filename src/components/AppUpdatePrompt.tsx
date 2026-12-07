@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
+import { APP_UPDATE_EVENT, checkForAppUpdate } from "../appUpdate";
+import { currentUpdateText } from "../updateText";
 
 export function AppUpdatePrompt() {
+  const t = currentUpdateText();
+  const [stale, setStale] = useState(false);
   const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -36,7 +40,7 @@ export function AppUpdatePrompt() {
 
     navigator.serviceWorker.register("/sw.js").then((reg) => {
       if (active) watch(reg);
-    }).catch(() => setError("Update checks are temporarily unavailable."));
+    }).catch(() => setError(t.unavailable));
 
     const onControllerChange = () => {
       if (active && applying) window.location.reload();
@@ -44,14 +48,20 @@ export function AppUpdatePrompt() {
     navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
 
     const checkForUpdates = () => {
-      if (document.visibilityState === "visible") current?.update().catch(() => {});
+      if (document.visibilityState === "visible") { current?.update().catch(() => {}); void checkForAppUpdate(); }
     };
+    const onCheck = (event: Event) => {
+      if ((event as CustomEvent<{ available?: boolean }>).detail?.available) { setStale(true); setDismissed(false); }
+    };
+    window.addEventListener(APP_UPDATE_EVENT, onCheck);
+    checkForUpdates();
     const onVisible = () => checkForUpdates();
     document.addEventListener("visibilitychange", onVisible);
     const interval = window.setInterval(checkForUpdates, 60 * 60 * 1000);
 
     return () => {
       active = false;
+      window.removeEventListener(APP_UPDATE_EVENT, onCheck);
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
       navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
@@ -61,7 +71,9 @@ export function AppUpdatePrompt() {
   const applyUpdate = useCallback(() => {
     const waiting = registration?.waiting;
     if (!waiting) {
-      setError("The update is no longer available. Please check again.");
+      // No waiting worker (e.g. only the bundle changed): a plain reload fetches the new shell (navigations are network-first).
+      if (stale) { setApplying(true); window.location.reload(); return; }
+      setError(t.noLongerAvailable);
       setUpdateReady(false);
       return;
     }
@@ -73,21 +85,21 @@ export function AppUpdatePrompt() {
         window.location.reload();
       }
     }, 8000);
-  }, [registration]);
+  }, [registration, stale, t]);
 
-  if (!updateReady || dismissed) return null;
+  if ((!updateReady && !stale) || dismissed) return null;
 
   return (
     <aside className="app-update-prompt" role="status" aria-live="polite">
       <div className="app-update-copy">
-        <strong>A new HangOwler update is ready</strong>
-        <span>Update now to get the latest improvements.</span>
+        <strong>{t.ready}</strong>
+        <span>{t.readyBody}</span>
         {error && <span className="app-update-error">{error}</span>}
       </div>
       <div className="app-update-actions">
-        <button type="button" className="app-update-later" onClick={() => setDismissed(true)} disabled={applying}>Later</button>
+        <button type="button" className="app-update-later" onClick={() => setDismissed(true)} disabled={applying}>{t.later}</button>
         <button type="button" className="app-update-now" onClick={applyUpdate} disabled={applying}>
-          {applying ? "Updating…" : "Update now"}
+          {applying ? t.updating : t.now}
         </button>
       </div>
     </aside>

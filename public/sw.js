@@ -1,3 +1,4 @@
+// Build id (replaced at build time so every deploy is a byte-different service worker): __BUILD_ID__
 const CACHE_NAME = "hangowler-shell-v4";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icon-192.png"];
 

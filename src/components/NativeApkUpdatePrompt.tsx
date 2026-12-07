@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { currentUpdateText } from "../updateText";
 import { checkNativeApkUpdate, installNativeApkUpdate, type AvailableApkUpdate } from "../nativeApkUpdater";
 
 export function NativeApkUpdatePrompt() {
+  const t = currentUpdateText();
   const [update, setUpdate] = useState<AvailableApkUpdate | null>(null);
   const [message, setMessage] = useState("");
   const [checking, setChecking] = useState(false);
@@ -15,7 +17,7 @@ export function NativeApkUpdatePrompt() {
         const available = await checkNativeApkUpdate();
         if (active && available) setUpdate(available);
       } catch (error) {
-        if (active) setMessage(error instanceof Error ? error.message : "Update check failed.");
+        if (active) setMessage(error instanceof Error ? error.message : t.checkFailed);
       } finally { if (active) setChecking(false); }
     };
     void check();
@@ -26,26 +28,26 @@ export function NativeApkUpdatePrompt() {
 
   if (!update) return null;
   const install = async () => {
-    setMessage("Downloading and verifying update…");
+    setMessage(t.downloading);
     try {
       const needsPermission = await installNativeApkUpdate(update);
       setMessage(needsPermission
-        ? "Allow HangOwler to install unknown apps in Android settings, then tap Install update again."
-        : "Android will ask you to confirm the installation.");
+        ? t.allowInstall
+        : t.confirmInstall);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not install update.");
+      setMessage(error instanceof Error ? error.message : t.couldNotInstall);
     }
   };
   return (
     <aside className="app-update-prompt" role="status" aria-live="polite">
       <div className="app-update-copy">
-        <strong>A new HangOwler version is available</strong>
-        <span>Version {update.versionName}</span>
+        <strong>{t.nativeTitle}</strong>
+        <span>{t.version} {update.versionName}</span>
         {message && <span className="app-update-error">{message}</span>}
       </div>
       <div className="app-update-actions">
-        <button type="button" className="app-update-later" onClick={() => setUpdate(null)}>Later</button>
-        <button type="button" className="app-update-now" onClick={() => void install()}>Install update</button>
+        <button type="button" className="app-update-later" onClick={() => setUpdate(null)}>{t.later}</button>
+        <button type="button" className="app-update-now" onClick={() => void install()}>{t.install}</button>
       </div>
     </aside>
   );

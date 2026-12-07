@@ -262,6 +262,23 @@ await check("every screen renders at 390x844 in English and Arabic (screenshots 
   await shot(page, "screen-signup");
 });
 
+await check("in-app updates: version.json is served uncached, the service worker is versioned, and Settings can check for updates", async () => {
+  const version = await fetch(base + "/version.json", { headers: { accept: "application/json" } });
+  expect(version.ok && /json/.test(version.headers.get("content-type") ?? ""), `version.json not served as JSON (${version.status} ${version.headers.get("content-type")})`);
+  expect(/no-store/.test(version.headers.get("cache-control") ?? ""), "version.json must be no-store");
+  const { id } = (await version.json()) as { id?: string };
+  expect(typeof id === "string" && id.length > 6, "version.json has no build id");
+  const sw = await (await fetch(base + "/sw.js")).text();
+  expect(!/BUILD_ID__"?;?\s*$/m.test(sw) && sw.includes(id!), "sw.js does not carry this build's id");
+  const page = await newUser("A");
+  await page.locator(".bottom-nav").waitFor({ timeout: 20000 });
+  await page.locator(".bottom-nav .nav-tab").nth(3).click();
+  await page.locator(".settings-menu-row").last().click();
+  await page.locator(".settings-update-check").click();
+  await page.getByText("You have the latest version.").waitFor({ timeout: 15000 });
+  await shot(page, "screen-en-settings-updates");
+});
+
 await check("Permissions-Policy allows microphone and camera for the app origin", async () => {
   const response = await fetch(base + "/");
   expect(response.headers.get("permissions-policy")?.includes("microphone=(self)") && response.headers.get("permissions-policy")?.includes("camera=(self)"), `got ${response.headers.get("permissions-policy")}`);
