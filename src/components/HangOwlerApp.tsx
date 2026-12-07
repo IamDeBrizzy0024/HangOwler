@@ -239,6 +239,7 @@ export function HangOwlerApp() {
 
   const [draftText, setDraftText] = useState("");
   const [messageActionError, setMessageActionError] = useState("");
+  const [replyTarget, setReplyTarget] = useState<Conversation["messages"][number] | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [groupChatSettings, setGroupChatSettings] = useState<Record<string, { mediaVisible: boolean; restricted: boolean; favorite: boolean; lists: string[] }>>(() => {
@@ -446,7 +447,7 @@ export function HangOwlerApp() {
       let clearedAt = "";
       try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[item.id] ?? ""; } catch { /* ignore damaged local cache */ }
       const visibleMessages = (messagesData.messages ?? []).filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
-      const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [] }));
+      const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null; reply_to_message_id?:string|null; reply_to_text?:string|null; reply_to_sender_id?:string|null }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [], replyToMessageId:m.reply_to_message_id ?? undefined, replyToText:m.reply_to_text ?? undefined, replyToSenderId:m.reply_to_sender_id ?? undefined }));
       const latest = visibleMessages[visibleMessages.length - 1];
       return { id: item.id, title: item.title, isGroup: !!item.is_group, peerId: item.peer_id ?? undefined, lastMessage: latest?.text || latest?.attachment_name || "No messages yet", messages };
     }));
@@ -724,9 +725,9 @@ export function HangOwlerApp() {
         let clearedAt = "";
         try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[activeChatId] ?? ""; } catch { /* ignore damaged local cache */ }
         const visibleMessages = (data.messages ?? []).filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
-        const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null }) => ({
+        const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null; reply_to_message_id?:string|null; reply_to_text?:string|null; reply_to_sender_id?:string|null }) => ({
           id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text,
-          timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : []
+          timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [], replyToMessageId:m.reply_to_message_id ?? undefined, replyToText:m.reply_to_text ?? undefined, replyToSenderId:m.reply_to_sender_id ?? undefined
         }));
         setConversations(prev => prev.map(conv => conv.id === activeChatId ? { ...conv, messages, lastMessage: messages[messages.length - 1]?.text || (messages[messages.length - 1]?.attachmentName ? `Attachment: ${messages[messages.length - 1].attachmentName}` : "No messages yet") } : conv));
         if (!markedRead && preferences.readReceipts) { markedRead = true; void api("/api/conversations/" + activeChatId + "/read", { method: "POST" }).catch(() => undefined); }
@@ -742,7 +743,7 @@ export function HangOwlerApp() {
       socket.onmessage = event => {
         if (stopped) return;
         try {
-          const message = JSON.parse(String(event.data)) as { kind?: string; id?: string; messageId?: string; senderId?: string; text?: string; createdAt?: string; editedAt?: string; deletedAt?: string; pinnedAt?: string; reactions?: Array<{emoji:string;count:number}>; attachmentName?: string|null; attachmentDataUrl?: string|null; conversationId?: string; senderName?: string; signal?: unknown };
+          const message = JSON.parse(String(event.data)) as { kind?: string; id?: string; messageId?: string; senderId?: string; text?: string; createdAt?: string; editedAt?: string; deletedAt?: string; pinnedAt?: string; reactions?: Array<{emoji:string;count:number}>; replyToMessageId?:string|null; replyToText?:string|null; replyToSenderId?:string|null; attachmentName?: string|null; attachmentDataUrl?: string|null; conversationId?: string; senderName?: string; signal?: unknown };
           if (message.kind === "call-signal") {
             void callController.onSignal(message as Parameters<CallController["onSignal"]>[0]);
             return;
@@ -982,11 +983,12 @@ export function HangOwlerApp() {
     }
   }
 
-  async function runMessageAction(message: Conversation["messages"][number], action: "edit" | "delete" | "pin" | "react") {
+  async function runMessageAction(message: Conversation["messages"][number], action: "edit" | "delete" | "pin" | "react" | "reply") {
     if (!activeConversation || !authToken) return;
     const base = "/api/conversations/" + activeConversation.id + "/messages/" + message.id;
     try {
       setMessageActionError("");
+      if (action === "reply") { setReplyTarget(message); return; }
       if (action === "edit") {
         const text = window.prompt("Edit message", message.text);
         if (text === null || !text.trim()) return;
@@ -1035,11 +1037,11 @@ export function HangOwlerApp() {
     if (authToken) {
       if (attachedFile && attachedFile.size > 1024 * 1024) { alert(chatText.fileTooBig); return; }
       try {
-        const data = await api(`/api/conversations/${activeConversation.id}/messages`, { method: "POST", body: JSON.stringify({ text: trimmed, ...(attachedFile ? { attachmentName: attachedFile.name, attachmentDataUrl } : {}) }) });
+        const data = await api(`/api/conversations/${activeConversation.id}/messages`, { method: "POST", body: JSON.stringify({ text: trimmed, ...(replyTarget ? { replyToMessageId: replyTarget.id } : {}), ...(attachedFile ? { attachmentName: attachedFile.name, attachmentDataUrl } : {}) }) });
         const message = data.message;
-        const mapped = { id: message.id, sender: "me" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined };
+        const mapped = { id: message.id, sender: "me" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined, replyToMessageId:message.replyToMessageId ?? undefined, replyToText:message.replyToText ?? undefined, replyToSenderId:message.replyToSenderId ?? undefined };
         setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed || `Attachment: ${attachedFile?.name}`, messages: [...conv.messages, mapped] } : conv));
-        setDraftText(""); setAttachedFile(null); setEmojiOpen(false); if (fileInputRef.current) fileInputRef.current.value = ""; return;
+        setDraftText(""); setReplyTarget(null); setAttachedFile(null); setEmojiOpen(false); if (fileInputRef.current) fileInputRef.current.value = ""; return;
       } catch (error) { alert(error instanceof Error ? error.message : "Message could not be sent."); return; }
     }
     const nowTime = new Date().toLocaleTimeString([], {
@@ -1415,6 +1417,7 @@ export function HangOwlerApp() {
         <div className="chat-room-messages">
           {activeConversation.messages.map((msg) => (
             <div key={msg.id} className={`bubble bubble-${msg.sender}`}>
+              {msg.replyToText && <div className="message-reply-preview"><strong>{msg.replyToSenderId === userId ? "You" : "Reply"}</strong><span>{msg.replyToText}</span></div>}
               {msg.pinnedAt && <small className="message-pinned-label">📌 Pinned</small>}
               {msg.deletedAt ? <p className="message-deleted-label">This message was deleted</p> : msg.text && <p>{msg.text}</p>}
               {msg.editedAt && !msg.deletedAt && <small className="message-edited-label">edited</small>}
@@ -1433,6 +1436,7 @@ export function HangOwlerApp() {
               )}
               <span>{msg.timestamp}</span>{msg.sender === "me" && (msg.readByCount ?? 0) > 0 && <small aria-label={"Seen by " + msg.readByCount + " members"} title={"Seen by " + msg.readByCount}>✓✓</small>}
               {!msg.deletedAt && authToken && <div className="message-actions" aria-label="Message actions">
+                <button type="button" title="Reply to message" aria-label="Reply to message" onClick={() => void runMessageAction(msg,"reply")}>↩ Reply</button>
                 <button type="button" title="React with thumbs up" aria-label="React with thumbs up" onClick={() => void runMessageAction(msg,"react")}>👍</button>
                 <button type="button" title={msg.pinnedAt ? "Unpin message" : "Pin message"} aria-label={msg.pinnedAt ? "Unpin message" : "Pin message"} onClick={() => void runMessageAction(msg,"pin")}>{msg.pinnedAt ? "Unpin" : "Pin"}</button>
                 {msg.sender === "me" && <><button type="button" title="Edit message" aria-label="Edit message" onClick={() => void runMessageAction(msg,"edit")}>Edit</button><button type="button" title="Delete message" aria-label="Delete message" onClick={() => void runMessageAction(msg,"delete")}>Delete</button></>}
@@ -1493,6 +1497,7 @@ export function HangOwlerApp() {
           </div>
         )}
 
+        {replyTarget && <div className="reply-composer-preview"><div><strong>Replying to {replyTarget.sender === "me" ? "yourself" : "message"}</strong><span>{replyTarget.text || replyTarget.attachmentName || "Attachment"}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyTarget(null)}>✕</button></div>}
         <form className="chat-input-bar" onSubmit={handleSendMessage}>
           <input ref={fileInputRef} type="file" accept="application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
           <input ref={photoInputRef} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
