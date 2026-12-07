@@ -7,6 +7,7 @@ on:
     branches: [test/firebase-auth-verification]
     paths:
       - ".github/workflows/preview-deploy.yml"
+      - ".github/workflows/android-beta-apk.yml"
       - "scripts/preview-integration.ts"
       - "scripts/preview-calls-e2e.ts"
       - "public/**"
