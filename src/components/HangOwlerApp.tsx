@@ -1243,10 +1243,10 @@ export function HangOwlerApp() {
         <section className="contacts-screen">
           <header className="top-bar contacts-top">
             <div><h1>{appText.contactsHeading}</h1><p>{appText.contactsSubtitle}</p></div>
-            <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} onClick={openContactComposer}><span aria-hidden="true">＋</span></button>
+            <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} aria-expanded={creatingChat} aria-controls="contact-picker" onClick={openContactComposer}><span aria-hidden="true">＋</span></button>
           </header>
           {creatingChat ? (
-            <div className="contact-picker">
+            <div className="contact-picker" id="contact-picker">
               <div className="contact-picker-heading">
                 <span className="contact-picker-kicker">{appText.directory}</span>
                 <h2>{appText.who}</h2>
