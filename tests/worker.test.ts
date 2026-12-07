@@ -681,7 +681,7 @@ test("message replies are saved with a same-conversation quoted snapshot", async
   const db = fakeDb([
     userRule,
     { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
-    { match: /SELECT id, text, sender_id AS senderId FROM messages/, first: () => ({ id: targetId, text: "Original message", senderId: "other-user" }) },
+    { match: /SELECT id, .*sender_id AS senderId FROM messages/, first: () => ({ id: targetId, text: "Original message", senderId: "other-user" }) },
     { match: /INSERT INTO messages .*reply_to_message_id/, run: () => {} },
     { match: /UPDATE conversations SET last_message = \?/, run: () => {} }
   ]);
@@ -703,7 +703,7 @@ test("message replies reject targets outside the conversation or already deleted
   const db = fakeDb([
     userRule,
     { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
-    { match: /SELECT id, text, sender_id AS senderId FROM messages/, first: () => null }
+    { match: /SELECT id, .*sender_id AS senderId FROM messages/, first: () => null }
   ]);
   const { env } = makeEnv(db);
   const response = await call(env, `/api/conversations/${conversationId}/messages`, await authed({ method: "POST", body: JSON.stringify({ text: "My reply", replyToMessageId: "33333333-3333-4333-8333-333333333333" }) }));
