@@ -38,7 +38,7 @@ interface D1Result<T> { results: T[]; success: boolean; meta?: { changes?: numbe
 
 type UserRow = { id: string; username: string; public_username?: string | null; display_name: string; password_hash: string; password_salt: string; bio: string | null; profile_visibility?: "public" | "private"; created_at: string };
 type ConversationRow = { id: string; peer_id?: string | null; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
-type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string; attachment_name?: string | null; attachment_data_url?: string | null; edited_at?: string | null; deleted_at?: string | null; pinned_at?: string | null; reactions?: string | null };
+type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string; attachment_name?: string | null; attachment_data_url?: string | null; edited_at?: string | null; deleted_at?: string | null; pinned_at?: string | null; reactions?: string | null; reply_to_message_id?: string | null; reply_to_text?: string | null; reply_to_sender_id?: string | null };
 
 const DEFAULT_FIREBASE_API_KEY = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
 const DEFAULT_FIREBASE_PROJECT_ID = "nightowler-15dd5";
@@ -816,7 +816,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     if (request.method === "GET") {
-      const result = await env.DB.prepare("SELECT m.id, m.conversation_id, m.sender_id, m.text, m.created_at, m.attachment_name, m.attachment_data_url, m.edited_at, m.deleted_at, m.pinned_at, (SELECT json_group_array(json_object('emoji',r.emoji,'count',r.count)) FROM (SELECT emoji,COUNT(*) AS count FROM message_reactions WHERE message_id=m.id GROUP BY emoji) r) AS reactions, (SELECT COUNT(*) FROM conversation_members cm JOIN conversation_read_receipts rr ON rr.conversation_id=cm.conversation_id AND rr.user_id=cm.user_id WHERE cm.conversation_id=m.conversation_id AND cm.user_id!=m.sender_id AND rr.last_read_at>=m.created_at) AS read_by_count FROM (SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url, edited_at, deleted_at, pinned_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) m ORDER BY m.created_at ASC").bind(conversationId).all<MessageRow>();
+      const result = await env.DB.prepare("SELECT m.id, m.conversation_id, m.sender_id, m.text, m.created_at, m.attachment_name, m.attachment_data_url, m.edited_at, m.deleted_at, m.pinned_at, m.reply_to_message_id, m.reply_to_text, m.reply_to_sender_id, (SELECT json_group_array(json_object('emoji',r.emoji,'count',r.count)) FROM (SELECT emoji,COUNT(*) AS count FROM message_reactions WHERE message_id=m.id GROUP BY emoji) r) AS reactions, (SELECT COUNT(*) FROM conversation_members cm JOIN conversation_read_receipts rr ON rr.conversation_id=cm.conversation_id AND rr.user_id=cm.user_id WHERE cm.conversation_id=m.conversation_id AND cm.user_id!=m.sender_id AND rr.last_read_at>=m.created_at) AS read_by_count FROM (SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url, edited_at, deleted_at, pinned_at, reply_to_message_id, reply_to_text, reply_to_sender_id FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) m ORDER BY m.created_at ASC").bind(conversationId).all<MessageRow>();
       return json({ messages: result.results ?? [] });
     }
     if (request.method === "POST") {
@@ -824,6 +824,13 @@ async function route(request: Request, env: Env): Promise<Response> {
       const messageText = typeof input?.text === "string" ? input.text.trim() : "";
       const attachmentName = typeof input?.attachmentName === "string" ? input.attachmentName.trim().slice(0, 180) : "";
       const attachmentDataUrl = typeof input?.attachmentDataUrl === "string" ? input.attachmentDataUrl : "";
+      const replyToMessageId = typeof input?.replyToMessageId === "string" ? input.replyToMessageId : "";
+      let replyTo: { id: string; text: string; senderId: string } | null = null;
+      if (replyToMessageId) {
+        if (!/^[a-f0-9-]{36}$/i.test(replyToMessageId)) return error("Reply target is invalid.");
+        replyTo = await env.DB.prepare("SELECT id, text, sender_id AS senderId FROM messages WHERE id=? AND conversation_id=? AND deleted_at IS NULL").bind(replyToMessageId,conversationId).first<{id:string;text:string;senderId:string}>();
+        if (!replyTo) return error("The message you are replying to is unavailable.",404);
+      }
       if (!messageText && !attachmentDataUrl) return error("Write a message or attach a file.");
       if (messageText.length > 10000) return error("Message must be no more than 10,000 characters.");
       if (attachmentDataUrl && (!attachmentName || attachmentDataUrl.length > 1400000 || !/^data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/]+=*$/.test(attachmentDataUrl))) return error("Attachment is invalid or exceeds the 1 MB limit.");
@@ -831,10 +838,10 @@ async function route(request: Request, env: Env): Promise<Response> {
       const previewText = messageText || `Attachment: ${attachmentName}`;
       const messageId = id(); const created = now();
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO messages (id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(messageId, conversationId, user!.id, messageText, created, attachmentName || null, attachmentDataUrl || null),
+        env.DB.prepare("INSERT INTO messages (id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url, reply_to_message_id, reply_to_text, reply_to_sender_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(messageId, conversationId, user!.id, messageText, created, attachmentName || null, attachmentDataUrl || null, replyTo?.id ?? null, replyTo?.text.slice(0,500) ?? null, replyTo?.senderId ?? null),
         env.DB.prepare("UPDATE conversations SET last_message = ?, updated_at = ? WHERE id = ?").bind(previewText.slice(0, 240), created, conversationId)
       ]);
-      const message = { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created, attachmentName: attachmentName || null, attachmentDataUrl: attachmentDataUrl || null };
+      const message = { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created, attachmentName: attachmentName || null, attachmentDataUrl: attachmentDataUrl || null, replyToMessageId: replyTo?.id ?? null, replyToText: replyTo?.text.slice(0,500) ?? null, replyToSenderId: replyTo?.senderId ?? null };
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(message) });
       try { await sendConversationPushes(env, conversationId, user!.id, previewText); } catch (cause) { console.warn("Push notification step failed", cause); }
       return json({ message }, 201);
