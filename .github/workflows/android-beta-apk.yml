@@ -123,8 +123,8 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --ignore-garbage --decode > "$RUNNER_TEMP/hangowler-release.jks"
           KEYSTORE_FILE="$RUNNER_TEMP/hangowler-release.jks"
+          python3 scripts/decode-keystore.py "$KEYSTORE_FILE"
           test -s "$KEYSTORE_FILE"
           # Safe diagnostics: sizes, file type and booleans only. Secret values are never printed.
           B64_LEN=$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | wc -c)
