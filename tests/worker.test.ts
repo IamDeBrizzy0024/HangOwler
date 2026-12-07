@@ -396,6 +396,28 @@ test("location sharing requires explicit per-recipient approval and can be stopp
   assert.deepEqual(await stop.json(), { stopped: true });
 });
 
+test("group reports are stored server-side only for authenticated group members", async () => {
+  const conversationId = "55555555-5555-4555-8555-555555555555";
+  const db = fakeDb([
+    userRule,
+    { match: /SELECT role FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ role: "member" }) },
+    { match: /SELECT is_group FROM conversations WHERE id = \?/, first: () => ({ is_group: 1 }) }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, `/api/conversations/${conversationId}/report`, await authed({ method: "POST", body: JSON.stringify({ reason: "This group is sending spam." }) }));
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { reported: true });
+  assert.ok(db.writes.some(write => write.sql.includes("INSERT INTO group_reports") && write.args[2] === owl.id));
+});
+
+test("group reports reject non-members and short reasons", async () => {
+  const conversationId = "55555555-5555-4555-8555-555555555555";
+  const denied = makeEnv(fakeDb([userRule, { match: /SELECT role FROM conversation_members/, first: () => null }]));
+  assert.equal((await call(denied.env, `/api/conversations/${conversationId}/report`, await authed({ method: "POST", body: JSON.stringify({ reason: "spam" }) }))).status, 404);
+  const invalid = makeEnv(fakeDb([userRule, { match: /SELECT role FROM conversation_members/, first: () => ({ role: "member" }) }, { match: /SELECT is_group FROM conversations/, first: () => ({ is_group: 1 }) }]));
+  assert.equal((await call(invalid.env, `/api/conversations/${conversationId}/report`, await authed({ method: "POST", body: JSON.stringify({ reason: "bad" }) }))).status, 400);
+});
+
 test("private channel invitations are restricted to channel owners and target valid public usernames", async () => {
   const channelId = "33333333-3333-4333-8333-333333333333";
   const invited = { id: "44444444-4444-4444-8444-444444444444" };
