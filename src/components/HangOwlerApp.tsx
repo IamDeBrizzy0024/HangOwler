@@ -203,6 +203,8 @@ export function HangOwlerApp() {
   const [groupInviteUsername, setGroupInviteUsername] = useState("");
   const [groupInviteBusy, setGroupInviteBusy] = useState(false);
   const [groupCanInvite, setGroupCanInvite] = useState(false);
+  const [groupInvites, setGroupInvites] = useState<Array<{id:string;conversation_id:string;title:string;inviter_name:string;inviter_username:string}>>([]);
+  const [groupInvitesError, setGroupInvitesError] = useState("");
 
   const [draftText, setDraftText] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -323,6 +325,20 @@ export function HangOwlerApp() {
       setChannelPostDraft(""); await openChannel(activeChannel);
     } catch (error) { setChannelError(error instanceof Error ? error.message : "Could not publish post."); }
     finally { setChannelBusy(false); }
+  }
+
+  async function refreshGroupInvites() {
+    if (!authToken) { setGroupInvites([]); return; }
+    try { const data = await api("/api/group-invites"); setGroupInvites(data.invites ?? []); setGroupInvitesError(""); }
+    catch (error) { setGroupInvitesError(error instanceof Error ? error.message : "Could not load group invitations."); }
+  }
+
+  async function respondToGroupInvite(conversationId: string, decision: "accept" | "decline") {
+    try {
+      await api("/api/conversations/" + conversationId + "/invites/" + decision, { method: "POST" });
+      setGroupInvites(previous => previous.filter(invite => invite.conversation_id !== conversationId));
+      if (decision === "accept" && authToken) await loadRemoteConversations(authToken, userId);
+    } catch (error) { setGroupInvitesError(error instanceof Error ? error.message : "Could not update this invitation."); }
   }
 
   function openContactComposer() {
@@ -701,6 +717,10 @@ export function HangOwlerApp() {
       socket?.close();
     };
   }, [authToken, activeChatId, userId, preferences.notificationsEnabled, preferences.readReceipts]);
+
+  useEffect(() => {
+    if (activeTab === "contacts" && authToken) void refreshGroupInvites();
+  }, [activeTab, authToken]);
 
   useEffect(() => {
     saveHangOwlerState({ conversations, preferences, profile });
@@ -1428,6 +1448,7 @@ export function HangOwlerApp() {
             <div><h1>{appText.contactsHeading}</h1><p>{appText.contactsSubtitle}</p></div>
             <button type="button" className="contacts-channels-button" onClick={()=>void openChannels()}>Channels</button><button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} aria-expanded={creatingChat} aria-controls="contact-picker" onClick={openContactComposer}><span aria-hidden="true">＋</span></button>
           </header>}
+          {!channelView && !creatingChat && (groupInvites.length > 0 || groupInvitesError) && <section className="group-invites-panel" aria-label="Group invitations"><h2>Group invitations</h2>{groupInvitesError && <p role="alert">{groupInvitesError}</p>}{groupInvites.map(invite=><article className="group-invite-row" key={invite.id}><div><strong>{invite.title}</strong><small>Invited by {invite.inviter_name} (@{invite.inviter_username})</small></div><button type="button" onClick={()=>void respondToGroupInvite(invite.conversation_id,"accept")}>Accept</button><button type="button" onClick={()=>void respondToGroupInvite(invite.conversation_id,"decline")}>Decline</button></article>)}</section>}
           {channelView ? (
             <div className="channels-hub">
               <div className="contact-picker-heading contact-picker-bar">
@@ -1618,7 +1639,7 @@ export function HangOwlerApp() {
               <button type="button" aria-label="Close members" onClick={()=>setGroupMembersOpen(false)}>✕</button>
             </header>
             {groupMembersBusy ? <p role="status">Loading members…</p> : groupMembersError ? <p role="alert">{groupMembersError}</p> : groupMembers.length ? groupMembers.map(member=><div key={member.id} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 0",borderBottom:"1px solid var(--border,rgba(255,255,255,.1))"}}><span aria-hidden="true" style={{width:38,height:38,borderRadius:"50%",display:"grid",placeItems:"center",background:"var(--accent,#8055e8)"}}>{member.displayName?.charAt(0)?.toUpperCase()||"?"}</span><span><strong>{member.displayName}</strong><br/><small>@{member.publicUsername||member.username}</small></span></div>) : <p>No members found.</p>}
-            {groupCanInvite && <form onSubmit={async e=>{e.preventDefault();if(!groupInviteUsername.trim()||groupInviteBusy)return;setGroupInviteBusy(true);setGroupMembersError("");try{const result=await api(`/api/conversations/${groupMembersConversationId.current}/members`,{method:"POST",body:JSON.stringify({username:groupInviteUsername.trim()})});setGroupMembers(previous=>previous.some(member=>member.id===result.member.id)?previous:[...previous,result.member]);setGroupInviteUsername("");}catch(error){setGroupMembersError(error instanceof Error?error.message:"Could not invite this person.");}finally{setGroupInviteBusy(false);}}} style={{display:"flex",gap:8,marginTop:16}}>
+            {groupCanInvite && <form onSubmit={async e=>{e.preventDefault();if(!groupInviteUsername.trim()||groupInviteBusy)return;setGroupInviteBusy(true);setGroupMembersError("");try{await api(`/api/conversations/${groupMembersConversationId.current}/members`,{method:"POST",body:JSON.stringify({username:groupInviteUsername.trim()})});setGroupInviteUsername("");setGroupMembersError("Invitation sent. They must accept before joining.");}catch(error){setGroupMembersError(error instanceof Error?error.message:"Could not invite this person.");}finally{setGroupInviteBusy(false);}}} style={{display:"flex",gap:8,marginTop:16}}>
               <input aria-label="Invite by username" value={groupInviteUsername} onChange={e=>setGroupInviteUsername(e.target.value)} placeholder="@username" maxLength={24} style={{minWidth:0,flex:1}}/>
               <button type="submit" disabled={groupInviteBusy||!groupInviteUsername.trim()}>{groupInviteBusy?"Adding…":"Invite"}</button>
             </form>}
