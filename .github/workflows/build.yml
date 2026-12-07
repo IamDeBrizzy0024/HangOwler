@@ -38,7 +38,7 @@ jobs:
           npm ls firebase @firebase/auth @firebase/firestore @grpc/grpc-js --all 2>&1 | head -40 || true
       - name: Type-check frontend and Worker
         run: npm run typecheck
-      - name: Unit tests (auth helpers and Worker routes)
+      - name: Unit tests (auth, Worker routes, messaging controls and replies)
         run: npm test
       - name: Build frontend
         run: npm run build
