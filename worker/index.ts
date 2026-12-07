@@ -569,7 +569,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (!messageText && !attachmentDataUrl) return error("Write a message or attach a file.");
       if (messageText.length > 10000) return error("Message must be no more than 10,000 characters.");
       if (attachmentDataUrl && (!attachmentName || attachmentDataUrl.length > 1400000 || !/^data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/]+=*$/.test(attachmentDataUrl))) return error("Attachment is invalid or exceeds the 1 MB limit.");
-      if (attachmentDataUrl && !["image/png","image/jpeg","image/gif","image/webp","application/pdf","text/plain"].includes(attachmentDataUrl.slice(5, attachmentDataUrl.indexOf(";")))) return error("This file type is not supported.");
+      if (attachmentDataUrl && !["image/png","image/jpeg","image/gif","image/webp","video/mp4","video/webm","video/quicktime","application/pdf","text/plain"].includes(attachmentDataUrl.slice(5, attachmentDataUrl.indexOf(";")))) return error("This file type is not supported. Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.");
       const previewText = messageText || `Attachment: ${attachmentName}`;
       const messageId = id(); const created = now();
       await env.DB.batch([
