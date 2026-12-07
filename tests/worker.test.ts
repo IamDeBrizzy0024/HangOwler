@@ -445,7 +445,7 @@ test("group owners create pending invitations instead of adding members immediat
   const db = fakeDb([
     userRule,
     { match: /SELECT role FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ role: "owner" }) },
-    { match: /SELECT is_group,max_members FROM conversations WHERE id = \?/, first: () => ({ is_group: 1, max_members: 50 }) },
+    { match: /SELECT is_group,max_members,title FROM conversations WHERE id = \?/, first: () => ({ is_group: 1, max_members: 50, title: "Friends" }) },
     { match: /SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = \?/, first: () => invited },
     { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => null }
   ]);
@@ -476,7 +476,7 @@ test("group owners cannot invite beyond the configured participant limit", async
   const db = fakeDb([
     userRule,
     { match: /SELECT role FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ role: "owner" }) },
-    { match: /SELECT is_group,max_members FROM conversations WHERE id = \?/, first: () => ({ is_group: 1, max_members: 2 }) },
+    { match: /SELECT is_group,max_members,title FROM conversations WHERE id = \?/, first: () => ({ is_group: 1, max_members: 2, title: "Friends" }) },
     { match: /SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = \?/, first: () => invited },
     { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => null },
     { match: /SELECT 1 AS ok FROM group_invites WHERE conversation_id=\? AND invitee_id=\? AND status='pending'/, first: () => null },
