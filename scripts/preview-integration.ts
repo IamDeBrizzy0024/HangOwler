@@ -136,6 +136,17 @@ await check("live chat: message sent by A arrives on B's WebSocket and is stored
     const history = await api(`/api/conversations/${directId}/messages`, { token: tokens.B }); expect(history.data.messages.some((m: any) => m.text === text), "message not in history");
   } finally { socket.close(); }
 });
+await check("typing hints are relayed to the other member only, never echoed or stored", async () => {
+  const a = await openSocket(directId, tokens.A); const b = await openSocket(directId, tokens.B);
+  try {
+    const onB = nextMessage(b); let echoed = false; a.onmessage = () => { echoed = true; };
+    a.send(JSON.stringify({ kind: "typing", senderId: "forged-id" }));
+    const hint = await onB;
+    expect(hint.kind === "typing" && hint.senderId === users[0].id, `unexpected typing payload ${JSON.stringify(hint)} (sender id must come from the verified session)`);
+    await new Promise(resolve => setTimeout(resolve, 500));
+    expect(!echoed, "typing hint was echoed back to the sender");
+  } finally { a.close(); b.close(); }
+});
 await check("WebSocket without a token is refused", async () => { let connected = false; try { (await openSocket(directId)).close(); connected = true; } catch { /* expected */ } expect(!connected, "anonymous socket accepted"); });
 await check("message validation", async () => { for (const text of ["", "   "]) expect((await api(`/api/conversations/${directId}/messages`, { method: "POST", token: tokens.A, body: { text } })).status === 400, "blank accepted"); });
 await check("group chat: create, invite, list members, owner-only invites", async () => {

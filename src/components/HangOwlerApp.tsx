@@ -277,6 +277,10 @@ export function HangOwlerApp() {
   const [userId, setUserId] = useState("");
   // Tracks a verified server identity independently of React render timing while startup data loads.
   const identityLoadedRef = useRef(false);
+  const chatSocketRef = useRef<WebSocket | null>(null);
+  const typingTimerRef = useRef<number | undefined>(undefined);
+  const lastTypingSentRef = useRef(0);
+  const [typingActive, setTypingActive] = useState(false);
   const [authToken, setAuthToken] = useState<string>("cookie-session");
   const [authLoading, setAuthLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
@@ -743,6 +747,7 @@ export function HangOwlerApp() {
     let fallbackTimer: number | undefined;
     let socket: WebSocket | undefined;
     let markedRead = false;
+    setTypingActive(false);
     const refresh = async () => {
       try {
         const data = await api(`/api/conversations/${activeChatId}/messages`);
@@ -767,10 +772,17 @@ export function HangOwlerApp() {
       const socketUrl = new URL(`/api/conversations/${activeChatId}/live`, socketOrigin);
       socketUrl.protocol = socketUrl.protocol === "https:" ? "wss:" : "ws:";
       socket = new WebSocket(socketUrl.toString(), ["hangowler"]);
+      chatSocketRef.current = socket;
       socket.onmessage = event => {
         if (stopped) return;
         try {
           const message = JSON.parse(String(event.data)) as { kind?: string; id?: string; messageId?: string; senderId?: string; text?: string; createdAt?: string; editedAt?: string; deletedAt?: string; pinnedAt?: string; reactions?: Array<{emoji:string;count:number}>; replyToMessageId?:string|null; replyToText?:string|null; replyToSenderId?:string|null; attachmentName?: string|null; attachmentDataUrl?: string|null; conversationId?: string; senderName?: string; signal?: unknown };
+          if (message.kind === "typing" && message.senderId && message.senderId !== userId) {
+            setTypingActive(true);
+            if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+            typingTimerRef.current = window.setTimeout(() => setTypingActive(false), 4000);
+            return;
+          }
           if (message.kind === "call-signal") {
             void callController.onSignal(message as Parameters<CallController["onSignal"]>[0]);
             return;
@@ -813,6 +825,7 @@ export function HangOwlerApp() {
       stopped = true;
       if (fallbackTimer !== undefined) window.clearInterval(fallbackTimer);
       socket?.close();
+      if (chatSocketRef.current === socket) chatSocketRef.current = null;
     };
   }, [authToken, activeChatId, userId, preferences.notificationsEnabled, preferences.readReceipts, callController]);
 
@@ -1353,6 +1366,7 @@ export function HangOwlerApp() {
             {appText.back}
           </button>
           <h2>{headerLabel}</h2>
+          {typingActive && <span className="typing-indicator" role="status" aria-live="polite" data-testid="typing-indicator">{activeConversation.isGroup ? chatText.typingGroup : chatText.typing}</span>}
 
 
           <div className="chat-room-menu">
@@ -1507,10 +1521,18 @@ export function HangOwlerApp() {
           <input
             type="text"
             value={draftText}
-            onChange={(e) => setDraftText(e.target.value)}
-            placeholder={`Message ${headerLabel}...`}
+            onChange={(e) => {
+              setDraftText(e.target.value);
+              const now = Date.now();
+              const open = chatSocketRef.current;
+              if (e.target.value && open && open.readyState === WebSocket.OPEN && now - lastTypingSentRef.current > 2500) {
+                lastTypingSentRef.current = now;
+                try { open.send(JSON.stringify({ kind: "typing" })); } catch { /* typing hints are best effort */ }
+              }
+            }}
+            placeholder={`${appText.sendMessage} ${headerLabel}...`}
           />
-          <button type="submit">Send</button>
+          <button type="submit">{appText.send}</button>
         </form>
       </div>
     );

@@ -22,7 +22,7 @@ interface KVNamespaceLike {
 }
 interface R2BucketLike { get(key: string): Promise<R2ObjectLike | null>; }
 interface DurableObjectNamespaceLike { idFromName(name: string): unknown; get(id: unknown): { fetch(input: Request | string, init?: RequestInit): Promise<Response> }; }
-interface DurableObjectStateLike { acceptWebSocket(socket: WebSocket, tags?: string[]): void; getWebSockets(tag?: string): WebSocket[]; }
+interface DurableObjectStateLike { acceptWebSocket(socket: WebSocket, tags?: string[]): void; getWebSockets(tag?: string): WebSocket[]; getTags?(socket: WebSocket): string[]; }
 
 interface D1Database {
   prepare(query: string): D1PreparedStatement;
@@ -919,6 +919,20 @@ export class ChatRoom {
   // Complete the WebSocket closing handshake when a client acknowledges a
   // server-initiated close (for example, after leaving a conversation).
   // This is safe with web_socket_auto_reply_to_close enabled as well.
+  // Clients may only send small "typing" hints. They are relayed to the other sockets in the room and never stored.
+  webSocketMessage(socket: WebSocket, data: string | ArrayBuffer): void {
+    if (typeof data !== "string" || data.length > 100) return;
+    let parsed: { kind?: unknown } | null = null;
+    try { parsed = JSON.parse(data) as { kind?: unknown }; } catch { return; }
+    if (parsed?.kind !== "typing") return;
+    const senderId = this.state.getTags?.(socket)?.[0] ?? "";
+    if (!senderId) return;
+    const payload = JSON.stringify({ kind: "typing", senderId });
+    for (const other of this.state.getWebSockets()) {
+      if (other === socket) continue;
+      try { other.send(payload); } catch { /* the peer is gone */ }
+    }
+  }
   webSocketClose(socket: WebSocket, code: number, reason: string): void {
     try { socket.close(code, reason); } catch { /* the runtime may have completed the handshake */ }
   }
