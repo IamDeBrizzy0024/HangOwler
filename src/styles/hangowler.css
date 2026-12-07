@@ -1691,3 +1691,29 @@ input, textarea, [contenteditable="true"] {
 .message-attachment{display:flex;flex-direction:column;gap:6px;min-width:0}
 .message-attachment small{overflow-wrap:anywhere}
 .bubble .message-attachment{margin-top:5px}
+
+
+/* Native Android WebView: prevent accidental blue text selection on app chrome.
+   Editable controls remain selectable so typing, cursor movement and paste work. */
+html, body, #root, #root * {
+  -webkit-tap-highlight-color: transparent;
+}
+html, body, #root, #root * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, select, [contenteditable="true"], [contenteditable=""],
+input *, textarea *, [contenteditable="true"] * {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default;
+}
+::selection {
+  color: inherit;
+  background: transparent;
+}
+::-moz-selection {
+  color: inherit;
+  background: transparent;
+}
