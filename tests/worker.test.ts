@@ -359,7 +359,7 @@ test("contact matching returns only exact registered email matches and public pr
   assert.equal(response.status, 200);
   const text = await response.text();
   assert.doesNotMatch(text, /SECRET|password_hash|password_salt/i);
-  assert.deepEqual(JSON.parse(text).users, [{ id: contact.id, username: "friend_owl", displayName: "Friend", bio: "" }]);
+  assert.deepEqual(JSON.parse(text).users, [{ id: contact.id, username: "friend_owl", displayName: "Friend", bio: "", profileVisibility: "public" }]);
   assert.doesNotMatch(text, /friend@example\.com/);
 });
 
