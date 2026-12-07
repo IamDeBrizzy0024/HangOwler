@@ -5,6 +5,8 @@ interface Env {
   ASSETS: Fetcher;
   JWT_SECRET: string;
   VAPID_PRIVATE_KEY: string;
+  /** Google service-account JSON for Firebase Cloud Messaging HTTP v1. */
+  FCM_SERVICE_ACCOUNT_JSON?: string;
   /** Public Firebase web API key; defaults to the project key below. Not a secret. */
   FIREBASE_API_KEY?: string;
   FIREBASE_PROJECT_ID?: string;
@@ -99,12 +101,58 @@ function publicUser(user: UserRow) {
 }
 
 
+function base64Url(bytes: Uint8Array): string {
+  let binary = ""; for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+function pemBytes(pem: string): ArrayBuffer {
+  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const binary = atob(body); const bytes = new Uint8Array(binary.length);
+  for (let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+  return bytes.buffer;
+}
+let fcmAccessToken: { token: string; expiresAt: number } | null = null;
+async function getFcmAccessToken(env: Env): Promise<string> {
+  if (!env.FCM_SERVICE_ACCOUNT_JSON) throw new Error("FCM_SERVICE_ACCOUNT_JSON is not configured.");
+  if (fcmAccessToken && fcmAccessToken.expiresAt > Date.now()+60000) return fcmAccessToken.token;
+  const account = JSON.parse(env.FCM_SERVICE_ACCOUNT_JSON) as {client_email?:string;private_key?:string;token_uri?:string;project_id?:string};
+  if (!account.client_email || !account.private_key || !account.project_id) throw new Error("Firebase service-account JSON is incomplete.");
+  const issued = Math.floor(Date.now()/1000);
+  const header = base64Url(new TextEncoder().encode(JSON.stringify({alg:"RS256",typ:"JWT"})));
+  const claim = base64Url(new TextEncoder().encode(JSON.stringify({iss:account.client_email,scope:"https://www.googleapis.com/auth/firebase.messaging",aud:account.token_uri || "https://oauth2.googleapis.com/token",iat:issued,exp:issued+3600})));
+  const unsigned = header+"."+claim;
+  const key = await crypto.subtle.importKey("pkcs8",pemBytes(account.private_key),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(unsigned));
+  const assertion = unsigned+"."+base64Url(new Uint8Array(signature));
+  const response = await fetch(account.token_uri || "https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion})});
+  const data = await response.json() as {access_token?:string;expires_in?:number;error?:string};
+  if (!response.ok || !data.access_token) throw new Error("Firebase OAuth token request failed: "+(data.error || response.status));
+  fcmAccessToken={token:data.access_token,expiresAt:Date.now()+(data.expires_in || 3600)*1000};
+  return data.access_token;
+}
+async function sendFcmConversationPushes(env: Env, conversationId: string, senderId: string, messageText: string): Promise<void> {
+  const devices = await env.DB.prepare("SELECT d.id, d.token FROM fcm_device_tokens d JOIN conversation_members m ON m.user_id=d.user_id WHERE m.conversation_id=? AND m.user_id!=?").bind(conversationId,senderId).all<{id:string;token:string}>();
+  if (!devices.results?.length) return;
+  const account = env.FCM_SERVICE_ACCOUNT_JSON ? JSON.parse(env.FCM_SERVICE_ACCOUNT_JSON) as {project_id?:string} : null;
+  if (!account?.project_id) { console.warn("FCM service account is not configured; Android push delivery is pending."); return; }
+  const accessToken = await getFcmAccessToken(env);
+  await Promise.all(devices.results.map(async device => {
+    const response = await fetch("https://fcm.googleapis.com/v1/projects/"+account.project_id+"/messages:send",{method:"POST",headers:{authorization:"Bearer "+accessToken,"content-type":"application/json"},body:JSON.stringify({message:{token:device.token,notification:{title:"New HangOwler message",body:messageText.slice(0,180)},data:{conversationId,url:"/#chat-"+conversationId}}})});
+    if (response.status===404 || response.status===400) {
+      const result = await response.clone().json().catch(()=>({})) as {error?:{details?:Array<{errorCode?:string}>}};
+      if (response.status===404 || JSON.stringify(result).includes("UNREGISTERED")) await env.DB.prepare("DELETE FROM fcm_device_tokens WHERE id=?").bind(device.id).run();
+      else console.warn("FCM rejected a device notification:",response.status);
+    } else if (!response.ok) console.warn("FCM delivery failed:",response.status,await response.text());
+  }));
+}
+
 async function sendConversationPushes(env: Env, conversationId: string, senderId: string, messageText: string): Promise<void> {
+  const fcmDelivery = sendFcmConversationPushes(env, conversationId, senderId, messageText).catch(cause => console.warn('FCM push delivery failed', cause));
   const [keyRow, recipients] = await Promise.all([
     env.DB.prepare("SELECT value FROM app_settings WHERE key = 'vapid_public_key'").first<{value:string}>(),
     env.DB.prepare("SELECT p.id, p.endpoint, p.p256dh, p.auth FROM push_subscriptions p JOIN conversation_members m ON m.user_id = p.user_id WHERE m.conversation_id = ? AND p.user_id != ?").bind(conversationId, senderId).all<{id:string;endpoint:string;p256dh:string;auth:string}>()
   ]);
-  if (!keyRow?.value || !env.VAPID_PRIVATE_KEY || !recipients.results?.length) return;
+  if (!keyRow?.value || !env.VAPID_PRIVATE_KEY || !recipients.results?.length) { await fcmDelivery; return; }
   const { buildPushPayload } = await import("@block65/webcrypto-web-push");
   const vapid: VapidKeys = { subject: "mailto:support@hangowler.app", publicKey: keyRow.value, privateKey: env.VAPID_PRIVATE_KEY };
   await Promise.all((recipients.results ?? []).map(async (row) => {
@@ -116,6 +164,7 @@ async function sendConversationPushes(env: Env, conversationId: string, senderId
       else if (!response.ok) console.warn("Push provider returned", response.status);
     } catch (cause) { console.warn("Push delivery failed", cause); }
   }));
+  await fcmDelivery;
 }
 
 async function readUpdateObject(env: Env, key: string): Promise<ReadableStream<Uint8Array> | null> {
@@ -245,6 +294,21 @@ async function route(request: Request, env: Env): Promise<Response> {
     return error("Create your HangOwler username before using the app.", 428);
   }
 
+  if (request.method === "POST" && path === "/api/push/fcm/register") {
+    const input = await body(request);
+    const token = typeof input?.token === "string" ? input.token.trim() : "";
+    if (token.length < 40 || token.length > 4096 || !/^[A-Za-z0-9_:\-]+$/.test(token)) return error("Invalid Android notification token.");
+    await env.DB.prepare("INSERT INTO fcm_device_tokens (id,user_id,token,platform,created_at,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(token) DO UPDATE SET user_id=excluded.user_id,platform=excluded.platform,updated_at=excluded.updated_at")
+      .bind(id(),user!.id,token,"android",now(),now()).run();
+    return json({registered:true});
+  }
+  if (request.method === "POST" && path === "/api/push/fcm/unregister") {
+    const input = await body(request);
+    const token = typeof input?.token === "string" ? input.token.trim() : "";
+    if (token) await env.DB.prepare("DELETE FROM fcm_device_tokens WHERE user_id=? AND token=?").bind(user!.id,token).run();
+    else await env.DB.prepare("DELETE FROM fcm_device_tokens WHERE user_id=?").bind(user!.id).run();
+    return json({unregistered:true});
+  }
   if (request.method === "POST" && path === "/api/push/subscribe") {
     const input = await body(request);
     const endpoint = typeof input?.endpoint === "string" ? input.endpoint : "";
