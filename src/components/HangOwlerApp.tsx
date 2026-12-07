@@ -1198,12 +1198,6 @@ export function HangOwlerApp() {
                       } catch (error) { setGroupMembersError(error instanceof Error ? error.message : "Could not load group members."); }
                       finally { setGroupMembersBusy(false); }
                     }}>View members</button>
-                    <button type="button" role="menuitem" onClick={async () => {
-                      const username = window.prompt("Enter the HangOwler @username to invite:");
-                      if (!username) return;
-                      try { await api(`/api/conversations/${activeConversation.id}/members`, { method: "POST", body: JSON.stringify({ username }) }); alert("Member added to the group."); setMenuOpen(false); setMoreMenuOpen(false); }
-                      catch (error) { alert(error instanceof Error ? error.message : "Could not invite this person."); }
-                    }}>Invite member</button>
                     <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>Leave group</button>
                   </>}
                   <button type="button" role="menuitem" onClick={() => { void requestLocationApproval(); setMenuOpen(false); setMoreMenuOpen(false); }}>Request location approval</button>
