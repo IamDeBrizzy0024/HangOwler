@@ -193,6 +193,12 @@ export function HangOwlerApp() {
   const [channelPostDraft, setChannelPostDraft] = useState("");
   const [channelError, setChannelError] = useState("");
   const [channelBusy, setChannelBusy] = useState(false);
+  const [groupMembersOpen, setGroupMembersOpen] = useState(false);
+  const [groupMembersBusy, setGroupMembersBusy] = useState(false);
+  const [groupMembersError, setGroupMembersError] = useState("");
+  const [groupMembers, setGroupMembers] = useState<Array<{id:string;displayName:string;username:string;publicUsername?:string}>>([]);
+  const [groupInviteUsername, setGroupInviteUsername] = useState("");
+  const [groupInviteBusy, setGroupInviteBusy] = useState(false);
 
   const [draftText, setDraftText] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1181,12 +1187,13 @@ export function HangOwlerApp() {
                   <button type="button" role="menuitem" onClick={() => addGroupToList(activeConversation.id)}>Add to list</button>
                   {activeConversation.isGroup && <>
                     <button type="button" role="menuitem" onClick={async () => {
+                      setGroupMembersOpen(true); setGroupMembersBusy(true); setGroupMembersError("");
+                      setMenuOpen(false); setMoreMenuOpen(false);
                       try {
                         const data = await api(`/api/conversations/${activeConversation.id}/members`);
-                        const names = (data.members ?? []).map((member: { displayName: string; username: string }) => `${member.displayName} (@${member.username})`);
-                        alert(names.length ? `Group members:\\n${names.join("\\n")}` : "No members found.");
-                        setMenuOpen(false); setMoreMenuOpen(false);
-                      } catch (error) { alert(error instanceof Error ? error.message : "Could not load group members."); }
+                        setGroupMembers(data.members ?? []);
+                      } catch (error) { setGroupMembersError(error instanceof Error ? error.message : "Could not load group members."); }
+                      finally { setGroupMembersBusy(false); }
                     }}>View members</button>
                     <button type="button" role="menuitem" onClick={async () => {
                       const username = window.prompt("Enter the HangOwler @username to invite:");
@@ -1587,6 +1594,23 @@ export function HangOwlerApp() {
               <div className="settings-option settings-option-muted"><div><strong>{appText.maxParticipants}</strong><small>{appText.participantInfo}</small></div><span className="settings-soon">{appText.comingSoon}</span></div></section></div>}
           {settingsView==="support" && <div className="settings-support-panel"><div className="settings-support-heading"><h2>{appText.help}</h2><button type="button" onClick={()=>setSettingsView("menu")}>Close</button></div><p>{appText.supportInfo}</p><textarea rows={4} value={supportMessage} onChange={e=>setSupportMessage(e.target.value)} placeholder={appText.describeIssue}/><a className="support-email" href={"mailto:support@hangowler.app?subject="+encodeURIComponent("HangOwler support")+"&body="+encodeURIComponent(supportMessage||"Hello HangOwler support, I need help with...")}>{appText.emailSupport}</a></div>}
         </section>
+      )}
+
+      {groupMembersOpen && activeConversation?.isGroup && (
+        <div role="presentation" onClick={() => setGroupMembersOpen(false)} style={{position:"fixed",inset:0,zIndex:1200,background:"rgba(0,0,0,.72)",display:"grid",placeItems:"center",padding:20}}>
+          <section role="dialog" aria-modal="true" aria-labelledby="group-members-title" onClick={e=>e.stopPropagation()} style={{width:"min(100%,440px)",maxHeight:"80vh",overflowY:"auto",background:"var(--panel,#171923)",color:"var(--text,#fff)",border:"1px solid var(--border,rgba(255,255,255,.12))",borderRadius:20,padding:20}}>
+            <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}>
+              <h2 id="group-members-title">Group members ({groupMembers.length})</h2>
+              <button type="button" aria-label="Close members" onClick={()=>setGroupMembersOpen(false)}>✕</button>
+            </header>
+            {groupMembersBusy ? <p role="status">Loading members…</p> : groupMembersError ? <p role="alert">{groupMembersError}</p> : groupMembers.length ? groupMembers.map(member=><div key={member.id} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 0",borderBottom:"1px solid var(--border,rgba(255,255,255,.1))"}}><span aria-hidden="true" style={{width:38,height:38,borderRadius:"50%",display:"grid",placeItems:"center",background:"var(--accent,#8055e8)"}}>{member.displayName?.charAt(0)?.toUpperCase()||"?"}</span><span><strong>{member.displayName}</strong><br/><small>@{member.publicUsername||member.username}</small></span></div>) : <p>No members found.</p>}
+            {groupMembers.some(member=>member.id===userId) && <form onSubmit={async e=>{e.preventDefault();if(!groupInviteUsername.trim()||groupInviteBusy)return;setGroupInviteBusy(true);setGroupMembersError("");try{const result=await api(`/api/conversations/${activeConversation.id}/members`,{method:"POST",body:JSON.stringify({username:groupInviteUsername.trim()})});setGroupMembers(previous=>previous.some(member=>member.id===result.member.id)?previous:[...previous,result.member]);setGroupInviteUsername("");}catch(error){setGroupMembersError(error instanceof Error?error.message:"Could not invite this person.");}finally{setGroupInviteBusy(false);}}} style={{display:"flex",gap:8,marginTop:16}}>
+              <input aria-label="Invite by username" value={groupInviteUsername} onChange={e=>setGroupInviteUsername(e.target.value)} placeholder="@username" maxLength={24} style={{minWidth:0,flex:1}}/>
+              <button type="submit" disabled={groupInviteBusy||!groupInviteUsername.trim()}>{groupInviteBusy?"Adding…":"Invite"}</button>
+            </form>}
+            {groupMembersError && <p role="alert">{groupMembersError}</p>}
+          </section>
+        </div>
       )}
 
       {activeTab === "profile" && (
