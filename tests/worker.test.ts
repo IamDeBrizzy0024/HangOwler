@@ -439,6 +439,43 @@ test("group reports reject non-members and short reasons", async () => {
   assert.equal((await call(invalid.env, `/api/conversations/${conversationId}/report`, await authed({ method: "POST", body: JSON.stringify({ reason: "bad" }) }))).status, 400);
 });
 
+test("group owners create pending invitations instead of adding members immediately", async () => {
+  const conversationId = "77777777-7777-4777-8777-777777777777";
+  const invited = { id: "88888888-8888-4888-8888-888888888888" };
+  const db = fakeDb([
+    userRule,
+    { match: /SELECT role FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ role: "owner" }) },
+    { match: /SELECT is_group FROM conversations WHERE id = \?/, first: () => ({ is_group: 1 }) },
+    { match: /SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE public_username = \?/, first: () => invited },
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => null }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, `/api/conversations/${conversationId}/members`, await authed({ method: "POST", body: JSON.stringify({ username: "friend_1" }) }));
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { invited: true });
+  assert.ok(db.writes.some(write => write.sql.includes("INSERT INTO group_invites")));
+  assert.equal(db.writes.some(write => write.sql.includes("INSERT OR IGNORE INTO conversation_members")), false);
+});
+
+test("invitees can accept a pending group invitation", async () => {
+  const conversationId = "77777777-7777-4777-8777-777777777777";
+  const db = fakeDb([userRule, { match: /SELECT id FROM group_invites WHERE conversation_id=\? AND invitee_id=\? AND status='pending'/, first: () => ({ id: "invite-id" }) }]);
+  const { env } = makeEnv(db);
+  const response = await call(env, `/api/conversations/${conversationId}/invites/accept`, await authed({ method: "POST", body: "{}" }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { accepted: true });
+  assert.ok(db.writes.some(write => write.sql.includes("INSERT OR IGNORE INTO conversation_members")));
+  assert.ok(db.writes.some(write => write.sql.includes("UPDATE group_invites SET status='accepted'")));
+});
+
+test("invitees can list only their own pending group invitations", async () => {
+  const db = fakeDb([userRule, { match: /FROM group_invites gi JOIN conversations/, all: () => [{ id: "invite-id", conversation_id: "77777777-7777-4777-8777-777777777777", title: "Friends", inviter_name: "Owl" }] }]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/group-invites", await authed());
+  assert.equal(response.status, 200);
+  assert.equal((await response.json() as {invites:Array<{title:string}>}).invites[0].title, "Friends");
+});
+
 test("private channel invitations are restricted to channel owners and target valid public usernames", async () => {
   const channelId = "33333333-3333-4333-8333-333333333333";
   const invited = { id: "44444444-4444-4444-8444-444444444444" };
