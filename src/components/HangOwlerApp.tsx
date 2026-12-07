@@ -152,6 +152,7 @@ export function HangOwlerApp() {
   const [createConversationError, setCreateConversationError] = useState("");
   const [newChatName, setNewChatName] = useState("");
   const [newChatIsGroup, setNewChatIsGroup] = useState(false);
+  const [selectedGroupMembers, setSelectedGroupMembers] = useState<string[]>([]);
   const [userSearchResults, setUserSearchResults] = useState<Array<{ id: string; username: string; displayName: string }>>([]);
   const [userSearchLoading, setUserSearchLoading] = useState(false);
   const [contactMatches, setContactMatches] = useState<Array<{ id: string; username: string; displayName: string; bio?: string }>>([]);
@@ -234,7 +235,10 @@ export function HangOwlerApp() {
       contacts?: { select: (properties: string[], options?: { multiple?: boolean }) => Promise<Array<{ name?: string[]; email?: string[]; tel?: string[] }>> };
     };
     if (!picker.contacts?.select) {
-      setContactImportMessage("Contact import is supported in compatible mobile browsers. You can still search by name or username below.");
+      setContactImportMessage("Your browser cannot open the address-book picker. Search HangOwler members by name or @username instead.");
+      setCreatingChat(true);
+      setNewChatIsGroup(false);
+      setNewChatName("");
       return;
     }
     setContactImportBusy(true);
@@ -620,7 +624,7 @@ export function HangOwlerApp() {
 
   useEffect(() => {
     const query = newChatName.trim().replace(/^@/, "");
-    if (!authToken || newChatIsGroup || query.length < 2) {
+    if (!authToken || query.length < 2) {
       setUserSearchResults([]);
       setUserSearchLoading(false);
       return;
@@ -639,7 +643,7 @@ export function HangOwlerApp() {
       }
     }, 250);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [authToken, creatingChat, newChatIsGroup, newChatName]);
+  }, [authToken, creatingChat, newChatName]);
 
   async function handleCreateConversation(e: React.FormEvent) {
     e.preventDefault();
@@ -660,9 +664,15 @@ export function HangOwlerApp() {
       if (authToken) {
         const data = await api("/api/conversations", { method: "POST", body: JSON.stringify({ title: cleaned, isGroup: newChatIsGroup }) });
         const newConv: Conversation = { ...data.conversation, messages: [] };
+        if (newChatIsGroup && selectedGroupMembers.length) {
+          const inviteResults = await Promise.allSettled(selectedGroupMembers.map(username => api(`/api/conversations/${newConv.id}/members`, { method: "POST", body: JSON.stringify({ username }) })));
+          const failedInvites = inviteResults.filter(result => result.status === "rejected").length;
+          if (failedInvites) setCreateConversationError(`Group created, but ${failedInvites} invitation(s) could not be sent. You can invite those members from Group options.`);
+        }
         setConversations(prev => [newConv, ...prev.filter(item => item.id !== newConv.id)]);
         setNewChatName("");
         setNewChatIsGroup(false);
+        setSelectedGroupMembers([]);
         setCreatingChat(false);
         openConversation(newConv.id);
         return;
@@ -1237,7 +1247,16 @@ export function HangOwlerApp() {
               {newChatIsGroup ? (
                 <form className="contact-picker-form" onSubmit={handleCreateConversation}>
                   <label>{appText.groupName}<input type="text" maxLength={80} required value={newChatName} onChange={e => { setNewChatName(e.target.value); setCreateConversationError(""); }} placeholder={appText.groupPlaceholder} /></label>
-                  <p className="contact-picker-hint">{appText.inviteLater}</p>
+                  <label className="group-member-search">Add people now (optional)
+                    <input type="search" value={newChatName /* group name remains above; search uses separate field */} onChange={e => setNewChatName(e.target.value)} placeholder="Search @username or name..." />
+                  </label>
+                  <div className="contact-directory-list group-member-results">
+                    {userSearchResults.map(person => <label className="group-member-option" key={person.id}>
+                      <input type="checkbox" checked={selectedGroupMembers.includes(person.username)} onChange={e => setSelectedGroupMembers(prev => e.target.checked ? [...prev, person.username] : prev.filter(name => name !== person.username))} />
+                      <span><strong>{person.displayName}</strong><small>@{person.username}</small></span>
+                    </label>)}
+                  </div>
+                  <p className="contact-picker-hint">{selectedGroupMembers.length} member(s) selected. You can also invite people after creating the group.</p>
                   {createConversationError && <p className="contact-picker-error" role="alert">{createConversationError}</p>}
                   <button className="contact-start-button" type="submit" disabled={creatingConversation || !newChatName.trim()}>{creatingConversation ? "Creating…" : appText.createGroup}</button>
                 </form>
