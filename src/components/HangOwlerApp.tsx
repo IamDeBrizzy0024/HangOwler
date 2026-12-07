@@ -5,7 +5,9 @@ import { CONTACTS_TEXT, GOOGLE_SETUP_TEXT } from "../contactsText";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { initializeApp } from "firebase/app";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signOut, browserLocalPersistence, setPersistence } from "firebase/auth";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+type HangOwlerNativeRinger = { startIncomingAlert(): Promise<void>; stopIncomingAlert(): Promise<void> };
+const HangOwlerRinger = registerPlugin<HangOwlerNativeRinger>("HangOwlerPush");
 import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 import { firebaseConfig } from "../firebase";
 import { CallController, type CallState } from "../calls";
@@ -1159,6 +1161,16 @@ export function HangOwlerApp() {
   const lastLoggedCall = useRef<string | null>(null);
   const callT = callText(authLanguage);
   useEffect(() => callController.subscribe(setCallState), [callController]);
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    if (callState.phase === "ringing" && callState.direction === "incoming") {
+      void HangOwlerRinger.startIncomingAlert().catch(() => undefined);
+    } else {
+      void HangOwlerRinger.stopIncomingAlert().catch(() => undefined);
+    }
+    return () => { void HangOwlerRinger.stopIncomingAlert().catch(() => undefined); };
+  }, [callState.phase, callState.direction]);
+
   useEffect(() => {
     if (!callsEnabled || !profile.isAuthenticated) return;
     callController.startInbox();
