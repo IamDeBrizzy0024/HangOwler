@@ -527,14 +527,49 @@ export function HangOwlerApp() {
     saveHangOwlerState({ conversations, preferences, profile });
   }, [conversations, preferences, profile]);
 
-  // Back button / history handler: closes open chat or steps back from settings subviews; NEVER signs out
+  // In-app back stack. Every forward step (open a chat, leave the Chats tab, open a settings sub-view or the
+  // new-chat form) pushes one browser-history entry, so the Android back button / browser back steps back
+  // through the app instead of leaving it. Back on the Chats list is the only place that exits the app.
+  type NavSnapshot = { tab: TabKey; chat: string | null; settings: SettingsSubView; creating: boolean };
+  const navSnapshot: NavSnapshot = { tab: activeTab, chat: activeChatId, settings: settingsView, creating: creatingChat };
+  const navStack = useRef<NavSnapshot[]>([]);
+  const navLast = useRef<NavSnapshot>(navSnapshot);
+  const navApplyingPop = useRef(false);
+  const navSwallowPop = useRef(false);
+  const sameNav = (x: NavSnapshot, y: NavSnapshot) => x.tab === y.tab && x.chat === y.chat && x.settings === y.settings && x.creating === y.creating;
+
+  useEffect(() => {
+    if (!authToken) { navStack.current = []; navLast.current = navSnapshot; return; }
+    if (navApplyingPop.current) { navApplyingPop.current = false; navLast.current = navSnapshot; return; }
+    if (sameNav(navLast.current, navSnapshot)) return;
+    const top = navStack.current[navStack.current.length - 1];
+    if (top && sameNav(top, navSnapshot)) {
+      // The UI itself went "back" (e.g. a back arrow, or a chat was left/deleted): consume the matching history entry.
+      navStack.current.pop();
+      navSwallowPop.current = true;
+      window.history.back();
+    } else if (navLast.current.tab !== navSnapshot.tab && navLast.current.tab !== "chats" && navSnapshot.tab !== "chats" && navLast.current.chat === null && navSnapshot.chat === null && navLast.current.settings === navSnapshot.settings && navLast.current.creating === navSnapshot.creating) {
+      // Switching between non-Chats tabs does not add history entries.
+    } else {
+      navStack.current.push(navLast.current);
+      window.history.pushState({ hangowlerNav: navStack.current.length }, "");
+    }
+    navLast.current = navSnapshot;
+  });
+
   useEffect(() => {
     function handlePopState() {
+      if (navSwallowPop.current) { navSwallowPop.current = false; return; }
       setMenuOpen(false);
       setEmojiOpen(false);
-      setActiveChatId((current) => (current ? null : current));
-      setCreatingChat(false);
-      setSettingsView((current) => (current !== "menu" ? "menu" : current));
+      const previous = navStack.current.pop();
+      if (!previous) return; // nothing left in the app: let the platform handle back (exits from the Chats list)
+      navApplyingPop.current = true;
+      setActiveTab(previous.tab);
+      setActiveChatId(previous.chat);
+      setSettingsView(previous.settings);
+      setCreatingChat(previous.creating);
+      setAttachedFile(null);
     }
 
     window.addEventListener("popstate", handlePopState);
@@ -567,7 +602,6 @@ export function HangOwlerApp() {
   }, [conversations, filterType, searchTerm]);
 
   function openConversation(id: string) {
-    window.history.pushState({ chatId: id }, "", `#chat-${id}`);
     setMenuOpen(false);
     setEmojiOpen(false);
     setAttachedFile(null);

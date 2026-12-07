@@ -56,6 +56,7 @@ jobs:
           cp android-native/ApkUpdatePlugin.java android/app/src/main/java/com/hangowler/beta/
           cp android-native/MainActivity.java android/app/src/main/java/com/hangowler/beta/
           cp android-native/file_paths.xml android/app/src/main/res/xml/
+          cp -r android-native/res/. android/app/src/main/res/
           python3 - <<'PY'
           from pathlib import Path
           p=Path("android/app/src/main/AndroidManifest.xml")

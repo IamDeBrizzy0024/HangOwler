@@ -279,6 +279,35 @@ await check("in-app updates: version.json is served uncached, the service worker
   await shot(page, "screen-en-settings-updates");
 });
 
+await check("back button steps back inside the app (chat -> list, settings sub-view -> menu, other tab -> Chats) instead of leaving it", async () => {
+  const page = await newUser("A");
+  await page.locator(".bottom-nav").waitFor({ timeout: 20000 });
+  const startUrl = page.url();
+  const tab = (i: number) => page.locator(".bottom-nav .nav-tab").nth(i);
+  // Settings sub-view -> menu -> Chats
+  await tab(3).click();
+  await page.locator(".settings-menu-row").first().click();
+  await page.locator(".settings-back").waitFor();
+  await page.goBack();
+  await page.locator(".settings-menu-list").waitFor({ timeout: 5000 });
+  await page.goBack();
+  await page.locator(".thread-list-redesign, .chats-screen-redesign").first().waitFor({ timeout: 5000 });
+  expect(page.url() === startUrl && (await tab(0).getAttribute("class"))?.includes("active"), "back from Settings did not return to the Chats tab inside the app");
+  // Chat -> list
+  const thread = page.locator(".thread-item-redesign").first();
+  if (await thread.count()) {
+    await thread.click();
+    await page.locator(".chat-room-header").first().waitFor({ timeout: 5000 });
+    await page.goBack();
+    await page.locator(".bottom-nav").waitFor({ timeout: 5000 });
+    expect(page.url() === startUrl, "back from a chat left the app view");
+  }
+  // Contacts -> Chats via back, then still in the app
+  await tab(2).click();
+  await page.goBack();
+  expect((await tab(0).getAttribute("class"))?.includes("active"), "back from Contacts did not return to Chats");
+});
+
 await check("Permissions-Policy allows microphone and camera for the app origin", async () => {
   const response = await fetch(base + "/");
   expect(response.headers.get("permissions-policy")?.includes("microphone=(self)") && response.headers.get("permissions-policy")?.includes("camera=(self)"), `got ${response.headers.get("permissions-policy")}`);
