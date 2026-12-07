@@ -822,7 +822,7 @@ export function HangOwlerApp() {
     const trimmed = draftText.trim();
     if (!trimmed && !attachedFile) return;
     if (attachedFile && attachedFile.size > (authToken ? 1024 * 1024 : 3 * 1024 * 1024)) {
-      alert(authToken ? "Cloud attachments are limited to 1 MB." : "Please choose a file smaller than 3 MB for now.");
+      alert(authToken ? "Photos and videos are currently limited to 1 MB each while cloud media storage is being prepared." : "Please choose a file smaller than 3 MB for now.");
       return;
     }
 
@@ -1182,11 +1182,14 @@ export function HangOwlerApp() {
               {msg.text && <p>{msg.text}</p>}
               {msg.attachmentName && (!activeConversation.isGroup || groupChatSettings[activeConversation.id]?.mediaVisible !== false) && (
                 <div className="message-attachment">
-                  <small>Attachment: {msg.attachmentName}</small>
-                  {msg.attachmentDataUrl && (
-                    <a href={msg.attachmentDataUrl} download={msg.attachmentName}>
-                      Open / Download file
+                  {msg.attachmentDataUrl?.startsWith("data:image/") ? (
+                    <a className="chat-media-link" href={msg.attachmentDataUrl} target="_blank" rel="noreferrer" aria-label="Open photo">
+                      <img className="chat-media-image" src={msg.attachmentDataUrl} alt={msg.attachmentName} loading="lazy" />
                     </a>
+                  ) : msg.attachmentDataUrl?.startsWith("data:video/") ? (
+                    <video className="chat-media-video" src={msg.attachmentDataUrl} controls playsInline preload="metadata" aria-label={msg.attachmentName} />
+                  ) : (
+                    <><small>📎 {msg.attachmentName}</small>{msg.attachmentDataUrl && <a href={msg.attachmentDataUrl} download={msg.attachmentName}>Open / Download file</a>}</>
                   )}
                 </div>
               )}
@@ -1248,7 +1251,7 @@ export function HangOwlerApp() {
 
         <form className="chat-input-bar" onSubmit={handleSendMessage}>
           <input ref={fileInputRef} type="file" accept="application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
-          <input ref={photoInputRef} type="file" accept="image/*,video/*" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
+          <input ref={photoInputRef} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
           <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
           <button type="button" aria-label="Attach" title="Attach" className="composer-icon-button" onClick={() => { setEmojiOpen(false); setStickerOpen(false); setAttachmentMenuOpen((prev) => !prev); }}>📎</button>
           <button type="button" aria-label="Stickers" title="Stickers" className="composer-icon-button" onClick={() => { setEmojiOpen(false); setAttachmentMenuOpen(false); setStickerOpen((prev) => !prev); }}>🩷</button>
