@@ -62,6 +62,7 @@ export class CallController {
   private state: CallState = idle();
   private listeners = new Set<(state: CallState) => void>();
   private inboxListeners = new Set<(connected: boolean) => void>();
+  private inboxListeners = new Set<(connected: boolean) => void>();
   private pc: RTCPeerConnection | null = null;
   private inbox: WebSocket | null = null;
   private inboxWanted = false;
