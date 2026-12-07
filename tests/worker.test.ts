@@ -409,6 +409,19 @@ test("reading a conversation records a read receipt for the authenticated member
   assert.ok(db.writes.some(write => write.sql.includes("conversation_read_receipts") && write.args[1] === owl.id));
 });
 
+test("a member can revoke their own conversation read receipt", async () => {
+  const conversationId = "66666666-6666-4666-8666-666666666666";
+  const db = fakeDb([
+    userRule,
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, `/api/conversations/${conversationId}/read`, await authed({ method: "DELETE" }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { read: false });
+  assert.ok(db.writes.some(write => write.sql.includes("DELETE FROM conversation_read_receipts") && write.args[1] === owl.id));
+});
+
 test("reading a conversation is denied to non-members", async () => {
   const db = fakeDb([userRule, { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => null }]);
   const { env } = makeEnv(db);
