@@ -1529,3 +1529,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .contacts-discover-cta span{font-size:1.25rem;transition:transform .18s ease}
 .contacts-discover-cta:active span{transform:translateX(3px)}
 .hangowler-main[data-theme="light"] .contacts-discover-cta{color:#6841b5!important}
+
+
+/* Native-feeling bottom navigation: prevent browser text selection on long press */
+.bottom-nav,
+.bottom-nav * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.bottom-nav button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
