@@ -4,7 +4,13 @@ import { CallController, mediaErrorCode, type CallState } from "../src/calls.ts"
 import { CALL_KEYS, CALL_TRANSLATIONS, callText } from "../src/callText.ts";
 
 // ── minimal browser fakes ────────────────────────────────────────────────────
-class FakeTrack { enabled = true; stopped = false; kind: string; constructor(kind: string) { this.kind = kind; } stop() { this.stopped = true; } toJSON() { return {}; } }
+class FakeTrack {
+  enabled = true; stopped = false; kind: string; deviceId: string;
+  constructor(kind: string, deviceId = "") { this.kind = kind; this.deviceId = deviceId; }
+  stop() { this.stopped = true; }
+  getSettings() { return { deviceId: this.deviceId }; }
+  toJSON() { return {}; }
+}
 class FakeStream {
   tracks: FakeTrack[];
   constructor(tracks: FakeTrack[] = []) { this.tracks = tracks; }
@@ -16,7 +22,12 @@ class FakePeer {
   connectionState = "new"; signalingState = "stable"; remoteDescription: unknown = null; closed = false; candidates: unknown[] = [];
   ontrack: unknown; onicecandidate: unknown; onconnectionstatechange: unknown;
   constructor() { peers.push(this); }
-  addTrack() {} getSenders() { return []; }
+  senders: Array<{ track: FakeTrack; replaceTrack: (track: FakeTrack) => Promise<void> }> = [];
+  addTrack(track: FakeTrack) {
+    const sender = { track, replaceTrack: async (next: FakeTrack) => { sender.track = next; } };
+    this.senders.push(sender);
+  }
+  getSenders() { return this.senders; }
   async createOffer() { return { type: "offer", sdp: "v=0 offer" }; } async createAnswer() { return { type: "answer", sdp: "v=0 answer" }; }
   async setLocalDescription() {} async setRemoteDescription(d: unknown) { this.remoteDescription = d; }
   async addIceCandidate(c: unknown) { this.candidates.push(c); } close() { this.closed = true; }
@@ -26,8 +37,18 @@ let mediaError: { name: string } | null = null;
 function installBrowser() {
   Object.assign(globalThis, { window: { isSecureContext: true, location: { protocol: "https:", host: "hangowler.test" } }, RTCPeerConnection: FakePeer, MediaStream: FakeStream });
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { mediaDevices: {
-    getUserMedia: async (c: { video: unknown }) => { if (mediaError) throw mediaError; const s = new FakeStream([new FakeTrack("audio"), ...(c.video ? [new FakeTrack("video")] : [])]); streams.push(s); return s; },
-    enumerateDevices: async () => [{ kind: "videoinput" }, { kind: "videoinput" }]
+    getUserMedia: async (c: any) => {
+      if (mediaError) throw mediaError;
+      const selector = c.video?.deviceId?.exact;
+      const facing = typeof c.video?.facingMode === "string" ? c.video.facingMode : (c.video?.facingMode?.exact ?? c.video?.facingMode?.ideal);
+      const deviceId = selector ?? (facing === "environment" ? "back-camera" : "front-camera");
+      const s = new FakeStream([...(c.audio ? [new FakeTrack("audio")] : []), ...(c.video ? [new FakeTrack("video", deviceId)] : [])]);
+      streams.push(s); return s;
+    },
+    enumerateDevices: async () => [
+      { kind: "videoinput", deviceId: "front-camera", label: "Front camera" },
+      { kind: "videoinput", deviceId: "back-camera", label: "Back camera" }
+    ]
   } } });
 }
 function setup(delivered = 1) {
@@ -170,6 +191,26 @@ test("an outgoing call that the peer rejects or finds busy ends with that reason
     assert.equal(controller.getState().error, error);
     assert.ok(streams[0].tracks.every((t) => t.stopped));
   }
+});
+
+test("switchCamera replaces the front camera with the rear camera and back again", async () => {
+  const { controller } = setup();
+  await controller.startCall(CONV, PEER, "Peer", "video");
+  const pc = peers[0] as any;
+  const sender = pc.getSenders().find((entry: any) => entry.track?.kind === "video");
+  const frontTrack = sender.track as FakeTrack;
+  assert.equal(frontTrack.getSettings().deviceId, "front-camera");
+
+  await controller.switchCamera();
+  assert.equal(sender.track.getSettings().deviceId, "back-camera");
+  assert.equal(frontTrack.stopped, true);
+  assert.equal(controller.getState().localStream?.getVideoTracks()[0].getSettings().deviceId, "back-camera");
+
+  const backTrack = sender.track as FakeTrack;
+  await controller.switchCamera();
+  assert.equal(sender.track.getSettings().deviceId, "front-camera");
+  assert.equal(backTrack.stopped, true);
+  controller.endCall();
 });
 
 test("mute and camera toggles act on the real tracks", async () => {
