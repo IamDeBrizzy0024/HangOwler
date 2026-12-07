@@ -270,6 +270,8 @@ export function HangOwlerApp() {
   const [userId, setUserId] = useState("");
   const [authToken, setAuthToken] = useState<string>("cookie-session");
   const [authLoading, setAuthLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(false);
+  const [dataLoadError, setDataLoadError] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [authLanguage, setAuthLanguage] = useState<AuthLanguage>(() => (["en", "sw", "fr", "ar", "pt", "es"].includes(window.localStorage.getItem("hangowler_auth_language") ?? "") ? window.localStorage.getItem("hangowler_auth_language") as AuthLanguage : "en"));
   const authText = { ...AUTH_TRANSLATIONS[authLanguage], ...AUTH_EXTRA[authLanguage] };
@@ -302,9 +304,9 @@ export function HangOwlerApp() {
   async function api(path: string, options: RequestInit = {}) {
     const response = await fetch(path, {
       ...options,
-      // The Worker authenticates API calls with its HttpOnly session cookie.
-      // Include it explicitly so browser/Preview contexts do not silently omit it.
+      // Always send the authenticated session cookie and bypass stale cached API responses.
       credentials: "include",
+      cache: "no-store",
       headers: { "content-type": "application/json", ...(options.headers ?? {}) },
     });
     const data = await response.json().catch(() => ({}));
@@ -437,21 +439,32 @@ export function HangOwlerApp() {
     }
   }
 
-  async function loadRemoteConversations(token: string, currentUserId: string) {
-    const response = await fetch("/api/conversations", { credentials: "include" });
-    if (!response.ok) throw new Error("Could not load your conversations.");
-    const data = await response.json();
-    const remote = await Promise.all((data.conversations ?? []).map(async (item: { id: string; title: string; is_group: number; peer_id?: string | null; last_message?: string }) => {
-      const messagesResponse = await fetch(`/api/conversations/${item.id}/messages`, { headers: { } });
-      const messagesData = messagesResponse.ok ? await messagesResponse.json() : { messages: [] };
-      let clearedAt = "";
-      try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[item.id] ?? ""; } catch { /* ignore damaged local cache */ }
-      const visibleMessages = (messagesData.messages ?? []).filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
-      const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null; reply_to_message_id?:string|null; reply_to_text?:string|null; reply_to_sender_id?:string|null }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [], replyToMessageId:m.reply_to_message_id ?? undefined, replyToText:m.reply_to_text ?? undefined, replyToSenderId:m.reply_to_sender_id ?? undefined }));
-      const latest = visibleMessages[visibleMessages.length - 1];
-      return { id: item.id, title: item.title, isGroup: !!item.is_group, peerId: item.peer_id ?? undefined, lastMessage: latest?.text || latest?.attachment_name || "No messages yet", messages };
-    }));
-    setConversations(remote);
+  async function loadRemoteConversations(_token: string, currentUserId: string) {
+    setDataLoading(true);
+    setDataLoadError("");
+    try {
+      const data = await api("/api/conversations");
+      if (!Array.isArray(data.conversations)) throw new Error("The server returned an invalid conversations response.");
+      const remote = await Promise.all(data.conversations.map(async (item: { id: string; title: string; is_group: number; peer_id?: string | null; last_message?: string }) => {
+        if (!item?.id) throw new Error("A conversation record is missing its ID.");
+        const messagesData = await api(`/api/conversations/${item.id}/messages`);
+        if (!Array.isArray(messagesData.messages)) throw new Error("The server returned invalid messages for a conversation.");
+        let clearedAt = "";
+        try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[item.id] ?? ""; } catch { /* ignore damaged local cache */ }
+        const visibleMessages = messagesData.messages.filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
+        const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null; reply_to_message_id?:string|null; reply_to_text?:string|null; reply_to_sender_id?:string|null }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [], replyToMessageId:m.reply_to_message_id ?? undefined, replyToText:m.reply_to_text ?? undefined, replyToSenderId:m.reply_to_sender_id ?? undefined }));
+        const latest = visibleMessages[visibleMessages.length - 1];
+        return { id: item.id, title: item.title, isGroup: !!item.is_group, peerId: item.peer_id ?? undefined, lastMessage: latest?.text || latest?.attachment_name || "No messages yet", messages };
+      }));
+      setConversations(remote);
+      setDataLoadError("");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "HangOwler could not load your conversations and messages.";
+      setDataLoadError(message);
+      throw error;
+    } finally {
+      setDataLoading(false);
+    }
   }
 
   async function finishFirebaseIdToken(idToken: string, emailVerified: boolean) {
@@ -718,9 +731,7 @@ export function HangOwlerApp() {
     let markedRead = false;
     const refresh = async () => {
       try {
-        const response = await fetch(`/api/conversations/${activeChatId}/messages`, { headers: { } });
-        if (!response.ok) return;
-        const data = await response.json();
+        const data = await api(`/api/conversations/${activeChatId}/messages`);
         if (stopped) return;
         let clearedAt = "";
         try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[activeChatId] ?? ""; } catch { /* ignore damaged local cache */ }
@@ -1537,6 +1548,7 @@ export function HangOwlerApp() {
             <input type="search" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder={appText.search} aria-label={appText.search} />
           </div>
 
+          {dataLoadError && <div role="alert" className="data-load-alert" style={{margin:"0 0 14px",padding:"12px 14px",borderRadius:14,border:"1px solid var(--border,rgba(255,255,255,.14))",background:"var(--panel,rgba(255,255,255,.05))"}}><p style={{margin:"0 0 8px"}}>{dataLoadError}</p><button type="button" disabled={dataLoading} onClick={()=>{if(authToken&&userId)void loadRemoteConversations(authToken,userId).catch(()=>undefined);}}>{dataLoading?"Loading…":"Retry loading chats"}</button></div>}
           <div className="chats-section-label">{appText.chatsSection}</div>
           <div className="filter-row chat-filter-redesign" role="group" aria-label="Chat filters">
             <button type="button" aria-pressed={filterType === "all"} className={filterType === "all" ? "active" : ""} onClick={() => setFilterType("all")}>{appText.all} <span>{conversations.length}</span></button>
