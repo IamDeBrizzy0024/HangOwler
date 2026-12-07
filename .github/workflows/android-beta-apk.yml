@@ -58,8 +58,10 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - name: Generate Android project and add native updater
         run: |
-          npx cap add android --config capacitor.config.beta.ts
-          npx cap sync android --config capacitor.config.beta.ts
+          # Capacitor 7 does not accept --config on cap add/sync; select the beta config for this isolated CI build.
+          cp capacitor.config.beta.ts capacitor.config.ts
+          npx cap add android
+          npx cap sync android
           echo 'Checking Capacitor discovered the native Firebase Authentication plugin...'
           test -s android/app/src/main/assets/capacitor.plugins.json
           grep -q 'FirebaseAuthentication' android/app/src/main/assets/capacitor.plugins.json
