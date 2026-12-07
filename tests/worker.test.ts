@@ -396,6 +396,27 @@ test("location sharing requires explicit per-recipient approval and can be stopp
   assert.deepEqual(await stop.json(), { stopped: true });
 });
 
+test("reading a conversation records a read receipt for the authenticated member", async () => {
+  const conversationId = "66666666-6666-4666-8666-666666666666";
+  const db = fakeDb([
+    userRule,
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, `/api/conversations/${conversationId}/read`, await authed({ method: "POST", body: "{}" }));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json() as {read:boolean}).read, true);
+  assert.ok(db.writes.some(write => write.sql.includes("conversation_read_receipts") && write.args[1] === owl.id));
+});
+
+test("reading a conversation is denied to non-members", async () => {
+  const db = fakeDb([userRule, { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => null }]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/conversations/66666666-6666-4666-8666-666666666666/read", await authed({ method: "POST", body: "{}" }));
+  assert.equal(response.status, 404);
+  assert.equal(db.writes.length, 0);
+});
+
 test("group reports are stored server-side only for authenticated group members", async () => {
   const conversationId = "55555555-5555-4555-8555-555555555555";
   const db = fakeDb([
