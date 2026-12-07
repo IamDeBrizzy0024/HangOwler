@@ -343,9 +343,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     const input = await body(request);
     const displayName = typeof input?.displayName === "string" ? input.displayName.trim() : user!.display_name;
     const bio = typeof input?.bio === "string" ? input.bio.trim() : (user!.bio ?? "");
-    const profileVisibility = input?.profileVisibility === undefined ? (user!.profile_visibility ?? "public") : input.profileVisibility;
+    const requestedVisibility = input?.profileVisibility;
+    if (requestedVisibility !== undefined && requestedVisibility !== "public" && requestedVisibility !== "private") return error("Choose public or private profile visibility.");
+    const profileVisibility: "public" | "private" = requestedVisibility ?? user!.profile_visibility ?? "public";
     if (!displayName || displayName.length > 40 || bio.length > 160) return error("Please check your display name and bio lengths.");
-    if (profileVisibility !== "public" && profileVisibility !== "private") return error("Choose public or private profile visibility.");
     await env.DB.prepare("UPDATE users SET display_name = ?, bio = ?, profile_visibility = ? WHERE id = ?").bind(displayName, bio, profileVisibility, user!.id).run();
     const updated = { ...user!, display_name: displayName, bio, profile_visibility: profileVisibility };
     return json({ user: publicUser(updated) });
