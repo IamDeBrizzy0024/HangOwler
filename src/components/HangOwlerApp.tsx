@@ -736,6 +736,21 @@ export function HangOwlerApp() {
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [authToken, creatingChat, newChatIsGroup, newChatName, groupMemberSearch]);
 
+  async function startPrivateChatWith(username: string) {
+    if (creatingConversation) return;
+    setCreatingConversation(true);
+    setCreateConversationError("");
+    try {
+      const data = await api("/api/conversations", { method: "POST", body: JSON.stringify({ title: username, isGroup: false }) });
+      const newConv: Conversation = { ...data.conversation, messages: [] };
+      setConversations(prev => [newConv, ...prev.filter(item => item.id !== newConv.id)]);
+      setNewChatName(""); setCreatingChat(false);
+      openConversation(newConv.id);
+    } catch (error) {
+      setCreateConversationError(error instanceof Error ? error.message : contactsText.startChatFailed);
+    } finally { setCreatingConversation(false); }
+  }
+
   async function handleCreateConversation(e: React.FormEvent) {
     e.preventDefault();
     if (creatingConversation) return;
@@ -756,7 +771,7 @@ export function HangOwlerApp() {
         const data = await api("/api/conversations", { method: "POST", body: JSON.stringify({ title: cleaned, isGroup: newChatIsGroup }) });
         const newConv: Conversation = { ...data.conversation, messages: [] };
         if (newChatIsGroup && selectedGroupMembers.length) {
-          const inviteResults = await Promise.allSettled(selectedGroupMembers.map(username => api(`/api/conversations/${newConv.id}/members`, { method: "POST", body: JSON.stringify({ username }) })));
+          const inviteResults = await Promise.allSettled(selectedGroupMembers.map(username => api(`/api/conversations/${newConv.id}/members`, { method: "POST", body: JSON.stringify({ userId: username }) })));
           const failedInvites = inviteResults.filter(result => result.status === "rejected").length;
           if (failedInvites) setCreateConversationError(`Group created, but ${failedInvites} invitation(s) could not be sent. You can invite those members from Group options.`);
         }
@@ -1321,40 +1336,42 @@ export function HangOwlerApp() {
             <div className="contact-picker" id="contact-picker">
               <div className="contact-picker-heading contact-picker-bar">
                 <button type="button" className="contact-picker-back" aria-label={appText.cancel} disabled={creatingConversation} onClick={() => { setCreatingChat(false); setNewChatName(""); setGroupMemberSearch(""); setSelectedGroupMembers([]); setCreateConversationError(""); }}>‹</button>
-                <h2>{newChatIsGroup ? appText.newGroup : appText.newChat}</h2>
+                <h2>{contactsText.selectContact}</h2>
               </div>
-              {newChatIsGroup ? (
-                <form className="contact-picker-form" onSubmit={handleCreateConversation}>
-                  <label>{appText.groupName}<input type="text" maxLength={80} required value={newChatName} onChange={e => { setNewChatName(e.target.value); setCreateConversationError(""); }} placeholder={appText.groupPlaceholder} /></label>
-                  <label className="group-member-search">{contactsText.addPeople}
-                    <input type="search" value={groupMemberSearch} onChange={e => setGroupMemberSearch(e.target.value)} placeholder={contactsText.memberSearch} />
-                  </label>
-                  <div className="contact-directory-list group-member-results">
-                    {userSearchResults.map(person => <label className="group-member-option" key={person.id}>
-                      <input type="checkbox" checked={selectedGroupMembers.includes(person.username)} onChange={e => setSelectedGroupMembers(prev => e.target.checked ? [...prev, person.username] : prev.filter(name => name !== person.username))} />
-                      <span><strong>{person.displayName}</strong><small>@{person.username}</small></span>
-                    </label>)}
-                  </div>
-                  <p className="contact-picker-hint">{contactsText.membersSelected.replace("{n}", String(selectedGroupMembers.length))}</p>
-                  {createConversationError && <p className="contact-picker-error" role="alert">{createConversationError}</p>}
-                  <button className="contact-start-button" type="submit" disabled={creatingConversation || !newChatName.trim()}>{creatingConversation ? contactsText.creating : appText.createGroup}</button>
-                </form>
-              ) : (
-                <form className="contact-directory" onSubmit={handleCreateConversation}>
-                  <label className="contact-directory-search"><span>⌕</span><input type="search" value={newChatName} onChange={e => setNewChatName(e.target.value)} placeholder={appText.searchPeople} /></label>
-                  {userSearchLoading && <p className="contact-picker-hint">{appText.searching}</p>}
-                  {newChatName.trim().length < 2 && <div className="contact-directory-empty"><strong>{appText.contactsHeading}</strong><p>{appText.typeTwo}</p></div>}
-                  {!userSearchLoading && newChatName.trim().length >= 2 && userSearchResults.length === 0 && <div className="contact-directory-empty"><strong>{appText.noPeople}</strong><p>{appText.tryName}</p></div>}
-                  <div className="contact-directory-list">
-                    {userSearchResults.map(person => <button type="button" className="contact-person-row" key={person.id} onClick={() => { setNewChatName(person.username); }}>
-                      <span className="contact-person-avatar">{person.displayName.trim().charAt(0).toUpperCase()}</span>
-                      <span className="contact-person-info"><strong>{person.displayName}</strong><small>@{person.username}</small></span>
-                      <span className="contact-person-arrow">›</span>
-                    </button>)}
-                  </div>
-                  {userSearchResults.some(person => person.username === newChatName.replace(/^@/, "").toLowerCase()) && <button className="contact-start-button" type="submit">{appText.startPrivate}</button>}
-                </form>
-              )}
+              {(() => {
+                const query = (newChatIsGroup ? groupMemberSearch : newChatName).trim();
+                const setQuery = (value: string) => { newChatIsGroup ? setGroupMemberSearch(value) : setNewChatName(value); setCreateConversationError(""); };
+                const searching = query.replace(/^@/, "").length >= 2;
+                const rows = searching
+                  ? userSearchResults.map(person => ({ key: person.id, userId: person.id, name: person.displayName, sub: `@${person.username}`, username: person.username, conversationId: conversations.find(item => !item.isGroup && item.peerId === person.id)?.id }))
+                  : knownPeople.filter(item => item.peerId).map(item => ({ key: item.id, userId: item.peerId as string, name: item.title, sub: item.lastMessage, username: "", conversationId: item.id }));
+                return (
+                  <form className="contact-directory" onSubmit={handleCreateConversation}>
+                    <label className="contact-directory-search"><span aria-hidden="true">⌕</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={appText.searchPeople} /></label>
+                    {userSearchLoading && <p className="contact-picker-hint">{appText.searching}</p>}
+                    {!searching && rows.length === 0 && <div className="contact-directory-empty"><strong>{contactsText.noChatsYet}</strong><p>{appText.typeTwo}</p></div>}
+                    {searching && !userSearchLoading && rows.length === 0 && <div className="contact-directory-empty"><strong>{appText.noPeople}</strong><p>{appText.tryName}</p></div>}
+                    <div className="contact-directory-list group-member-results">
+                      {rows.map(row => newChatIsGroup
+                        ? <label className="group-member-option" key={row.key}>
+                            <input type="checkbox" checked={selectedGroupMembers.includes(row.userId)} onChange={e => setSelectedGroupMembers(prev => e.target.checked ? [...prev, row.userId] : prev.filter(id => id !== row.userId))} />
+                            <span><strong>{row.name}</strong><small>{row.sub}</small></span>
+                          </label>
+                        : <button type="button" className="contact-person-row" key={row.key} disabled={creatingConversation} onClick={() => { if (row.conversationId) { setCreatingChat(false); setNewChatName(""); openConversation(row.conversationId); } else void startPrivateChatWith(row.username); }}>
+                            <span className="contact-person-avatar">{row.name.trim().slice(0, 2).toUpperCase()}</span>
+                            <span className="contact-person-info"><strong>{row.name}</strong><small>{row.sub}</small></span>
+                            <span className="contact-person-arrow">›</span>
+                          </button>)}
+                    </div>
+                    {createConversationError && <p className="contact-picker-error" role="alert">{createConversationError}</p>}
+                    {newChatIsGroup && <div className="group-create-footer">
+                      <p className="contact-picker-hint">{contactsText.membersSelected.replace("{n}", String(selectedGroupMembers.length))}</p>
+                      <input type="text" maxLength={80} required value={newChatName} onChange={e => { setNewChatName(e.target.value); setCreateConversationError(""); }} placeholder={appText.groupPlaceholder} aria-label={appText.groupName} />
+                      <button className="contact-start-button" type="submit" disabled={creatingConversation || !newChatName.trim()}>{creatingConversation ? contactsText.creating : appText.createGroup}</button>
+                    </div>}
+                  </form>
+                );
+              })()}
             </div>
           ) : (
             <div className="contacts-directory-home">
