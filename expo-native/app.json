@@ -14,14 +14,6 @@
       "permissions": [
         "INTERNET"
       ]
-    },
-    "plugins": [
-      "expo-build-properties"
-    ],
-    "extra": {
-      "eas": {
-        "projectId": ""
-      }
     }
   }
 }
