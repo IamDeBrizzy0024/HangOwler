@@ -692,6 +692,8 @@ export function HangOwlerApp() {
     catch (error) { setLocationStatus(error instanceof Error ? error.message : "Could not update location request."); }
   }
 
+  const callController = useMemo(() => new CallController(), []);
+
   useEffect(() => {
     if (!authToken || !activeChatId) return;
     let stopped = false;
@@ -725,8 +727,12 @@ export function HangOwlerApp() {
       socket.onmessage = event => {
         if (stopped) return;
         try {
-          const message = JSON.parse(String(event.data)) as { id: string; senderId: string; text: string; createdAt: string; attachmentName?: string|null; attachmentDataUrl?: string|null };
-          if (!message.id || typeof message.text !== "string") return;
+          const message = JSON.parse(String(event.data)) as { kind?: string; id?: string; senderId?: string; text?: string; createdAt?: string; attachmentName?: string|null; attachmentDataUrl?: string|null; conversationId?: string; senderName?: string; signal?: unknown };
+          if (message.kind === "call-signal") {
+            void callController.onSignal(message as Parameters<CallController["onSignal"]>[0]);
+            return;
+          }
+          if (!message.id || typeof message.text !== "string" || typeof message.createdAt !== "string") return;
           const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined, readByCount: 0 };
           if (message.senderId !== userId && document.visibilityState === "hidden" && preferences.notificationsEnabled && "Notification" in window && Notification.permission === "granted") {
             navigator.serviceWorker?.ready.then(registration => registration.showNotification("New HangOwler message", {
@@ -749,7 +755,7 @@ export function HangOwlerApp() {
       if (fallbackTimer !== undefined) window.clearInterval(fallbackTimer);
       socket?.close();
     };
-  }, [authToken, activeChatId, userId, preferences.notificationsEnabled, preferences.readReceipts]);
+  }, [authToken, activeChatId, userId, preferences.notificationsEnabled, preferences.readReceipts, callController]);
 
   useEffect(() => {
     if (activeTab === "contacts" && authToken) void refreshGroupInvites();
@@ -1144,8 +1150,8 @@ export function HangOwlerApp() {
 
   // Voice and video calling are enabled in Preview and the beta app.
   const callsEnabled = true;
-  const callController = useMemo(() => new CallController(), []);
   const [callState, setCallState] = useState<CallState>(() => callController.getState());
+  const [callInboxConnected, setCallInboxConnected] = useState(false);
   const [callHistory, setCallHistory] = useState<CallHistoryEntry[]>(() => {
     try { const saved = JSON.parse(window.localStorage.getItem("hangowler_call_history") || "[]"); return Array.isArray(saved) ? saved.filter((item: any) => item && typeof item.callId === "string" && typeof item.conversationId === "string" && typeof item.peerId === "string").slice(0,100) : []; } catch { return []; }
   });
@@ -1154,6 +1160,7 @@ export function HangOwlerApp() {
   const lastLoggedCall = useRef<string | null>(null);
   const callT = callText(authLanguage);
   useEffect(() => callController.subscribe(setCallState), [callController]);
+  useEffect(() => callController.subscribeInbox(setCallInboxConnected), [callController]);
   useEffect(() => {
     if (!callsEnabled || !profile.isAuthenticated) return;
     callController.startInbox();
@@ -1726,7 +1733,7 @@ export function HangOwlerApp() {
             <strong>{profile.displayName || profile.username}</strong>
             <span>@{profile.username}</span>
             {profile.bio?.trim() && <p>{profile.bio}</p>}
-            <span className={`profile-availability-badge ${profile.status.toLowerCase()}`}><i />{profile.status}</span>
+            <span className={`profile-availability-badge ${callInboxConnected ? "online" : "away"}`}><i />{callInboxConnected ? appText.online : appText.away}</span>
           </div>
           <div className="profile-stats-card">
             <div><b>—</b><small>Contacts</small></div>
