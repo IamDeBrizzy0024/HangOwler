@@ -1145,6 +1145,18 @@ export function HangOwlerApp() {
     return () => callController.stopInbox();
   }, [callsEnabled, profile.isAuthenticated, callController]);
   useEffect(() => {
+    const callId = callState.callId;
+    if (!callId) return;
+    if (callState.phase === "calling" || callState.phase === "ringing") { callStartTimes.current[callId] ??= Date.now(); return; }
+    if (callState.phase !== "ended" || lastLoggedCall.current === callId || !callState.conversationId || !callState.peerId || !callState.direction) return;
+    lastLoggedCall.current = callId;
+    const endedAt = Date.now();
+    const entry: CallHistoryEntry = { callId, conversationId: callState.conversationId, peerId: callState.peerId, peerName: callState.peerName, media: callState.media, direction: callState.direction, startedAt: callStartTimes.current[callId] ?? callState.connectedAt ?? endedAt, endedAt, connectedAt: callState.connectedAt, error: callState.error };
+    setCallHistory(previous => [entry, ...previous.filter(item => item.callId !== callId)].slice(0,100));
+    delete callStartTimes.current[callId];
+  }, [callState]);
+  useEffect(() => { try { window.localStorage.setItem("hangowler_call_history", JSON.stringify(callHistory)); } catch { /* device storage may be unavailable */ } }, [callHistory]);
+  useEffect(() => {
     document.documentElement.lang = authLanguage;
     document.documentElement.dir = authLanguage === "ar" ? "rtl" : "ltr";
   }, [authLanguage]);
