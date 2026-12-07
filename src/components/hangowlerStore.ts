@@ -10,6 +10,9 @@ export interface ChatMessage {
   deletedAt?: string;
   pinnedAt?: string;
   reactions?: Array<{ emoji: string; count: number }>;
+  replyToMessageId?: string;
+  replyToText?: string;
+  replyToSenderId?: string;
 }
 
 export interface Conversation {
