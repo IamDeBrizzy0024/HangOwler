@@ -21,7 +21,7 @@ const firebaseAuth = getAuth(firebaseApp);
 const firebasePersistenceReady = setPersistence(firebaseAuth, browserLocalPersistence);
 
 // Android's bundled WebView has a localhost origin. Route API and realtime traffic to the beta Worker.
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+const API_BASE_URL = (((import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL) ?? "").replace(/\/+$/, "");
 function apiUrl(path: string): string {
   return API_BASE_URL ? new URL(path, API_BASE_URL + "/").toString() : path;
 }
