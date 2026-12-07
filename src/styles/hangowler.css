@@ -1097,3 +1097,159 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .profile-screen-figma .profile-top-redesign>button{box-shadow:none!important}
 .settings-update-check{flex:none;border:0!important;border-radius:14px!important;background:#8b5cf6!important;color:#f8f6fc!important;font-size:12px;font-weight:600;padding:9px 14px!important}
 .settings-update-check:disabled{opacity:.6}
+
+/* Conversation room alignment and reliable contact/group actions (mobile + desktop). */
+.hangowler-chat-room{
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  height:100dvh;
+  min-height:0;
+  overflow:hidden;
+}
+.hangowler-chat-room .chat-room-header{
+  position:sticky;
+  inset-block-start:0;
+  z-index:30;
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-height:64px;
+  padding: max(10px,env(safe-area-inset-top)) 14px 10px;
+  background:#1b1726;
+  border-bottom:1px solid #332b43;
+}
+.hangowler-chat-room .chat-room-header>button:first-child{
+  flex:0 0 auto;
+  min-width:48px;
+  min-height:42px;
+  padding:8px 10px;
+}
+.hangowler-chat-room .chat-room-header h2{
+  flex:1 1 0;
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  overflow-wrap:normal;
+  font-size:clamp(14px,4vw,18px);
+  line-height:1.25;
+}
+.hangowler-chat-room .chat-call-actions{
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  gap:6px;
+}
+.hangowler-chat-room .chat-call-actions .chat-call-button,
+.hangowler-chat-room .chat-room-menu>button{
+  display:grid;
+  flex:0 0 40px;
+  width:40px;
+  min-width:40px;
+  height:40px;
+  min-height:40px;
+  place-items:center;
+  padding:0;
+  border-radius:12px;
+}
+.hangowler-chat-room .chat-room-menu{
+  position:relative;
+  flex:0 0 40px;
+  align-self:center;
+  z-index:35;
+}
+.hangowler-chat-room .chat-dropdown{
+  position:absolute;
+  inset-block-start:calc(100% + 8px);
+  inset-inline-end:0;
+  inset-inline-start:auto;
+  z-index:40;
+  max-height:min(70dvh,560px);
+}
+.hangowler-chat-room .chat-room-messages{
+  flex:1 1 auto;
+  min-height:0;
+  width:100%;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+}
+.hangowler-chat-room .chat-input-bar{
+  flex:0 0 auto;
+  width:100%;
+  padding-bottom:max(10px,env(safe-area-inset-bottom));
+}
+.contacts-screen .contact-person-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-width:0;
+}
+.contacts-screen .contact-person-info{
+  flex:1 1 auto;
+  min-width:0;
+  overflow:hidden;
+}
+.contacts-screen .contact-person-info strong,
+.contacts-screen .contact-person-info small{
+  display:block;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.contacts-screen .contact-person-message{
+  display:inline-flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  min-width:76px;
+  min-height:38px;
+  padding:0 14px!important;
+  border:0!important;
+  border-radius:13px!important;
+  background:#35264f!important;
+  color:#f8f6fc!important;
+  font-size:12px;
+  font-weight:650;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.contacts-screen .contacts-group-cta{
+  display:flex;
+  align-items:center;
+  width:100%;
+  min-height:84px;
+  gap:12px;
+  padding:14px 16px;
+  text-align:start;
+  cursor:pointer;
+}
+.contacts-screen .contacts-group-cta>span:nth-child(2){
+  flex:1 1 auto;
+  min-width:0;
+  text-align:start;
+}
+.contacts-screen .contacts-group-cta strong,
+.contacts-screen .contacts-group-cta small{
+  display:block;
+  overflow-wrap:anywhere;
+}
+.contacts-screen .contact-person-message:focus-visible,
+.contacts-screen .contacts-group-cta:focus-visible{
+  outline:2px solid #a78bfa;
+  outline-offset:3px;
+}
+@media(max-width:380px){
+  .hangowler-chat-room .chat-room-header{gap:6px;padding-inline:9px}
+  .hangowler-chat-room .chat-room-header>button:first-child{min-width:42px;padding-inline:7px}
+  .hangowler-chat-room .chat-call-actions{gap:3px}
+  .hangowler-chat-room .chat-call-actions .chat-call-button,
+  .hangowler-chat-room .chat-room-menu>button{flex-basis:36px;width:36px;min-width:36px;height:38px;min-height:38px}
+  .contacts-screen .contact-person-message{min-width:68px;padding-inline:10px!important}
+}
+
