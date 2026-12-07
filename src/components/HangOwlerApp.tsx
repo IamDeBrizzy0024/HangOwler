@@ -1731,7 +1731,7 @@ export function HangOwlerApp() {
             <strong>{profile.displayName || profile.username}</strong>
             <span>@{profile.username}</span>
             {profile.bio?.trim() && <p>{profile.bio}</p>}
-            <span className={`profile-availability-badge ${profile.status === "online" ? "online" : "away"}`}><i />{profile.status === "online" ? appText.online : appText.away}</span>
+            <span className={`profile-availability-badge ${profile.status.toLowerCase() === "online" ? "online" : "away"}`}><i />{profile.status.toLowerCase() === "online" ? appText.online : appText.away}</span>
           </div>
           <div className="profile-stats-card">
             <div><b>—</b><small>Contacts</small></div>
