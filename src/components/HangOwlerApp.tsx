@@ -195,6 +195,7 @@ export function HangOwlerApp() {
   const [channelBusy, setChannelBusy] = useState(false);
   const [channelIsPublic, setChannelIsPublic] = useState(true);
   const [channelInviteUsername, setChannelInviteUsername] = useState("");
+  const groupMembersConversationId = useRef<string | null>(null);
   const [groupMembersOpen, setGroupMembersOpen] = useState(false);
   const [groupMembersBusy, setGroupMembersBusy] = useState(false);
   const [groupMembersError, setGroupMembersError] = useState("");
@@ -1190,10 +1191,11 @@ export function HangOwlerApp() {
                   <button type="button" role="menuitem" onClick={() => addGroupToList(activeConversation.id)}>Add to list</button>
                   {activeConversation.isGroup && <>
                     <button type="button" role="menuitem" onClick={async () => {
+                      groupMembersConversationId.current = activeConversation.id;
                       setGroupMembersOpen(true); setGroupMembersBusy(true); setGroupMembersError("");
                       setMenuOpen(false); setMoreMenuOpen(false);
                       try {
-                        const data = await api(`/api/conversations/${activeConversation.id}/members`);
+                        const data = await api(`/api/conversations/${groupMembersConversationId.current}/members`);
                         setGroupMembers(data.members ?? []); setGroupCanInvite(data.canInvite === true);
                       } catch (error) { setGroupMembersError(error instanceof Error ? error.message : "Could not load group members."); }
                       finally { setGroupMembersBusy(false); }
@@ -1595,7 +1597,7 @@ export function HangOwlerApp() {
         </section>
       )}
 
-      {groupMembersOpen && activeConversation?.isGroup && (
+      {groupMembersOpen && (
         <div role="presentation" onClick={() => setGroupMembersOpen(false)} style={{position:"fixed",inset:0,zIndex:1200,background:"rgba(0,0,0,.72)",display:"grid",placeItems:"center",padding:20}}>
           <section role="dialog" aria-modal="true" aria-labelledby="group-members-title" onClick={e=>e.stopPropagation()} style={{width:"min(100%,440px)",maxHeight:"80vh",overflowY:"auto",background:"var(--panel,#171923)",color:"var(--text,#fff)",border:"1px solid var(--border,rgba(255,255,255,.12))",borderRadius:20,padding:20}}>
             <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}>
