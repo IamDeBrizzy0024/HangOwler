@@ -1028,7 +1028,12 @@ export function HangOwlerApp() {
     document.documentElement.dir = authLanguage === "ar" ? "rtl" : "ltr";
   }, [authLanguage]);
 
-  if (authLoading) return <div className="hangowler-signed-out"><h2>HangOwler</h2><p>Checking your secure session…</p></div>;
+  if (authLoading) return (
+    <div className="hangowler-signed-out auth-startup" role="status" aria-live="polite" aria-label="Opening HangOwler">
+      <div className="auth-startup-mark" aria-hidden="true">H</div>
+      <span className="auth-startup-ring" aria-hidden="true" />
+    </div>
+  );
 
   if (!profile.isAuthenticated) {
     return (
