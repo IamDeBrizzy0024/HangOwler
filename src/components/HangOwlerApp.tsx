@@ -348,7 +348,7 @@ export function HangOwlerApp() {
     setCreatingChat(true);
     setCreatingConversation(false);
     setCreateConversationError("");
-    setNewChatIsGroup(false);
+    setNewChatIsGroup(preferences.defaultHangoutType === "group");
     setNewChatName("");
     setGroupMemberSearch("");
     setSelectedGroupMembers([]);
@@ -868,12 +868,16 @@ export function HangOwlerApp() {
       setCreateConversationError("Keep the conversation name to 80 characters or fewer.");
       return;
     }
+    if (newChatIsGroup && selectedGroupMembers.length + 1 > preferences.maxParticipants) {
+      setCreateConversationError("This group would exceed your participant limit. Remove some people or raise the limit in Settings.");
+      return;
+    }
 
     setCreatingConversation(true);
     setCreateConversationError("");
     try {
       if (authToken) {
-        const data = await api("/api/conversations", { method: "POST", body: JSON.stringify({ title: cleaned, isGroup: newChatIsGroup }) });
+        const data = await api("/api/conversations", { method: "POST", body: JSON.stringify({ title: cleaned, isGroup: newChatIsGroup, maxParticipants: newChatIsGroup ? preferences.maxParticipants : 2 }) });
         const newConv: Conversation = { ...data.conversation, messages: [] };
         if (newChatIsGroup && selectedGroupMembers.length) {
           const inviteResults = await Promise.allSettled(selectedGroupMembers.map(username => api(`/api/conversations/${newConv.id}/members`, { method: "POST", body: JSON.stringify({ userId: username }) })));
@@ -1364,7 +1368,7 @@ export function HangOwlerApp() {
         <section className="chats-screen chats-screen-redesign">
           <header className="top-bar chats-top-redesign">
             <div><h1>{appText.chats}</h1><p>{appText.chatsSubtitle}</p></div>
-            <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); setActiveTab("contacts"); }}><span aria-hidden="true">＋</span></button>
+            <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(preferences.defaultHangoutType === "group"); setActiveTab("contacts"); }}><span aria-hidden="true">＋</span></button>
           </header>
 
           <div className="chat-search chat-search-redesign">
@@ -1525,7 +1529,7 @@ export function HangOwlerApp() {
                     </div>
                     {createConversationError && <p className="contact-picker-error" role="alert">{createConversationError}</p>}
                     {newChatIsGroup && <div className="group-create-footer">
-                      <p className="contact-picker-hint">{contactsText.membersSelected.replace("{n}", String(selectedGroupMembers.length))}</p>
+                      <p className="contact-picker-hint">{contactsText.membersSelected.replace("{n}", String(selectedGroupMembers.length))} · {selectedGroupMembers.length + 1}/{preferences.maxParticipants} participants</p>
                       <input type="text" maxLength={80} required value={newChatName} onChange={e => { setNewChatName(e.target.value); setCreateConversationError(""); }} placeholder={appText.groupPlaceholder} aria-label={appText.groupName} />
                       <button className="contact-start-button" type="submit" disabled={creatingConversation || !newChatName.trim()}>{creatingConversation ? contactsText.creating : appText.createGroup}</button>
                     </div>}
