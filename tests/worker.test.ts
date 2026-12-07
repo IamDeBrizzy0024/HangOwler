@@ -680,10 +680,10 @@ test("message replies are saved with a same-conversation quoted snapshot", async
   const targetId = "33333333-3333-4333-8333-333333333333";
   const db = fakeDb([
     userRule,
-    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \\? AND user_id = \\?/, first: () => ({ ok: 1 }) },
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
     { match: /SELECT id, text, sender_id AS senderId FROM messages/, first: () => ({ id: targetId, text: "Original message", senderId: "other-user" }) },
     { match: /INSERT INTO messages .*reply_to_message_id/, run: () => {} },
-    { match: /UPDATE conversations SET last_message = \\?/, run: () => {} }
+    { match: /UPDATE conversations SET last_message = \?/, run: () => {} }
   ]);
   const { env } = makeEnv(db);
   const response = await call(env, `/api/conversations/${conversationId}/messages`, await authed({ method: "POST", body: JSON.stringify({ text: "My reply", replyToMessageId: targetId }) }));
@@ -702,7 +702,7 @@ test("message replies reject targets outside the conversation or already deleted
   const conversationId = "22222222-2222-4222-8222-222222222222";
   const db = fakeDb([
     userRule,
-    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \\? AND user_id = \\?/, first: () => ({ ok: 1 }) },
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
     { match: /SELECT id, text, sender_id AS senderId FROM messages/, first: () => null }
   ]);
   const { env } = makeEnv(db);
@@ -717,7 +717,7 @@ test("deleting a message redacts quoted reply snapshots", async () => {
   const conversationId = "33333333-3333-4333-8333-333333333333";
   const db = fakeDb([
     userRule,
-    { match: /FROM conversation_members WHERE conversation_id=\\? AND user_id=\\?/, first: () => ({ ok: 1 }) },
+    { match: /FROM conversation_members WHERE conversation_id=\? AND user_id=\?/, first: () => ({ ok: 1 }) },
     { match: /SELECT id,sender_id,text,deleted_at FROM messages/, first: () => ({ id: messageId, sender_id: owl.id, text: "secret quoted text", deleted_at: null }) }
   ]);
   const { env } = makeEnv(db);
