@@ -1542,3 +1542,83 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
+
+
+/* Native-feel interaction and scrolling polish across the app */
+html {
+  min-height: 100%;
+  background: #100d19;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+body {
+  min-height: 100%;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button, [role="button"], a, input[type="checkbox"], input[type="radio"], select {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button, [role="button"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+button:active, [role="button"]:active {
+  filter: brightness(.94);
+}
+button:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible) {
+  outline: none;
+}
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+.hangowler-main, .hangowler-chat-room, .hangowler-signed-out {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+}
+.hangowler-main {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.bottom-nav {
+  padding-bottom: max(7px, env(safe-area-inset-bottom, 0px));
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.bottom-nav button {
+  min-height: 56px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.thread-list, .chat-room-messages, .device-contact-list,
+.profile-screen, .settings-content, .contact-picker {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  button:hover, [role="button"]:hover {
+    filter: brightness(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
