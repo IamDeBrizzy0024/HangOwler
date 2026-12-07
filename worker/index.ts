@@ -234,7 +234,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!firebaseUid || !email || identity?.emailVerified !== true || !["password", "google.com"].includes(provider)) {
       return error("Please use a Google account or verify your email address before continuing.", 403);
     }
-    const userSelect = "SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM users u";
+    const userSelect = "SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash, u.password_salt, u.bio, u.profile_visibility, u.created_at FROM users u";
     const linked = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
     let user = linked;
     if (!user) {
@@ -278,7 +278,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const input = await body(request);
     const username = typeof input?.username === "string" ? input.username.trim().toLowerCase() : "";
     const password = typeof input?.password === "string" ? input.password : "";
-    const user = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
+    const user = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
     if (!user || !password || !safeEqual(await passwordHash(password, user.password_salt), user.password_hash)) return error("Incorrect username or password.", 401);
     const firebaseIdentity = await env.DB.prepare("SELECT firebase_uid FROM firebase_identities WHERE user_id = ?").bind(user.id).first<{ firebase_uid: string }>();
     if (firebaseIdentity) return error("This account now uses Firebase sign-in. Use your Firebase email and password or Google account.", 401);
@@ -335,7 +335,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!validUsername(username)) return error("Choose a username with 3–24 letters, numbers or underscores. Email addresses are not usernames.");
     try { await env.DB.prepare("UPDATE users SET public_username = ? WHERE id = ?").bind(username, user!.id).run(); }
     catch { return error("That username is already taken. Choose another one.", 409); }
-    const updated = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, created_at FROM users WHERE id = ?").bind(user!.id).first<UserRow>();
+    const updated = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, created_at FROM users WHERE id = ?").bind(user!.id).first<UserRow>();
     return updated ? json({ user: publicUser(updated), usernameRequired: false }) : error("Could not update username.", 500);
   }
 
