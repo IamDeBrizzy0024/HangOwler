@@ -318,10 +318,25 @@ export class CallController {
   }
   async switchCamera(): Promise<void> {
     const stream = this.state.localStream; const pc = this.pc;
-    if (!stream || !pc || this.state.media !== "video" || !this.state.canSwitchCamera) return;
+    if (!stream || !pc || this.state.media !== "video") return;
     const nextFacing = this.facing === "user" ? "environment" : "user";
+    let fresh: MediaStream | null = null;
     try {
-      const fresh = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: nextFacing } }, audio: false });
+      // Prefer an explicitly labelled rear/front camera when the browser exposes
+      // device labels. Some Android WebViews expose only one device until a
+      // permissioned stream is active, so retain facingMode as a fallback.
+      let devices: MediaDeviceInfo[] = [];
+      try { devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput"); } catch { /* use facingMode */ }
+      const labelMatch = devices.find((d) => nextFacing === "environment"
+        ? /back|rear|environment|world/i.test(d.label)
+        : /front|user|facetime/i.test(d.label));
+      if (labelMatch) {
+        try { fresh = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: labelMatch.deviceId } }, audio: false }); } catch { /* try facingMode */ }
+      }
+      if (!fresh) {
+        try { fresh = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: nextFacing } }, audio: false }); }
+        catch { fresh = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: nextFacing } }, audio: false }); }
+      }
       const track = fresh.getVideoTracks()[0];
       const sender = pc.getSenders().find((s) => s.track?.kind === "video");
       if (!track || !sender) { fresh.getTracks().forEach((t) => t.stop()); return; }
@@ -330,8 +345,8 @@ export class CallController {
       stream.getVideoTracks().forEach((t) => { stream.removeTrack(t); t.stop(); });
       stream.addTrack(track);
       this.facing = nextFacing;
-      this.set({ localStream: stream });
-    } catch { /* keep the current camera if the other one is unavailable */ }
+      this.set({ localStream: stream, canSwitchCamera: true });
+    } catch { fresh?.getTracks().forEach((t) => t.stop()); /* retain the active camera */ }
   }
 
   // ── signalling in ──────────────────────────────────────────────────────────
