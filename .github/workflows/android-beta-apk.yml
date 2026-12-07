@@ -61,6 +61,9 @@ jobs:
           # Capacitor 7 does not accept --config on cap add/sync; select the beta config for this isolated CI build.
           cp capacitor.config.beta.ts capacitor.config.ts
           npx cap add android
+          # With server.url configured, Capacitor may not create its assets directory during add.
+          # Create it before sync so capacitor.config.json and capacitor.plugins.json can be written.
+          mkdir -p android/app/src/main/assets
           npx cap sync android
           echo 'Checking Capacitor discovered the native Firebase Authentication plugin...'
           test -s android/app/src/main/assets/capacitor.plugins.json
