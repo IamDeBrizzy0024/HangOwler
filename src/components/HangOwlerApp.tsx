@@ -3,6 +3,8 @@ import { UPDATE_TEXT } from "../updateText";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { initializeApp } from "firebase/app";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signOut, inMemoryPersistence, setPersistence } from "firebase/auth";
+import { Capacitor } from "@capacitor/core";
+import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 import { firebaseConfig } from "../firebase";
 import { CallController, type CallState } from "../calls";
 import { CallOverlay } from "./CallOverlay";
@@ -323,6 +325,26 @@ export function HangOwlerApp() {
     setConversations(remote);
   }
 
+  async function finishFirebaseIdToken(idToken: string, emailVerified: boolean) {
+    if (!emailVerified) {
+      await signOut(firebaseAuth).catch(() => undefined);
+      await FirebaseAuthentication.signOut().catch(() => undefined);
+      throw new Error("Google has not confirmed this email address. Please verify it with Google and try again.");
+    }
+    const response = await fetch("/api/auth/firebase", {
+      method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not finish Firebase sign-in.");
+    window.localStorage.removeItem("hangowler_token");
+    setConversations([]);
+    setAuthToken("cookie-session"); setUserId(data.user.id);
+    setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
+    setUsernameRequired(Boolean(data.usernameRequired));
+    setUsernameDraft(data.user.username || "");
+    if (!data.usernameRequired) await loadRemoteConversations(data.token, data.user.id);
+  }
+
   async function finishFirebaseSignIn(firebaseUser: import("firebase/auth").User) {
     if (!firebaseUser.emailVerified) {
       const signedInWithGoogle = firebaseUser.providerData.some(
@@ -338,18 +360,7 @@ export function HangOwlerApp() {
       throw new Error(authText.verifyRequired);
     }
     const idToken = await firebaseUser.getIdToken(true);
-    const response = await fetch("/api/auth/firebase", {
-      method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "Could not finish Firebase sign-in.");
-    window.localStorage.removeItem("hangowler_token");
-    setConversations([]);
-    setAuthToken("cookie-session"); setUserId(data.user.id);
-    setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, status: "Online", isAuthenticated: true });
-    setUsernameRequired(Boolean(data.usernameRequired));
-    setUsernameDraft(data.user.username || "");
-    if (!data.usernameRequired) await loadRemoteConversations(data.token, data.user.id);
+    await finishFirebaseIdToken(idToken, firebaseUser.emailVerified);
   }
 
   async function handleSaveUsername(e: React.FormEvent) {
@@ -374,13 +385,31 @@ export function HangOwlerApp() {
   async function handleGoogleSignIn() {
     setAuthBusy(true); setAuthError("");
     try {
-      await firebasePersistenceReady;
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      const result = await signInWithPopup(firebaseAuth, provider);
-      await finishFirebaseSignIn(result.user);
-    } catch (error) { setAuthError(describeGoogleSignInError(error)); }
-    finally { setAuthBusy(false); }
+      if (Capacitor.isNativePlatform()) {
+        // Android uses the native Firebase/Google account picker, not a WebView popup.
+        const result = await FirebaseAuthentication.signInWithGoogle({ useCredentialManager: true });
+        const user = result.user;
+        if (!user) throw new Error("Google sign-in did not return a user. Please try again.");
+        const tokenResult = await FirebaseAuthentication.getIdToken();
+        if (!tokenResult.token) throw new Error("Google sign-in did not return a secure Firebase token.");
+        await finishFirebaseIdToken(tokenResult.token, Boolean(user.emailVerified));
+      } else {
+        await firebasePersistenceReady;
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        const result = await signInWithPopup(firebaseAuth, provider);
+        await finishFirebaseSignIn(result.user);
+      }
+    } catch (error) {
+      const code = typeof error === "object" && error !== null && "code" in error ? String((error as {code?: unknown}).code ?? "") : "";
+      if (Capacitor.isNativePlatform() && code !== "SIGN_IN_CANCELED" && code !== "auth/popup-closed-by-user") {
+        setAuthError(error instanceof Error ? error.message : "Native Google sign-in failed. Please try again.");
+      } else if (code === "SIGN_IN_CANCELED" || code === "auth/popup-closed-by-user") {
+        setAuthError("Google sign-in was canceled.");
+      } else {
+        setAuthError(describeGoogleSignInError(error));
+      }
+    } finally { setAuthBusy(false); }
   }
 
   async function handleForgotPassword() {

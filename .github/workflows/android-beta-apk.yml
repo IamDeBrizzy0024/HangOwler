@@ -39,7 +39,7 @@ jobs:
       - name: Install dependencies and Capacitor tooling
         run: |
           npm ci --no-fund
-          npm install --no-save --no-package-lock @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install --no-save --no-package-lock @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-firebase/authentication@7.2.0
       - name: Test and build web app
         run: |
           npm run typecheck
@@ -52,6 +52,7 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          printf '\next.rgcfaIncludeGoogle = true\next.androidxCredentialsVersion = '1.3.0'\n' >> android/variables.gradle
           mkdir -p android/app/src/main/java/com/hangowler/beta android/app/src/main/res/xml
           cp android-native/ApkUpdatePlugin.java android/app/src/main/java/com/hangowler/beta/
           cp android-native/MainActivity.java android/app/src/main/java/com/hangowler/beta/
