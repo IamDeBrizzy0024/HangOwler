@@ -97,8 +97,28 @@ test("/api/auth/me returns the public profile and never leaks password material"
   assert.equal(response.status, 200);
   const text = await response.text();
   assert.doesNotMatch(text, /SECRET-HASH|SECRET-SALT|password/i);
-  assert.deepEqual(JSON.parse(text).user, { id: owl.id, username: "owl_one", displayName: "Owl", bio: "hi" });
+  assert.deepEqual(JSON.parse(text).user, { id: owl.id, username: "owl_one", displayName: "Owl", bio: "hi", profileVisibility: "public" });
   assert.doesNotMatch(text, /owl@example\.com/);
+});
+
+test("profile visibility is validated and saved on the authenticated account", async () => {
+  const db = fakeDb([
+    userRule,
+    { match: /UPDATE users SET display_name = \?, bio = \?, profile_visibility = \?/, run: () => {} }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/auth/me", await authed({ method: "PATCH", body: JSON.stringify({ profileVisibility: "private" }) }));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json() as {user:{profileVisibility:string}}).user.profileVisibility, "private");
+  assert.ok(db.writes.some(write => write.sql.includes("profile_visibility = ?") && write.args[2] === "private"));
+});
+
+test("profile visibility rejects unsupported values", async () => {
+  const db = fakeDb([userRule]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/auth/me", await authed({ method: "PATCH", body: JSON.stringify({ profileVisibility: "friends" }) }));
+  assert.equal(response.status, 400);
+  assert.equal(db.writes.length, 0);
 });
 
 test("a database outage is a 500, never a 401 that would sign users out", async () => {
