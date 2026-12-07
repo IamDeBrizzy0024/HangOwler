@@ -1,25 +1,37 @@
 package com.hangowler.beta;
 
 import android.Manifest;
-import android.content.pm.PackageManager;
 import android.os.Build;
-import androidx.core.app.ActivityCompat;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import com.google.firebase.messaging.FirebaseMessaging;
 
-@CapacitorPlugin(name = "HangOwlerPush")
+@CapacitorPlugin(name = "HangOwlerPush", permissions = {
+  @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
+})
 public class HangOwlerPushPlugin extends Plugin {
   @PluginMethod
   public void requestPermission(PluginCall call) {
-    if (Build.VERSION.SDK_INT < 33 || getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+    if (Build.VERSION.SDK_INT < 33) {
       JSObject result = new JSObject(); result.put("granted", true); call.resolve(result); return;
     }
-    ActivityCompat.requestPermissions(getActivity(), new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7301);
-    JSObject result = new JSObject(); result.put("granted", false); result.put("requested", true); call.resolve(result);
+    if (getPermissionState("notifications") == PermissionState.GRANTED) {
+      JSObject result = new JSObject(); result.put("granted", true); call.resolve(result); return;
+    }
+    requestPermissionForAlias("notifications", call, "notificationPermsCallback");
+  }
+
+  @PermissionCallback
+  private void notificationPermsCallback(PluginCall call) {
+    JSObject result = new JSObject();
+    result.put("granted", getPermissionState("notifications") == PermissionState.GRANTED);
+    call.resolve(result);
   }
 
   @PluginMethod
