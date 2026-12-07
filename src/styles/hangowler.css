@@ -2060,3 +2060,10 @@ button:disabled, [aria-disabled="true"] {
 .chat-input-bar.is-blocked { display: none; }
 .blocked-notice { margin: 8px 16px 16px; padding: 12px 14px; border-radius: 14px; background: #1b1726; border: 1px solid #332b43; color: #a7a0b5; font-size: 13px; text-align: center; }
 .settings-inline-button { height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid #332b43; background: #241d35; color: #f8f6fc; font-size: 12px; }
+.chat-room-header .presence-line { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 11px; color: #a7a0b5; pointer-events: none; }
+.forward-sheet { position: fixed; inset: 0; z-index: 1300; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; }
+.forward-sheet-body { width: 100%; max-height: 70vh; overflow: auto; background: #1b1726; border-radius: 22px 22px 0 0; padding: 18px 20px 24px; color: #f8f6fc; }
+.forward-sheet-body h3 { margin: 0 0 12px; font-size: 16px; }
+.forward-sheet-body ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.forward-sheet-body li button { width: 100%; min-height: 48px; text-align: start; padding: 0 16px; border-radius: 16px; border: 1px solid #332b43; background: #241d35; color: #f8f6fc; font-size: 14px; }
+.forward-cancel { margin-top: 12px; width: 100%; min-height: 44px; border-radius: 16px; border: 0; background: transparent; color: #a7a0b5; }

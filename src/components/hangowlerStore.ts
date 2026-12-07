@@ -9,6 +9,7 @@ export interface ChatMessage {
   editedAt?: string;
   deletedAt?: string;
   pinnedAt?: string;
+  expiresAt?: string;
   reactions?: Array<{ emoji: string; count: number }>;
   replyToMessageId?: string;
   replyToText?: string;

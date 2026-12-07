@@ -188,6 +188,10 @@ async function privateChatBlocked(env: Env, conversationId: string, userId: stri
   const row = await env.DB.prepare("SELECT 1 AS ok FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id AND m.user_id != ? JOIN user_blocks b ON (b.blocker_id = ? AND b.blocked_id = m.user_id) OR (b.blocked_id = ? AND b.blocker_id = m.user_id) WHERE c.id = ? AND c.is_group = 0").bind(userId, userId, userId, conversationId).first();
   return Boolean(row);
 }
+// Records that the user was just active; at most one write per minute.
+async function touchLastSeen(env: Env, userId: string): Promise<void> {
+  try { await env.DB.prepare("UPDATE users SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)").bind(now(), userId, new Date(Date.now() - 60_000).toISOString()).run(); } catch { /* presence is best effort */ }
+}
 async function sendConversationPushes(env: Env, conversationId: string, senderId: string, messageText: string): Promise<void> {
   const fcmDelivery = sendFcmConversationPushes(env, conversationId, senderId, messageText).catch(cause => console.warn('FCM push delivery failed', cause));
   const [keyRow, recipients] = await Promise.all([
@@ -509,6 +513,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
 
   if (request.method === "GET" && path === "/api/conversations") {
+    await touchLastSeen(env, user!.id);
     // For private chats the stored title is the creator's view of the other person; show each member the *other* person's name.
     const result = await env.DB.prepare("SELECT c.id, CASE WHEN c.is_group = 1 THEN c.title ELSE COALESCE((SELECT u.display_name FROM conversation_members om JOIN users u ON u.id = om.user_id WHERE om.conversation_id = c.id AND om.user_id != ? LIMIT 1), c.title) END AS title, CASE WHEN c.is_group = 1 THEN NULL ELSE (SELECT pm.user_id FROM conversation_members pm WHERE pm.conversation_id = c.id AND pm.user_id != ? LIMIT 1) END AS peer_id, c.is_group, c.created_at, c.updated_at, c.last_message FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE m.user_id = ? ORDER BY c.updated_at DESC")
       .bind(user!.id, user!.id, user!.id).all<ConversationRow>();
@@ -790,6 +795,49 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ conversationId, mutedUntil, archived });
   }
 
+  const presenceMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/presence$/i);
+  if (presenceMatch && request.method === "GET") {
+    const conversationId = presenceMatch[1];
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
+    if (!member) return error("Conversation not found.", 404);
+    const peer = await env.DB.prepare("SELECT u.last_seen_at AS lastSeenAt, u.last_seen_visibility AS visibility FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id AND m.user_id != ? JOIN users u ON u.id = m.user_id WHERE c.id = ? AND c.is_group = 0").bind(user!.id, conversationId).first<{ lastSeenAt: string | null; visibility: string }>();
+    if (!peer || peer.visibility === "nobody" || !peer.lastSeenAt) return json({ visible: false });
+    const online = Date.now() - Date.parse(peer.lastSeenAt) < 120_000;
+    return json({ visible: true, online, lastSeenAt: peer.lastSeenAt });
+  }
+  if (path === "/api/privacy" && request.method === "GET") {
+    const row = await env.DB.prepare("SELECT last_seen_visibility AS lastSeen FROM users WHERE id = ?").bind(user!.id).first<{ lastSeen: string }>();
+    return json({ lastSeen: row?.lastSeen === "nobody" ? "nobody" : "everyone" });
+  }
+  if (path === "/api/privacy" && request.method === "PUT") {
+    const input = await body(request);
+    if (input?.lastSeen !== "everyone" && input?.lastSeen !== "nobody") return error("Last seen must be 'everyone' or 'nobody'.");
+    await env.DB.prepare("UPDATE users SET last_seen_visibility = ? WHERE id = ?").bind(input.lastSeen, user!.id).run();
+    return json({ lastSeen: input.lastSeen });
+  }
+  const disappearingMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/disappearing$/i);
+  if (disappearingMatch && request.method === "PUT") {
+    const conversationId = disappearingMatch[1];
+    const member = await env.DB.prepare("SELECT role FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first<{ role: string }>();
+    if (!member) return error("Conversation not found.", 404);
+    const conversation = await env.DB.prepare("SELECT is_group AS isGroup FROM conversations WHERE id = ?").bind(conversationId).first<{ isGroup: number }>();
+    if (conversation?.isGroup && member.role !== "owner" && member.role !== "admin") return error("Only group owners and admins can change disappearing messages.", 403);
+    const input = await body(request);
+    const allowed = [0, 3600, 86400, 604800];
+    if (typeof input?.seconds !== "number" || !allowed.includes(input.seconds)) return error("Choose off, 1 hour, 1 day or 7 days.");
+    await env.DB.prepare("UPDATE conversations SET disappear_after_seconds = ? WHERE id = ?").bind(input.seconds || null, conversationId).run();
+    await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "disappearing-changed", conversationId, seconds: input.seconds }) });
+    return json({ conversationId, seconds: input.seconds });
+  }
+  const disappearingGet = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/disappearing$/i);
+  if (disappearingGet && request.method === "GET") {
+    const conversationId = disappearingGet[1];
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
+    if (!member) return error("Conversation not found.", 404);
+    const row = await env.DB.prepare("SELECT disappear_after_seconds AS seconds FROM conversations WHERE id = ?").bind(conversationId).first<{ seconds: number | null }>();
+    return json({ seconds: row?.seconds ?? 0 });
+  }
+
   const readMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/read$/i);
   if (readMatch && request.method === "POST") {
     const conversationId = readMatch[1];
@@ -872,7 +920,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     if (request.method === "GET") {
-      const result = await env.DB.prepare("SELECT m.id, m.conversation_id, m.sender_id, m.text, m.created_at, m.attachment_name, m.attachment_data_url, m.edited_at, m.deleted_at, m.pinned_at, m.reply_to_message_id, m.reply_to_text, m.reply_to_sender_id, (SELECT json_group_array(json_object('emoji',r.emoji,'count',r.count)) FROM (SELECT emoji,COUNT(*) AS count FROM message_reactions WHERE message_id=m.id GROUP BY emoji) r) AS reactions, (SELECT COUNT(*) FROM conversation_members cm JOIN conversation_read_receipts rr ON rr.conversation_id=cm.conversation_id AND rr.user_id=cm.user_id WHERE cm.conversation_id=m.conversation_id AND cm.user_id!=m.sender_id AND rr.last_read_at>=m.created_at) AS read_by_count FROM (SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url, edited_at, deleted_at, pinned_at, reply_to_message_id, reply_to_text, reply_to_sender_id FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 500) m ORDER BY m.created_at ASC").bind(conversationId).all<MessageRow>();
+      const result = await env.DB.prepare("SELECT m.id, m.conversation_id, m.sender_id, m.text, m.created_at, m.attachment_name, m.attachment_data_url, m.edited_at, m.deleted_at, m.pinned_at, m.reply_to_message_id, m.reply_to_text, m.reply_to_sender_id, (SELECT json_group_array(json_object('emoji',r.emoji,'count',r.count)) FROM (SELECT emoji,COUNT(*) AS count FROM message_reactions WHERE message_id=m.id GROUP BY emoji) r) AS reactions, (SELECT COUNT(*) FROM conversation_members cm JOIN conversation_read_receipts rr ON rr.conversation_id=cm.conversation_id AND rr.user_id=cm.user_id WHERE cm.conversation_id=m.conversation_id AND cm.user_id!=m.sender_id AND rr.last_read_at>=m.created_at) AS read_by_count, m.expires_at AS expires_at FROM (SELECT id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url, edited_at, deleted_at, pinned_at, reply_to_message_id, reply_to_text, reply_to_sender_id, expires_at FROM messages WHERE conversation_id = ? AND (expires_at IS NULL OR expires_at > ?) ORDER BY created_at DESC LIMIT 500) m ORDER BY m.created_at ASC").bind(conversationId, now()).all<MessageRow>();
       return json({ messages: result.results ?? [] });
     }
     if (request.method === "POST") {
@@ -894,11 +942,15 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (await privateChatBlocked(env, conversationId, user!.id)) return error("You cannot send messages in this chat because one of you has blocked the other.", 403);
       const previewText = messageText || `Attachment: ${attachmentName}`;
       const messageId = id(); const created = now();
+      const disappear = await env.DB.prepare("SELECT disappear_after_seconds AS seconds FROM conversations WHERE id = ?").bind(conversationId).first<{ seconds: number | null }>();
+      const expiresAt = disappear?.seconds && disappear.seconds > 0 ? new Date(Date.parse(created) + disappear.seconds * 1000).toISOString() : null;
+      await touchLastSeen(env, user!.id);
       await env.DB.batch([
         env.DB.prepare("INSERT INTO messages (id, conversation_id, sender_id, text, created_at, attachment_name, attachment_data_url, reply_to_message_id, reply_to_text, reply_to_sender_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(messageId, conversationId, user!.id, messageText, created, attachmentName || null, attachmentDataUrl || null, replyTo?.id ?? null, replyTo?.text.slice(0,500) ?? null, replyTo?.senderId ?? null),
         env.DB.prepare("UPDATE conversations SET last_message = ?, updated_at = ? WHERE id = ?").bind(previewText.slice(0, 240), created, conversationId)
       ]);
-      const message = { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created, attachmentName: attachmentName || null, attachmentDataUrl: attachmentDataUrl || null, replyToMessageId: replyTo?.id ?? null, replyToText: replyTo?.text.slice(0,500) ?? null, replyToSenderId: replyTo?.senderId ?? null };
+      if (expiresAt) await env.DB.prepare("UPDATE messages SET expires_at = ? WHERE id = ?").bind(expiresAt, messageId).run();
+      const message = { id: messageId, conversationId, senderId: user!.id, text: messageText, createdAt: created, expiresAt, attachmentName: attachmentName || null, attachmentDataUrl: attachmentDataUrl || null, replyToMessageId: replyTo?.id ?? null, replyToText: replyTo?.text.slice(0,500) ?? null, replyToSenderId: replyTo?.senderId ?? null };
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(message) });
       try { await sendConversationPushes(env, conversationId, user!.id, previewText); } catch (cause) { console.warn("Push notification step failed", cause); }
       return json({ message }, 201);

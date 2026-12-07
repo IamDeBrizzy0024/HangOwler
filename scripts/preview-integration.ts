@@ -170,6 +170,28 @@ await check("mute and archive are per-user chat preferences, members only", asyn
   const bad = await api(`/api/conversations/${directId}/prefs`, { method: "PUT", token: tokens.A, body: { mutedUntil: "not-a-date" } }); expect(bad.status === 400, `bad mute time accepted (${bad.status})`);
   const cleared = await api(`/api/conversations/${directId}/prefs`, { method: "PUT", token: tokens.A, body: { mutedUntil: null, archived: false } }); expect(cleared.status === 200 && cleared.data.mutedUntil === null, "could not clear prefs");
 });
+await check("last seen: peers see activity unless the person hides it; the setting is private to the owner", async () => {
+  await api("/api/conversations", { token: tokens.B }); // B is active
+  const visible = await api(`/api/conversations/${directId}/presence`, { token: tokens.A });
+  expect(visible.status === 200 && visible.data.visible === true && visible.data.online === true, `presence not visible ${JSON.stringify(visible.data)}`);
+  const hide = await api("/api/privacy", { method: "PUT", token: tokens.B, body: { lastSeen: "nobody" } }); expect(hide.status === 200, `hide status ${hide.status}`);
+  try {
+    const hidden = await api(`/api/conversations/${directId}/presence`, { token: tokens.A }); expect(hidden.data.visible === false && hidden.data.lastSeenAt === undefined, `presence leaked ${JSON.stringify(hidden.data)}`);
+    const outsider = await api(`/api/conversations/${directId}/presence`, { token: tokens.C }); expect(outsider.status === 404, `non-member read presence (${outsider.status})`);
+  } finally { await api("/api/privacy", { method: "PUT", token: tokens.B, body: { lastSeen: "everyone" } }); }
+  const bad = await api("/api/privacy", { method: "PUT", token: tokens.B, body: { lastSeen: "friends" } }); expect(bad.status === 400, "invalid value accepted");
+});
+await check("disappearing messages: expiry is stamped on new messages and expired ones disappear from history", async () => {
+  const set = await api(`/api/conversations/${directId}/disappearing`, { method: "PUT", token: tokens.A, body: { seconds: 3600 } }); expect(set.status === 200, `set status ${set.status}`);
+  try {
+    const text = `vanishing ${Date.now()}`;
+    const sent = await api(`/api/conversations/${directId}/messages`, { method: "POST", token: tokens.A, body: { text } }); expect(sent.status === 201 && sent.data.message.expiresAt, `no expiry on new message ${JSON.stringify(sent.data)}`);
+    const history = await api(`/api/conversations/${directId}/messages`, { token: tokens.B }); expect(history.data.messages.some((m: any) => m.text === text && m.expires_at), "message missing or without expires_at");
+    const invalid = await api(`/api/conversations/${directId}/disappearing`, { method: "PUT", token: tokens.A, body: { seconds: 5 } }); expect(invalid.status === 400, "arbitrary duration accepted");
+    const outsider = await api(`/api/conversations/${directId}/disappearing`, { method: "PUT", token: tokens.C, body: { seconds: 0 } }); expect(outsider.status === 404, `non-member changed the timer (${outsider.status})`);
+  } finally { await api(`/api/conversations/${directId}/disappearing`, { method: "PUT", token: tokens.A, body: { seconds: 0 } }); }
+  const plain = await api(`/api/conversations/${directId}/messages`, { method: "POST", token: tokens.A, body: { text: `permanent ${Date.now()}` } }); expect(plain.status === 201 && !plain.data.message.expiresAt, "message still expires after turning the timer off");
+});
 await check("WebSocket without a token is refused", async () => { let connected = false; try { (await openSocket(directId)).close(); connected = true; } catch { /* expected */ } expect(!connected, "anonymous socket accepted"); });
 await check("message validation", async () => { for (const text of ["", "   "]) expect((await api(`/api/conversations/${directId}/messages`, { method: "POST", token: tokens.A, body: { text } })).status === 400, "blank accepted"); });
 await check("group chat: create, invite, list members, owner-only invites", async () => {

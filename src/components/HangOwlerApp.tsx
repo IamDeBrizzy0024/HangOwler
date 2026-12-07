@@ -281,6 +281,10 @@ export function HangOwlerApp() {
   const typingTimerRef = useRef<number | undefined>(undefined);
   const lastTypingSentRef = useRef(0);
   const [typingActive, setTypingActive] = useState(false);
+  const [peerPresence, setPeerPresence] = useState<{ visible: boolean; online?: boolean; lastSeenAt?: string } | null>(null);
+  const [lastSeenSetting, setLastSeenSetting] = useState<"everyone" | "nobody">("everyone");
+  const [disappearSeconds, setDisappearSeconds] = useState(0);
+  const [forwardMessage, setForwardMessage] = useState<Conversation["messages"][number] | null>(null);
   const [blockedUsers, setBlockedUsers] = useState<Array<{ userId: string; displayName: string; username: string | null }>>([]);
   const [chatPrefs, setChatPrefs] = useState<Record<string, { mutedUntil: string | null; archived: boolean }>>({});
   const isMuted = (id: string) => { const until = chatPrefs[id]?.mutedUntil; return Boolean(until && Date.parse(until) > Date.now()); };
@@ -468,7 +472,7 @@ export function HangOwlerApp() {
         let clearedAt = "";
         try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[item.id] ?? ""; } catch { /* ignore damaged local cache */ }
         const visibleMessages = messagesData.messages.filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
-        const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null; reply_to_message_id?:string|null; reply_to_text?:string|null; reply_to_sender_id?:string|null }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [], replyToMessageId:m.reply_to_message_id ?? undefined, replyToText:m.reply_to_text ?? undefined, replyToSenderId:m.reply_to_sender_id ?? undefined }));
+        const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null; reply_to_message_id?:string|null; reply_to_text?:string|null; reply_to_sender_id?:string|null }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, expiresAt:(m as {expires_at?:string|null}).expires_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [], replyToMessageId:m.reply_to_message_id ?? undefined, replyToText:m.reply_to_text ?? undefined, replyToSenderId:m.reply_to_sender_id ?? undefined }));
         const latest = visibleMessages[visibleMessages.length - 1];
         return { id: item.id, title: item.title, isGroup: !!item.is_group, peerId: item.peer_id ?? undefined, lastMessage: latest?.text || latest?.attachment_name || "No messages yet", messages };
       }));
@@ -760,7 +764,7 @@ export function HangOwlerApp() {
         const visibleMessages = (data.messages ?? []).filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
         const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null; reply_to_message_id?:string|null; reply_to_text?:string|null; reply_to_sender_id?:string|null }) => ({
           id: m.id, sender: m.sender_id === userId ? "me" as const : "them" as const, text: m.text,
-          timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [], replyToMessageId:m.reply_to_message_id ?? undefined, replyToText:m.reply_to_text ?? undefined, replyToSenderId:m.reply_to_sender_id ?? undefined
+          timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, expiresAt:(m as {expires_at?:string|null}).expires_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [], replyToMessageId:m.reply_to_message_id ?? undefined, replyToText:m.reply_to_text ?? undefined, replyToSenderId:m.reply_to_sender_id ?? undefined
         }));
         setConversations(prev => prev.map(conv => conv.id === activeChatId ? { ...conv, messages, lastMessage: messages[messages.length - 1]?.text || (messages[messages.length - 1]?.attachmentName ? `Attachment: ${messages[messages.length - 1].attachmentName}` : "No messages yet") } : conv));
         if (!markedRead && preferences.readReceipts) { markedRead = true; void api("/api/conversations/" + activeChatId + "/read", { method: "POST" }).catch(() => undefined); }
@@ -786,6 +790,7 @@ export function HangOwlerApp() {
             typingTimerRef.current = window.setTimeout(() => setTypingActive(false), 4000);
             return;
           }
+          if (message.kind === "disappearing-changed" && typeof (message as { seconds?: number }).seconds === "number") { setDisappearSeconds((message as { seconds: number }).seconds); return; }
           if (message.kind === "call-signal") {
             void callController.onSignal(message as Parameters<CallController["onSignal"]>[0]);
             return;
@@ -807,7 +812,7 @@ export function HangOwlerApp() {
             return;
           }
           if (!message.id || typeof message.text !== "string" || typeof message.createdAt !== "string") return;
-          const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined, readByCount: 0, replyToMessageId:message.replyToMessageId ?? undefined, replyToText:message.replyToText ?? undefined, replyToSenderId:message.replyToSenderId ?? undefined };
+          const mapped = { id: message.id, sender: message.senderId === userId ? "me" as const : "them" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined, readByCount: 0, replyToMessageId:message.replyToMessageId ?? undefined, replyToText:message.replyToText ?? undefined, replyToSenderId:message.replyToSenderId ?? undefined, expiresAt:(message as { expiresAt?: string | null }).expiresAt ?? undefined };
           if (message.senderId !== userId && document.visibilityState === "hidden" && preferences.notificationsEnabled && "Notification" in window && Notification.permission === "granted") {
             navigator.serviceWorker?.ready.then(registration => registration.showNotification("New HangOwler message", {
               body: mapped.text.slice(0, 120), icon: "/icon-192.png", tag: "hangowler-" + message.id,
@@ -841,6 +846,49 @@ export function HangOwlerApp() {
       setChatPrefs(next);
     }).catch(() => undefined);
   }, [authToken, userId]);
+
+  useEffect(() => {
+    if (!authToken || !userId) return;
+    void api("/api/privacy").then(data => setLastSeenSetting(data.lastSeen === "nobody" ? "nobody" : "everyone")).catch(() => undefined);
+  }, [authToken, userId]);
+
+  useEffect(() => {
+    setPeerPresence(null); setDisappearSeconds(0);
+    if (!authToken || !activeChatId) return;
+    let stopped = false;
+    const load = () => void api(`/api/conversations/${activeChatId}/presence`).then(data => { if (!stopped) setPeerPresence(data); }).catch(() => undefined);
+    load();
+    void api(`/api/conversations/${activeChatId}/disappearing`).then(data => { if (!stopped) setDisappearSeconds(Number(data.seconds) || 0); }).catch(() => undefined);
+    const timer = window.setInterval(load, 30000);
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [authToken, activeChatId]);
+
+  // Disappearing messages: drop expired messages from the screen without waiting for a reload.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const cutoff = Date.now();
+      setConversations(prev => prev.some(conv => conv.messages.some(item => item.expiresAt && Date.parse(item.expiresAt) <= cutoff))
+        ? prev.map(conv => ({ ...conv, messages: conv.messages.filter(item => !item.expiresAt || Date.parse(item.expiresAt) > cutoff) }))
+        : prev);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  async function forwardTo(target: Conversation) {
+    const source = forwardMessage;
+    setForwardMessage(null);
+    if (!source) return;
+    try {
+      await api(`/api/conversations/${target.id}/messages`, { method: "POST", body: JSON.stringify({ text: source.text, ...(source.attachmentName && source.attachmentDataUrl ? { attachmentName: source.attachmentName, attachmentDataUrl: source.attachmentDataUrl } : {}) }) });
+      alert(chatText.forwarded);
+    } catch (error) { alert(error instanceof Error ? error.message : chatText.actionFailed); }
+  }
+
+  function describeLastSeen(iso: string): string {
+    const minutes = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000));
+    const time = minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${Math.round(minutes / 60)} h` : new Date(iso).toLocaleDateString();
+    return chatText.lastSeen.replace("{time}", time);
+  }
 
   async function updateChatPrefs(conversationId: string, change: { mutedUntil?: string | null; archived?: boolean }) {
     try {
@@ -1053,12 +1101,13 @@ export function HangOwlerApp() {
     }
   }
 
-  async function runMessageAction(message: Conversation["messages"][number], action: "edit" | "delete" | "pin" | "react" | "reply") {
+  async function runMessageAction(message: Conversation["messages"][number], action: "edit" | "delete" | "pin" | "react" | "reply" | "forward") {
     if (!activeConversation || !authToken) return;
     const base = "/api/conversations/" + activeConversation.id + "/messages/" + message.id;
     try {
       setMessageActionError("");
       if (action === "reply") { setReplyTarget(message); return; }
+      if (action === "forward") { setForwardMessage(message); return; }
       if (action === "edit") {
         const text = window.prompt("Edit message", message.text);
         if (text === null || !text.trim()) return;
@@ -1395,6 +1444,7 @@ export function HangOwlerApp() {
             {appText.back}
           </button>
           <h2>{headerLabel}</h2>
+          {!typingActive && !activeConversation.isGroup && peerPresence?.visible && <span className="presence-line">{peerPresence.online ? chatText.online : peerPresence.lastSeenAt ? describeLastSeen(peerPresence.lastSeenAt) : ""}</span>}
           {typingActive && <span className="typing-indicator" role="status" aria-live="polite" data-testid="typing-indicator">{activeConversation.isGroup ? chatText.typingGroup : chatText.typing}</span>}
 
 
@@ -1443,6 +1493,7 @@ export function HangOwlerApp() {
                     return <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); if (blockedNow || window.confirm(chatText.blockConfirm)) void setUserBlocked(peer, !blockedNow); }}>{blockedNow ? chatText.unblockUser : chatText.blockUser}</button>;
                   })()}
                   <button type="button" role="menuitem" onClick={() => { const muted = isMuted(activeConversation.id); setMenuOpen(false); setMoreMenuOpen(false); void updateChatPrefs(activeConversation.id, { mutedUntil: muted ? null : new Date(Date.now() + 365 * 86400000).toISOString() }); }}>{isMuted(activeConversation.id) ? chatText.unmuteChat : chatText.muteChat}</button>
+                  <button type="button" role="menuitem" onClick={() => { const order = [0, 3600, 86400, 604800]; const next = order[(order.indexOf(disappearSeconds) + 1) % order.length]; setMenuOpen(false); setMoreMenuOpen(false); void api(`/api/conversations/${activeConversation.id}/disappearing`, { method: "PUT", body: JSON.stringify({ seconds: next }) }).then(() => setDisappearSeconds(next)).catch(error => alert(error instanceof Error ? error.message : chatText.actionFailed)); }}>{chatText.disappearing}: {disappearSeconds === 3600 ? chatText.hour1 : disappearSeconds === 86400 ? chatText.day1 : disappearSeconds === 604800 ? chatText.day7 : chatText.off}</button>
                   <button type="button" role="menuitem" onClick={() => { const archived = chatPrefs[activeConversation.id]?.archived === true; setMenuOpen(false); setMoreMenuOpen(false); void updateChatPrefs(activeConversation.id, { archived: !archived }); }}>{chatPrefs[activeConversation.id]?.archived ? chatText.unarchiveChat : chatText.archiveChat}</button>
                   {!activeConversation.isGroup && <button type="button" role="menuitem" onClick={() => handleDeleteConversation(activeConversation.id)}>{authToken ? appText.leaveConversation : appText.deleteConversation}</button>}
                   <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setMoreMenuOpen(false); }}>{appText.closeMenu}</button>
@@ -1486,6 +1537,7 @@ export function HangOwlerApp() {
               <span>{msg.timestamp}</span>{msg.sender === "me" && (msg.readByCount ?? 0) > 0 && <small aria-label={"Seen by " + msg.readByCount + " members"} title={"Seen by " + msg.readByCount}>✓✓</small>}
               {!msg.deletedAt && authToken && <div className="message-actions" aria-label="Message actions">
                 <button type="button" title="Reply to message" aria-label="Reply to message" onClick={() => void runMessageAction(msg,"reply")}>↩ Reply</button>
+                <button type="button" title={chatText.forward} aria-label={chatText.forward} onClick={() => void runMessageAction(msg,"forward")}>{chatText.forward}</button>
                 <button type="button" title="React with thumbs up" aria-label="React with thumbs up" onClick={() => void runMessageAction(msg,"react")}>👍</button>
                 <button type="button" title={msg.pinnedAt ? "Unpin message" : "Pin message"} aria-label={msg.pinnedAt ? "Unpin message" : "Pin message"} onClick={() => void runMessageAction(msg,"pin")}>{msg.pinnedAt ? "Unpin" : "Pin"}</button>
                 {msg.sender === "me" && <><button type="button" title="Edit message" aria-label="Edit message" onClick={() => void runMessageAction(msg,"edit")}>Edit</button><button type="button" title="Delete message" aria-label="Delete message" onClick={() => void runMessageAction(msg,"delete")}>Delete</button></>}
@@ -1547,6 +1599,13 @@ export function HangOwlerApp() {
         )}
 
         {replyTarget && <div className="reply-composer-preview"><div><strong>Replying to {replyTarget.sender === "me" ? "yourself" : "message"}</strong><span>{replyTarget.text || replyTarget.attachmentName || "Attachment"}</span></div><button type="button" aria-label="Cancel reply" onClick={() => setReplyTarget(null)}>✕</button></div>}
+        {forwardMessage && <div className="forward-sheet" role="dialog" aria-label={chatText.forwardTo} onClick={() => setForwardMessage(null)}>
+          <div className="forward-sheet-body" onClick={event => event.stopPropagation()}>
+            <h3>{chatText.forwardTo}</h3>
+            <ul>{conversations.filter(conv => !chatPrefs[conv.id]?.archived || conv.id === activeConversation.id).map(conv => <li key={conv.id}><button type="button" onClick={() => void forwardTo(conv)}>{conv.title}</button></li>)}</ul>
+            <button type="button" className="forward-cancel" onClick={() => setForwardMessage(null)}>{appText.cancel}</button>
+          </div>
+        </div>}
         {!activeConversation.isGroup && Boolean(activeConversation.peerId) && blockedUsers.some(item => item.userId === activeConversation.peerId) && <p className="blocked-notice" role="status">{chatText.blockedNotice}</p>}
         <form className={`chat-input-bar${!activeConversation.isGroup && blockedUsers.some(item => item.userId === activeConversation.peerId) ? " is-blocked" : ""}`} onSubmit={handleSendMessage}>
           <input ref={fileInputRef} type="file" accept="application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
@@ -1858,6 +1917,9 @@ export function HangOwlerApp() {
 {settingsView==="privacy" && <div className="settings-content"><section className="settings-card"><div className="settings-card-heading"><span className="settings-card-icon">♢</span><div><h2>{appText.privacy}</h2><p>{appText.privacyInfo}</p></div></div>
               <div className="settings-option"><div><strong>{appText.readReceipts}</strong><small>{appText.saveReceipts}</small></div><label className="settings-switch"><input type="checkbox" checked={preferences.readReceipts} onChange={async e=>{const enabled=e.target.checked;try{if(!authToken)throw new Error("Sign in to change read receipts.");if(activeChatId)await api("/api/conversations/"+activeChatId+"/read",{method:enabled?"POST":"DELETE"});setPreferences(p=>({...p,readReceipts:enabled}));}catch(error){alert(error instanceof Error?error.message:"Could not update read receipts.");}}}/><span/></label></div>
               <label className="settings-option"><div><strong>{appText.visibility}</strong><small>{appText.visibilityHint}</small></div><select aria-label={appText.visibility} value={profile.profileVisibility ?? "public"} onChange={async e=>{const value=e.target.value as "public"|"private";try{const result=await api("/api/auth/me",{method:"PATCH",body:JSON.stringify({displayName:profile.displayName,bio:profile.bio??"",profileVisibility:value})});setProfile(p=>({...p,profileVisibility:result.user.profileVisibility??value}));}catch(error){alert(error instanceof Error?error.message:"Could not update profile visibility.");}}}><option value="public">{appText.publicProfile}</option><option value="private">{appText.privateProfile}</option></select></label></section>
+              <section className="settings-card" aria-label={chatText.lastSeenSetting}><div className="settings-card-heading"><span className="settings-card-icon">◔</span><div><h2>{chatText.lastSeenSetting}</h2><p>{chatText.lastSeenInfo}</p></div></div>
+                <label className="settings-option"><div><strong>{chatText.lastSeenSetting}</strong></div><select value={lastSeenSetting} onChange={event => { const value = event.target.value === "nobody" ? "nobody" : "everyone"; setLastSeenSetting(value); void api("/api/privacy", { method: "PUT", body: JSON.stringify({ lastSeen: value }) }).catch(() => { setLastSeenSetting(lastSeenSetting); alert(chatText.actionFailed); }); }}><option value="everyone">{chatText.everyone}</option><option value="nobody">{chatText.nobody}</option></select></label>
+              </section>
               <section className="settings-card" aria-label={chatText.blockedUsers}><div className="settings-card-heading"><span className="settings-card-icon">⊘</span><div><h2>{chatText.blockedUsers}</h2><p>{chatText.blockedUsersInfo}</p></div></div>
                 {blockedUsers.length === 0 ? <p className="settings-footnote">{chatText.noBlocked}</p> : blockedUsers.map(person => <div className="settings-option" key={person.userId}><div><strong>{person.displayName}</strong>{person.username && <small>@{person.username}</small>}</div><button type="button" className="settings-inline-button" onClick={() => void setUserBlocked(person, false)}>{chatText.unblockUser}</button></div>)}
               </section></div>}
