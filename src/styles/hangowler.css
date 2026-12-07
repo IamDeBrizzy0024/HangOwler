@@ -1279,3 +1279,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
 .contacts-import-link { display: block; margin: 16px auto 0; background: none; border: 0; color: #a7a0b5; font-size: 12px; text-decoration: underline; }
 .bottom-nav button:focus-visible, .bottom-nav button.active { outline: none; }
 .hangowler-main .bottom-nav .nav-tab.active, .hangowler-main .bottom-nav button.active { box-shadow: none !important; outline: none; border-color: transparent; }
+
+/* New chat / New group sub-screens (replace the old chooser) */
+.contacts-screen .contact-picker { padding-top: 16px; }
+.contact-picker-bar { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; position: static; }
+.contact-picker-bar h2 { margin: 0; font-size: 22px; color: #f8f6fc; position: static; }
+.contact-picker-back { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #332b43; background: #1b1726; color: #f8f6fc; font-size: 26px; line-height: 1; }

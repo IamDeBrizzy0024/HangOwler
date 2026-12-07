@@ -1313,28 +1313,15 @@ export function HangOwlerApp() {
 
       {activeTab === "contacts" && (
         <section className="contacts-screen">
-          <header className="top-bar contacts-top">
+          {!creatingChat && <header className="top-bar contacts-top">
             <div><h1>{appText.contactsHeading}</h1><p>{appText.contactsSubtitle}</p></div>
             <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} aria-expanded={creatingChat} aria-controls="contact-picker" onClick={openContactComposer}><span aria-hidden="true">＋</span></button>
-          </header>
+          </header>}
           {creatingChat ? (
             <div className="contact-picker" id="contact-picker">
-              <div className="contact-picker-heading">
-                <span className="contact-picker-kicker">{appText.directory}</span>
-                <h2>{appText.who}</h2>
-                <p>{appText.privateOrGroup}</p>
-              </div>
-              <div className="contact-picker-actions">
-                <button type="button" className={newChatIsGroup ? "contact-action selected" : "contact-action"} onClick={() => { setNewChatIsGroup(true); setNewChatName(""); }}>
-                  <span className="contact-action-icon">＋</span>
-                  <span><strong>{appText.newGroup}</strong><small>{appText.createSpace}</small></span>
-                  <span className="contact-action-arrow">›</span>
-                </button>
-                <button type="button" className={!newChatIsGroup ? "contact-action selected" : "contact-action"} onClick={() => { setNewChatIsGroup(false); setNewChatName(""); }}>
-                  <span className="contact-action-icon">◉</span>
-                  <span><strong>{appText.privateChat}</strong><small>{appText.oneToOne}</small></span>
-                  <span className="contact-action-arrow">›</span>
-                </button>
+              <div className="contact-picker-heading contact-picker-bar">
+                <button type="button" className="contact-picker-back" aria-label={appText.cancel} disabled={creatingConversation} onClick={() => { setCreatingChat(false); setNewChatName(""); setGroupMemberSearch(""); setSelectedGroupMembers([]); setCreateConversationError(""); }}>‹</button>
+                <h2>{newChatIsGroup ? appText.newGroup : appText.newChat}</h2>
               </div>
               {newChatIsGroup ? (
                 <form className="contact-picker-form" onSubmit={handleCreateConversation}>
@@ -1368,7 +1355,6 @@ export function HangOwlerApp() {
                   {userSearchResults.some(person => person.username === newChatName.replace(/^@/, "").toLowerCase()) && <button className="contact-start-button" type="submit">{appText.startPrivate}</button>}
                 </form>
               )}
-              <button className="contact-cancel-button" type="button" disabled={creatingConversation} onClick={() => { setCreatingChat(false); setNewChatName(""); setCreateConversationError(""); }}>{appText.cancel}</button>
             </div>
           ) : (
             <div className="contacts-directory-home">
