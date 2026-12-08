@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 private enum class OrionUiState { CHECKING, CURRENT, AVAILABLE, NOT_PUBLISHED, DOWNLOADING, PERMISSION, ERROR }
 
 @Composable
-fun OrionStorePanel(appLanguage: AppLanguage) {
+fun OrionStorePanel() {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("hangowler_orion_store", android.content.Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
