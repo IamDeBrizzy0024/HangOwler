@@ -32,6 +32,44 @@ class HangOwlerApi(
     suspend fun signInWithFirebaseIdToken(idToken: String): ApiResult =
         request("/api/auth/firebase", "POST", JSONObject().put("idToken", idToken))
 
+
+    private val firebaseApiKey = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE"
+
+    suspend fun firebaseSignUp(email: String, password: String): ApiResult =
+        firebaseAuthRequest("accounts:signUp", JSONObject().put("email", email.trim()).put("password", password).put("returnSecureToken", true))
+
+    suspend fun firebaseSignIn(email: String, password: String): ApiResult =
+        firebaseAuthRequest("accounts:signInWithPassword", JSONObject().put("email", email.trim()).put("password", password).put("returnSecureToken", true))
+
+    suspend fun sendVerificationEmail(idToken: String): ApiResult =
+        firebaseAuthRequest("accounts:sendOobCode", JSONObject().put("requestType", "VERIFY_EMAIL").put("idToken", idToken))
+
+    private suspend fun firebaseAuthRequest(endpoint: String, payload: JSONObject): ApiResult = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+        try {
+            val url = URL("https://identitytoolkit.googleapis.com/v1/$endpoint?key=$firebaseApiKey")
+            connection = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15_000
+                readTimeout = 15_000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Content-Type", "application/json")
+                doOutput = true
+                outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val code = connection.responseCode
+            val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val parsed = runCatching { JSONObject(body) }.getOrNull()
+            val message = parsed?.optJSONObject("error")?.optString("message")
+            ApiResult(code, message?.takeIf { it.isNotBlank() } ?: body, parsed)
+        } catch (error: Exception) {
+            ApiResult(0, error.message ?: "Firebase authentication failed", null)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
     suspend fun currentUser(): ApiResult = request("/api/auth/me")
     suspend fun setUsername(username: String): ApiResult =
         request("/api/profile/username", "PATCH", JSONObject().put("username", username))
