@@ -266,6 +266,12 @@ private fun appText(key: String, language: AppLanguage): String {
             "Message action failed. Try again." to "消息操作失败。请重试。",
             "Mark as read failed. Try again." to "标记为已读失败。请重试。",
             "Clear read status failed. Try again." to "清除已读状态失败。请重试。",
+            "Network request failed. Check your connection and try again." to "Ombi la mtandao limeshindwa. Angalia muunganisho wako kisha ujaribu tena.",
+            "Your session has expired. Sign in again." to "Kipindi chako cha kuingia kimeisha. Ingia tena.",
+            "You don’t have permission to do that." to "Huna ruhusa ya kufanya hivyo.",
+            "This item could not be found. Refresh and try again." to "Kipengee hiki hakikupatikana. Onyesha upya kisha ujaribu tena.",
+            "The service is temporarily unavailable. Try again shortly." to "Huduma haipatikani kwa muda. Jaribu tena baada ya muda mfupi.",
+            "The request was rejected. Check your details and try again." to "Ombi limekataliwa. Angalia maelezo yako kisha ujaribu tena.",
         )
         AppLanguage.ChineseTraditionalTaiwan -> mapOf(
             "Chats" to "聊天", "Calls" to "通話", "Contacts" to "聯絡人", "Settings" to "設定", "Profile" to "個人資料",
@@ -398,6 +404,12 @@ private fun appText(key: String, language: AppLanguage): String {
             "Message action failed. Try again." to "訊息操作失敗。請再試一次。",
             "Mark as read failed. Try again." to "標示為已讀失敗。請再試一次。",
             "Clear read status failed. Try again." to "清除已讀狀態失敗。請再試一次。",
+            "Network request failed. Check your connection and try again." to "La requête réseau a échoué. Vérifiez votre connexion et réessayez.",
+            "Your session has expired. Sign in again." to "Votre session a expiré. Reconnectez-vous.",
+            "You don’t have permission to do that." to "Vous n’avez pas l’autorisation d’effectuer cette action.",
+            "This item could not be found. Refresh and try again." to "Élément introuvable. Actualisez et réessayez.",
+            "The service is temporarily unavailable. Try again shortly." to "Le service est temporairement indisponible. Réessayez bientôt.",
+            "The request was rejected. Check your details and try again." to "La demande a été refusée. Vérifiez vos informations et réessayez.",
         )
         AppLanguage.Korean -> mapOf(
             "Chats" to "채팅", "Calls" to "통화", "Contacts" to "연락처", "Settings" to "설정", "Profile" to "프로필",
@@ -530,6 +542,12 @@ private fun appText(key: String, language: AppLanguage): String {
             "Message action failed. Try again." to "메시지 작업에 실패했습니다. 다시 시도하세요.",
             "Mark as read failed. Try again." to "읽음으로 표시하지 못했습니다. 다시 시도하세요.",
             "Clear read status failed. Try again." to "읽음 상태를 지우지 못했습니다. 다시 시도하세요.",
+            "Network request failed. Check your connection and try again." to "فشل طلب الشبكة. تحقق من اتصالك وحاول مرة أخرى.",
+            "Your session has expired. Sign in again." to "انتهت صلاحية جلستك. سجّل الدخول مرة أخرى.",
+            "You don’t have permission to do that." to "ليس لديك إذن لتنفيذ ذلك.",
+            "This item could not be found. Refresh and try again." to "تعذر العثور على هذا العنصر. حدّث الصفحة وحاول مرة أخرى.",
+            "The service is temporarily unavailable. Try again shortly." to "الخدمة غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.",
+            "The request was rejected. Check your details and try again." to "تم رفض الطلب. تحقق من بياناتك وحاول مرة أخرى.",
         )
         AppLanguage.Japanese -> mapOf(
             "Chats" to "チャット", "Calls" to "通話", "Contacts" to "連絡先", "Settings" to "設定", "Profile" to "プロフィール",
@@ -872,9 +890,28 @@ private fun appText(key: String, language: AppLanguage): String {
         "Message action failed. Try again." to listOf("Message action failed. Try again.", "Kitendo cha ujumbe kimeshindwa. Jaribu tena.", "L’action sur le message a échoué. Réessayez.", "تعذر تنفيذ الإجراء على الرسالة. حاول مرة أخرى.", "A ação da mensagem falhou. Tenta novamente.", "La acción del mensaje ha fallado. Inténtalo de nuevo.", "消息操作失败。请重试。", "訊息操作失敗。請再試一次。", "메시지 작업에 실패했습니다. 다시 시도하세요.", "メッセージ操作に失敗しました。もう一度お試しください。"),
         "Mark as read failed. Try again." to listOf("Mark as read failed. Try again.", "Imeshindikana kuweka alama kuwa imesomwa. Jaribu tena.", "Impossible de marquer comme lu. Réessayez.", "تعذر تحديد الرسالة كمقروءة. حاول مرة أخرى.", "Não foi possível marcar como lida. Tenta novamente.", "No se pudo marcar como leído. Inténtalo de nuevo.", "标记为已读失败。请重试。", "標示為已讀失敗。請再試一次。", "읽음으로 표시하지 못했습니다. 다시 시도하세요.", "既読にできませんでした。もう一度お試しください。"),
         "Clear read status failed. Try again." to listOf("Clear read status failed. Try again.", "Imeshindikana kuondoa hali ya kusomwa. Jaribu tena.", "Impossible d’effacer l’état de lecture. Réessayez.", "تعذر مسح حالة القراءة. حاول مرة أخرى.", "Não foi possível limpar o estado de leitura. Tenta novamente.", "No se pudo borrar el estado de lectura. Inténtalo de nuevo.", "清除已读状态失败。请重试。", "清除已讀狀態失敗。請再試一次。", "읽음 상태를 지우지 못했습니다. 다시 시도하세요.", "既読状態を解除できませんでした。もう一度お試しください。"),
+        "Network request failed. Check your connection and try again." to listOf("Network request failed. Check your connection and try again.", "Ombi la mtandao limeshindwa. Angalia muunganisho wako kisha ujaribu tena.", "La requête réseau a échoué. Vérifiez votre connexion et réessayez.", "فشل طلب الشبكة. تحقق من اتصالك وحاول مرة أخرى.", "O pedido de rede falhou. Verifica a ligação e tenta novamente.", "La solicitud de red falló. Comprueba tu conexión e inténtalo de nuevo.", "网络请求失败。请检查网络连接后重试。", "網路要求失敗。請檢查連線後再試一次。", "네트워크 요청에 실패했습니다. 연결을 확인하고 다시 시도하세요.", "ネットワークリクエストに失敗しました。接続を確認して、もう一度お試しください。"),
+        "Your session has expired. Sign in again." to listOf("Your session has expired. Sign in again.", "Kipindi chako cha kuingia kimeisha. Ingia tena.", "Votre session a expiré. Reconnectez-vous.", "انتهت صلاحية جلستك. سجّل الدخول مرة أخرى.", "A tua sessão expirou. Inicia sessão novamente.", "Tu sesión ha caducado. Vuelve a iniciar sesión.", "登录会话已过期。请重新登录。", "登入工作階段已逾期。請重新登入。", "세션이 만료되었습니다. 다시 로그인하세요.", "セッションの有効期限が切れました。もう一度ログインしてください。"),
+        "You don’t have permission to do that." to listOf("You don’t have permission to do that.", "Huna ruhusa ya kufanya hivyo.", "Vous n’avez pas l’autorisation d’effectuer cette action.", "ليس لديك إذن لتنفيذ ذلك.", "Não tens permissão para fazer isso.", "No tienes permiso para hacer eso.", "你没有权限执行此操作。", "你沒有權限執行此操作。", "이 작업을 수행할 권한이 없습니다.", "この操作を行う権限がありません。"),
+        "This item could not be found. Refresh and try again." to listOf("This item could not be found. Refresh and try again.", "Kipengee hiki hakikupatikana. Onyesha upya kisha ujaribu tena.", "Élément introuvable. Actualisez et réessayez.", "تعذر العثور على هذا العنصر. حدّث الصفحة وحاول مرة أخرى.", "Não foi possível encontrar este item. Atualiza e tenta novamente.", "No se encontró este elemento. Actualiza e inténtalo de nuevo.", "找不到此项目。请刷新后重试。", "找不到此項目。請重新整理後再試一次。", "항목을 찾을 수 없습니다. 새로고침한 후 다시 시도하세요.", "この項目が見つかりません。更新して、もう一度お試しください。"),
+        "The service is temporarily unavailable. Try again shortly." to listOf("The service is temporarily unavailable. Try again shortly.", "Huduma haipatikani kwa muda. Jaribu tena baada ya muda mfupi.", "Le service est temporairement indisponible. Réessayez bientôt.", "الخدمة غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.", "O serviço está temporariamente indisponível. Tenta novamente em breve.", "El servicio no está disponible temporalmente. Inténtalo de nuevo en breve.", "服务暂时不可用。请稍后重试。", "服務暫時無法使用。請稍後再試一次。", "서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.", "サービスは一時的に利用できません。しばらくしてからもう一度お試しください。"),
+        "The request was rejected. Check your details and try again." to listOf("The request was rejected. Check your details and try again.", "Ombi limekataliwa. Angalia maelezo yako kisha ujaribu tena.", "La demande a été refusée. Vérifiez vos informations et réessayez.", "تم رفض الطلب. تحقق من بياناتك وحاول مرة أخرى.", "O pedido foi rejeitado. Verifica os teus dados e tenta novamente.", "La solicitud fue rechazada. Comprueba tus datos e inténtalo de nuevo.", "请求被拒绝。请检查填写的信息后重试。", "要求遭到拒絕。請檢查資料後再試一次。", "요청이 거부되었습니다. 입력한 정보를 확인하고 다시 시도하세요.", "リクエストが拒否されました。入力内容を確認して、もう一度お試しください。"),
 
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
+}
+
+private fun localizedApiError(result: ApiResult?, language: AppLanguage): String {
+    if (result == null) return appText("The service is temporarily unavailable. Try again shortly.", language)
+    return when (result.status) {
+        0 -> appText("Network request failed. Check your connection and try again.", language)
+        400, 422 -> appText("The request was rejected. Check your details and try again.", language)
+        401 -> appText("Your session has expired. Sign in again.", language)
+        403 -> appText("You don’t have permission to do that.", language)
+        404 -> appText("This item could not be found. Refresh and try again.", language)
+        in 500..599 -> appText("The service is temporarily unavailable. Try again shortly.", language)
+        else -> localizedApiError(result, LocalAppLanguage.current)
+    }
 }
 private enum class Destination(val label: String) {
     Chats("Chats"), Calls("Calls"), Contacts("Contacts"), Settings("Settings"), Profile("Profile")
@@ -917,7 +954,7 @@ private fun HangOwlerNativeApp() {
                     chats = null
                 }
                 if (account?.isSuccess == true && chats?.isSuccess == false) {
-                    loadError = chats?.errorMessage
+                    loadError = localizedApiError(chats, LocalAppLanguage.current)
                 }
             } catch (error: Exception) {
                 loadError = error.message ?: appText("Something went wrong. Please try again.", appLanguage)
@@ -1097,7 +1134,7 @@ private fun NativePage(
         return
     }
     if (!account.isSuccess) {
-        ErrorPanel(appText("Account unavailable", LocalAppLanguage.current), account.errorMessage, refresh)
+        ErrorPanel(appText("Account unavailable", LocalAppLanguage.current), localizedApiError(account, LocalAppLanguage.current), refresh)
         return
     }
     if (destination == Destination.Chats && openedConversation != null) {
@@ -1183,11 +1220,11 @@ private fun NativePage(
                     account == null && loading -> LoadingPanel(appText("Getting things ready", LocalAppLanguage.current), appText("Connecting securely to your account…", LocalAppLanguage.current))
                     account == null -> ErrorPanel(appText("Couldn’t load your account", LocalAppLanguage.current), loadError ?: appText("Check your connection and try again.", LocalAppLanguage.current), refresh)
                     account.isUnauthorized -> NativeAuthPanel(api, refresh)
-                    !account.isSuccess -> ErrorPanel(appText("Account unavailable", LocalAppLanguage.current), account.errorMessage, refresh)
+                    !account.isSuccess -> ErrorPanel(appText("Account unavailable", LocalAppLanguage.current), localizedApiError(account, LocalAppLanguage.current), refresh)
                     account.usernameRequired -> UsernameSetupPanel(api, refresh)
                     chats == null && loading -> LoadingPanel(appText("Loading conversations", LocalAppLanguage.current), appText("Your account is connected. Getting your chats…", LocalAppLanguage.current))
                     chats == null -> ErrorPanel(appText("Chats aren’t ready", LocalAppLanguage.current), loadError ?: appText("We couldn’t retrieve your conversations.", LocalAppLanguage.current), refresh)
-                    !chats.isSuccess -> ErrorPanel(appText("Chats unavailable", LocalAppLanguage.current), chats.errorMessage, refresh)
+                    !chats.isSuccess -> ErrorPanel(appText("Chats unavailable", LocalAppLanguage.current), localizedApiError(chats, LocalAppLanguage.current), refresh)
                     else -> ConversationList(chats, openConversation)
                 }
             }
@@ -1234,7 +1271,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                 channelsResult == null -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = OwlPurple)
                 }
-                channelsResult?.isSuccess != true -> ErrorPanel(appText("Channels couldn’t load", LocalAppLanguage.current), channelsResult?.errorMessage ?: appText("Try again.", LocalAppLanguage.current), reloadChannels)
+                channelsResult?.isSuccess != true -> ErrorPanel(appText("Channels couldn’t load", LocalAppLanguage.current), localizedApiError(channelsResult, LocalAppLanguage.current) ?: appText("Try again.", LocalAppLanguage.current), reloadChannels)
                 else -> {
                     val array = channelsResult?.json?.optJSONArray("channels")
                     if (array == null || array.length() == 0) {
@@ -1271,7 +1308,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                                     busy = true
                                                      try {
                                                          val followed = api.subscribeChannel(id)
-                                                         if (followed.isSuccess) reloadChannels() else actionError = followed.errorMessage
+                                                         if (followed.isSuccess) reloadChannels() else actionError = localizedApiError(followed, LocalAppLanguage.current)
                                                      } catch (failure: Exception) {
                                                          actionError = failure.message ?: appText("Couldn't follow this channel. Check your connection and try again.", LocalAppLanguage.current)
                                                      } finally { busy = false }
@@ -1307,7 +1344,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                             busy = true
                              try {
                                  val left = api.unsubscribeChannel(channelId)
-                                 if (left.isSuccess) { selectedChannel = null; reloadChannels() } else actionError = left.errorMessage
+                                 if (left.isSuccess) { selectedChannel = null; reloadChannels() } else actionError = localizedApiError(left, LocalAppLanguage.current)
                              } catch (failure: Exception) {
                                  actionError = failure.message ?: appText("Couldn't leave this channel. Check your connection and try again.", LocalAppLanguage.current)
                              } finally { busy = false }
@@ -1330,7 +1367,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                 busy = true
                                  try {
                                      val invited = api.inviteToChannel(channelId, inviteUsername.trim())
-                                     if (invited.isSuccess) inviteUsername = "" else actionError = invited.errorMessage
+                                     if (invited.isSuccess) inviteUsername = "" else actionError = localizedApiError(invited, LocalAppLanguage.current)
                                  } catch (failure: Exception) {
                                      actionError = failure.message ?: appText("Couldn't send the channel invitation. Try again.", LocalAppLanguage.current)
                                  } finally { busy = false }
@@ -1355,8 +1392,8 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                              if (posted.isSuccess) {
                                  postDraft = ""
                                  postsResult = api.channelPosts(channelId)
-                                 if (postsResult?.isSuccess != true) actionError = postsResult?.errorMessage ?: appText("Post was published, but the feed couldn't refresh.", LocalAppLanguage.current)
-                             } else actionError = posted.errorMessage
+                                 if (postsResult?.isSuccess != true) actionError = localizedApiError(postsResult, LocalAppLanguage.current) ?: appText("Post was published, but the feed couldn't refresh.", LocalAppLanguage.current)
+                             } else actionError = localizedApiError(posted, LocalAppLanguage.current)
                          } catch (failure: Exception) {
                              actionError = failure.message ?: appText("Couldn't publish the post. Check your connection and try again.", LocalAppLanguage.current)
                          } finally { busy = false }
@@ -1366,7 +1403,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
             Text(appText("Recent posts", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             when {
                 postsResult == null -> CircularProgressIndicator(color = OwlPurple, modifier = Modifier.size(22.dp))
-                postsResult?.isSuccess != true -> ErrorPanel(appText("Posts couldn’t load", LocalAppLanguage.current), postsResult?.errorMessage ?: appText("Try again.", LocalAppLanguage.current), {
+                postsResult?.isSuccess != true -> ErrorPanel(appText("Posts couldn’t load", LocalAppLanguage.current), localizedApiError(postsResult, LocalAppLanguage.current) ?: appText("Try again.", LocalAppLanguage.current), {
                     scope.launch { postsResult = api.channelPosts(channelId) }
                 })
                 else -> {
@@ -1420,7 +1457,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                             showCreate = false
                             newTitle = ""; newUsername = ""; newDescription = ""; newChannelPublic = true
                             reloadChannels()
-                        } else actionError = created.errorMessage
+                        } else actionError = localizedApiError(created, LocalAppLanguage.current)
                     }
                 }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else appText("Create", LocalAppLanguage.current), color = OwlPurple) }
             },
@@ -1666,25 +1703,25 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         val created = api.firebaseSignUp(email.trim(), password)
                                         val token = created.json?.optString("idToken").orEmpty()
                                         if (!created.isSuccess || token.isBlank()) {
-                                            error = created.errorMessage.ifBlank { appText("Account creation failed. Check your details and try again.", LocalAppLanguage.current) }
+                                            error = localizedApiError(created, LocalAppLanguage.current).ifBlank { appText("Account creation failed. Check your details and try again.", LocalAppLanguage.current) }
                                         } else {
                                             val sent = api.sendVerificationEmail(token)
                                             if (sent.isSuccess) message = appText("Verification email sent. Verify your email, then return here and sign in.", LocalAppLanguage.current)
-                                            else error = sent.errorMessage.ifBlank { appText("Your account was created, but the verification email couldn't be sent. Try signing in to resend it.", LocalAppLanguage.current) }
+                                            else error = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText("Your account was created, but the verification email couldn't be sent. Try signing in to resend it.", LocalAppLanguage.current) }
                                             createAccount = false
                                         }
                                     } else {
                                         val signed = api.firebaseSignIn(email.trim(), password)
                                         val token = signed.json?.optString("idToken").orEmpty()
                                         if (!signed.isSuccess || token.isBlank()) {
-                                            error = signed.errorMessage.ifBlank { appText("Sign-in failed. Check your email and password.", LocalAppLanguage.current) }
+                                            error = localizedApiError(signed, LocalAppLanguage.current).ifBlank { appText("Sign-in failed. Check your email and password.", LocalAppLanguage.current) }
                                         } else if (signed.json?.optBoolean("emailVerified", false) != true) {
                                             val sent = api.sendVerificationEmail(token)
                                             if (sent.isSuccess) message = appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", LocalAppLanguage.current)
-                                            else error = sent.errorMessage.ifBlank { appText("Your email is not verified and another verification email couldn't be sent.", LocalAppLanguage.current) }
+                                            else error = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText("Your email is not verified and another verification email couldn't be sent.", LocalAppLanguage.current) }
                                         } else {
                                             val linked = api.signInWithFirebaseIdToken(token)
-                                            if (linked.isSuccess) refresh() else error = linked.errorMessage
+                                            if (linked.isSuccess) refresh() else error = localizedApiError(linked, LocalAppLanguage.current)
                                         }
                                     }
                                 } catch (failure: Exception) {
@@ -1709,7 +1746,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                     try {
                                         val sent = api.sendPasswordResetEmail(email.trim())
                                         if (sent.isSuccess) message = appText("Password reset email sent. Check your inbox.", LocalAppLanguage.current)
-                                        else error = sent.errorMessage.ifBlank { appText("Password reset couldn't be requested. Try again.", LocalAppLanguage.current) }
+                                        else error = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText("Password reset couldn't be requested. Try again.", LocalAppLanguage.current) }
                                     } catch (failure: Exception) {
                                         error = failure.message?.takeIf { it.isNotBlank() }
                                             ?: appText("Password reset failed. Check your connection and try again.", LocalAppLanguage.current)
@@ -1751,7 +1788,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
             if (result.isSuccess) {
                 lastSeenVisible = result.json?.optString("lastSeen") != "nobody"
             } else {
-                error = result.errorMessage.ifBlank { appText("Privacy settings couldn't load.", LocalAppLanguage.current) }
+                error = localizedApiError(result, LocalAppLanguage.current).ifBlank { appText("Privacy settings couldn't load.", LocalAppLanguage.current) }
             }
             privacyLoading = false
         }
@@ -1762,7 +1799,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
             blockError = null
             val result = api.blockedUsers()
             blocksResult = result
-            if (!result.isSuccess) blockError = result.errorMessage.ifBlank { appText("Blocked users couldn't load.", LocalAppLanguage.current) }
+            if (!result.isSuccess) blockError = localizedApiError(result, LocalAppLanguage.current).ifBlank { appText("Blocked users couldn't load.", LocalAppLanguage.current) }
             blockLoading = false
         }
     }
@@ -1818,7 +1855,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                     lastSeenVisible = next
                                     info = appText("Privacy setting saved.", LocalAppLanguage.current)
                                 } else {
-                                    error = saved.errorMessage.ifBlank { appText("Your privacy setting couldn't be saved.", LocalAppLanguage.current) }
+                                    error = localizedApiError(saved, LocalAppLanguage.current).ifBlank { appText("Your privacy setting couldn't be saved.", LocalAppLanguage.current) }
                                 }
                                 busy = false
                             }
@@ -1865,7 +1902,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                             blockError = null
                                             val removed = api.unblockUser(personId)
                                             if (removed.isSuccess) loadBlockedUsers()
-                                            else blockError = removed.errorMessage.ifBlank { appText("This user couldn't be unblocked.", LocalAppLanguage.current) }
+                                            else blockError = localizedApiError(removed, LocalAppLanguage.current).ifBlank { appText("This user couldn't be unblocked.", LocalAppLanguage.current) }
                                             busy = false
                                         }
                                     }
@@ -1889,7 +1926,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         val signedOut = api.logout()
                         busy = false
                         if (signedOut.isSuccess) onSignedOut()
-                        else error = signedOut.errorMessage.ifBlank { appText("Sign out failed. Please try again.", LocalAppLanguage.current) }
+                        else error = localizedApiError(signedOut, LocalAppLanguage.current).ifBlank { appText("Sign out failed. Please try again.", LocalAppLanguage.current) }
                     }
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
                     Text(if (busy) appText("Please wait…", appLanguage) else appText("Sign out", appLanguage), color = OwlPurple)
@@ -1970,7 +2007,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
     val user = account?.json?.optJSONObject("user")
     if (user == null) {
         if (account == null && loading) LoadingPanel(appText("Loading your profile", LocalAppLanguage.current), appText("Fetching your account details…", LocalAppLanguage.current))
-        else ErrorPanel(appText("Profile unavailable", LocalAppLanguage.current), account?.errorMessage ?: appText("Sign in to view your profile.", LocalAppLanguage.current), refresh)
+        else ErrorPanel(appText("Profile unavailable", LocalAppLanguage.current), localizedApiError(account, LocalAppLanguage.current) ?: appText("Sign in to view your profile.", LocalAppLanguage.current), refresh)
         return
     }
     var displayName by remember(user.toString()) { mutableStateOf(user.optString("displayName")) }
@@ -2058,7 +2095,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                         val saved = api.updateProfile(displayName.trim(), bio.trim(), "public", status)
                         saving = false
                         if (saved.isSuccess) { notice = appText("Profile saved.", LocalAppLanguage.current); refresh() }
-                        else error = saved.errorMessage
+                        else error = localizedApiError(saved, LocalAppLanguage.current)
                     }
                 }, enabled = !saving && displayName.trim().isNotEmpty() && displayName.trim().length <= 40,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
@@ -2094,7 +2131,7 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 try {
                     val result = api.setUsername(username.trim())
                     if (result.isSuccess) refresh()
-                    else error = result.errorMessage.ifBlank { appText("That username couldn't be saved. Try another one.", LocalAppLanguage.current) }
+                    else error = localizedApiError(result, LocalAppLanguage.current).ifBlank { appText("That username couldn't be saved. Try another one.", LocalAppLanguage.current) }
                 } catch (failure: Exception) {
                     error = failure.message?.takeIf { it.isNotBlank() }
                         ?: appText("Username setup failed. Check your connection and try again.", LocalAppLanguage.current)
@@ -2212,8 +2249,8 @@ private fun ConversationDetail(
             val shared = api.sharedLocations(conversationId)
             locationRequests = pending.json?.optJSONArray("requests") ?: org.json.JSONArray()
             sharedLocations = shared.json?.optJSONArray("locations") ?: org.json.JSONArray()
-            if (!pending.isSuccess) locationMessage = pending.errorMessage
-            else if (!shared.isSuccess) locationMessage = shared.errorMessage
+            if (!pending.isSuccess) locationMessage = localizedApiError(pending, LocalAppLanguage.current)
+            else if (!shared.isSuccess) locationMessage = localizedApiError(shared, LocalAppLanguage.current)
             locationBusy = false
         }
     }
@@ -2235,7 +2272,7 @@ private fun ConversationDetail(
                         context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
                             .edit().putLong(conversationId, myLocationExpiresAt).apply()
                     }
-                    locationMessage = if (sent.isSuccess) appText("Your location is shared for up to 60 minutes.", LocalAppLanguage.current) else sent.errorMessage
+                    locationMessage = if (sent.isSuccess) appText("Your location is shared for up to 60 minutes.", LocalAppLanguage.current) else localizedApiError(sent, LocalAppLanguage.current)
                     refreshLocations()
                 }
                 locationBusy = false
@@ -2302,7 +2339,7 @@ private fun ConversationDetail(
         try {
             val conversationsResult = api.conversations()
             if (!conversationsResult.isSuccess) {
-                peerLookupError = "Call details couldn't load: ${conversationsResult.errorMessage}"
+                peerLookupError = "Call details couldn't load: ${localizedApiError(conversationsResult, LocalAppLanguage.current)}"
             } else {
                 val list = conversationsResult.json?.optJSONArray("conversations")
                 var found = false
@@ -2386,7 +2423,7 @@ private fun ConversationDetail(
                                 conversationMenuExpanded = false
                                 scope.launch {
                                     val marked = api.markConversationRead(conversationId)
-                                    if (!marked.isSuccess) sendError = marked.errorMessage.ifBlank { appText("Mark as read failed. Try again.", LocalAppLanguage.current) }
+                                    if (!marked.isSuccess) sendError = localizedApiError(marked, LocalAppLanguage.current).ifBlank { appText("Mark as read failed. Try again.", LocalAppLanguage.current) }
                                 }
                             }
                         )
@@ -2396,7 +2433,7 @@ private fun ConversationDetail(
                                 conversationMenuExpanded = false
                                 scope.launch {
                                     val cleared = api.clearConversationRead(conversationId)
-                                    if (!cleared.isSuccess) sendError = cleared.errorMessage.ifBlank { appText("Clear read status failed. Try again.", LocalAppLanguage.current) }
+                                    if (!cleared.isSuccess) sendError = localizedApiError(cleared, LocalAppLanguage.current).ifBlank { appText("Clear read status failed. Try again.", LocalAppLanguage.current) }
                                 }
                             }
                         )
@@ -2448,7 +2485,7 @@ private fun ConversationDetail(
             }
             result?.isSuccess != true -> Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(appText("Messages couldn't load", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.Bold)
-                Text(result?.errorMessage ?: appText("Try again", LocalAppLanguage.current), color = OwlMuted, fontSize = 13.sp)
+                Text(localizedApiError(result, LocalAppLanguage.current) ?: appText("Try again", LocalAppLanguage.current), color = OwlMuted, fontSize = 13.sp)
                 TextButton(onClick = loadMessages) { Text(appText("Retry", LocalAppLanguage.current), color = OwlPurple) }
             }
             messages == null || messages.length() == 0 -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -2511,7 +2548,7 @@ private fun ConversationDetail(
                                             messageMenuExpanded = false
                                             scope.launch {
                                                 val changed = api.reactToMessage(conversationId, message.optString("id"), "👍")
-                                                if (changed.isSuccess) loadMessages() else sendError = changed.errorMessage.ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
+                                                if (changed.isSuccess) loadMessages() else sendError = localizedApiError(changed, LocalAppLanguage.current).ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
                                             }
                                             selectedMessage = null
                                         }
@@ -2522,7 +2559,7 @@ private fun ConversationDetail(
                                             messageMenuExpanded = false
                                             scope.launch {
                                                 val changed = api.pinMessage(conversationId, message.optString("id"), message.optString("pinned_at").isBlank())
-                                                if (changed.isSuccess) loadMessages() else sendError = changed.errorMessage
+                                                if (changed.isSuccess) loadMessages() else sendError = localizedApiError(changed, LocalAppLanguage.current)
                                             }
                                             selectedMessage = null
                                         }
@@ -2544,7 +2581,7 @@ private fun ConversationDetail(
                                                 messageMenuExpanded = false
                                                 scope.launch {
                                                     val changed = api.deleteMessage(conversationId, message.optString("id"))
-                                                    if (changed.isSuccess) loadMessages() else sendError = changed.errorMessage
+                                                    if (changed.isSuccess) loadMessages() else sendError = localizedApiError(changed, LocalAppLanguage.current)
                                                 }
                                                 selectedMessage = null
                                             }
@@ -2633,7 +2670,7 @@ private fun ConversationDetail(
                                     replyToMessageId = null
                                     replyToText = null
                                     loadMessages()
-                                } else sendError = sent.errorMessage.ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
+                                } else sendError = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
                                 sending = false
                             }
                         },
@@ -2667,7 +2704,7 @@ private fun ConversationDetail(
                             locationBusy = true
                             scope.launch {
                                 val requested = api.requestLocationConsent(conversationId)
-                                locationMessage = if (requested.isSuccess) appText("Request sent. Wait for at least one recipient to approve before sharing.", LocalAppLanguage.current) else requested.errorMessage
+                                locationMessage = if (requested.isSuccess) appText("Request sent. Wait for at least one recipient to approve before sharing.", LocalAppLanguage.current) else localizedApiError(requested, LocalAppLanguage.current)
                                 refreshLocations()
                             }
                         },
@@ -2691,7 +2728,7 @@ private fun ConversationDetail(
                                             onClick = {
                                                 scope.launch {
                                                     val decided = api.decideLocationRequest(conversationId, ownerId, false)
-                                                    locationMessage = if (decided.isSuccess) appText("Request declined.", LocalAppLanguage.current) else decided.errorMessage
+                                                    locationMessage = if (decided.isSuccess) appText("Request declined.", LocalAppLanguage.current) else localizedApiError(decided, LocalAppLanguage.current)
                                                     refreshLocations()
                                                 }
                                             },
@@ -2702,7 +2739,7 @@ private fun ConversationDetail(
                                             onClick = {
                                                 scope.launch {
                                                     val decided = api.decideLocationRequest(conversationId, ownerId, true)
-                                                    locationMessage = if (decided.isSuccess) appText("Approved. Their location will appear here if they choose to share.", LocalAppLanguage.current) else decided.errorMessage
+                                                    locationMessage = if (decided.isSuccess) appText("Approved. Their location will appear here if they choose to share.", LocalAppLanguage.current) else localizedApiError(decided, LocalAppLanguage.current)
                                                     refreshLocations()
                                                 }
                                             },
@@ -2736,7 +2773,7 @@ private fun ConversationDetail(
                                         context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
                                             .edit().remove(conversationId).apply()
                                     }
-                                    locationMessage = if (stopped.isSuccess) appText("Location sharing stopped.", LocalAppLanguage.current) else stopped.errorMessage
+                                    locationMessage = if (stopped.isSuccess) appText("Location sharing stopped.", LocalAppLanguage.current) else localizedApiError(stopped, LocalAppLanguage.current)
                                     refreshLocations()
                                 }
                             },
@@ -2780,7 +2817,7 @@ private fun ConversationDetail(
                                 showDisappearingDialog = false
                                 scope.launch {
                                     val changed = api.setDisappearingMessages(conversationId, seconds)
-                                    if (!changed.isSuccess) sendError = changed.errorMessage.ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
+                                    if (!changed.isSuccess) sendError = localizedApiError(changed, LocalAppLanguage.current).ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
                                     else sendError = appText("Disappearing messages updated:", LocalAppLanguage.current) + " " + appText(label, LocalAppLanguage.current)
                                 }
                             },
@@ -2808,7 +2845,7 @@ private fun ConversationDetail(
                 ) {
                     when {
                         groupMembersResult == null -> CircularProgressIndicator(color = OwlPurple)
-                        groupMembersResult?.isSuccess != true -> Text(groupMembersResult?.errorMessage ?: appText("Members could not load.", LocalAppLanguage.current), color = Color(0xFFB94B43), fontSize = 12.sp)
+                        groupMembersResult?.isSuccess != true -> Text(localizedApiError(groupMembersResult, LocalAppLanguage.current) ?: appText("Members could not load.", LocalAppLanguage.current), color = Color(0xFFB94B43), fontSize = 12.sp)
                         else -> {
                             Text("${members?.length() ?: 0} / 250 " + appText("participants", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp)
                             for (index in 0 until (members?.length() ?: 0)) {
@@ -2861,7 +2898,7 @@ private fun ConversationDetail(
                                         groupInviteUsername = ""
                                         groupMembersResult = api.groupMembers(conversationId)
                                         if (!groupMembersResult!!.isSuccess) sendError = groupMembersResult!!.errorMessage
-                                    } else sendError = invited.errorMessage
+                                    } else sendError = localizedApiError(invited, LocalAppLanguage.current)
                                 } finally {
                                     invitingGroupMember = false
                                 }
@@ -2899,7 +2936,7 @@ private fun ConversationDetail(
                             if (reported.isSuccess) {
                                 showGroupReport = false
                                 sendError = "Group report submitted."
-                            } else sendError = reported.errorMessage
+                            } else sendError = localizedApiError(reported, LocalAppLanguage.current)
                         }
                     }
                 ) { Text(appText("Submit report", LocalAppLanguage.current), color = MaterialTheme.colorScheme.error) }
@@ -2931,7 +2968,7 @@ private fun ConversationDetail(
                                 showEditDialog = false
                                 editingMessageId = null
                                 loadMessages()
-                            } else sendError = changed.errorMessage
+                            } else sendError = localizedApiError(changed, LocalAppLanguage.current)
                         }
                     }
                 ) { Text(appText("Save", LocalAppLanguage.current)) }
@@ -3023,7 +3060,7 @@ private fun ContactsPanel(
             Spacer(Modifier.height(22.dp))
             EmptyPanel(appText("Find your people", LocalAppLanguage.current), appText("Search by a public HangOwler username. Email addresses are never used as public usernames.", LocalAppLanguage.current))
         } else if (result?.isSuccess != true) {
-            ErrorPanel(appText("Search failed", LocalAppLanguage.current), result?.errorMessage ?: appText("Try again.", LocalAppLanguage.current), search)
+            ErrorPanel(appText("Search failed", LocalAppLanguage.current), localizedApiError(result, LocalAppLanguage.current) ?: appText("Try again.", LocalAppLanguage.current), search)
         } else {
             val array = result?.json?.optJSONArray("users")
                 ?: result?.json?.optJSONArray("results")
@@ -3067,7 +3104,7 @@ private fun ContactsPanel(
                                             val id = conversation?.optString("id").orEmpty()
                                             if (id.isNotBlank()) openConversation(id, displayName)
                                             else actionError = "Chat created, but its conversation ID was missing."
-                                        } else actionError = created.errorMessage
+                                        } else actionError = localizedApiError(created, LocalAppLanguage.current)
                                     }
                                 }) { Icon(Icons.Filled.Chat, contentDescription = appText("Message contact", LocalAppLanguage.current) + " $displayName", tint = OwlPurple) }
                                 Box {
@@ -3086,7 +3123,7 @@ private fun ContactsPanel(
                                                     busy = true
                                                     val blocked = api.blockUser(userId)
                                                     if (blocked.isSuccess) result = api.searchUsers(query.trim())
-                                                    else actionError = blocked.errorMessage
+                                                    else actionError = localizedApiError(blocked, LocalAppLanguage.current)
                                                     busy = false
                                                 }
                                             },
@@ -3145,7 +3182,7 @@ private fun ContactsPanel(
                                      val id = conversation?.optString("id").orEmpty()
                                      if (id.isNotBlank()) createdGroupId = id
                                      else actionError = "Group created, but its ID was missing."
-                                 } else actionError = created.errorMessage
+                                 } else actionError = localizedApiError(created, LocalAppLanguage.current)
                              } catch (failure: Exception) {
                                  actionError = failure.message ?: appText("Couldn't create the group. Check your connection and try again.", LocalAppLanguage.current)
                              } finally { busy = false }
@@ -3159,7 +3196,7 @@ private fun ContactsPanel(
                              try {
                                  val invited = api.inviteToGroup(createdGroupId!!, inviteUsername.trim())
                                  if (invited.isSuccess) inviteUsername = ""
-                                 else actionError = invited.errorMessage
+                                 else actionError = localizedApiError(invited, LocalAppLanguage.current)
                              } catch (failure: Exception) {
                                  actionError = failure.message ?: appText("Couldn't invite this member. Try again.", LocalAppLanguage.current)
                              } finally { busy = false }
