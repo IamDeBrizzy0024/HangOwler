@@ -1406,6 +1406,8 @@ async function recoverFinalizingAttachments(env: Env): Promise<void> {
   const budgetDb = env.DB as unknown as AttachmentBudgetDatabase;
   for (const upload of rows.results ?? []) {
     try {
+      // R2 object lookups are Class B operations; account for every actual attempt.
+      if (!await consumeAttachmentClassBOperation(budgetDb,upload.id+":recovery-check:"+id())) continue;
       const object = await requireAttachmentBucket(env.CHAT_ATTACHMENTS).get(upload.object_key);
       if (!object || object.size !== upload.size_bytes) continue;
       const committed = await env.DB.prepare("SELECT 1 AS ok FROM attachment_budget_events WHERE reference_id=?").bind(upload.id+":complete").first();
