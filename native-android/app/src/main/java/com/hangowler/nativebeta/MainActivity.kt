@@ -269,7 +269,7 @@ private fun NativePage(
 @Composable
 private fun CallsPanel(engine: NativeCallEngine) {
     val state by engine.state.collectAsState()
-    val context = LocalContext.current
+    val history by engine.history.collectAsState()
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val audio = grants[Manifest.permission.RECORD_AUDIO] == true
         val camera = !state.video || grants[Manifest.permission.CAMERA] == true
@@ -319,7 +319,29 @@ private fun CallsPanel(engine: NativeCallEngine) {
             }
         }
         Text("Call history", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        EmptyPanel("No saved call history yet", "Call records will appear here once local and account-synced history is implemented.")
+        if (history.isEmpty()) {
+            EmptyPanel("No calls yet", "Your call attempts will appear here on this device.")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(history) { record ->
+                    Surface(color = Color.White, shape = RoundedCornerShape(17.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(if (record.media == "Video") Icons.Filled.VideoCall else Icons.Filled.Call,
+                                contentDescription = null, tint = OwlPurple)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(record.peerName, color = OwlInk, fontWeight = FontWeight.SemiBold)
+                                Text(record.direction + " · " + record.media + " · " + record.outcome,
+                                    color = OwlMuted, fontSize = 11.sp)
+                            }
+                            Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+                                .format(java.util.Date(record.endedAt)), color = OwlMuted, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
