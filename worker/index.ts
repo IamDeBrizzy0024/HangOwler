@@ -44,7 +44,7 @@ interface D1Result<T> { results: T[]; success: boolean; meta?: { changes?: numbe
 
 type UserRow = { id: string; username: string; public_username?: string | null; display_name: string; password_hash: string; password_salt: string; bio: string | null; profile_visibility?: "public" | "private"; status?: "Online" | "Busy" | "Idle"; created_at: string };
 type ConversationRow = { id: string; peer_id?: string | null; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
-type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string; attachment_name?: string | null; attachment_data_url?: string | null; edited_at?: string | null; deleted_at?: string | null; pinned_at?: string | null; reactions?: string | null; reply_to_message_id?: string | null; reply_to_text?: string | null; reply_to_sender_id?: string | null };
+type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string; attachment_name?: string | null; attachment_data_url?: string | null; attachment_id?: string | null; edited_at?: string | null; deleted_at?: string | null; pinned_at?: string | null; reactions?: string | null; reply_to_message_id?: string | null; reply_to_text?: string | null; reply_to_sender_id?: string | null };
 
 const DEFAULT_FIREBASE_API_KEY = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
 const DEFAULT_FIREBASE_PROJECT_ID = "nightowler-15dd5";
@@ -451,6 +451,18 @@ async function route(request: Request, env: Env): Promise<Response> {
       console.warn("Attachment abort failed",cause);
       return error("Could not abort this upload. Its reservation remains protected.",502);
     }
+  }
+
+  // Return only the caller's own upload state so clients can resume missing parts after reconnecting.
+  const uploadStatusMatch = path.match(/^\/api\/attachments\/uploads\/([a-f0-9-]{36})$/i);
+  if (request.method === "GET" && uploadStatusMatch) {
+    const uploadId = uploadStatusMatch[1];
+    const upload = await env.DB.prepare("SELECT id,conversation_id,original_name,mime_type,size_bytes,chunk_size,total_parts,status,expires_at FROM attachment_uploads WHERE id=? AND sender_id=?").bind(uploadId,user!.id).first<{id:string;conversation_id:string;original_name:string;mime_type:string;size_bytes:number;chunk_size:number;total_parts:number;status:string;expires_at:string}>();
+    if (!upload) return error("Upload not found.",404);
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(upload.conversation_id,user!.id).first();
+    if (!member) return error("Conversation not found.",404);
+    const parts = await env.DB.prepare("SELECT part_number,size_bytes FROM attachment_upload_parts WHERE upload_id=? ORDER BY part_number ASC").bind(uploadId).all<{part_number:number;size_bytes:number}>();
+    return json({uploadId:upload.id,filename:upload.original_name,mimeType:upload.mime_type,sizeBytes:upload.size_bytes,chunkSizeBytes:upload.chunk_size,totalParts:upload.total_parts,status:upload.status,expiresAt:upload.expires_at,receivedParts:parts.results ?? []});
   }
 
   // Finalize a completed multipart upload and create a normal chat message referencing its cloud object.
