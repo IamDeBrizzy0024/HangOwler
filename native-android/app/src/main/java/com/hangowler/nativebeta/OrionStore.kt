@@ -33,8 +33,8 @@ sealed class OrionCheck {
 
 object OrionStore {
     private const val BASE_URL = "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev"
-    private const val UPDATE_FEED = "$BASE_URL/api/app-update"
-    private const val APK_FEED = "$BASE_URL/api/app-update/apk"
+    private const val UPDATE_FEED = "$BASE_URL/api/nativebeta/app-update"
+    private const val APK_FEED = "$BASE_URL/api/nativebeta/app-update/apk"
 
     fun installedVersion(context: Context): Pair<Int, String> {
         val info = if (Build.VERSION.SDK_INT >= 33) {
