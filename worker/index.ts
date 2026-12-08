@@ -1031,13 +1031,13 @@ async function route(request: Request, env: Env): Promise<Response> {
 }
 
 async function deliverDueScheduledMessages(env: Env): Promise<void> {
-  const due = await env.DB.prepare("SELECT id,conversation_id,sender_id,text,send_at,sent_message_id FROM scheduled_messages WHERE (status='pending' AND send_at<=?) OR (status='sending' AND created_at<=?) ORDER BY send_at ASC LIMIT 50")
+  const due = await env.DB.prepare("SELECT id,conversation_id,sender_id,text,send_at,sent_message_id FROM scheduled_messages WHERE (status='pending' AND send_at<=?) OR (status='sending' AND claimed_at<=?) ORDER BY send_at ASC LIMIT 50")
     .bind(now(),new Date(Date.now()-5*60*1000).toISOString())
     .all<{id:string;conversation_id:string;sender_id:string;text:string;send_at:string;sent_message_id:string|null}>();
   for (const item of due.results ?? []) {
     const messageId = item.sent_message_id || id();
-    const claimed = await env.DB.prepare("UPDATE scheduled_messages SET status='sending',sent_message_id=? WHERE id=? AND ((status='pending' AND send_at<=?) OR (status='sending' AND created_at<=?))")
-      .bind(messageId,item.id,now(),new Date(Date.now()-5*60*1000).toISOString()).run();
+    const claimed = await env.DB.prepare("UPDATE scheduled_messages SET status='sending',sent_message_id=?,claimed_at=? WHERE id=? AND ((status='pending' AND send_at<=?) OR (status='sending' AND claimed_at<=?))")
+      .bind(messageId,now(),item.id,now(),new Date(Date.now()-5*60*1000).toISOString()).run();
     if (!claimed.meta?.changes) continue;
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(item.conversation_id,item.sender_id).first();
     if (!member || await privateChatBlocked(env,item.conversation_id,item.sender_id)) {
