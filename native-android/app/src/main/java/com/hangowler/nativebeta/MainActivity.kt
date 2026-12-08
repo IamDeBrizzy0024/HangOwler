@@ -250,7 +250,9 @@ private fun appText(key: String, language: AppLanguage): String {
             "RECENT" to "最近",
             "GROUP" to "群组",
             "OPEN" to "打开",
-            "HANGOWLER" to "HANGOWLER"
+            "HANGOWLER" to "HANGOWLER",
+            "participants" to "位成员",
+            "3–24 letters, numbers or underscores" to "3–24 个字母、数字或下划线"
         )
         AppLanguage.ChineseTraditionalTaiwan -> mapOf(
             "Chats" to "聊天", "Calls" to "通話", "Contacts" to "聯絡人", "Settings" to "設定", "Profile" to "個人資料",
@@ -367,7 +369,9 @@ private fun appText(key: String, language: AppLanguage): String {
             "RECENT" to "最近",
             "GROUP" to "群組",
             "OPEN" to "開啟",
-            "HANGOWLER" to "HANGOWLER"
+            "HANGOWLER" to "HANGOWLER",
+            "participants" to "位成員",
+            "3–24 letters, numbers or underscores" to "3–24 個英文字母、數字或底線"
         )
         AppLanguage.Korean -> mapOf(
             "Chats" to "채팅", "Calls" to "통화", "Contacts" to "연락처", "Settings" to "설정", "Profile" to "프로필",
@@ -484,7 +488,9 @@ private fun appText(key: String, language: AppLanguage): String {
             "RECENT" to "최근",
             "GROUP" to "그룹",
             "OPEN" to "열기",
-            "HANGOWLER" to "HANGOWLER"
+            "HANGOWLER" to "HANGOWLER",
+            "participants" to "명 참여자",
+            "3–24 letters, numbers or underscores" to "영문자, 숫자 또는 밑줄 3~24자"
         )
         AppLanguage.Japanese -> mapOf(
             "Chats" to "チャット", "Calls" to "通話", "Contacts" to "連絡先", "Settings" to "設定", "Profile" to "プロフィール",
@@ -601,7 +607,9 @@ private fun appText(key: String, language: AppLanguage): String {
             "RECENT" to "最近",
             "GROUP" to "グループ",
             "OPEN" to "開く",
-            "HANGOWLER" to "HANGOWLER"
+            "HANGOWLER" to "HANGOWLER",
+            "participants" to "人の参加者",
+            "3–24 letters, numbers or underscores" to "英字・数字・アンダースコアで3～24文字"
         )
         else -> emptyMap()
     }
@@ -1620,7 +1628,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         else error = signedOut.errorMessage.ifBlank { "Sign out failed. Please try again." }
                     }
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
-                    Text(if (busy) "Please wait…" else appText("Sign out", appLanguage), color = OwlPurple)
+                    Text(if (busy) appText("Please wait…", appLanguage) else appText("Sign out", appLanguage), color = OwlPurple)
                 }
                 error?.takeIf { !privacyLoading }?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
             }
@@ -2538,7 +2546,7 @@ private fun ConversationDetail(
                         groupMembersResult == null -> CircularProgressIndicator(color = OwlPurple)
                         groupMembersResult?.isSuccess != true -> Text(groupMembersResult?.errorMessage ?: "Members could not load.", color = Color(0xFFB94B43), fontSize = 12.sp)
                         else -> {
-                            Text("${members?.length() ?: 0} of 250 participants", color = OwlMuted, fontSize = 11.sp)
+                            Text("${members?.length() ?: 0} / 250 " + appText("participants", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp)
                             for (index in 0 until (members?.length() ?: 0)) {
                                 val member = members?.optJSONObject(index) ?: continue
                                 val name = member.optString("displayName").ifBlank { member.optString("username", "HangOwler user") }
@@ -2561,7 +2569,7 @@ private fun ConversationDetail(
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
                                     label = { Text(appText("Invite username", LocalAppLanguage.current)) },
-                                    supportingText = { Text("${groupInviteUsername.length}/24 · 3–24 letters, numbers or underscores") },
+                                    supportingText = { Text("${groupInviteUsername.length}/24 · " + appText("3–24 letters, numbers or underscores", LocalAppLanguage.current)) },
                                     leadingIcon = { Text(appText("@", LocalAppLanguage.current), color = OwlPurple) },
                                     enabled = !invitingGroupMember
                                 )
