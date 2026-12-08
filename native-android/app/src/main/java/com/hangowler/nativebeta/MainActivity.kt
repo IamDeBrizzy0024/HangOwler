@@ -24,6 +24,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -235,7 +237,10 @@ private fun HangOwlerNativeApp() {
                 }
                 AnimatedContent(
                     targetState = selected,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    transitionSpec = {
+                    (slideInHorizontally(initialOffsetX = { it / 12 }) + fadeIn()) togetherWith
+                        (slideOutHorizontally(targetOffsetX = { -it / 12 }) + fadeOut())
+                },
                     label = "hangowler-page-transition",
                     modifier = Modifier.weight(1f)
                 ) { page ->
