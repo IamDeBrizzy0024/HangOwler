@@ -3538,7 +3538,17 @@ private fun ConversationDetail(
                                     replyToMessageId = null
                                     replyToText = null
                                     loadMessages()
-                                } else sendError = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
+                                } else {
+                                    if (sent.status == 404 || sent.status == 409) {
+                                        // Expired or mismatched sessions cannot be resumed; let the next
+                                        // send attempt create a fresh upload session.
+                                        draftPreferences.edit()
+                                            .remove("attachment_upload_id_$conversationId")
+                                            .remove("attachment_upload_uri_$conversationId")
+                                            .apply()
+                                    }
+                                    sendError = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
+                                }
                                 sending = false
                             }
                         },
