@@ -91,6 +91,7 @@ After a **signed release** nativebeta APK has been built and verified, publish i
 CLOUDFLARE_API_TOKEN=... bash .eas/scripts/publish-nativebeta-apk.sh app-release.apk
 ```
 
-The publisher checks the APK signature, package ID, versionCode progression and SHA-256 round-trip,
-then asks for confirmation before publishing. Keep the same signing key for every nativebeta release.
-Do not publish debug APKs or an APK whose signing identity has not been confirmed.
+The publisher checks the APK signature, requires the original HangOwler release certificate
+(SHA-256 beginning `18:90:A4:0C`), verifies the nativebeta package ID, versionCode progression and
+SHA-256 round-trip, then asks for confirmation before publishing. The nativebeta release workflow
+enforces the same certificate check. Do not publish debug APKs or substitute the newer EAS key.
