@@ -1,17 +1,18 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-// Beta-only runtime: keep the app identity/native plugins, but load the test
-// Preview from its own origin so authenticated API, cookies and WebSockets are
-// same-origin. The normal capacitor.config.ts remains bundled for production.
+// Native beta APK: bundle the built HangOwler interface inside the APK.
+// Do not use server.url here; that would turn the installed app into a
+// remote website wrapper instead of a self-contained Capacitor application.
 const config: CapacitorConfig = {
   appId: "com.hangowler.beta",
   appName: "HangOwler",
-  server: {
-    url: "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev",
-    cleartext: false
-  },
+  webDir: "dist",
   android: { allowMixedContent: false },
-  plugins: { FirebaseAuthentication: { providers: ["google.com"] } }
+  plugins: {
+    FirebaseAuthentication: {
+      providers: ["google.com"]
+    }
+  }
 };
 
 export default config;
