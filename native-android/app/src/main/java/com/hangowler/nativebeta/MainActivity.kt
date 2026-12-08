@@ -88,9 +88,13 @@ private fun HangOwlerNativeApp() {
             loadError = null
             try {
                 account = api.currentUser()
-                chats = if (account?.isSuccess == true && account?.usernameRequired != true) {
-                    api.conversations()
-                } else null
+                if (account?.isSuccess == true && account?.usernameRequired != true) {
+                    // Session cookie is established by currentUser; start/restart the incoming-call inbox now.
+                    callEngine.startInbox()
+                    chats = api.conversations()
+                } else {
+                    chats = null
+                }
                 if (account?.isSuccess == true && chats?.isSuccess == false) {
                     loadError = chats?.errorMessage
                 }
