@@ -774,6 +774,9 @@ private fun appText(key: String, language: AppLanguage): String {
         "Copy text" to listOf("Copy text", "Nakili maandishi", "Copier le texte", "نسخ النص", "Copiar texto", "Copiar texto", "复制文本", "複製文字", "텍스트 복사", "テキストをコピー"),
         "Share message" to listOf("Share message", "Shiriki ujumbe", "Partager le message", "مشاركة الرسالة", "Partilhar mensagem", "Compartir mensaje", "分享消息", "分享訊息", "메시지 공유", "メッセージを共有"),
         "Mute for 8 hours" to listOf("Mute for 8 hours", "Zima arifa kwa saa 8", "Mettre en sourdine pendant 8 heures", "كتم الإشعارات لمدة 8 ساعات", "Silenciar por 8 horas", "Silenciar durante 8 horas", "静音 8 小时", "靜音 8 小時", "8시간 동안 알림 끄기", "8時間ミュート"),
+        "Forward" to listOf("Forward", "Sambaza", "Transférer", "إعادة توجيه", "Reencaminhar", "Reenviar", "转发", "轉發", "전달", "転送"),
+        "Forward message" to listOf("Forward message", "Sambaza ujumbe", "Transférer le message", "إعادة توجيه الرسالة", "Reencaminhar mensagem", "Reenviar mensaje", "转发消息", "轉發訊息", "메시지 전달", "メッセージを転送"),
+        "No conversations available." to listOf("No conversations available.", "Hakuna mazungumzo yanayopatikana.", "Aucune conversation disponible.", "لا توجد محادثات متاحة.", "Nenhuma conversa disponível.", "No hay conversaciones disponibles.", "没有可用的对话。", "沒有可用的對話。", "사용 가능한 대화가 없습니다.", "利用できる会話はありません。"),
         "Reply" to listOf("Reply", "Jibu", "Répondre", "رد", "Responder", "Responder", "回复", "回覆", "답장", "返信"),
         "Edited" to listOf("Edited", "Imehaririwa", "Modifié", "تم التعديل", "Editada", "Editado", "已编辑", "已編輯", "수정됨", "編集済み"),
         "Pinned" to listOf("Pinned", "Imebandikwa", "Épinglé", "مثبّت", "Afixada", "Fijado", "已置顶", "已置頂", "고정됨", "固定済み"),
@@ -2441,6 +2444,10 @@ private fun ConversationDetail(
     var replyToMessageId by remember { mutableStateOf<String?>(null) }
     var replyToText by remember { mutableStateOf<String?>(null) }
     var selectedMessage by remember { mutableStateOf<JSONObject?>(null) }
+    var showForwardDialog by remember { mutableStateOf(false) }
+    var forwardTargets by remember { mutableStateOf<org.json.JSONArray?>(null) }
+    var forwardingMessage by remember { mutableStateOf(false) }
+    var forwardError by remember { mutableStateOf<String?>(null) }
     var messageMenuExpanded by remember { mutableStateOf(false) }
     var editingMessageId by remember { mutableStateOf<String?>(null) }
     var editText by remember { mutableStateOf("") }
@@ -2838,6 +2845,22 @@ private fun ConversationDetail(
                                             clipboard.setPrimaryClip(android.content.ClipData.newPlainText("HangOwler message", bubbleText))
                                             messageMenuExpanded = false
                                             selectedMessage = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(appText("Forward", LocalAppLanguage.current)) },
+                                        onClick = {
+                                            messageMenuExpanded = false
+                                            forwardError = null
+                                            scope.launch {
+                                                val targets = api.conversations()
+                                                if (targets.isSuccess) {
+                                                    forwardTargets = targets.json?.optJSONArray("conversations") ?: org.json.JSONArray()
+                                                    showForwardDialog = true
+                                                } else {
+                                                    sendError = localizedApiError(targets, LocalAppLanguage.current)
+                                                }
+                                            }
                                         }
                                     )
                                     DropdownMenuItem(
@@ -3272,6 +3295,56 @@ private fun ConversationDetail(
             dismissButton = { TextButton(onClick = { showGroupReport = false }) { Text(appText("Cancel", LocalAppLanguage.current), color = LocalOwlPalette.current.muted) } }
         )
     }
+    if (showForwardDialog) {
+        val targets = forwardTargets
+        AlertDialog(
+            onDismissRequest = { if (!forwardingMessage) showForwardDialog = false },
+            title = { Text(appText("Forward message", LocalAppLanguage.current)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!forwardError.isNullOrBlank()) Text(forwardError!!, color = MaterialTheme.colorScheme.error)
+                    if (targets == null || targets.length() == 0) {
+                        Text(appText("No conversations available.", LocalAppLanguage.current))
+                    } else {
+                        for (index in 0 until targets.length()) {
+                            val target = targets.optJSONObject(index) ?: continue
+                            val targetId = target.optString("id")
+                            if (targetId.isBlank() || targetId == conversationId) continue
+                            val targetTitle = target.optString("title").ifBlank { appText("HangOwler conversation", LocalAppLanguage.current) }
+                            TextButton(
+                                enabled = !forwardingMessage,
+                                onClick = {
+                                    val sourceMessage = selectedMessage
+                                    if (sourceMessage != null) {
+                                        forwardingMessage = true
+                                        scope.launch {
+                                            val forwarded = api.forwardMessage(conversationId, sourceMessage.optString("id"), targetId)
+                                            forwardingMessage = false
+                                            if (forwarded.isSuccess) {
+                                                showForwardDialog = false
+                                                selectedMessage = null
+                                                loadMessages()
+                                            } else {
+                                                forwardError = localizedApiError(forwarded, LocalAppLanguage.current)
+                                            }
+                                        }
+                                    }
+                                }
+                            ) {
+                                Text(targetTitle, color = LocalOwlPalette.current.ink)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showForwardDialog = false; selectedMessage = null }) {
+                    Text(appText("Close", LocalAppLanguage.current))
+                }
+            }
+        )
+    }
+
     if (showEditDialog && editingMessageId != null) {
         AlertDialog(
             onDismissRequest = { showEditDialog = false; editingMessageId = null },
