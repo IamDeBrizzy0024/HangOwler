@@ -126,13 +126,13 @@ The latest source update localizes a broad set of static UI labels for the four 
 | Arabic | Partial | Selected strings translated and NativePage RTL direction applied; bottom navigation, dialogs, nested flows and mixed-direction text need review. |
 | Portuguese | Partial | Only selected navigation, headings and Settings copy translated. |
 | Spanish | Partial | Only selected navigation, headings and Settings copy translated. |
-| Signup / login / username setup | Not localized | Authentication panels have selected translated labels; explanatory copy, validation and dynamic error strings remain incomplete. |
-| Conversation / message actions | Not localized | Message content is user-generated; selected menu/actions and composer labels are translated, while statuses, dynamic errors and remaining UI labels still need translation. |
-| Calls / call history | Not localized | Selected call controls and history headings are translated; call phases, permission feedback and dynamic call states remain incomplete. |
-| Contacts / groups | Not localized | Selected search/group labels and actions are translated; invitation copy, validation, empty/error states and remaining controls need translation. |
-| Channels | Partial | Only primary header actions/headings have translations; the channel workflow remains mostly English. |
-| Profile | Not localized | Selected profile labels are translated; presence options, validation and save states need translation. |
-| Settings | Partial | Language, Privacy, Blocked users and Account headings plus selected descriptions/actions are translated; remaining settings and feedback strings are English. |
+| Signup / login / username setup | Partial | Authentication panels have selected translated labels; explanatory copy, validation and dynamic error strings remain incomplete. |
+| Conversation / message actions | Partial | Message content is user-generated; selected menu/actions and composer labels are translated, while statuses, dynamic errors and remaining UI labels still need translation. |
+| Calls / call history | Partial | Selected call controls and history headings are translated; call phases, permission feedback and dynamic call states remain incomplete. |
+| Contacts / groups | Partial | Selected search/group labels and actions are translated; invitation copy, validation, empty/error states and remaining controls need translation. |
+| Channels | Partial | Discovery, creation, follow/leave and post labels have selected translations; dynamic counts, statuses and errors remain incomplete. |
+| Profile | Partial | Selected profile labels are translated; presence options, validation and save states need translation. |
+| Settings | Partial | Language, Privacy, Blocked users and Account headings plus selected descriptions/actions are translated; remaining settings and feedback strings need coverage. |
 | Errors / loading / empty / success / offline states | Not localized | Dynamic API/Firebase errors and most state messages remain English. |
 | Dates, numbers and pluralization | Not localized | Locale-aware formatting and plural rules are not implemented. |
 | Accessibility / font expansion | Not verified | No translated UI accessibility or text-expansion pass has been performed. |
