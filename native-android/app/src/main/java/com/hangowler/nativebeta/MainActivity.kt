@@ -1,6 +1,10 @@
 package com.hangowler.nativebeta
 
 import android.os.Bundle
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
@@ -68,6 +72,8 @@ private fun HangOwlerNativeApp() {
     var openedConversation by remember { mutableStateOf<Pair<String, String>?>(null) }
     val appContext = LocalContext.current
     val api = remember(appContext) { HangOwlerApi(appContext) }
+    val callEngine = remember(appContext) { NativeCallEngine(appContext, api, scope = rememberCoroutineScope()) }
+    DisposableEffect(callEngine) { callEngine.startInbox(); onDispose { callEngine.destroy() } }
     var account by remember { mutableStateOf<ApiResult?>(null) }
     var chats by remember { mutableStateOf<ApiResult?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -156,7 +162,8 @@ private fun HangOwlerNativeApp() {
                     openedConversation = openedConversation,
                     openConversation = { id, title -> openedConversation = id to title },
                     closeConversation = { openedConversation = null },
-                    api = api
+                    api = api,
+                    callEngine = callEngine
                 )
             }
         }
@@ -174,7 +181,8 @@ private fun NativePage(
     openedConversation: Pair<String, String>?,
     openConversation: (String, String) -> Unit,
     closeConversation: () -> Unit,
-    api: HangOwlerApi
+    api: HangOwlerApi,
+    callEngine: NativeCallEngine
 ) {
     if (account?.isSuccess == true && account?.usernameRequired == true) {
         UsernameSetupPanel(api, refresh)
@@ -243,7 +251,7 @@ private fun NativePage(
                     else -> ConversationList(chats, openConversation)
                 }
             }
-            Destination.Calls -> EmptyPanel("Your call space", "Call history will appear here when native call history is connected and verified.")
+            Destination.Calls -> CallsPanel(callEngine)
             Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true, openConversation)
             Destination.Settings -> SettingsPanel(api, refresh)
             Destination.Profile -> ProfilePanel(account, refresh, loading, api)
@@ -251,6 +259,63 @@ private fun NativePage(
     }
 }
 
+
+@Composable
+private fun CallsPanel(engine: NativeCallEngine) {
+    val state by engine.state.collectAsState()
+    val context = LocalContext.current
+    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val audio = grants[Manifest.permission.RECORD_AUDIO] == true
+        val camera = !state.video || grants[Manifest.permission.CAMERA] == true
+        if (audio && camera) engine.accept()
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Surface(color = Color.White, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(OwlLilac), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Call, contentDescription = null, tint = OwlPurple)
+                }
+                Text("Your call space", color = OwlInk, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("Incoming calls are delivered through your secure HangOwler inbox. Start or answer a call from a conversation.", color = OwlMuted, fontSize = 13.sp)
+                when (state.phase) {
+                    NativeCallPhase.INCOMING -> {
+                        Text("Incoming ${if (state.video) "video" else "audio"} call", color = OwlPurple, fontWeight = FontWeight.Bold)
+                        Text(state.peerName, color = OwlInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(onClick = {
+                                val required = mutableListOf(Manifest.permission.RECORD_AUDIO)
+                                if (state.video) required.add(Manifest.permission.CAMERA)
+                                permissions.launch(required.toTypedArray())
+                            }, modifier = Modifier.weight(1f)) { Text("Answer") }
+                            OutlinedButton(onClick = engine::reject, modifier = Modifier.weight(1f)) { Text("Decline") }
+                        }
+                    }
+                    NativeCallPhase.CALLING, NativeCallPhase.CONNECTING, NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING -> {
+                        Text(state.peerName.ifBlank { "Call in progress" }, color = OwlInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text(state.phase.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }, color = OwlPurple)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = engine::toggleMute, modifier = Modifier.weight(1f)) { Text(if (state.muted) "Unmute" else "Mute") }
+                            if (state.video) {
+                                OutlinedButton(onClick = engine::toggleCamera, modifier = Modifier.weight(1f)) { Text(if (state.cameraOff) "Camera on" else "Camera off") }
+                                OutlinedButton(onClick = engine::switchCamera, modifier = Modifier.weight(1f)) { Text("Flip") }
+                            }
+                        }
+                        Button(onClick = engine::endCall, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCE454B))) { Text("End call") }
+                    }
+                    NativeCallPhase.FAILED -> {
+                        Text(state.error ?: "The call could not connect.", color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = engine::endCall) { Text("Dismiss") }
+                    }
+                    NativeCallPhase.ENDED -> Text(state.error ?: "Call ended", color = OwlMuted)
+                    else -> Text("No active calls", color = OwlInk, fontWeight = FontWeight.SemiBold)
+                }
+                state.error?.takeIf { state.phase != NativeCallPhase.FAILED }?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+            }
+        }
+        Text("Call history", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        EmptyPanel("No saved call history yet", "Call records will appear here once local and account-synced history is implemented.")
+    }
+}
 
 @Composable
 private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
