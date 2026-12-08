@@ -113,6 +113,9 @@ class HangOwlerApi(
         request("/api/conversations/$conversationId/messages/$messageId", "DELETE")
     suspend fun pinMessage(conversationId: String, messageId: String, pinned: Boolean): ApiResult =
         request("/api/conversations/$conversationId/messages/$messageId/pin", if (pinned) "POST" else "DELETE", JSONObject())
+    suspend fun forwardMessage(sourceConversationId: String, messageId: String, destinationConversationId: String): ApiResult =
+        request("/api/conversations/$sourceConversationId/messages/$messageId/forward", "POST",
+            JSONObject().put("destinationConversationId", destinationConversationId))
     suspend fun reactToMessage(conversationId: String, messageId: String, emoji: String): ApiResult =
         request("/api/conversations/$conversationId/messages/$messageId/reactions", "POST", JSONObject().put("emoji", emoji))
     suspend fun removeMessageReaction(conversationId: String, messageId: String): ApiResult =
