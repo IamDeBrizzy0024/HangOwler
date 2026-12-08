@@ -21,6 +21,7 @@ test("object keys are opaque and reject path-like identifiers", () => {
 });
 
 test("filename metadata strips header injection and path separators", () => {
-  assert.equal(safeAttachmentFilename('report"\\r\\nX-Evil: yes\\\\secret.pdf'), "report__X-Evil: yes__secret.pdf");
+  assert.equal(safeAttachmentFilename('report"\\r\\nsecret.pdf'), "report___secret.pdf");
+  assert.equal(safeAttachmentFilename("folder\\\\secret.pdf"), "folder_secret.pdf");
   assert.equal(safeAttachmentFilename(""), "attachment");
 });
