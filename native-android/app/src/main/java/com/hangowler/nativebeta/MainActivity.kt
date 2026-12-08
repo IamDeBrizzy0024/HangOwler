@@ -3504,7 +3504,21 @@ private fun ConversationDetail(
                                 sendError = null
                                 val selectedUri = attachmentUri
                                 val sent = if (selectedUri != null) {
-                                    api.uploadCloudAttachment(conversationId, selectedUri, message) { uploaded, total ->
+                                    val savedUploadUri = draftPreferences.getString("attachment_upload_uri_$conversationId", null)
+                                    val savedUploadId = draftPreferences.getString("attachment_upload_id_$conversationId", null)
+                                    val resumeId = if (savedUploadUri == selectedUri.toString()) savedUploadId else null
+                                    api.uploadCloudAttachment(
+                                        conversationId = conversationId,
+                                        uri = selectedUri,
+                                        messageText = message,
+                                        resumeUploadId = resumeId,
+                                        onSession = { uploadId ->
+                                            draftPreferences.edit()
+                                                .putString("attachment_upload_id_$conversationId", uploadId)
+                                                .putString("attachment_upload_uri_$conversationId", selectedUri.toString())
+                                                .apply()
+                                        }
+                                    ) { uploaded, total ->
                                         scope.launch { attachmentProgress = if (total > 0) uploaded.toFloat() / total.toFloat() else 0f }
                                     }
                                 } else {
@@ -3516,6 +3530,10 @@ private fun ConversationDetail(
                                     attachmentName = null
                                     attachmentDataUrl = null
                                     attachmentUri = null
+                                    draftPreferences.edit()
+                                        .remove("attachment_upload_id_$conversationId")
+                                        .remove("attachment_upload_uri_$conversationId")
+                                        .apply()
                                     attachmentProgress = 0f
                                     replyToMessageId = null
                                     replyToText = null
