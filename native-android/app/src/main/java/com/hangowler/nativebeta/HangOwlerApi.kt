@@ -36,12 +36,11 @@ class HangOwlerApi(
         request("/api/users/search?q=" + URLEncoder.encode(query, "UTF-8"))
 
     suspend fun conversations(): ApiResult = request("/api/conversations")
-    suspend fun createConversation(title: String, isGroup: Boolean, participantUsernames: List<String> = emptyList()): ApiResult =
+    suspend fun createConversation(title: String, isGroup: Boolean): ApiResult =
         request("/api/conversations", "POST", JSONObject()
             .put("title", title)
             .put("isGroup", isGroup)
-            .put("maxParticipants", 250)
-            .put("members", org.json.JSONArray(participantUsernames)))
+            .put("maxParticipants", 250))
 
     suspend fun channels(): ApiResult = request("/api/channels")
     suspend fun groupInvites(): ApiResult = request("/api/group-invites")
