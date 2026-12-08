@@ -1341,6 +1341,7 @@ private fun ConversationDetail(
     var groupMembersResult by remember { mutableStateOf<ApiResult?>(null) }
     var showGroupMembers by remember { mutableStateOf(false) }
     var groupInviteUsername by remember { mutableStateOf("") }
+    var invitingGroupMember by remember { mutableStateOf(false) }
     var showGroupReport by remember { mutableStateOf(false) }
     var groupReportReason by remember { mutableStateOf("") }
     var result by remember(conversationId) { mutableStateOf<ApiResult?>(null) }
@@ -2001,12 +2002,20 @@ private fun ConversationDetail(
                                 Divider(color = OwlLine)
                                 OutlinedTextField(
                                     value = groupInviteUsername,
-                                    onValueChange = { groupInviteUsername = it.trim().removePrefix("@") },
+                                    onValueChange = { groupInviteUsername = it.trim().removePrefix("@").take(24) },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
                                     label = { Text("Invite username") },
-                                    leadingIcon = { Text("@", color = OwlPurple) }
+                                    supportingText = { Text("${groupInviteUsername.length}/24 · 3–24 letters, numbers or underscores") },
+                                    leadingIcon = { Text("@", color = OwlPurple) },
+                                    enabled = !invitingGroupMember
                                 )
+                                if (invitingGroupMember) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        CircularProgressIndicator(Modifier.size(16.dp), color = OwlPurple, strokeWidth = 2.dp)
+                                        Text("Sending invitation…", color = OwlMuted, fontSize = 11.sp)
+                                    }
+                                }
                             }
                         }
                     }
@@ -2015,14 +2024,20 @@ private fun ConversationDetail(
             confirmButton = {
                 if (canInvite) {
                     TextButton(
-                        enabled = groupInviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
+                        enabled = !invitingGroupMember && groupInviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
                         onClick = {
                             scope.launch {
-                                val invited = api.inviteToGroup(conversationId, groupInviteUsername)
-                                if (invited.isSuccess) {
-                                    groupInviteUsername = ""
-                                    groupMembersResult = api.groupMembers(conversationId)
-                                } else sendError = invited.errorMessage
+                                invitingGroupMember = true
+                                try {
+                                    val invited = api.inviteToGroup(conversationId, groupInviteUsername.trim())
+                                    if (invited.isSuccess) {
+                                        groupInviteUsername = ""
+                                        groupMembersResult = api.groupMembers(conversationId)
+                                        if (!groupMembersResult!!.isSuccess) sendError = groupMembersResult!!.errorMessage
+                                    } else sendError = invited.errorMessage
+                                } finally {
+                                    invitingGroupMember = false
+                                }
                             }
                         }
                     ) { Text("Invite", color = OwlPurple) }
