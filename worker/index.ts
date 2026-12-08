@@ -1,6 +1,6 @@
 import type { PushSubscription, VapidKeys } from "@block65/webcrypto-web-push";
 import type { AttachmentR2Bucket, AttachmentR2MultipartUpload } from "./attachments/r2.ts";
-import { reserveAttachmentUpload, releaseAttachmentReservation, consumeAttachmentClassAOperation, type AttachmentBudgetDatabase } from "./attachments/budget.ts";
+import { reserveAttachmentUpload, releaseAttachmentReservation, commitAttachmentReservation, consumeAttachmentClassAOperation, consumeAttachmentClassBOperation, type AttachmentBudgetDatabase } from "./attachments/budget.ts";
 import { planMultipartUpload } from "./attachments/quota.ts";
 import { attachmentObjectKey, requireAttachmentBucket, safeAttachmentFilename } from "./attachments/r2.ts";
 import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, validUsername, verifyToken } from "./auth.ts";
@@ -394,6 +394,37 @@ async function route(request: Request, env: Env): Promise<Response> {
     } catch (cause) {
       console.warn("Attachment part upload failed",cause);
       return error("This part could not be uploaded. Retry this part.",502);
+    }
+  }
+
+  // Download only for current conversation members; stream the original object bytes without transformation.
+  const attachmentDownloadMatch = path.match(/^\/api\/attachments\/([a-f0-9-]{36})\/download$/i);
+  if (request.method === "GET" && attachmentDownloadMatch) {
+    if (!env.CHAT_ATTACHMENTS) return error("Cloud file storage is not configured.",503);
+    const attachmentId = attachmentDownloadMatch[1];
+    const attachment = await env.DB.prepare("SELECT id,conversation_id,sender_id,original_name,mime_type,size_bytes,object_key,deleted_at FROM attachments WHERE id=?").bind(attachmentId).first<{id:string;conversation_id:string;sender_id:string;original_name:string;mime_type:string;size_bytes:number;object_key:string;deleted_at:string|null}>();
+    if (!attachment || attachment.deleted_at) return error("Attachment not found.",404);
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(attachment.conversation_id,user!.id).first();
+    if (!member) return error("Attachment not found.",404);
+    if (await privateChatBlocked(env,attachment.conversation_id,user!.id)) return error("This attachment is unavailable in this chat.",403);
+    const budgetDb = env.DB as unknown as AttachmentBudgetDatabase;
+    if (!await consumeAttachmentClassBOperation(budgetDb,attachmentId+":download:"+id())) return error("The free cloud download allowance is full. Try again next month.",507);
+    try {
+      const object = await requireAttachmentBucket(env.CHAT_ATTACHMENTS).get(attachment.object_key);
+      if (!object) return error("Attachment content is no longer available.",404);
+      const filename = safeAttachmentFilename(attachment.original_name);
+      const fallback = filename.replace(/[^\x20-\x7E]/g,"_").replace(/["\\]/g,"_");
+      const headers = new Headers({
+        "content-type": attachment.mime_type || "application/octet-stream",
+        "content-length": String(object.size),
+        "content-disposition": "attachment; filename=\""+fallback+"\"; filename*=UTF-8''"+encodeURIComponent(filename),
+        "cache-control": "private, no-store",
+        "x-content-type-options": "nosniff"
+      });
+      return new Response(object.body,{status:200,headers});
+    } catch (cause) {
+      console.warn("Attachment download failed",cause);
+      return error("The attachment could not be downloaded right now.",502);
     }
   }
 
