@@ -1,4 +1,5 @@
 import type { PushSubscription, VapidKeys } from "@block65/webcrypto-web-push";
+import type { AttachmentR2Bucket } from "./attachments/r2.ts";
 import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, validUsername, verifyToken } from "./auth.ts";
 interface Env {
   DB: D1Database;
@@ -14,6 +15,8 @@ interface Env {
   /** Beta update feed storage: Workers KV (free tier). R2 is optional and used only if bound. */
   APP_UPDATES_KV?: KVNamespaceLike;
   APP_UPDATES?: R2BucketLike;
+  /** Dedicated private chat attachment bucket; never reuse APP_UPDATES. */
+  CHAT_ATTACHMENTS?: AttachmentR2Bucket;
 }
 interface R2ObjectLike { body: ReadableStream<Uint8Array>; text(): Promise<string>; }
 interface KVNamespaceLike {
@@ -364,12 +367,15 @@ async function route(request: Request, env: Env): Promise<Response> {
   // Cloud attachment storage is deliberately fail-closed until a dedicated R2 bucket is
   // configured. Never reuse APP_UPDATES: APK releases and private chat files must be isolated.
   if (request.method === "GET" && path === "/api/attachments/storage-status") {
+    const configured = Boolean(env.CHAT_ATTACHMENTS);
     return json({
       available: false,
       provider: "cloudflare-r2",
-      configured: false,
+      configured,
       proposedAppStorageCapBytes: 8 * 1024 * 1024 * 1024,
-      message: "Cloud file storage is not configured yet. Existing chat attachments remain unchanged."
+      message: configured
+        ? "The dedicated storage bucket is bound, but cloud transfer endpoints are not enabled yet."
+        : "Cloud file storage is not configured yet. Existing chat attachments remain unchanged."
     });
   }
 
