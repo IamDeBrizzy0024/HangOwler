@@ -59,6 +59,6 @@ export function attachmentObjectKey(attachmentId: string): string {
 
 /** Sanitize a user-visible filename before setting Content-Disposition metadata. */
 export function safeAttachmentFilename(value: string): string {
-  const cleaned = value.normalize("NFKC").replace(/[\\r\\n\\0"]/g, "_").replace(/[\\/\\\\]/g, "_").trim();
+  const cleaned = value.normalize("NFKC").replace(/[\r\n\0"]/g, "_").replace(/[\/\\]/g, "_").trim();
   return (cleaned || "attachment").slice(0, 180);
 }
