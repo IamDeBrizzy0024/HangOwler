@@ -264,7 +264,13 @@ class HangOwlerApi(
                         while (true) {
                             val count = input.read(buffer)
                             if (count < 0) break
-                            output.write(buffer, 0, count)
+                            if (count == 0) {
+                                val single = input.read()
+                                if (single < 0) break
+                                output.write(single)
+                            } else {
+                                output.write(buffer, 0, count)
+                            }
                         }
                     }
                 }
