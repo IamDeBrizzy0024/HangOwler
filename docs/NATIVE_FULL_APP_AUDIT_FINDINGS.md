@@ -126,6 +126,10 @@ The latest source update localizes a broad set of static UI labels for the four 
 | Arabic | Partial | Selected strings translated and NativePage RTL direction applied; bottom navigation, dialogs, nested flows and mixed-direction text need review. |
 | Portuguese | Partial | Only selected navigation, headings and Settings copy translated. |
 | Spanish | Partial | Only selected navigation, headings and Settings copy translated. |
+| Simplified Chinese (Mainland China) | Partial | Selected navigation, headings, settings, channel, call, profile, group, conversation and location-sharing labels translated; dynamic states and remaining copy incomplete. |
+| Traditional Chinese (Taiwan) | Partial | Selected navigation, headings, settings, channel, call, profile, group, conversation and location-sharing labels translated; dynamic states and remaining copy incomplete. |
+| Korean | Partial | Selected navigation, headings, settings, channel, call, profile, group, conversation and location-sharing labels translated; dynamic states and remaining copy incomplete. |
+| Japanese | Partial | Selected navigation, headings, settings, channel, call, profile, group, conversation and location-sharing labels translated; dynamic states and remaining copy incomplete. |
 | Signup / login / username setup | Partial | Authentication panels have selected translated labels; explanatory copy, validation and dynamic error strings remain incomplete. |
 | Conversation / message actions | Partial | Message content is user-generated; selected menu/actions and composer labels are translated, while statuses, dynamic errors and remaining UI labels still need translation. |
 | Calls / call history | Partial | Selected call controls and history headings are translated; call phases, permission feedback and dynamic call states remain incomplete. |
