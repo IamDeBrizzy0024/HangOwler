@@ -14,6 +14,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import android.Manifest
 import android.content.pm.PackageManager
+import android.provider.OpenableColumns
 import android.content.Intent
 import androidx.core.content.FileProvider
 import android.graphics.BitmapFactory
@@ -2722,7 +2723,12 @@ private fun ConversationDetail(
                         if (mime !in allowed) {
                             throw IllegalArgumentException(appText("Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.", LocalAppLanguage.current))
                         }
-                        val name = uri.lastPathSegment?.substringAfterLast('/')?.take(180)
+                        val displayName = context.contentResolver.query(
+                            uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                        )?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        }
+                        val name = displayName?.substringAfterLast('/')?.take(180)
                             ?.ifBlank { "attachment" } ?: "attachment"
                         val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
                             val output = ByteArrayOutputStream()
