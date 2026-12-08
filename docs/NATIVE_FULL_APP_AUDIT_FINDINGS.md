@@ -113,9 +113,11 @@ The Settings language picker now includes four additional options:
 - Korean (ko).
 - Japanese (ja).
 
-The current translation helper contains selected translations for navigation labels, language/selected Settings copy, and primary headings in these four languages. This is **not** full-app localization. Authentication, conversation actions, call controls, Contacts/Groups, most Channels/Profile/Settings copy, dynamic errors and state messages still require a complete translation pass. Arabic RTL currently wraps page content only; navigation, dialogs and nested flows remain unverified.
+The current translation helper now contains additional translations for navigation labels, language/selected Settings copy, primary headings and a broad set of static UI labels/actions across Channels, Calls, authentication labels, Profile, Settings, Contacts/Groups, conversation actions and location-sharing dialogs in these four languages. A shared Compose language local makes the selected language available to nested native screens; 143 static Text call sites were switched to the translation helper. This is **not** full-app localization: dynamic/interpolated messages, backend errors, all remaining untranslated literals, plural/date/number formatting and accessibility descriptions still require a complete pass. Arabic RTL currently wraps page content only; navigation, dialogs and nested flows remain unverified.
 
 ### Remaining failures
+
+The latest source update localizes a broad set of static UI labels for the four additional languages, but does not establish complete coverage. Dynamic strings and untranslated literals remain; the app has not been built or runtime-tested.
 | Check | Status | Remaining work |
 |---|---|---|
 | Complete English catalog | Partial | Centralize all user-facing strings and remove literals across every screen and state. |
@@ -124,12 +126,12 @@ The current translation helper contains selected translations for navigation lab
 | Arabic | Partial | Selected strings translated and NativePage RTL direction applied; bottom navigation, dialogs, nested flows and mixed-direction text need review. |
 | Portuguese | Partial | Only selected navigation, headings and Settings copy translated. |
 | Spanish | Partial | Only selected navigation, headings and Settings copy translated. |
-| Signup / login / username setup | Not localized | Authentication panels and validation/error strings remain English. |
-| Conversation / message actions | Not localized | Message content is user-generated; all UI labels, menus, statuses and errors still need translation. |
-| Calls / call history | Not localized | Call phases, permissions, controls and history copy remain English. |
-| Contacts / groups | Not localized | Search, invitations, validation, group management and empty/error states remain English. |
+| Signup / login / username setup | Not localized | Authentication panels have selected translated labels; explanatory copy, validation and dynamic error strings remain incomplete. |
+| Conversation / message actions | Not localized | Message content is user-generated; selected menu/actions and composer labels are translated, while statuses, dynamic errors and remaining UI labels still need translation. |
+| Calls / call history | Not localized | Selected call controls and history headings are translated; call phases, permission feedback and dynamic call states remain incomplete. |
+| Contacts / groups | Not localized | Selected search/group labels and actions are translated; invitation copy, validation, empty/error states and remaining controls need translation. |
 | Channels | Partial | Only primary header actions/headings have translations; the channel workflow remains mostly English. |
-| Profile | Not localized | Profile fields, presence, validation and save states remain English. |
+| Profile | Not localized | Selected profile labels are translated; presence options, validation and save states need translation. |
 | Settings | Partial | Language, Privacy, Blocked users and Account headings plus selected descriptions/actions are translated; remaining settings and feedback strings are English. |
 | Errors / loading / empty / success / offline states | Not localized | Dynamic API/Firebase errors and most state messages remain English. |
 | Dates, numbers and pluralization | Not localized | Locale-aware formatting and plural rules are not implemented. |
