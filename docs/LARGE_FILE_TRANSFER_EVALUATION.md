@@ -137,7 +137,7 @@ Migration `0024_cloud_attachment_quota.sql` adds a singleton budget row and an i
 - Reserve file bytes plus one Class A operation before multipart creation.
 - Consume Class A / Class B operation allowances before provider operations.
 - Move a reservation into stored bytes after provider completion.
- - Release abandoned reservations after the upload is marked aborted. 
+- Release abandoned reservations after the upload is marked aborted.
 - Account for completed-object deletion exactly once, decrementing stored bytes only after provider deletion succeeds and charging the corresponding Class A operation.
 - Reset monthly operation counters on the first operation in a new UTC month, while storage accounting remains cumulative.
 
