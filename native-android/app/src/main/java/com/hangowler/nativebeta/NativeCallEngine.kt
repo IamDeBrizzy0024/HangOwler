@@ -63,6 +63,7 @@ class NativeCallEngine(
     private var callId: String? = null
     private var currentVideo = false
     private var ringTimeout: Job? = null
+    private var iceRecoveryJob: Job? = null
     private var callStartedAt: Long = 0L
     private var callDirection: String = "outgoing"
     private val _history = MutableStateFlow(loadHistory())
@@ -181,12 +182,22 @@ class NativeCallEngine(
             override fun onSignalingChange(state: PeerConnection.SignalingState) {}
             override fun onIceConnectionChange(state: PeerConnection.IceConnectionState) {
                 when (state) {
-                    PeerConnection.IceConnectionState.CONNECTED, PeerConnection.IceConnectionState.COMPLETED ->
+                    PeerConnection.IceConnectionState.CONNECTED, PeerConnection.IceConnectionState.COMPLETED -> {
+                        iceRecoveryJob?.cancel(); iceRecoveryJob = null
                         _state.value = _state.value.copy(phase = NativeCallPhase.CONNECTED, error = null)
-                    PeerConnection.IceConnectionState.DISCONNECTED ->
-                        _state.value = _state.value.copy(phase = NativeCallPhase.RECONNECTING)
+                    }
+                    PeerConnection.IceConnectionState.DISCONNECTED -> {
+                        _state.value = _state.value.copy(phase = NativeCallPhase.RECONNECTING, error = "Connection interrupted. Trying to reconnect…")
+                        iceRecoveryJob?.cancel()
+                        iceRecoveryJob = scope.launch {
+                            delay(8_000)
+                            if (_state.value.phase == NativeCallPhase.RECONNECTING) {
+                                fail("The call connection could not recover. Please try again.")
+                            }
+                        }
+                    }
                     PeerConnection.IceConnectionState.FAILED ->
-                        _state.value = _state.value.copy(phase = NativeCallPhase.FAILED, error = "Call connection failed. Please try again.")
+                        fail("Call connection failed. Please try again.")
                     else -> Unit
                 }
             }
@@ -395,6 +406,7 @@ class NativeCallEngine(
     private fun fail(message: String) { saveHistory("Failed"); finish(NativeCallPhase.FAILED, message) }
     private fun finish(phase: NativeCallPhase, message: String?) {
         ringTimeout?.cancel(); ringTimeout = null
+        iceRecoveryJob?.cancel(); iceRecoveryJob = null
         runCatching { capturer?.stopCapture() }; runCatching { capturer?.dispose() }
         localAudio?.dispose(); localVideo?.dispose()
         pc?.close(); pc?.dispose(); pc = null
