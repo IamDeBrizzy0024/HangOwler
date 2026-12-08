@@ -239,8 +239,25 @@ data class ApiResult(val status: Int, val raw: String, val json: JSONObject?) {
     val isSuccess: Boolean get() = status in 200..299
     val isUnauthorized: Boolean get() = status == 401
     val usernameRequired: Boolean get() = json?.optBoolean("usernameRequired", false) == true
-    val errorMessage: String get() = json?.optString("error")?.takeIf { it.isNotBlank() }
-        ?: if (status == 0) raw else "Request failed ($status)"
+    val errorMessage: String
+        get() {
+            val serverMessage = json?.optString("error")?.takeIf { it.isNotBlank() }
+                ?: json?.optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() }
+                ?: raw.takeIf { status == 0 && it.isNotBlank() }
+                ?: "Request failed ($status)"
+            val firebaseCode = serverMessage.substringAfterLast(':').trim().uppercase()
+            return when (firebaseCode) {
+                "EMAIL_EXISTS" -> "An account already exists with this email. Sign in instead."
+                "INVALID_EMAIL" -> "Enter a valid email address."
+                "WEAK_PASSWORD" -> "Choose a stronger password with at least 6 characters."
+                "EMAIL_NOT_FOUND", "INVALID_PASSWORD", "INVALID_LOGIN_CREDENTIALS" ->
+                    "Email or password is incorrect. Check your details and try again."
+                "USER_DISABLED" -> "This account has been disabled. Contact support."
+                "TOO_MANY_ATTEMPTS_TRY_LATER" -> "Too many attempts. Wait a little and try again."
+                "OPERATION_NOT_ALLOWED" -> "Email and password sign-in is not enabled for this Firebase project."
+                else -> serverMessage
+            }
+        }
 }
 
 
