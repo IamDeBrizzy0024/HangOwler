@@ -1361,7 +1361,7 @@ private fun CallsPanel(engine: NativeCallEngine) {
                         Text(state.error ?: appText("The call could not connect.", LocalAppLanguage.current)), color = MaterialTheme.colorScheme.error)
                         TextButton(onClick = engine::endCall) { Text(appText("Dismiss", LocalAppLanguage.current)) }
                     }
-                    NativeCallPhase.ENDED -> Text(state.error ?: appText("Call ended", LocalAppLanguage.current)), color = OwlMuted)
+                    NativeCallPhase.ENDED -> Text(state.error ?: appText("Call ended", LocalAppLanguage.current), color = OwlMuted)
                     else -> Text(appText("No active calls", LocalAppLanguage.current), color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
                 state.error?.takeIf { state.phase != NativeCallPhase.FAILED }?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
