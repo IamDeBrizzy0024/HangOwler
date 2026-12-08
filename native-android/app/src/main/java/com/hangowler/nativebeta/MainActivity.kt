@@ -2101,7 +2101,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
     }
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("All") }
-    val visible = remember(conversations, query, filter) {
+    val visible = remember(conversations, query, filter, preferences, showArchived) {
         conversations.filter { item ->
             val isGroup = item.optBoolean("is_group", false)
             val isArchived = preferences[item.optString("id")] == true
@@ -2197,7 +2197,7 @@ private fun ConversationRow(item: JSONObject, openConversation: (String, String)
                 Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f).clickable { openConversation(item.optString("id"), title) }) {
+            Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, color = LocalOwlPalette.current.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
                     if (isGroup) {
