@@ -856,13 +856,41 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
 
   // Message controls: every operation is scoped to a conversation the caller belongs to.
-  const messageAction = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages\/([a-f0-9-]+)(?:\/(pin|reactions))?$/i);
+  const messageAction = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages\/([a-f0-9-]+)(?:\/(pin|reactions|forward))?$/i);
   if (messageAction) {
     const conversationId = messageAction[1]; const messageId = messageAction[2]; const action = messageAction[3] ?? "";
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(conversationId,user!.id).first();
     if (!member) return error("Conversation not found.",404);
     const message = await env.DB.prepare("SELECT id,sender_id,text,deleted_at FROM messages WHERE id=? AND conversation_id=?").bind(messageId,conversationId).first<{id:string;sender_id:string;text:string;deleted_at:string|null}>();
     if (!message) return error("Message not found.",404);
+    if (action === "forward" && request.method === "POST") {
+      if (message.deleted_at) return error("Deleted messages cannot be forwarded.",409);
+      const input = await body(request);
+      const destinationConversationId = typeof input?.destinationConversationId === "string" ? input.destinationConversationId : "";
+      if (!/^[a-f0-9-]{36}$/i.test(destinationConversationId)) return error("Choose a valid destination conversation.");
+      const destinationMember = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(destinationConversationId,user!.id).first();
+      if (!destinationMember) return error("Destination conversation not found.",404);
+      if (await privateChatBlocked(env, destinationConversationId, user!.id)) return error("You cannot send messages in this chat because one of you has blocked the other.",403);
+      const source = await env.DB.prepare("SELECT text,attachment_name,attachment_data_url FROM messages WHERE id=? AND conversation_id=? AND deleted_at IS NULL").bind(messageId,conversationId).first<{text:string;attachment_name:string|null;attachment_data_url:string|null}>();
+      if (!source) return error("Message is no longer available.",404);
+      const forwardedText = source.text ? "↪ " + source.text : "";
+      const attachmentName = source.attachment_name ?? null;
+      const attachmentDataUrl = source.attachment_data_url ?? null;
+      if (!forwardedText && !attachmentDataUrl) return error("This message cannot be forwarded.",409);
+      const created = now(); const forwardedId = id();
+      const previewText = forwardedText || (attachmentName ? `Attachment: ${attachmentName}` : "Forwarded attachment");
+      const disappear = await env.DB.prepare("SELECT disappear_after_seconds AS seconds FROM conversations WHERE id=?").bind(destinationConversationId).first<{seconds:number|null}>();
+      const expiresAt = disappear?.seconds && disappear.seconds > 0 ? new Date(Date.parse(created) + disappear.seconds * 1000).toISOString() : null;
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO messages (id,conversation_id,sender_id,text,created_at,attachment_name,attachment_data_url) VALUES (?,?,?,?,?,?,?)").bind(forwardedId,destinationConversationId,user!.id,forwardedText,created,attachmentName,attachmentDataUrl),
+        env.DB.prepare("UPDATE conversations SET last_message=?,updated_at=? WHERE id=?").bind(previewText.slice(0,240),created,destinationConversationId)
+      ]);
+      if (expiresAt) await env.DB.prepare("UPDATE messages SET expires_at=? WHERE id=?").bind(expiresAt,forwardedId).run();
+      const forwardedMessage = {id:forwardedId,conversationId:destinationConversationId,senderId:user!.id,text:forwardedText,createdAt:created,expiresAt,attachmentName,attachmentDataUrl,forwarded:true};
+      await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(destinationConversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(forwardedMessage)});
+      try { await sendConversationPushes(env,destinationConversationId,user!.id,previewText); } catch (cause) { console.warn("Forward notification step failed",cause); }
+      return json({message:forwardedMessage},201);
+    }
     if (action === "pin" && request.method === "POST") {
       await env.DB.prepare("UPDATE messages SET pinned_at=? WHERE id=? AND conversation_id=?").bind(now(),messageId,conversationId).run();
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({kind:"message-pinned",conversationId,messageId,pinnedAt:now(),pinnedBy:user!.id})});
