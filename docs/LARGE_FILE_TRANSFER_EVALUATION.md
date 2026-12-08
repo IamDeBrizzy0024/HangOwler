@@ -71,8 +71,8 @@ Decision: use it as an architecture/reference candidate only; do not embed its c
 2. D1 stores only attachment metadata: opaque object key, owner/conversation IDs, original filename, MIME type, byte size, SHA-256, upload state, timestamps, and expiry/deletion state.
 3. Upload-init endpoint authenticates the user, verifies conversation membership and block rules, and issues a short-lived upload session.
 4. Client streams fixed-size chunks; each chunk is acknowledged and can be retried. Do not load the whole file or Base64-encode it in memory.
-5. Finalize endpoint verifies all chunks and the final digest before creating the chat message.
-6. Download endpoint authorizes conversation membership and streams the original bytes; use short-lived URLs only where the provider supports secure scoped access.
+5. Finalize endpoint checks the ordered part list and exact declared part lengths, then checks the completed object byte length before creating the chat message. The SHA-256 field is currently client-supplied metadata, not independently verified by the Worker.
+6. Download endpoint authorizes current conversation membership and streams the original object bytes; the Worker does not issue public object URLs.
 7. Forwarding copies metadata/reference with access checks; it must not duplicate the file bytes.
 8. Deletion, disappearing messages, account deletion and retention cleanup must delete the object/chunks as well as D1 metadata.
 9. Native Android uses a background transfer worker with persistent progress, retry/resume and notification controls.
@@ -112,11 +112,11 @@ Decision: R2 is a possible low-cost/free-quota backend only if the owner explici
 
 ## Storage status endpoint
 
-The Worker exposes authenticated `GET /api/attachments/storage-status`. It always returns `available: false` until transfer routes are implemented; `configured` reflects whether the dedicated `CHAT_ATTACHMENTS` binding exists. The response labels the 8 GiB application cap as proposed only; it is not an active enforcement mechanism. The endpoint does not create a bucket, perform checkout, or enable billing.
+The Worker exposes authenticated `GET /api/attachments/storage-status`. It always returns `available: false` until the dedicated bucket, migrations, native/web clients, cleanup and end-to-end release checks are ready. `configured` reflects whether the dedicated `CHAT_ATTACHMENTS` binding exists; `migrationReady` checks the five required D1 tables. The 8 GiB application cap is enforced by the D1 reservation helper when the upload-init route runs, but remains an app-level cap rather than a guarantee about other workloads in the Cloudflare account. The endpoint does not create a bucket, perform checkout, or enable billing.
 
-## Schema work started
+## Schema and Worker route progress
 
-Migration `0023_cloud_attachments.sql` adds D1 metadata tables for upload sessions, acknowledged multipart parts, and completed attachments. It stores no file bytes. The migration is not yet applied to production or preview databases. Multipart upload/download endpoints, Android streaming UI, web UI, actual quota enforcement, cleanup, and end-to-end tests are not yet implemented. The status endpoint is informational only.
+Migrations `0023_cloud_attachments.sql` through `0025_cloud_attachment_messages.sql` add D1 metadata for upload sessions, acknowledged multipart parts, completed attachments, quota events and message linkage. They store no file bytes. They are not yet applied to preview or production D1. The Worker now has authenticated routes for upload initialization, raw streaming part uploads, upload-state lookup, abort, finalization and authorized streaming downloads. The routes check conversation membership and block rules, reserve quota before multipart creation, and charge the app operation ledger before R2 operations. Upload initialization is rejected in disappearing-message conversations because automatic object-retention cleanup is not implemented. These routes are not enabled for users: no `CHAT_ATTACHMENTS` bucket is provisioned/bound, native and web clients are not integrated, cleanup is absent, and end-to-end tests have not passed.
 
 ## Quota and multipart policy primitives
 
@@ -129,7 +129,7 @@ Added `worker/attachments/quota.ts` with pure, unit-testable policy helpers:
 
 Added `tests/attachment-quota.test.ts` for multipart planning, invalid inputs, storage reservations, and operation-budget exhaustion.
 
-Important: these helpers are not yet wired into Worker endpoints or D1 transactions. They do not enforce a live quota, provision R2, or make uploads available. A later implementation must reserve bytes and operation budgets atomically in D1 before any storage operation, and account for all relevant operations before permitting upload/download traffic.
+The reservation and operation helpers are now called by the Worker upload, part, complete, abort and download routes. They still require execution against the actual D1 migrations and R2 binding before live quota enforcement can be considered verified.
 
 ## Persistent budget ledger
 
@@ -152,8 +152,8 @@ The ledger is deliberately conservative: failed provider operations still consum
 - Added focused tests for missing-bucket failure, opaque object keys and filename sanitization.
 - Corrected deletion accounting: consume the Class A operation allowance using a stable `<attachmentId>:delete-op` reference before calling R2 delete, then decrement stored bytes after R2 confirms deletion.
 
-Important: the adapter is not yet bound into the Worker environment and no upload/download HTTP routes call it. The tests have not been executed by CI in this branch. This is integration groundwork, not a working cloud transfer feature.
+The adapter is called by the new Worker routes but is not yet bound to a provisioned bucket. The CI jobs continue to fail before exposing any steps or logs, so TypeScript compilation and tests remain unverified. The route code is implementation progress, not a released or usable cloud transfer feature.
 
 ## Current outcome
 
-The repository is not yet changed to increase attachment limits. The safe next implementation step is to provision a dedicated R2 bucket through Cloudflare's account dashboard, then bind it as `CHAT_ATTACHMENTS` only after checkout is completed without enabling paid usage. I cannot operate the Cloudflare dashboard or complete checkout through the connected GitHub tools in this session. Once the binding exists, implement the storage adapter and native resumable transfer flow. Until then, storage remains unavailable and the existing 1 MB path is unchanged. Pentaract is not approved for production integration at this stage.
+The repository does not increase the legacy 1 MB attachment limit; the old Base64 path remains unchanged. Worker-side resumable multipart endpoints and quota reservations have been added on this feature branch, but they are not available in the app. The migrations are unapplied, `CHAT_ATTACHMENTS` is not provisioned or bound, and native/web transfer UI, background transfer, download resume, cleanup and end-to-end integrity verification remain outstanding. The SHA-256 value is currently client-supplied and must not be described as verified. No R2 bucket was created and no checkout or paid service was activated. Pentaract is not approved for production integration at this stage.
