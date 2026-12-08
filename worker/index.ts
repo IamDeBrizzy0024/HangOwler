@@ -91,9 +91,9 @@ export function cleanCallSignal(value: unknown): Record<string, unknown> | null 
 
 async function cloudAttachmentSchemaReady(db: D1Database): Promise<boolean> {
   try {
-    const tables = await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('attachment_uploads','attachment_upload_parts','attachments','attachment_storage_budget','attachment_budget_events')").all<{name:string}>();
+    const tables = await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('attachment_uploads','attachment_upload_parts','attachments','attachment_storage_budget','attachment_budget_events','attachment_deletion_jobs')").all<{name:string}>();
     const present = new Set((tables.results ?? []).map(row=>row.name));
-    if (!["attachment_uploads","attachment_upload_parts","attachments","attachment_storage_budget","attachment_budget_events"].every(name=>present.has(name))) return false;
+    if (!["attachment_uploads","attachment_upload_parts","attachments","attachment_storage_budget","attachment_budget_events","attachment_deletion_jobs"].every(name=>present.has(name))) return false;
     const messageColumns = await db.prepare("PRAGMA table_info(messages)").all<{name:string}>();
     const attachmentColumns = await db.prepare("PRAGMA table_info(attachments)").all<{name:string}>();
     const uploadColumns = await db.prepare("PRAGMA table_info(attachment_uploads)").all<{name:string}>();
@@ -1139,7 +1139,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const conversationId = messageAction[1]; const messageId = messageAction[2]; const action = messageAction[3] ?? "";
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(conversationId,user!.id).first();
     if (!member) return error("Conversation not found.",404);
-    const message = await env.DB.prepare("SELECT id,sender_id,text,deleted_at FROM messages WHERE id=? AND conversation_id=?").bind(messageId,conversationId).first<{id:string;sender_id:string;text:string;deleted_at:string|null}>();
+    const message = await env.DB.prepare("SELECT id,sender_id,text,deleted_at,attachment_id FROM messages WHERE id=? AND conversation_id=?").bind(messageId,conversationId).first<{id:string;sender_id:string;text:string;deleted_at:string|null;attachment_id:string|null}>();
     if (!message) return error("Message not found.",404);
     if (action === "forward" && request.method === "POST") {
       if (message.deleted_at) return error("Deleted messages cannot be forwarded.",409);
@@ -1209,11 +1209,18 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!action && request.method === "DELETE") {
       if (message.sender_id !== user!.id) return error("Only the sender can delete this message.",403);
       const deletedAt = now();
-      await env.DB.batch([
-        env.DB.prepare("UPDATE messages SET text='',attachment_name=NULL,attachment_data_url=NULL,deleted_at=? WHERE id=? AND conversation_id=? AND sender_id=?").bind(deletedAt,messageId,conversationId,user!.id),
+      const statements = [
+        env.DB.prepare("UPDATE messages SET text='',attachment_name=NULL,attachment_data_url=NULL,deleted_at=? WHERE id=? AND conversation_id=? AND sender_id=? AND deleted_at IS NULL").bind(deletedAt,messageId,conversationId,user!.id),
         env.DB.prepare("DELETE FROM message_reactions WHERE message_id=?").bind(messageId),
         env.DB.prepare("UPDATE messages SET reply_to_text='This message was deleted',reply_to_sender_id=NULL WHERE reply_to_message_id=?").bind(messageId)
-      ]);
+      ];
+      if (message.attachment_id && await cloudAttachmentSchemaReady(env.DB)) {
+        statements.push(
+          env.DB.prepare("INSERT OR IGNORE INTO attachment_deletion_jobs (attachment_id,object_key,size_bytes,status,created_at) SELECT id,object_key,size_bytes,'pending',? FROM attachments WHERE id=? AND deleted_at IS NULL").bind(deletedAt,message.attachment_id),
+          env.DB.prepare("UPDATE attachments SET deleted_at=? WHERE id=? AND deleted_at IS NULL").bind(deletedAt,message.attachment_id)
+        );
+      }
+      await env.DB.batch(statements);
       const updated = {kind:"message-deleted",conversationId,messageId,deletedAt};
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(updated)});
       return json({deleted:true,deletedAt});
@@ -1398,6 +1405,31 @@ async function cleanupExpiredAttachmentUploads(env: Env): Promise<void> {
   }
 }
 
+async function cleanupDeletedAttachments(env: Env): Promise<void> {
+  if (!env.CHAT_ATTACHMENTS || !await cloudAttachmentSchemaReady(env.DB)) return;
+  const pending = await env.DB.prepare(
+    "SELECT attachment_id,object_key,size_bytes FROM attachment_deletion_jobs WHERE status='pending' ORDER BY created_at ASC LIMIT 20"
+  ).all<{attachment_id:string;object_key:string;size_bytes:number}>();
+  const budgetDb = env.DB as unknown as AttachmentBudgetDatabase;
+  for (const job of pending.results ?? []) {
+    try {
+      const reference = job.attachment_id+":delete-op";
+      const charged = await env.DB.prepare("SELECT 1 AS ok FROM attachment_budget_events WHERE reference_id=?").bind(reference).first();
+      if (!charged && !await consumeAttachmentClassAOperation(budgetDb,reference)) continue;
+      await requireAttachmentBucket(env.CHAT_ATTACHMENTS).delete(job.object_key);
+      const accounted = await env.DB.prepare("SELECT 1 AS ok FROM attachment_budget_events WHERE reference_id=?").bind(job.attachment_id+":delete").first();
+      if (!accounted && !await accountDeletedAttachment(budgetDb,job.attachment_id,job.size_bytes)) {
+        console.error("Cloud object deleted but storage accounting remains pending",job.attachment_id);
+        continue;
+      }
+      await env.DB.prepare("UPDATE attachment_deletion_jobs SET status='completed',completed_at=? WHERE attachment_id=? AND status='pending'")
+        .bind(now(),job.attachment_id).run();
+    } catch (cause) {
+      console.warn("Cloud attachment deletion deferred for retry",job.attachment_id,cause);
+    }
+  }
+}
+
 async function recoverFinalizingAttachments(env: Env): Promise<void> {
   if (!env.CHAT_ATTACHMENTS || !await cloudAttachmentSchemaReady(env.DB)) return;
   const rows = await env.DB.prepare(
@@ -1478,6 +1510,7 @@ export default {
     _ctx: { waitUntil(promise: Promise<unknown>): void; passThroughOnException(): void }
   ): Promise<void> {
     await cleanupExpiredAttachmentUploads(env);
+    await cleanupDeletedAttachments(env);
     await recoverFinalizingAttachments(env);
     await deliverDueScheduledMessages(env);
   }
