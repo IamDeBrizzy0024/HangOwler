@@ -192,9 +192,11 @@ class HangOwlerApi(
             val chunkSize = init.optInt("chunkSizeBytes")
             val totalParts = init.optInt("totalParts")
             if (uploadId.isBlank() || chunkSize <= 0 || totalParts <= 0
+                || init.optString("conversationId") != conversationId
                 || init.optString("filename") != filename
                 || init.optString("mimeType") != mimeType
                 || init.optLong("sizeBytes") != size
+                || !init.optString("sha256").equals(sha256, ignoreCase = true)
                 || init.optString("status") != "uploading") {
                 return@withContext ApiResult(409, "This saved upload does not match the selected file or is no longer active.", init)
             }
