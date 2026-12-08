@@ -42,6 +42,9 @@ class NativeCallEngine(
         .retryOnConnectionFailure(true)
         .build()
     private var inbox: WebSocket? = null
+    private var inboxRetry: Job? = null
+    private var inboxRetryDelay = 1_000L
+    private var destroyed = false
     private var pc: PeerConnection? = null
     private var factory: PeerConnectionFactory? = null
     private var egl: EglBase? = null
@@ -91,7 +94,8 @@ class NativeCallEngine(
     }
 
     fun startInbox() {
-        if (inbox != null || api.sessionCookieHeader().isNullOrBlank()) return
+        if (destroyed || inbox != null || api.sessionCookieHeader().isNullOrBlank()) return
+        inboxRetry?.cancel(); inboxRetry = null
         val request = Request.Builder().url(api.callInboxUrl())
             .header("Cookie", api.sessionCookieHeader()!!)
             .header("Sec-WebSocket-Protocol", "hangowler").build()
@@ -102,12 +106,26 @@ class NativeCallEngine(
                     if (packet.optString("kind") == "call-signal") handleSignal(packet)
                 }
             }
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { inbox = null }
+            override fun onOpen(webSocket: WebSocket, response: Response) { inboxRetryDelay = 1_000L }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                if (inbox === webSocket) inbox = null
+                scheduleInboxReconnect()
+            }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                inbox = null
+                if (inbox === webSocket) inbox = null
                 if (_state.value.phase != NativeCallPhase.IDLE) _state.value = _state.value.copy(error = "Call connection interrupted. Reconnecting…")
+                scheduleInboxReconnect()
             }
         })
+    }
+
+    private fun scheduleInboxReconnect() {
+        if (destroyed || api.sessionCookieHeader().isNullOrBlank() || inboxRetry?.isActive == true) return
+        inboxRetry = scope.launch {
+            delay(inboxRetryDelay)
+            inboxRetryDelay = (inboxRetryDelay * 2).coerceAtMost(30_000L)
+            startInbox()
+        }
     }
 
     private fun initializeFactory() {
@@ -321,6 +339,8 @@ class NativeCallEngine(
         if (phase == NativeCallPhase.ENDED) scope.launch { delay(1500); if (_state.value.phase == NativeCallPhase.ENDED) _state.value = NativeCallState() }
     }
     fun destroy() {
+        destroyed = true
+        inboxRetry?.cancel(); inboxRetry = null
         inbox?.close(1000, "App closed"); inbox = null
         finish(NativeCallPhase.IDLE, null)
         factory?.dispose(); factory = null; egl?.release(); egl = null
