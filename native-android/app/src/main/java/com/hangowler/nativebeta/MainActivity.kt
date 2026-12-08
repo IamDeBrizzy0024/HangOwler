@@ -444,6 +444,8 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                 val title = channel.optString("title").ifBlank { "Channel" }
                                 val username = channel.optString("username")
                                 val subscribed = channel.optBoolean("subscribed")
+                                val invited = channel.optBoolean("invited")
+                                val isPublic = channel.optInt("is_public", 1) == 1
                                 val role = channel.optString("role")
                                 Surface(color = Color.White, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
                                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -453,7 +455,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                         Spacer(Modifier.width(10.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text(title, color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
-                                            Text("@" + username + " · " + channel.optInt("subscriber_count") + " followers", color = OwlMuted, fontSize = 11.sp)
+                                            Text("@" + username + " · " + channel.optInt("subscriber_count") + " followers" + if (isPublic) "" else " · Private", color = OwlMuted, fontSize = 11.sp)
                                         }
                                         if (subscribed) {
                                             TextButton(onClick = {
@@ -468,7 +470,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                                     busy = false
                                                     if (followed.isSuccess) reloadChannels() else actionError = followed.errorMessage
                                                 }
-                                            }) { Text("Follow", color = OwlPurple) }
+                                            }) { Text(if (invited) "Accept invite" else "Follow", color = OwlPurple) }
                                         }
                                     }
                                 }
