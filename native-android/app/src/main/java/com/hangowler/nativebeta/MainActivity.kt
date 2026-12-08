@@ -16,6 +16,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.provider.OpenableColumns
 import android.content.Intent
+import android.net.Uri
 import androidx.core.content.FileProvider
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -2622,6 +2623,8 @@ private fun ConversationDetail(
     var sendError by remember { mutableStateOf<String?>(null) }
     var attachmentName by remember { mutableStateOf<String?>(null) }
     var attachmentDataUrl by remember { mutableStateOf<String?>(null) }
+    var attachmentUri by remember { mutableStateOf<Uri?>(null) }
+    var attachmentProgress by remember { mutableFloatStateOf(0f) }
     var pendingAttachmentSave by remember { mutableStateOf<Pair<String, String>?>(null) }
     var recordingVoice by remember { mutableStateOf(false) }
     var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
@@ -2793,48 +2796,21 @@ private fun ConversationDetail(
             }
         }
     }
-    val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
                 try {
                     sendError = null
-                    val selectedAttachment = withContext(Dispatchers.IO) {
-                        val mime = context.contentResolver.getType(uri)?.lowercase()
-                            ?: throw IllegalArgumentException(appText("This file type could not be identified.", LocalAppLanguage.current))
-                        val allowed = setOf(
-                            "image/png", "image/jpeg", "image/gif", "image/webp",
-                            "video/mp4", "video/webm", "video/quicktime",
-                            "audio/mp4", "application/pdf", "text/plain"
-                        )
-                        if (mime !in allowed) {
-                            throw IllegalArgumentException(appText("Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.", LocalAppLanguage.current))
-                        }
-                        val displayName = context.contentResolver.query(
-                            uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
-                        )?.use { cursor ->
-                            if (cursor.moveToFirst()) cursor.getString(0) else null
-                        }
-                        val name = displayName?.substringAfterLast('/')?.take(180)
-                            ?.ifBlank { "attachment" } ?: "attachment"
-                        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-                            val output = ByteArrayOutputStream()
-                            val buffer = ByteArray(8192)
-                            var total = 0
-                            while (true) {
-                                val count = input.read(buffer)
-                                if (count < 0) break
-                                total += count
-                                if (total > 1_000_000) {
-                                    throw IllegalArgumentException(appText("Attachments must be 1 MB or smaller.", LocalAppLanguage.current))
-                                }
-                                output.write(buffer, 0, count)
-                            }
-                            output.toByteArray()
-                        } ?: throw IllegalArgumentException(appText("Could not open this file.", LocalAppLanguage.current))
-                        name to "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+                    runCatching {
+                        context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    attachmentName = selectedAttachment.first
-                    attachmentDataUrl = selectedAttachment.second
+                    val displayName = context.contentResolver.query(
+                        uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                    )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                    attachmentName = displayName?.substringAfterLast('/')?.take(180)?.ifBlank { "attachment" } ?: "attachment"
+                    attachmentUri = uri
+                    attachmentDataUrl = null
+                    attachmentProgress = 0f
                 } catch (error: Exception) {
                     sendError = localizedExceptionError(error, LocalAppLanguage.current)
                 }
@@ -3425,20 +3401,20 @@ private fun ConversationDetail(
                     ) {
                         Icon(Icons.Filled.AttachFile, contentDescription = null, tint = LocalOwlPalette.current.primary)
                         Text(attachmentName!!, color = LocalOwlPalette.current.ink, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { attachmentName = null; attachmentDataUrl = null }) {
+                        TextButton(onClick = { attachmentName = null; attachmentDataUrl = null; attachmentUri = null; attachmentProgress = 0f }) {
                             Text(appText("Remove", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
                         }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { attachmentPicker.launch("*/*") }, enabled = !sending) {
+                    IconButton(onClick = { attachmentPicker.launch(arrayOf("*/*")) }, enabled = !sending) {
                         Icon(Icons.Filled.AttachFile, contentDescription = appText("Attach file", LocalAppLanguage.current), tint = LocalOwlPalette.current.primary)
                     }
                     IconButton(onClick = {
                         if (recordingVoice) stopVoiceRecording()
                         else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startVoiceRecording()
                         else voicePermissions.launch(Manifest.permission.RECORD_AUDIO)
-                    }, enabled = !sending && attachmentDataUrl == null) {
+                    }, enabled = !sending && attachmentDataUrl == null && attachmentUri == null) {
                         Icon(Icons.Filled.Mic, contentDescription = appText(if (recordingVoice) "Stop recording" else "Record voice message", LocalAppLanguage.current),
                             tint = if (recordingVoice) LocalOwlPalette.current.danger else LocalOwlPalette.current.primary)
                     }
@@ -3458,7 +3434,7 @@ private fun ConversationDetail(
                             unfocusedBorderColor = LocalOwlPalette.current.line
                         )
                     )
-                    if (draft.isNotBlank() && attachmentDataUrl == null) {
+                    if (draft.isNotBlank() && attachmentDataUrl == null && attachmentUri == null) {
                         TextButton(onClick = {
                             scheduleError = null
                             scheduleAtDraft = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
@@ -3485,18 +3461,27 @@ private fun ConversationDetail(
                         }
                     }
                     IconButton(
-                        enabled = (draft.isNotBlank() || attachmentDataUrl != null) && !sending,
+                        enabled = (draft.isNotBlank() || attachmentDataUrl != null || attachmentUri != null) && !sending,
                         onClick = {
                             val message = draft.trim()
                             scope.launch {
                                 sending = true
                                 sendError = null
-                                val sent = api.sendMessage(conversationId, message, attachmentName, attachmentDataUrl, replyToMessageId)
+                                val selectedUri = attachmentUri
+                                val sent = if (selectedUri != null) {
+                                    api.uploadCloudAttachment(conversationId, selectedUri, message) { uploaded, total ->
+                                        scope.launch { attachmentProgress = if (total > 0) uploaded.toFloat() / total.toFloat() else 0f }
+                                    }
+                                } else {
+                                    api.sendMessage(conversationId, message, attachmentName, attachmentDataUrl, replyToMessageId)
+                                }
                                 if (sent.isSuccess) {
                                     draft = ""
                                     draftPreferences.edit().remove(conversationId).apply()
                                     attachmentName = null
                                     attachmentDataUrl = null
+                                    attachmentUri = null
+                                    attachmentProgress = 0f
                                     replyToMessageId = null
                                     replyToText = null
                                     loadMessages()
@@ -3505,14 +3490,14 @@ private fun ConversationDetail(
                             }
                         },
                         modifier = Modifier.size(46.dp).clip(CircleShape).background(
-                            if ((draft.isNotBlank() || attachmentDataUrl != null) && !sending) LocalOwlPalette.current.primary else LocalOwlPalette.current.lilac
+                            if ((draft.isNotBlank() || attachmentDataUrl != null || attachmentUri != null) && !sending) LocalOwlPalette.current.primary else LocalOwlPalette.current.lilac
                         )
                     ) {
                         if (sending) CircularProgressIndicator(Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
                         else Icon(
                             Icons.Filled.Send,
                             contentDescription = appText("Send message", LocalAppLanguage.current),
-                            tint = if (draft.isNotBlank() || attachmentDataUrl != null) Color.White else LocalOwlPalette.current.muted
+                            tint = if (draft.isNotBlank() || attachmentDataUrl != null || attachmentUri != null) Color.White else LocalOwlPalette.current.muted
                         )
                     }
                 }
