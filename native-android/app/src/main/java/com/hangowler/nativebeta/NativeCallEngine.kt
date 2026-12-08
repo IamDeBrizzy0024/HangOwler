@@ -168,7 +168,7 @@ class NativeCallEngine(
             override fun onIceConnectionReceivingChange(receiving: Boolean) {}
             override fun onIceGatheringChange(state: PeerConnection.IceGatheringState) {}
             override fun onIceCandidate(candidate: IceCandidate) {
-                val signal = JSONObject().put("type", "candidate").put("callId", callId)
+                val signal = JSONObject().put("type", "ice-candidate").put("callId", callId)
                     .put("candidate", JSONObject().put("candidate", candidate.sdp)
                         .put("sdpMid", candidate.sdpMid).put("sdpMLineIndex", candidate.sdpMLineIndex))
                 sendSignal(signal)
@@ -257,7 +257,7 @@ class NativeCallEngine(
                 flushCandidates()
                 _state.value = _state.value.copy(phase = NativeCallPhase.CONNECTING)
             }
-            "candidate" -> {
+            "ice-candidate" -> {
                 val item = signal.optJSONObject("candidate") ?: return
                 val candidate = IceCandidate(item.optString("sdpMid"), item.optInt("sdpMLineIndex"), item.optString("candidate"))
                 if (pc?.remoteDescription != null) pc?.addIceCandidate(candidate) else pendingCandidates.add(candidate)
