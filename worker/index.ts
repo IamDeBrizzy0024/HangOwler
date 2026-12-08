@@ -1,6 +1,6 @@
 import type { PushSubscription, VapidKeys } from "@block65/webcrypto-web-push";
 import type { AttachmentR2Bucket, AttachmentR2MultipartUpload } from "./attachments/r2.ts";
-import { reserveAttachmentUpload, releaseAttachmentReservation, commitAttachmentReservation, consumeAttachmentClassAOperation, consumeAttachmentClassBOperation, type AttachmentBudgetDatabase } from "./attachments/budget.ts";
+import { reserveAttachmentUpload, releaseAttachmentReservation, commitAttachmentReservation, accountDeletedAttachment, consumeAttachmentClassAOperation, consumeAttachmentClassBOperation, type AttachmentBudgetDatabase } from "./attachments/budget.ts";
 import { planMultipartUpload } from "./attachments/quota.ts";
 import { attachmentObjectKey, requireAttachmentBucket, safeAttachmentFilename } from "./attachments/r2.ts";
 import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, validUsername, verifyToken } from "./auth.ts";
