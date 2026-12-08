@@ -73,7 +73,7 @@ An unfinished WebView shell, not used for releases. Do not build it with EAS: it
 project, package name, signing key and version counter, and lacks the native features.
 
 
-## Orion Store for nativebeta
+## Orion update engine for nativebeta
 
 The native Android package `com.hangowler.nativebeta` uses a separate update feed from the legacy
 Capacitor package `com.hangowler.beta`. The Worker routes are:
