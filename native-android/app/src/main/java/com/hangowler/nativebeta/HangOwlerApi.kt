@@ -146,6 +146,21 @@ class HangOwlerApi(
             }
             if (size <= 0L) return@withContext ApiResult(400, "File size is unavailable or invalid.", null)
             val mimeType = resolver.getType(uri) ?: "application/octet-stream"
+            val storageStatus = request("/api/attachments/storage-status")
+            if (!storageStatus.isSuccess) return@withContext storageStatus
+            val cloudReady = storageStatus.json?.optBoolean("configured", false) == true
+                && storageStatus.json?.optBoolean("migrationReady", false) == true
+            if (!cloudReady) {
+                val legacyTypes = setOf("image/png","image/jpeg","image/gif","image/webp","video/mp4","video/webm","video/quicktime","audio/mp4","application/pdf","text/plain")
+                if (size > 1_000_000L || mimeType !in legacyTypes) {
+                    return@withContext ApiResult(503, "Cloud storage is not ready. Only the existing supported attachment types up to 1 MB can be sent for now.", null)
+                }
+                val legacyBytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: return@withContext ApiResult(400, "Cannot open the selected file.", null)
+                if (legacyBytes.size > 1_000_000) return@withContext ApiResult(413, "The existing attachment limit is 1 MB until cloud storage is configured.", null)
+                val dataUrl = "data:$mimeType;base64," + Base64.encodeToString(legacyBytes, Base64.NO_WRAP)
+                return@withContext sendMessage(conversationId, messageText, filename, dataUrl)
+            }
             val digest = MessageDigest.getInstance("SHA-256")
             resolver.openInputStream(uri)?.use { input ->
                 val buffer = ByteArray(128 * 1024)
