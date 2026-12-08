@@ -226,7 +226,7 @@ private fun NativePage(
                     account == null -> ErrorPanel("Couldn’t load your account", loadError ?: "Check your connection and try again.", refresh)
                     account.isUnauthorized -> EmptyPanel("You’re signed out", "Sign-in needs to be connected in this native beta before your conversations can appear.")
                     !account.isSuccess -> ErrorPanel("Account unavailable", account.errorMessage, refresh)
-                    account.usernameRequired -> EmptyPanel("One last step", "Choose your unique HangOwler username before opening your chats.")
+                    account.usernameRequired -> UsernameSetupPanel(api, refresh)
                     chats == null && loading -> LoadingPanel("Loading conversations", "Your account is connected. Getting your chats…")
                     chats == null -> ErrorPanel("Chats aren’t ready", loadError ?: "We couldn’t retrieve your conversations.", refresh)
                     !chats.isSuccess -> ErrorPanel("Chats unavailable", chats.errorMessage, refresh)
@@ -333,6 +333,33 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
         }
         TextButton(onClick = refresh, enabled = !loading, modifier = Modifier.align(Alignment.End)) {
             Text(if (loading) "Refreshing…" else "Refresh profile", color = OwlPurple)
+        }
+    }
+}
+
+@Composable
+private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
+    var username by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        StatePanel("Choose your username", "Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private.")
+        OutlinedTextField(value = username, onValueChange = { username = it.trim().removePrefix("@"); error = null },
+            modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Your username") },
+            leadingIcon = { Text("@", color = OwlPurple, fontWeight = FontWeight.Bold) },
+            shape = RoundedCornerShape(16.dp))
+        error?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
+        Button(onClick = {
+            scope.launch {
+                saving = true
+                val result = api.setUsername(username)
+                saving = false
+                if (result.isSuccess) refresh() else error = result.errorMessage
+            }
+        }, enabled = !saving && username.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
+            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+            Text(if (saving) "Saving…" else "Continue")
         }
     }
 }
