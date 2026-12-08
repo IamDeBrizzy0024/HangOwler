@@ -2067,3 +2067,25 @@ button:disabled, [aria-disabled="true"] {
 .forward-sheet-body ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .forward-sheet-body li button { width: 100%; min-height: 48px; text-align: start; padding: 0 16px; border-radius: 16px; border: 1px solid #332b43; background: #241d35; color: #f8f6fc; font-size: 14px; }
 .forward-cancel { margin-top: 12px; width: 100%; min-height: 44px; border-radius: 16px; border: 0; background: transparent; color: #a7a0b5; }
+
+
+/* HangOwler Update Center */
+.update-center{gap:14px}
+.update-center .settings-back{margin-bottom:2px}
+.update-hero{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:12px}
+.update-app-mark{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,#9b72ff,#5d3ab6);color:#fff;font-size:27px;font-weight:850;box-shadow:0 8px 22px rgba(104,72,190,.28)}
+.update-app-copy{min-width:0}
+.update-app-copy h2{margin:0;font-size:17px}
+.update-app-copy p{margin:4px 0 0;color:var(--muted,#a7a0b5);font-size:12px}
+.update-status-pill{font-size:10px;font-weight:750;color:var(--muted,#a7a0b5);padding:6px 9px;border-radius:999px;background:rgba(150,150,170,.1);white-space:nowrap}
+.update-status-pill.is-current{color:#22c55e;background:rgba(34,197,94,.12)}
+.update-status-pill.is-available{color:#f59e0b;background:rgba(245,158,11,.12)}
+.update-version-row{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--app-border,rgba(255,255,255,.1));font-size:13px}
+.update-version-row span,.update-history-row span{color:var(--muted,#a7a0b5)}
+.update-status-message{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:12px;background:rgba(139,92,246,.1);font-size:12px;line-height:1.5}
+.update-primary-actions{grid-column:1/-1;display:flex;gap:9px;flex-wrap:wrap}
+.update-primary-actions button{min-height:42px;flex:1;border-radius:14px;padding:0 14px;font-weight:700}
+.settings-update-install{border:0;background:var(--app-accent,#8b5cf6);color:white}
+.update-history-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;font-size:13px}
+.update-center .settings-option select{max-width:145px;border:1px solid var(--app-border,rgba(255,255,255,.16));border-radius:12px;padding:9px;background:var(--panel,#211b30);color:inherit}
+@media(max-width:360px){.update-hero{grid-template-columns:46px minmax(0,1fr)}.update-app-mark{width:46px;height:46px}.update-status-pill{grid-column:1/-1;justify-self:start}}
