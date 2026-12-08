@@ -298,18 +298,18 @@ private fun CallsPanel(engine: NativeCallEngine) {
         val camera = !state.video || grants[Manifest.permission.CAMERA] == true
         if (audio && camera) engine.accept()
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Surface(color = Color.White, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Surface(color = OwlDeepPurple, shape = RoundedCornerShape(26.dp), shadowElevation = 3.dp) {
+            Column(Modifier.fillMaxWidth().padding(21.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(OwlLilac), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Call, contentDescription = null, tint = OwlPurple)
+                    Icon(Icons.Filled.Call, contentDescription = null, tint = Color.White)
                 }
-                Text("Your call space", color = OwlInk, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("Incoming calls are delivered through your secure HangOwler inbox. Start or answer a call from a conversation.", color = OwlMuted, fontSize = 13.sp)
+                Text("Your call space", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Your conversations are where calls begin. Incoming calls appear here while you're using HangOwler.", color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 19.sp)
                 when (state.phase) {
                     NativeCallPhase.INCOMING -> {
-                        Text("Incoming ${if (state.video) "video" else "audio"} call", color = OwlPurple, fontWeight = FontWeight.Bold)
-                        Text(state.peerName, color = OwlInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Incoming ${if (state.video) "video" else "audio"} call", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(state.peerName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Button(onClick = {
                                 val required = mutableListOf(Manifest.permission.RECORD_AUDIO)
@@ -320,8 +320,8 @@ private fun CallsPanel(engine: NativeCallEngine) {
                         }
                     }
                     NativeCallPhase.CALLING, NativeCallPhase.CONNECTING, NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING -> {
-                        Text(state.peerName.ifBlank { "Call in progress" }, color = OwlInk, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        Text(state.phase.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }, color = OwlPurple)
+                        Text(state.peerName.ifBlank { "Call in progress" }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text(state.phase.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }, color = Color.White.copy(alpha = 0.8f))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = engine::toggleMute, modifier = Modifier.weight(1f)) { Text(if (state.muted) "Unmute" else "Mute") }
                             if (state.video) {
@@ -336,7 +336,7 @@ private fun CallsPanel(engine: NativeCallEngine) {
                         TextButton(onClick = engine::endCall) { Text("Dismiss") }
                     }
                     NativeCallPhase.ENDED -> Text(state.error ?: "Call ended", color = OwlMuted)
-                    else -> Text("No active calls", color = OwlInk, fontWeight = FontWeight.SemiBold)
+                    else -> Text("No active calls", color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
                 state.error?.takeIf { state.phase != NativeCallPhase.FAILED }?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
             }
@@ -560,16 +560,16 @@ private fun ConversationRow(item: JSONObject, openConversation: (String, String)
     val isGroup = item.optBoolean("is_group", false)
     Surface(
         color = Color.White,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(23.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine),
-        tonalElevation = 0.dp
+        shadowElevation = 1.dp
     ) {
         Row(
-            Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 14.dp, vertical = 13.dp),
+            Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 15.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                Modifier.size(48.dp).clip(CircleShape).background(OwlLilac),
+                Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(OwlLilac),
                 contentAlignment = Alignment.Center
             ) {
                 Text(title.take(1).uppercase(), color = OwlPurple, fontWeight = FontWeight.Bold, fontSize = 18.sp)
