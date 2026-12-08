@@ -24,7 +24,7 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Mandatory username | Implemented—not tested | In progress | Username setup is gated by the Worker response and validates 3–24 alphanumeric/underscore characters. Uniqueness, retry, and Google account onboarding cannot be accepted until end-to-end tests pass. |
 | Chats list / account data | Implemented—not tested | In progress | Account and conversations are loaded, but response contracts and real-account data loading are not tested. |
 | Conversation / messaging | Partial; not tested | In progress | Text send, fetch and read receipts exist. The More menu exposes refresh, mark-as-read and clear-read-status actions. The composer supports a quick emoji picker, validated file selection (supported image/video/PDF/text MIME types, capped at 1 MB), and replies. Long-press message actions support reaction, pin/unpin, edit and delete. Attachment preview/open remains incomplete. Disappearing-message choices now match the Worker contract exactly: off, 1 hour, 1 day or 7 days. |
-| Calls | Partial; not tested | In progress | WebSocket signaling, WebRTC setup, permission requests, reconnect attempt and ring timeout are present. Remote/local video rendering callbacks are empty; no actual remote video surface is wired. |
+| Calls | Partial; not tested | In progress | WebSocket signaling, WebRTC setup, permission requests, reconnect attempt and ring timeout are present. The engine now publishes remote tracks and the Calls screen renders remote/local video with SurfaceViewRenderer; ICE/TURN reliability, lifecycle, permissions and two-device media still require tests. |
 | Global active-call experience | Partial; not tested | In progress | A persistent incoming/active-call banner now remains visible across destinations and opens Calls. Full in-call controls and remote/local video surfaces are still confined to the Calls screen; this is not yet a complete floating call experience. |
 | Call history | Partial; not tested | In progress | History is stored locally on one device. It is not a verified cross-device/server-backed call log and cannot be treated as authoritative. |
 | Contacts | Partial; not tested | In progress | Username search, start-chat and block-user actions exist. Device-contact matching/invite flow, consent explanation and full contacts experience remain absent. |
@@ -49,6 +49,7 @@ The following changes have been committed to this branch since the initial audit
 - Added disappearing-message settings with only the durations accepted by the Worker (off, 1 hour, 1 day, 7 days); removed an unsupported 30-day choice.
 - Added block-user action to contact search results and unblock management in Settings.
 - Group creation now continues into a username-based member-invite step, with a finish-later option.
+- WebRTC engine now exposes remote/local video tracks and the Calls screen renders both with native SurfaceViewRenderer tiles; this remains unbuilt and untested.
 - Made sign-in, username setup, Settings and Profile content vertically scrollable on smaller screens.
 - Corrected the API transport comment to reflect the existing Android Keystore-backed encrypted session-cookie persistence; Firebase refresh-token restoration is still outstanding.
 - Changed the Android launcher label from “HangOwler Native” to “HangOwler”.
