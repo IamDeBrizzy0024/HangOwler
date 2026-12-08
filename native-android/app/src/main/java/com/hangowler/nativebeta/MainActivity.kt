@@ -1119,10 +1119,10 @@ private fun NativePage(
                     return@Column
                 }
                 when {
-                    account == null && loading -> LoadingPanel("Getting things ready", "Connecting securely to your account…")
-                    account == null -> ErrorPanel("Couldn’t load your account", loadError ?: "Check your connection and try again.", refresh)
+                    account == null && loading -> LoadingPanel(appText("Getting things ready", LocalAppLanguage.current), appText("Connecting securely to your account…", LocalAppLanguage.current))
+                    account == null -> ErrorPanel(appText("Couldn’t load your account", LocalAppLanguage.current), loadError ?: appText("Check your connection and try again.", LocalAppLanguage.current), refresh)
                     account.isUnauthorized -> NativeAuthPanel(api, refresh)
-                    !account.isSuccess -> ErrorPanel("Account unavailable", account.errorMessage, refresh)
+                    !account.isSuccess -> ErrorPanel(appText("Account unavailable", LocalAppLanguage.current), account.errorMessage, refresh)
                     account.usernameRequired -> UsernameSetupPanel(api, refresh)
                     chats == null && loading -> LoadingPanel(appText("Loading conversations", LocalAppLanguage.current), appText("Your account is connected. Getting your chats…", LocalAppLanguage.current))
                     chats == null -> ErrorPanel(appText("Chats aren’t ready", LocalAppLanguage.current), loadError ?: appText("We couldn’t retrieve your conversations.", LocalAppLanguage.current), refresh)
