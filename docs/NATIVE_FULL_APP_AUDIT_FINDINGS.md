@@ -30,7 +30,7 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Contacts | Partial; not tested | In progress | Username search, start-chat and block-user actions exist. Device-contact matching/invite flow, consent explanation and full contacts experience remain absent. |
 | Groups | Partial; not tested | In progress | Group creation enforces the 250-member cap and continues to username-based invitations. Conversation options now include member listing, owner-only invites and group reporting. Leave-group and broader group settings remain incomplete. |
 | Channels | Partial; not tested | In progress | Added a Channels entry from Chats with discovery, create, follow/leave, posts, publishing and username invitation UI wired to existing endpoints. Private-invite, role/authorization and full lifecycle behavior remain untested. |
-| Profile | Partial; not tested | In progress | Display name, bio and Online/Busy/Idle editing exist. Avatar/photo, complete account details, field validation and persistence behavior remain unverified. |
+| Profile | Partial; not tested | In progress | Display name, bio and Online/Busy/Idle editing exist, with 40-character display-name and 160-character bio limits plus live counters. Avatar/photo, complete account details and persistence behavior remain unverified. |
 | Settings / privacy | Partial; not tested | In progress | Last-seen visibility, sign-out, blocked-user list/unblock and block-from-search actions now exist. Notification controls, ringtone/owl-hoots, appearance and full privacy controls remain incomplete. |
 | Location sharing | Not implemented in UI | Not started | Coarse/fine runtime location permissions are now declared in the manifest, but there is still no native permission launcher or request + approve/decline + publish + stop-sharing UI flow. |
 | Notifications | Not implemented in Compose app | Not started | A FirebaseMessagingService exists under the legacy `android-native` package, but is not integrated into `native-android` Compose. Its `google-services.json` targets `com.hangowler.beta`, while the Compose module applicationId is `com.hangowler.nativebeta`; package/signing configuration must be reconciled before native Google/Firebase/FCM can work. |
@@ -58,6 +58,7 @@ The following changes have been committed to this branch since the initial audit
 - Made the Calls screen and local call history vertically scrollable as one page so controls are not clipped below the fold; call history uses a regular column inside the scroll container to avoid nested vertical scrolling.
 - Persisted this device’s location-share expiry by conversation so Stop sharing is hidden when there is no locally active share, and added a 20-second timeout to location acquisition.
 - Masked password input by default with a show/hide control and configured email/password-specific keyboards.
+- Added live character counters and input limits for profile display name (40) and bio (160).
 - Made sign-in, username setup, Settings and Profile content vertically scrollable on smaller screens.
 - Improved email/password entry with email/password keyboard types and a show/hide password control.
 - Corrected the API transport comment to reflect the existing Android Keystore-backed encrypted session-cookie persistence; Firebase refresh-token restoration is still outstanding.
