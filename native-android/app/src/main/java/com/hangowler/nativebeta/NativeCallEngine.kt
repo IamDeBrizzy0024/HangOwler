@@ -12,6 +12,8 @@ import java.util.concurrent.TimeUnit
 
 enum class NativeCallPhase { IDLE, INCOMING, CALLING, CONNECTING, CONNECTED, RECONNECTING, ENDED, FAILED }
 
+data class NativeCallRecord(val peerName: String, val media: String, val direction: String, val outcome: String, val endedAt: Long)
+
 data class NativeCallState(
     val phase: NativeCallPhase = NativeCallPhase.IDLE,
     val conversationId: String? = null,
@@ -54,6 +56,37 @@ class NativeCallEngine(
     private var callId: String? = null
     private var currentVideo = false
     private var ringTimeout: Job? = null
+    private var callStartedAt: Long = 0L
+    private var callDirection: String = "outgoing"
+    private val _history = MutableStateFlow(loadHistory())
+    val history: StateFlow<List<NativeCallRecord>> = _history
+
+
+    private fun loadHistory(): List<NativeCallRecord> {
+        val raw = app.getSharedPreferences("hangowler_call_history", Context.MODE_PRIVATE).getString("records", "[]") ?: "[]"
+        return runCatching {
+            val array = org.json.JSONArray(raw)
+            (0 until array.length()).mapNotNull { i ->
+                val row = array.optJSONObject(i) ?: return@mapNotNull null
+                NativeCallRecord(row.optString("peer"), row.optString("media"), row.optString("direction"), row.optString("outcome"), row.optLong("endedAt"))
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun saveHistory(outcome: String) {
+        if (callStartedAt == 0L) return
+        val record = NativeCallRecord(_state.value.peerName.ifBlank { "HangOwler user" },
+            if (currentVideo) "Video" else "Audio", callDirection, outcome, System.currentTimeMillis())
+        val updated = (listOf(record) + _history.value).take(100)
+        _history.value = updated
+        val array = org.json.JSONArray()
+        updated.forEach { item ->
+            array.put(JSONObject().put("peer", item.peerName).put("media", item.media)
+                .put("direction", item.direction).put("outcome", item.outcome).put("endedAt", item.endedAt))
+        }
+        app.getSharedPreferences("hangowler_call_history", Context.MODE_PRIVATE).edit().putString("records", array.toString()).apply()
+        callStartedAt = 0L
+    }
 
     fun startInbox() {
         if (inbox != null || api.sessionCookieHeader().isNullOrBlank()) return
@@ -160,6 +193,7 @@ class NativeCallEngine(
     fun startCall(conversation: String, peer: String, name: String, video: Boolean) {
         if (_state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) return
         conversationId = conversation; remoteId = peer; currentVideo = video; callId = java.util.UUID.randomUUID().toString()
+        callStartedAt = System.currentTimeMillis(); callDirection = "outgoing"
         _state.value = NativeCallState(NativeCallPhase.CALLING, conversation, peer, name, video)
         scope.launch {
             try {
@@ -210,6 +244,7 @@ class NativeCallEngine(
             remoteId = packet.optString("senderId")
             callId = signal.optString("callId")
             pendingOffer = signal
+            callStartedAt = System.currentTimeMillis(); callDirection = "incoming"
             currentVideo = signal.optString("media") == "video"
             _state.value = NativeCallState(NativeCallPhase.INCOMING, conversationId, remoteId,
                 packet.optString("senderName", "HangOwler user"), currentVideo)
@@ -227,7 +262,7 @@ class NativeCallEngine(
                 val candidate = IceCandidate(item.optString("sdpMid"), item.optInt("sdpMLineIndex"), item.optString("candidate"))
                 if (pc?.remoteDescription != null) pc?.addIceCandidate(candidate) else pendingCandidates.add(candidate)
             }
-            "reject", "hangup", "busy" -> finish(NativeCallPhase.ENDED, if (type == "busy") "The person is busy." else null)
+            "reject", "hangup", "busy" -> { saveHistory(when (type) { "reject" -> "Declined"; "busy" -> "Busy"; else -> "Completed" }); finish(NativeCallPhase.ENDED, if (type == "busy") "The person is busy." else null) }
         }
     }
 
@@ -264,9 +299,9 @@ class NativeCallEngine(
             }
         })
     }
-    fun reject() { sendSignal(JSONObject().put("type", "reject").put("callId", callId)); finish(NativeCallPhase.ENDED, null) }
-    fun endCall() { sendSignal(JSONObject().put("type", "hangup").put("callId", callId)); finish(NativeCallPhase.ENDED, null) }
-    private fun fail(message: String) { finish(NativeCallPhase.FAILED, message) }
+    fun reject() { sendSignal(JSONObject().put("type", "reject").put("callId", callId)); saveHistory("Declined"); finish(NativeCallPhase.ENDED, null) }
+    fun endCall() { sendSignal(JSONObject().put("type", "hangup").put("callId", callId)); saveHistory(if (_state.value.phase == NativeCallPhase.CALLING) "No answer" else "Completed"); finish(NativeCallPhase.ENDED, null) }
+    private fun fail(message: String) { saveHistory("Failed"); finish(NativeCallPhase.FAILED, message) }
     private fun finish(phase: NativeCallPhase, message: String?) {
         ringTimeout?.cancel(); ringTimeout = null
         runCatching { capturer?.stopCapture() }; runCatching { capturer?.dispose() }
