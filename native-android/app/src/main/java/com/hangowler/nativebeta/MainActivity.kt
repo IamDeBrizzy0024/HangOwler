@@ -841,6 +841,7 @@ private fun ConversationDetail(
     var draft by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var sendError by remember { mutableStateOf<String?>(null) }
+    var conversationMenuExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val callPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val audio = grants[Manifest.permission.RECORD_AUDIO] == true
@@ -890,7 +891,43 @@ private fun ConversationDetail(
                     callEngine.prepareOutgoing(true)
                     callPermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA))
                 }) { Icon(Icons.Filled.VideoCall, contentDescription = "Start video call", tint = OwlPurple) }
-                IconButton(onClick = { }, enabled = false) { Icon(Icons.Filled.MoreVert, contentDescription = "Conversation options not available yet", tint = OwlMuted) }
+                Box {
+                    IconButton(onClick = { conversationMenuExpanded = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = "Conversation options", tint = OwlInk)
+                    }
+                    DropdownMenu(
+                        expanded = conversationMenuExpanded,
+                        onDismissRequest = { conversationMenuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Refresh messages") },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                loadMessages()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Mark as read") },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                scope.launch {
+                                    val marked = api.markConversationRead(conversationId)
+                                    if (!marked.isSuccess) sendError = marked.errorMessage
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Clear read status") },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                scope.launch {
+                                    val cleared = api.clearConversationRead(conversationId)
+                                    if (!cleared.isSuccess) sendError = cleared.errorMessage
+                                }
+                            }
+                        )
+                    }
+                }
             }
         }
 
