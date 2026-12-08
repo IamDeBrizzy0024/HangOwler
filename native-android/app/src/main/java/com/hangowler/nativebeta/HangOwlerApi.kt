@@ -19,8 +19,8 @@ import java.net.URLEncoder
 /**
  * Native transport for the existing HangOwler Worker API.
  * The Worker issues an HttpOnly session cookie after Firebase token verification.
- * This preview keeps that cookie in process memory; encrypted persistence and automatic
- * Firebase session restoration are required before a public beta release.
+ * The cookie is persisted encrypted with an Android Keystore-backed AES-GCM key.
+ * Firebase refresh-token restoration and lifecycle recovery remain separate work.
  */
 class HangOwlerApi(
     context: Context,
