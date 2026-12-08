@@ -2851,6 +2851,22 @@ private fun ConversationDetail(
             sendError = appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", LocalAppLanguage.current)
         }
     }
+
+    val requestConversationCall: (Boolean) -> Unit = { video ->
+        when {
+            isGroup -> sendError = appText("Voice and video calls are unavailable in group conversations.", LocalAppLanguage.current)
+            peerId.isBlank() || peerLookupError != null -> sendError = appText("Call details are not ready yet. Try again in a moment.", LocalAppLanguage.current)
+            callEngine.state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED) ->
+                sendError = appText("A call is already in progress.", LocalAppLanguage.current)
+            else -> {
+                sendError = null
+                callEngine.prepareOutgoing(video)
+                val permissions = if (video) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
+                    else arrayOf(Manifest.permission.RECORD_AUDIO)
+                callPermissions.launch(permissions)
+            }
+        }
+    }
     LaunchedEffect(conversationId) {
         peerId = ""
         isGroup = false
@@ -2912,6 +2928,35 @@ private fun ConversationDetail(
                 Column(Modifier.weight(1f)) {
                     Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
                     Text(appText("HangOwler conversation", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                }
+                if (!isGroup) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            onClick = { requestConversationCall(false) },
+                            enabled = peerId.isNotBlank() && peerLookupError == null,
+                            modifier = Modifier.size(40.dp),
+                            color = LocalOwlPalette.current.lilac,
+                            contentColor = LocalOwlPalette.current.primary,
+                            shape = CircleShape,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Filled.Call, contentDescription = appText("Audio call", LocalAppLanguage.current), modifier = Modifier.size(19.dp))
+                            }
+                        }
+                        Surface(
+                            onClick = { requestConversationCall(true) },
+                            enabled = peerId.isNotBlank() && peerLookupError == null,
+                            modifier = Modifier.size(40.dp),
+                            color = LocalOwlPalette.current.deepPurple,
+                            contentColor = Color.White,
+                            shape = CircleShape
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Filled.VideoCall, contentDescription = appText("Video call", LocalAppLanguage.current), modifier = Modifier.size(21.dp))
+                            }
+                        }
+                    }
                 }
                 Box {
                     IconButton(onClick = { conversationMenuExpanded = true }) {
