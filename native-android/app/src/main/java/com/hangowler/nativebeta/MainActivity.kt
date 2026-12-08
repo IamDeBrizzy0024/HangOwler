@@ -316,7 +316,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(user.optString("displayName", "HangOwler member"), color = OwlInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text("@${user.optString("publicUsername", "username-pending")}", color = OwlPurple, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text("@${user.optString("username", "username-pending")}", color = OwlPurple, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 if (user.optString("bio").isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(user.optString("bio"), color = OwlMuted, fontSize = 13.sp)
@@ -591,7 +591,7 @@ private fun ContactsPanel(
                     modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 9.dp))
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     items(users) { user ->
-                        val username = user.optString("username").ifBlank { user.optString("publicUsername") }
+                        val username = user.optString("username")
                         val displayName = user.optString("displayName").ifBlank { username.ifBlank { "HangOwler user" } }
                         Surface(color = Color.White, shape = RoundedCornerShape(18.dp),
                             border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
