@@ -876,6 +876,9 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                             if (linked.isSuccess) refresh() else error = linked.errorMessage
                                         }
                                     }
+                                } catch (failure: Exception) {
+                                    error = failure.message?.takeIf { it.isNotBlank() }
+                                        ?: "Something went wrong. Check your connection and try again."
                                 } finally { busy = false }
                             }
                         }
@@ -892,10 +895,14 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                             } else {
                                 scope.launch {
                                     busy = true; error = null; message = null
-                                    val sent = api.sendPasswordResetEmail(email)
-                                    if (sent.isSuccess) message = "Password reset email sent. Check your inbox."
-                                    else error = sent.errorMessage
-                                    busy = false
+                                    try {
+                                        val sent = api.sendPasswordResetEmail(email.trim())
+                                        if (sent.isSuccess) message = "Password reset email sent. Check your inbox."
+                                        else error = sent.errorMessage.ifBlank { "Password reset couldn't be requested. Try again." }
+                                    } catch (failure: Exception) {
+                                        error = failure.message?.takeIf { it.isNotBlank() }
+                                            ?: "Password reset failed. Check your connection and try again."
+                                    } finally { busy = false }
                                 }
                             }
                         },
@@ -1254,9 +1261,15 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
         Button(onClick = {
             scope.launch {
                 saving = true
-                val result = api.setUsername(username)
-                saving = false
-                if (result.isSuccess) refresh() else error = result.errorMessage
+                error = null
+                try {
+                    val result = api.setUsername(username.trim())
+                    if (result.isSuccess) refresh()
+                    else error = result.errorMessage.ifBlank { "That username couldn't be saved. Try another one." }
+                } catch (failure: Exception) {
+                    error = failure.message?.takeIf { it.isNotBlank() }
+                        ?: "Username setup failed. Check your connection and try again."
+                } finally { saving = false }
             }
         }, enabled = !saving && username.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
             modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
