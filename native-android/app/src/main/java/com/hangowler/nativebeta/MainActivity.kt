@@ -1,0 +1,4301 @@
+package com.hangowler.nativebeta
+
+import android.os.Bundle
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import java.io.File
+import android.app.Activity
+import android.view.View
+import android.util.Base64
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import android.Manifest
+import android.content.pm.PackageManager
+import android.provider.OpenableColumns
+import android.content.Intent
+import androidx.core.content.FileProvider
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.CancellationSignal
+import android.os.Looper
+import androidx.core.content.ContextCompat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.VideoCall
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.EmojiEmotions
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Contacts
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import org.webrtc.EglBase
+import org.webrtc.SurfaceViewRenderer
+import org.webrtc.VideoTrack
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+private val OwlGreen = Color(0xFF299B70)
+private data class OwlPalette(
+    val primary: Color, val deepPurple: Color, val canvas: Color, val ink: Color,
+    val muted: Color, val line: Color, val lilac: Color, val surface: Color,
+    val surfaceAlt: Color, val danger: Color
+)
+private val OwlLightPalette = OwlPalette(
+    Color(0xFF6847D8), Color(0xFF39236F), Color(0xFFF7F5FC), Color(0xFF211B32),
+    Color(0xFF777184), Color(0xFFECE8F4), Color(0xFFF0ECFC), Color.White,
+    Color(0xFFF7F4FC), Color(0xFFB94B43)
+)
+private val OwlDarkPalette = OwlPalette(
+    Color(0xFFB9A5FF), Color(0xFF34265D), Color(0xFF111019), Color(0xFFF2EFFA),
+    Color(0xFFB2ABBF), Color(0xFF34303F), Color(0xFF2A2438), Color(0xFF1C1926),
+    Color(0xFF24202F), Color(0xFFFF8B83)
+)
+private val LocalOwlPalette = staticCompositionLocalOf { OwlLightPalette }
+private enum class AppearanceMode(val key: String) {
+    System("System default"), Light("Light mode"), Dark("Dark mode");
+    companion object { fun fromKey(key: String) = entries.firstOrNull { it.key == key } ?: System }
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = android.graphics.Color.rgb(247, 245, 252)
+        window.navigationBarColor = android.graphics.Color.rgb(255, 255, 255)
+        setContent { HangOwlerNativeApp() }
+    }
+}
+
+private val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.English }
+
+private enum class AppLanguage(val code: String, val nativeName: String) {
+    English("en", "English"), Kiswahili("sw", "Kiswahili"), French("fr", "Français"),
+    Arabic("ar", "العربية"), Portuguese("pt", "Português"), Spanish("es", "Español"),
+    ChineseSimplified("zh-CN", "简体中文（中国大陆）"),
+    ChineseTraditionalTaiwan("zh-TW", "繁體中文（台灣）"), Korean("ko", "한국어"), Japanese("ja", "日本語");
+    companion object { fun fromCode(code: String) = entries.firstOrNull { it.code == code } ?: English }
+}
+private fun appText(key: String, language: AppLanguage): String {
+    val t = mapOf(
+        "Chats" to listOf("Chats","Mazungumzo","Discussions","المحادثات","Conversas","Chats"),
+        "Search chats" to listOf("Search chats","Tafuta mazungumzo","Rechercher des discussions","البحث في المحادثات","Pesquisar conversas","Buscar chats","搜索聊天","搜尋聊天","채팅 검색","チャットを検索"),
+        "Clear" to listOf("Clear","Futa","Effacer","مسح","Limpar","Borrar","清除","清除","지우기","クリア"),
+        "All" to listOf("All","Yote","Tout","الكل","Todas","Todos","全部","全部","전체","すべて"),
+        "Private" to listOf("Private","Binafsi","Privées","خاصة","Privadas","Privados","私聊","私人","개인","プライベート"),
+        "Groups" to listOf("Groups","Vikundi","Groupes","المجموعات","Grupos","Grupos","群组","群組","그룹","グループ"),
+        "No chats match your search" to listOf("No chats match your search","Hakuna mazungumzo yanayolingana na utafutaji wako","Aucune discussion ne correspond à votre recherche","لا توجد محادثات تطابق بحثك","Nenhuma conversa corresponde à tua pesquisa","Ningún chat coincide con tu búsqueda","没有符合搜索条件的聊天","沒有符合搜尋條件的聊天","검색과 일치하는 채팅이 없습니다","検索に一致するチャットはありません"),
+        "Try another name or switch the chat filter." to listOf("Try another name or switch the chat filter.","Jaribu jina lingine au badilisha kichujio cha mazungumzo.","Essayez un autre nom ou changez le filtre des discussions.","جرّب اسمًا آخر أو غيّر عامل تصفية المحادثات.","Experimenta outro nome ou muda o filtro de conversas.","Prueba otro nombre o cambia el filtro de chats.","试试其他名称或切换聊天筛选条件。","試試其他名稱或切換聊天篩選條件。","다른 이름을 입력하거나 채팅 필터를 변경하세요.","別の名前を試すか、チャットフィルターを変更してください。"),
+        "Calls" to listOf("Calls","Simu","Appels","المكالمات","Chamadas","Llamadas"),
+        "Contacts" to listOf("Contacts","Mawasiliano","Contacts","جهات الاتصال","Contactos","Contactos"),
+        "Settings" to listOf("Settings","Mipangilio","Paramètres","الإعدادات","Definições","Ajustes"),
+        "Profile" to listOf("Profile","Wasifu","Profil","الملف الشخصي","Perfil","Perfil"),
+        "Language" to listOf("Language","Lugha","Langue","اللغة","Idioma","Idioma"),
+        "Choose the language used throughout HangOwler." to listOf("Choose the language used throughout HangOwler.","Chagua lugha itakayotumika kwenye HangOwler.","Choisissez la langue utilisée dans HangOwler.","اختر اللغة المستخدمة في HangOwler.","Escolha o idioma usado no HangOwler.","Elige el idioma que se usará en HangOwler."),
+        "Privacy" to listOf("Privacy","Faragha","Confidentialité","الخصوصية","Privacidade","Privacidad"),
+        "Control the activity information other people can see." to listOf("Control the activity information other people can see.","Dhibiti taarifa za shughuli ambazo watu wengine wanaweza kuona.","Contrôlez les informations d’activité visibles par les autres.","تحكم في معلومات النشاط التي يمكن للآخرين رؤيتها.","Controle as informações de atividade que outras pessoas podem ver.","Controla la información de actividad que otras personas pueden ver."),
+        "Blocked users" to listOf("Blocked users","Watumiaji waliozuiwa","Utilisateurs bloqués","المستخدمون المحظورون","Utilizadores bloqueados","Usuarios bloqueados"),
+        "People you block cannot contact you through HangOwler." to listOf("People you block cannot contact you through HangOwler.","Watu uliowazuia hawawezi kuwasiliana nawe kupitia HangOwler.","Les personnes bloquées ne peuvent pas vous contacter sur HangOwler.","لا يمكن للأشخاص الذين تحظرهم التواصل معك عبر HangOwler.","As pessoas bloqueadas não podem contactar-te pelo HangOwler.","Las personas bloqueadas no pueden contactarte por HangOwler."),
+        "Account" to listOf("Account","Akaunti","Compte","الحساب","Conta","Cuenta"),
+        "Sign out" to listOf("Sign out","Ondoka","Se déconnecter","تسجيل الخروج","Terminar sessão","Cerrar sesión"),
+        "Your conversations, all in one place" to listOf("Your conversations, all in one place","Mazungumzo yako yote sehemu moja","Toutes vos conversations au même endroit","كل محادثاتك في مكان واحد","Todas as tuas conversas num só lugar","Todas tus conversaciones en un solo lugar"),
+        "Your calls and recent activity" to listOf("Your calls and recent activity","Simu zako na shughuli za hivi karibuni","Vos appels et votre activité récente","مكالماتك ونشاطك الأخير","As tuas chamadas e atividade recente","Tus llamadas y actividad reciente"),
+        "Find people and start connecting" to listOf("Find people and start connecting","Tafuta watu na uanze kuwasiliana","Trouvez des personnes et commencez à échanger","اعثر على أشخاص وابدأ التواصل","Encontra pessoas e começa a ligar-te","Encuentra personas y empieza a conectar"),
+        "Make HangOwler feel like yours" to listOf("Make HangOwler feel like yours","Fanya HangOwler iwe yako","Personnalisez HangOwler à votre goût","اجعل HangOwler يعكس ذوقك","Personaliza o HangOwler ao teu gosto","Haz que HangOwler sea más tuyo"),
+        "Your identity on HangOwler" to listOf("Your identity on HangOwler","Utambulisho wako kwenye HangOwler","Votre identité sur HangOwler","هويتك على HangOwler","A tua identidade no HangOwler","Tu identidad en HangOwler"),
+        "Discover and follow HangOwler channels" to listOf("Discover and follow HangOwler channels","Gundua na ufuatilie chaneli za HangOwler","Découvrez et suivez les chaînes HangOwler","اكتشف قنوات HangOwler وتابعها","Descobre e segue canais do HangOwler","Descubre y sigue canales de HangOwler"),
+        "Back to chats" to listOf("Back to chats","Rudi kwenye mazungumzo","Retour aux discussions","العودة إلى المحادثات","Voltar às conversas","Volver a los chats"),
+        "Channels" to listOf("Channels","Chaneli","Chaînes","القنوات","Canais","Canales"),
+        "Refresh" to listOf("Refresh","Onyesha upya","Actualiser","تحديث","Atualizar","Actualizar"),
+        "Syncing…" to listOf("Syncing…","Inasawazisha…","Synchronisation…","جارٍ المزامنة…","A sincronizar…","Sincronizando…")
+    )
+    val additional = when (language) {
+        AppLanguage.ChineseSimplified -> mapOf(
+            "Chats" to "聊天", "Calls" to "通话", "Contacts" to "联系人", "Settings" to "设置", "Profile" to "个人资料",
+            "Language" to "语言", "Choose the language used throughout HangOwler." to "选择 HangOwler 全应用使用的语言。",
+            "Privacy" to "隐私", "Control the activity information other people can see." to "管理其他人可以看到的活动信息。",
+            "Blocked users" to "已屏蔽用户", "People you block cannot contact you through HangOwler." to "你屏蔽的人无法通过 HangOwler 联系你。",
+            "Account" to "账户", "Sign out" to "退出登录", "Your conversations, all in one place" to "在一个地方查看所有聊天",
+            "Your calls and recent activity" to "你的通话和最近活动", "Find people and start connecting" to "寻找好友并开始联系",
+            "Make HangOwler feel like yours" to "自定义你的 HangOwler", "Your identity on HangOwler" to "你在 HangOwler 上的身份",
+            "Discover and follow HangOwler channels" to "发现并关注 HangOwler 频道", "Back to chats" to "返回聊天",
+            "Channels" to "频道", "Refresh" to "刷新", "Syncing…" to "正在同步…",
+            "Discover channels" to "发现频道",
+            "Follow public channels or create your own." to "关注公开频道或创建自己的频道。",
+            "Create" to "创建",
+            "Leave" to "退出",
+            "Invite by username" to "通过用户名邀请",
+            "Write a channel post" to "撰写频道帖子",
+            "Recent posts" to "最近帖子",
+            "Create a channel" to "创建频道",
+            "Channel name" to "频道名称",
+            "Channel username" to "频道用户名",
+            "Description" to "简介",
+            "Public channel" to "公开频道",
+            "Cancel" to "取消",
+            "Your call space" to "通话空间",
+            "Your conversations are where calls begin. Incoming calls appear here while you're using HangOwler." to "通话从聊天开始。使用 HangOwler 时，来电会显示在这里。",
+            "Video" to "视频",
+            "Waiting for the other participant’s video…" to "正在等待对方的视频…",
+            "Answer" to "接听",
+            "Decline" to "拒绝",
+            "Flip" to "切换摄像头",
+            "End call" to "结束通话",
+            "Dismiss" to "关闭",
+            "No active calls" to "没有正在进行的通话",
+            "Call history" to "通话记录",
+            "Email address" to "电子邮件地址",
+            "Password" to "密码",
+            "Forgot password?" to "忘记密码？",
+            "Try again" to "重试",
+            "Show last seen" to "显示最后上线时间",
+            "Saving…" to "正在保存…",
+            "Loading privacy settings…" to "正在加载隐私设置…",
+            "Loading blocked users…" to "正在加载已屏蔽用户…",
+            "You haven't blocked anyone." to "你尚未屏蔽任何人。",
+            "Unblock" to "取消屏蔽",
+            "Updating…" to "正在更新…",
+            "Sign out of this device. Your HangOwler account will not be deleted." to "退出此设备。你的 HangOwler 账户不会被删除。",
+            "Please wait…" to "请稍候…",
+            "More settings are on the way" to "更多设置即将推出",
+            "Your details" to "你的资料",
+            "Keep your public profile up to date." to "保持你的公开个人资料为最新状态。",
+            "Display name" to "显示名称",
+            "About you" to "关于你",
+            "Presence" to "在线状态",
+            "Your username" to "你的用户名",
+            "Voice and video calls are unavailable in group conversations." to "群组聊天暂不支持语音和视频通话。",
+            "Refresh messages" to "刷新消息",
+            "Mark as read" to "标记为已读",
+            "Clear read status" to "清除已读状态",
+            "Disappearing messages" to "阅后即焚消息",
+            "Group members" to "群组成员",
+            "Report group" to "举报群组",
+            "Location sharing" to "位置共享",
+            "Messages couldn't load" to "无法加载消息",
+            "Retry" to "重试",
+            "Say hello and start the conversation" to "打个招呼，开始聊天吧",
+            "Reply" to "回复",
+            "React 👍" to "回应 👍",
+            "Edit message" to "编辑消息",
+            "Delete message" to "删除消息",
+            "Replying to" to "正在回复",
+            "Remove" to "移除",
+            "Write a message…" to "输入消息…",
+            "Request permission from this chat" to "请求此聊天的位置权限",
+            "Requests waiting for your decision" to "等待你处理的请求",
+            "No pending requests." to "没有待处理的请求。",
+            "Approve" to "允许",
+            "Your sharing" to "你的位置共享",
+            "Stop sharing my location" to "停止共享我的位置",
+            "Locations shared with you" to "与你共享的位置",
+            "No active shared locations." to "没有正在共享的位置。",
+            "Coordinates: " to "坐标：",
+            "Close" to "关闭",
+            "Choose how long new messages remain in this conversation." to "选择新消息在此聊天中保留的时间。",
+            "participants" to "位参与者",
+            "Invite username" to "邀请用户名",
+            "Sending invitation…" to "正在发送邀请…",
+            "Tell us why this group should be reviewed." to "请说明举报此群组的原因。",
+            "Reason" to "原因",
+            "Submit report" to "提交举报",
+            "Save" to "保存",
+            "Find someone new" to "寻找新朋友",
+            "Search using their public HangOwler username." to "使用对方公开的 HangOwler 用户名搜索。",
+            "Find" to "查找",
+            "Create a group" to "创建群组",
+            "HANGOWLER USERS" to "HANGOWLER 用户",
+            "Block user" to "屏蔽用户",
+            "Choose a group name. You can invite members next. Groups support up to 250 participants." to "为群组命名。接下来可以邀请成员。群组最多支持 250 人。",
+            "Group name" to "群组名称",
+            "Invite people by their public HangOwler username. You can add more members later, up to 250 participants." to "通过公开的 HangOwler 用户名邀请成员。之后仍可继续邀请，最多 250 人。",
+            "Member username" to "成员用户名",
+            "You can also finish now and invite members later." to "你也可以现在完成，稍后再邀请成员。",
+            "Done" to "完成",
+            "Finish later" to "稍后完成",
+            "Incoming video call" to "视频来电",
+            "Incoming audio call" to "语音来电",
+            "Back to channels" to "返回频道",
+            "Back" to "返回",
+            "Start audio call" to "开始语音通话",
+            "Start video call" to "开始视频通话",
+            "Conversation options" to "聊天选项",
+            "Attach file" to "添加文件",
+            "Insert emoji" to "插入表情",
+            "Send message" to "发送消息",
+            "Message contact" to "给联系人发消息",
+            "More contact actions" to "更多联系人操作",
+            "Your email remains private" to "你的电子邮件地址保持私密",
+            "RECENT" to "最近",
+            "GROUP" to "群组",
+            "OPEN" to "打开",
+            "HANGOWLER" to "HANGOWLER",
+            "participants" to "位成员",
+            "3–24 letters, numbers or underscores" to "3–24 个字母、数字或下划线"
+            "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to "通话权限已被拒绝。请在 Android 设置中允许麦克风和摄像头，以进行视频通话。",
+            "The other participant couldn't be identified, so calling is unavailable." to "无法识别另一位参与者，因此无法通话。",
+            "This conversation is no longer available. Refresh your chats and try again." to "此聊天已不可用。请刷新聊天列表后重试。",
+            "Call details couldn't load." to "无法加载通话详情。",
+            "This file type could not be identified." to "无法识别此文件类型。",
+            "Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file." to "请选择 JPG、PNG、GIF、WebP、MP4、WebM、PDF 或文本文件。",
+            "Attachments must be 1 MB or smaller." to "附件大小必须不超过 1 MB。",
+            "Could not open this file." to "无法打开此文件。",
+            "Could not attach this file." to "无法附加此文件。",
+            "Disappearing messages updated:" to "阅后即焚消息设置已更新：",
+            "Message action failed. Try again." to "消息操作失败。请重试。",
+            "Mark as read failed. Try again." to "标记为已读失败。请重试。",
+            "Clear read status failed. Try again." to "清除已读状态失败。请重试。",
+            "Network request failed. Check your connection and try again." to "Ombi la mtandao limeshindwa. Angalia muunganisho wako kisha ujaribu tena.",
+            "Your session has expired. Sign in again." to "Kipindi chako cha kuingia kimeisha. Ingia tena.",
+            "You don’t have permission to do that." to "Huna ruhusa ya kufanya hivyo.",
+            "This item could not be found. Refresh and try again." to "Kipengee hiki hakikupatikana. Onyesha upya kisha ujaribu tena.",
+            "The service is temporarily unavailable. Try again shortly." to "Huduma haipatikani kwa muda. Jaribu tena baada ya muda mfupi.",
+            "The request was rejected. Check your details and try again." to "Ombi limekataliwa. Angalia maelezo yako kisha ujaribu tena.",
+            "Group report submitted." to "群組檢舉已送出。",
+            "Chat created, but its conversation ID was missing." to "聊天已建立，但缺少對話 ID。",
+            "Group created, but its ID was missing." to "群組已建立，但缺少群組 ID。",
+        )
+        AppLanguage.ChineseTraditionalTaiwan -> mapOf(
+            "Chats" to "聊天", "Calls" to "通話", "Contacts" to "聯絡人", "Settings" to "設定", "Profile" to "個人資料",
+            "Language" to "語言", "Choose the language used throughout HangOwler." to "選擇 HangOwler 全應用程式使用的語言。",
+            "Privacy" to "隱私", "Control the activity information other people can see." to "管理其他人可以看到的活動資訊。",
+            "Blocked users" to "已封鎖的使用者", "People you block cannot contact you through HangOwler." to "你封鎖的人無法透過 HangOwler 聯絡你。",
+            "Account" to "帳戶", "Sign out" to "登出", "Your conversations, all in one place" to "在同一處查看所有聊天",
+            "Your calls and recent activity" to "你的通話和最近活動", "Find people and start connecting" to "尋找好友並開始聯絡",
+            "Make HangOwler feel like yours" to "自訂你的 HangOwler", "Your identity on HangOwler" to "你在 HangOwler 上的身分",
+            "Discover and follow HangOwler channels" to "探索並追蹤 HangOwler 頻道", "Back to chats" to "返回聊天",
+            "Channels" to "頻道", "Refresh" to "重新整理", "Syncing…" to "正在同步…",
+            "Discover channels" to "探索頻道",
+            "Follow public channels or create your own." to "追蹤公開頻道或建立自己的頻道。",
+            "Create" to "建立",
+            "Leave" to "離開",
+            "Invite by username" to "透過使用者名稱邀請",
+            "Write a channel post" to "撰寫頻道貼文",
+            "Recent posts" to "最新貼文",
+            "Create a channel" to "建立頻道",
+            "Channel name" to "頻道名稱",
+            "Channel username" to "頻道使用者名稱",
+            "Description" to "簡介",
+            "Public channel" to "公開頻道",
+            "Cancel" to "取消",
+            "Your call space" to "通話空間",
+            "Your conversations are where calls begin. Incoming calls appear here while you're using HangOwler." to "通話從聊天開始。使用 HangOwler 時，來電會顯示在這裡。",
+            "Video" to "視訊",
+            "Waiting for the other participant’s video…" to "正在等待對方的視訊…",
+            "Answer" to "接聽",
+            "Decline" to "拒絕",
+            "Flip" to "切換鏡頭",
+            "End call" to "結束通話",
+            "Dismiss" to "關閉",
+            "No active calls" to "沒有進行中的通話",
+            "Call history" to "通話紀錄",
+            "Email address" to "電子郵件地址",
+            "Password" to "密碼",
+            "Forgot password?" to "忘記密碼？",
+            "Try again" to "再試一次",
+            "Show last seen" to "顯示最後上線時間",
+            "Saving…" to "正在儲存…",
+            "Loading privacy settings…" to "正在載入隱私設定…",
+            "Loading blocked users…" to "正在載入封鎖的使用者…",
+            "You haven't blocked anyone." to "你尚未封鎖任何人。",
+            "Unblock" to "解除封鎖",
+            "Updating…" to "正在更新…",
+            "Sign out of this device. Your HangOwler account will not be deleted." to "從此裝置登出。你的 HangOwler 帳戶不會被刪除。",
+            "Please wait…" to "請稍候…",
+            "More settings are on the way" to "更多設定即將推出",
+            "Your details" to "你的資料",
+            "Keep your public profile up to date." to "保持你的公開個人資料為最新狀態。",
+            "Display name" to "顯示名稱",
+            "About you" to "關於你",
+            "Presence" to "在線狀態",
+            "Your username" to "你的使用者名稱",
+            "Voice and video calls are unavailable in group conversations." to "群組聊天目前不支援語音和視訊通話。",
+            "Refresh messages" to "重新整理訊息",
+            "Mark as read" to "標示為已讀",
+            "Clear read status" to "清除已讀狀態",
+            "Disappearing messages" to "自動消失訊息",
+            "Group members" to "群組成員",
+            "Report group" to "檢舉群組",
+            "Location sharing" to "位置分享",
+            "Messages couldn't load" to "無法載入訊息",
+            "Retry" to "重試",
+            "Say hello and start the conversation" to "打聲招呼，開始聊天吧",
+            "Reply" to "回覆",
+            "React 👍" to "回應 👍",
+            "Edit message" to "編輯訊息",
+            "Delete message" to "刪除訊息",
+            "Replying to" to "正在回覆",
+            "Remove" to "移除",
+            "Write a message…" to "輸入訊息…",
+            "Request permission from this chat" to "向此聊天請求位置權限",
+            "Requests waiting for your decision" to "等待你處理的請求",
+            "No pending requests." to "沒有待處理的請求。",
+            "Approve" to "允許",
+            "Your sharing" to "你的位置分享",
+            "Stop sharing my location" to "停止分享我的位置",
+            "Locations shared with you" to "與你分享的位置",
+            "No active shared locations." to "沒有正在分享的位置。",
+            "Coordinates: " to "座標：",
+            "Close" to "關閉",
+            "Choose how long new messages remain in this conversation." to "選擇新訊息在此聊天中保留的時間。",
+            "Invite username" to "邀請使用者名稱",
+            "Sending invitation…" to "正在傳送邀請…",
+            "Tell us why this group should be reviewed." to "請說明檢舉此群組的原因。",
+            "Reason" to "原因",
+            "Submit report" to "提交檢舉",
+            "Save" to "儲存",
+            "Find someone new" to "尋找新朋友",
+            "Search using their public HangOwler username." to "使用對方公開的 HangOwler 使用者名稱搜尋。",
+            "Find" to "尋找",
+            "Create a group" to "建立群組",
+            "HANGOWLER USERS" to "HANGOWLER 使用者",
+            "Block user" to "封鎖使用者",
+            "Group name" to "群組名稱",
+            "Member username" to "成員使用者名稱",
+            "Done" to "完成",
+            "Finish later" to "稍後完成",
+            "Incoming video call" to "視訊來電",
+            "Incoming audio call" to "語音來電",
+            "Back to channels" to "返回頻道",
+            "Back" to "返回",
+            "Start audio call" to "開始語音通話",
+            "Start video call" to "開始視訊通話",
+            "Conversation options" to "聊天選項",
+            "Attach file" to "附加檔案",
+            "Insert emoji" to "插入表情符號",
+            "Send message" to "傳送訊息",
+            "Message contact" to "傳送訊息給聯絡人",
+            "More contact actions" to "更多聯絡人操作",
+            "Your email remains private" to "你的電子郵件地址會保持隱私",
+            "RECENT" to "最近",
+            "GROUP" to "群組",
+            "OPEN" to "開啟",
+            "HANGOWLER" to "HANGOWLER",
+            "participants" to "位成員",
+            "3–24 letters, numbers or underscores" to "3–24 個英文字母、數字或底線"
+            "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to "通話權限遭到拒絕。請在 Android 設定中允許麥克風和相機，以進行視訊通話。",
+            "The other participant couldn't be identified, so calling is unavailable." to "無法識別另一位參與者，因此無法通話。",
+            "This conversation is no longer available. Refresh your chats and try again." to "此聊天已無法使用。請重新整理聊天列表後再試一次。",
+            "Call details couldn't load." to "無法載入通話詳細資料。",
+            "This file type could not be identified." to "無法識別此檔案類型。",
+            "Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file." to "請選擇 JPG、PNG、GIF、WebP、MP4、WebM、PDF 或文字檔。",
+            "Attachments must be 1 MB or smaller." to "附件大小必須為 1 MB 或以下。",
+            "Could not open this file." to "無法開啟此檔案。",
+            "Could not attach this file." to "無法附加此檔案。",
+            "Disappearing messages updated:" to "自動消失訊息設定已更新：",
+            "Message action failed. Try again." to "訊息操作失敗。請再試一次。",
+            "Mark as read failed. Try again." to "標示為已讀失敗。請再試一次。",
+            "Clear read status failed. Try again." to "清除已讀狀態失敗。請再試一次。",
+            "Network request failed. Check your connection and try again." to "La requête réseau a échoué. Vérifiez votre connexion et réessayez.",
+            "Your session has expired. Sign in again." to "Votre session a expiré. Reconnectez-vous.",
+            "You don’t have permission to do that." to "Vous n’avez pas l’autorisation d’effectuer cette action.",
+            "This item could not be found. Refresh and try again." to "Élément introuvable. Actualisez et réessayez.",
+            "The service is temporarily unavailable. Try again shortly." to "Le service est temporairement indisponible. Réessayez bientôt.",
+            "The request was rejected. Check your details and try again." to "La demande a été refusée. Vérifiez vos informations et réessayez.",
+            "Group report submitted." to "그룹 신고가 제출되었습니다.",
+            "Chat created, but its conversation ID was missing." to "채팅이 생성되었지만 대화 ID가 없습니다.",
+            "Group created, but its ID was missing." to "그룹이 생성되었지만 그룹 ID가 없습니다.",
+        )
+        AppLanguage.Korean -> mapOf(
+            "Chats" to "채팅", "Calls" to "통화", "Contacts" to "연락처", "Settings" to "설정", "Profile" to "프로필",
+            "Language" to "언어", "Choose the language used throughout HangOwler." to "HangOwler 전체에서 사용할 언어를 선택하세요.",
+            "Privacy" to "개인정보 보호", "Control the activity information other people can see." to "다른 사람에게 표시되는 활동 정보를 관리하세요.",
+            "Blocked users" to "차단된 사용자", "People you block cannot contact you through HangOwler." to "차단한 사용자는 HangOwler에서 연락할 수 없습니다.",
+            "Account" to "계정", "Sign out" to "로그아웃", "Your conversations, all in one place" to "모든 대화를 한곳에서",
+            "Your calls and recent activity" to "통화 및 최근 활동", "Find people and start connecting" to "사람을 찾아 대화를 시작하세요",
+            "Make HangOwler feel like yours" to "나만의 HangOwler로 꾸며보세요", "Your identity on HangOwler" to "HangOwler에서의 내 프로필",
+            "Discover and follow HangOwler channels" to "HangOwler 채널을 찾아 팔로우하세요", "Back to chats" to "채팅으로 돌아가기",
+            "Channels" to "채널", "Refresh" to "새로고침", "Syncing…" to "동기화 중…",
+            "Discover channels" to "채널 탐색",
+            "Follow public channels or create your own." to "공개 채널을 팔로우하거나 나만의 채널을 만드세요.",
+            "Create" to "만들기",
+            "Leave" to "나가기",
+            "Invite by username" to "사용자 이름으로 초대",
+            "Write a channel post" to "채널 게시물 작성",
+            "Recent posts" to "최근 게시물",
+            "Create a channel" to "채널 만들기",
+            "Channel name" to "채널 이름",
+            "Channel username" to "채널 사용자 이름",
+            "Description" to "설명",
+            "Public channel" to "공개 채널",
+            "Cancel" to "취소",
+            "Your call space" to "통화 공간",
+            "Your conversations are where calls begin. Incoming calls appear here while you're using HangOwler." to "통화는 대화에서 시작됩니다. HangOwler 사용 중 수신 전화가 여기에 표시됩니다.",
+            "Video" to "영상",
+            "Waiting for the other participant’s video…" to "상대방의 영상을 기다리는 중…",
+            "Answer" to "응답",
+            "Decline" to "거절",
+            "Flip" to "카메라 전환",
+            "End call" to "통화 종료",
+            "Dismiss" to "닫기",
+            "No active calls" to "진행 중인 통화 없음",
+            "Call history" to "통화 기록",
+            "Email address" to "이메일 주소",
+            "Password" to "비밀번호",
+            "Forgot password?" to "비밀번호를 잊으셨나요?",
+            "Try again" to "다시 시도",
+            "Show last seen" to "최근 접속 시간 표시",
+            "Saving…" to "저장 중…",
+            "Loading privacy settings…" to "개인정보 설정 불러오는 중…",
+            "Loading blocked users…" to "차단된 사용자 불러오는 중…",
+            "You haven't blocked anyone." to "차단한 사용자가 없습니다.",
+            "Unblock" to "차단 해제",
+            "Updating…" to "업데이트 중…",
+            "Sign out of this device. Your HangOwler account will not be deleted." to "이 기기에서 로그아웃합니다. HangOwler 계정은 삭제되지 않습니다.",
+            "Please wait…" to "잠시 기다려 주세요…",
+            "More settings are on the way" to "추가 설정 준비 중",
+            "Your details" to "내 정보",
+            "Keep your public profile up to date." to "공개 프로필을 최신 상태로 유지하세요.",
+            "Display name" to "표시 이름",
+            "About you" to "소개",
+            "Presence" to "상태",
+            "Your username" to "사용자 이름",
+            "Voice and video calls are unavailable in group conversations." to "그룹 대화에서는 음성 및 영상 통화를 사용할 수 없습니다.",
+            "Refresh messages" to "메시지 새로고침",
+            "Mark as read" to "읽음으로 표시",
+            "Clear read status" to "읽음 상태 지우기",
+            "Disappearing messages" to "사라지는 메시지",
+            "Group members" to "그룹 멤버",
+            "Report group" to "그룹 신고",
+            "Location sharing" to "위치 공유",
+            "Messages couldn't load" to "메시지를 불러오지 못했습니다",
+            "Retry" to "다시 시도",
+            "Say hello and start the conversation" to "인사를 건네고 대화를 시작하세요",
+            "Reply" to "답장",
+            "React 👍" to "반응 👍",
+            "Edit message" to "메시지 수정",
+            "Delete message" to "메시지 삭제",
+            "Replying to" to "답장 대상",
+            "Remove" to "삭제",
+            "Write a message…" to "메시지 입력…",
+            "Request permission from this chat" to "이 대화에서 위치 권한 요청",
+            "Requests waiting for your decision" to "승인을 기다리는 요청",
+            "No pending requests." to "대기 중인 요청이 없습니다.",
+            "Approve" to "승인",
+            "Your sharing" to "내 위치 공유",
+            "Stop sharing my location" to "내 위치 공유 중지",
+            "Locations shared with you" to "나와 공유된 위치",
+            "No active shared locations." to "공유 중인 위치가 없습니다.",
+            "Coordinates: " to "좌표: ",
+            "Close" to "닫기",
+            "Choose how long new messages remain in this conversation." to "새 메시지가 이 대화에 남아 있을 기간을 선택하세요.",
+            "Invite username" to "사용자 이름 초대",
+            "Sending invitation…" to "초대 전송 중…",
+            "Tell us why this group should be reviewed." to "이 그룹을 검토해야 하는 이유를 알려주세요.",
+            "Reason" to "이유",
+            "Submit report" to "신고 제출",
+            "Save" to "저장",
+            "Find someone new" to "새로운 사람 찾기",
+            "Search using their public HangOwler username." to "공개 HangOwler 사용자 이름으로 검색하세요.",
+            "Find" to "찾기",
+            "Create a group" to "그룹 만들기",
+            "HANGOWLER USERS" to "HANGOWLER 사용자",
+            "Block user" to "사용자 차단",
+            "Group name" to "그룹 이름",
+            "Member username" to "멤버 사용자 이름",
+            "Done" to "완료",
+            "Finish later" to "나중에 완료",
+            "Incoming video call" to "영상 전화 수신",
+            "Incoming audio call" to "음성 전화 수신",
+            "Back to channels" to "채널로 돌아가기",
+            "Back" to "뒤로",
+            "Start audio call" to "음성 통화 시작",
+            "Start video call" to "영상 통화 시작",
+            "Conversation options" to "대화 옵션",
+            "Attach file" to "파일 첨부",
+            "Insert emoji" to "이모지 삽입",
+            "Send message" to "메시지 보내기",
+            "Message contact" to "연락처에 메시지 보내기",
+            "More contact actions" to "연락처 추가 작업",
+            "Your email remains private" to "이메일 주소는 비공개로 유지됩니다",
+            "RECENT" to "최근",
+            "GROUP" to "그룹",
+            "OPEN" to "열기",
+            "HANGOWLER" to "HANGOWLER",
+            "participants" to "명 참여자",
+            "3–24 letters, numbers or underscores" to "영문자, 숫자 또는 밑줄 3~24자"
+            "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to "통화 권한이 거부되었습니다. 영상 통화를 하려면 Android 설정에서 마이크와 카메라를 허용하세요.",
+            "The other participant couldn't be identified, so calling is unavailable." to "다른 참가자를 확인할 수 없어 통화를 사용할 수 없습니다.",
+            "This conversation is no longer available. Refresh your chats and try again." to "이 대화를 더 이상 사용할 수 없습니다. 채팅을 새로고침하고 다시 시도하세요.",
+            "Call details couldn't load." to "통화 세부정보를 불러오지 못했습니다.",
+            "This file type could not be identified." to "파일 형식을 확인할 수 없습니다.",
+            "Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file." to "JPG, PNG, GIF, WebP, MP4, WebM, PDF 또는 텍스트 파일을 선택하세요.",
+            "Attachments must be 1 MB or smaller." to "첨부 파일은 1MB 이하여야 합니다.",
+            "Could not open this file." to "이 파일을 열 수 없습니다.",
+            "Could not attach this file." to "이 파일을 첨부할 수 없습니다.",
+            "Disappearing messages updated:" to "사라지는 메시지 설정이 업데이트되었습니다:",
+            "Message action failed. Try again." to "메시지 작업에 실패했습니다. 다시 시도하세요.",
+            "Mark as read failed. Try again." to "읽음으로 표시하지 못했습니다. 다시 시도하세요.",
+            "Clear read status failed. Try again." to "읽음 상태를 지우지 못했습니다. 다시 시도하세요.",
+            "Network request failed. Check your connection and try again." to "فشل طلب الشبكة. تحقق من اتصالك وحاول مرة أخرى.",
+            "Your session has expired. Sign in again." to "انتهت صلاحية جلستك. سجّل الدخول مرة أخرى.",
+            "You don’t have permission to do that." to "ليس لديك إذن لتنفيذ ذلك.",
+            "This item could not be found. Refresh and try again." to "تعذر العثور على هذا العنصر. حدّث الصفحة وحاول مرة أخرى.",
+            "The service is temporarily unavailable. Try again shortly." to "الخدمة غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.",
+            "The request was rejected. Check your details and try again." to "تم رفض الطلب. تحقق من بياناتك وحاول مرة أخرى.",
+            "Group report submitted." to "グループの報告を送信しました。",
+            "Chat created, but its conversation ID was missing." to "チャットは作成されましたが、会話IDがありません。",
+            "Group created, but its ID was missing." to "グループは作成されましたが、グループIDがありません。",
+        )
+        AppLanguage.Japanese -> mapOf(
+            "Chats" to "チャット", "Calls" to "通話", "Contacts" to "連絡先", "Settings" to "設定", "Profile" to "プロフィール",
+            "Language" to "言語", "Choose the language used throughout HangOwler." to "HangOwler 全体で使用する言語を選択してください。",
+            "Privacy" to "プライバシー", "Control the activity information other people can see." to "他のユーザーに表示するアクティビティ情報を管理します。",
+            "Blocked users" to "ブロックしたユーザー", "People you block cannot contact you through HangOwler." to "ブロックしたユーザーは HangOwler で連絡できません。",
+            "Account" to "アカウント", "Sign out" to "ログアウト", "Your conversations, all in one place" to "すべての会話を一か所で確認",
+            "Your calls and recent activity" to "通話と最近のアクティビティ", "Find people and start connecting" to "ユーザーを探してつながりましょう",
+            "Make HangOwler feel like yours" to "HangOwler を自分好みに", "Your identity on HangOwler" to "HangOwler のプロフィール",
+            "Discover and follow HangOwler channels" to "HangOwler のチャンネルを見つけてフォロー", "Back to chats" to "チャットに戻る",
+            "Channels" to "チャンネル", "Refresh" to "更新", "Syncing…" to "同期中…",
+            "Discover channels" to "チャンネルを探す",
+            "Follow public channels or create your own." to "公開チャンネルをフォローするか、自分のチャンネルを作成できます。",
+            "Create" to "作成",
+            "Leave" to "退出",
+            "Invite by username" to "ユーザー名で招待",
+            "Write a channel post" to "チャンネル投稿を書く",
+            "Recent posts" to "最近の投稿",
+            "Create a channel" to "チャンネルを作成",
+            "Channel name" to "チャンネル名",
+            "Channel username" to "チャンネルのユーザー名",
+            "Description" to "説明",
+            "Public channel" to "公開チャンネル",
+            "Cancel" to "キャンセル",
+            "Your call space" to "通話スペース",
+            "Your conversations are where calls begin. Incoming calls appear here while you're using HangOwler." to "通話はチャットから始まります。HangOwler の使用中に着信がここに表示されます。",
+            "Video" to "ビデオ",
+            "Waiting for the other participant’s video…" to "相手のビデオを待っています…",
+            "Answer" to "応答",
+            "Decline" to "拒否",
+            "Flip" to "カメラ切替",
+            "End call" to "通話を終了",
+            "Dismiss" to "閉じる",
+            "No active calls" to "通話はありません",
+            "Call history" to "通話履歴",
+            "Email address" to "メールアドレス",
+            "Password" to "パスワード",
+            "Forgot password?" to "パスワードをお忘れですか？",
+            "Try again" to "再試行",
+            "Show last seen" to "最終オンライン時刻を表示",
+            "Saving…" to "保存中…",
+            "Loading privacy settings…" to "プライバシー設定を読み込み中…",
+            "Loading blocked users…" to "ブロックしたユーザーを読み込み中…",
+            "You haven't blocked anyone." to "ブロックしたユーザーはいません。",
+            "Unblock" to "ブロック解除",
+            "Updating…" to "更新中…",
+            "Sign out of this device. Your HangOwler account will not be deleted." to "この端末からログアウトします。HangOwler アカウントは削除されません。",
+            "Please wait…" to "お待ちください…",
+            "More settings are on the way" to "その他の設定は準備中です",
+            "Your details" to "あなたの情報",
+            "Keep your public profile up to date." to "公開プロフィールを最新の状態に保ちましょう。",
+            "Display name" to "表示名",
+            "About you" to "自己紹介",
+            "Presence" to "オンライン状態",
+            "Your username" to "ユーザー名",
+            "Voice and video calls are unavailable in group conversations." to "グループチャットでは音声通話とビデオ通話を利用できません。",
+            "Refresh messages" to "メッセージを更新",
+            "Mark as read" to "既読にする",
+            "Clear read status" to "既読状態を解除",
+            "Disappearing messages" to "消えるメッセージ",
+            "Group members" to "グループメンバー",
+            "Report group" to "グループを報告",
+            "Location sharing" to "位置情報の共有",
+            "Messages couldn't load" to "メッセージを読み込めませんでした",
+            "Retry" to "再試行",
+            "Say hello and start the conversation" to "挨拶して会話を始めましょう",
+            "Reply" to "返信",
+            "React 👍" to "リアクション 👍",
+            "Edit message" to "メッセージを編集",
+            "Delete message" to "メッセージを削除",
+            "Replying to" to "返信先",
+            "Remove" to "削除",
+            "Write a message…" to "メッセージを入力…",
+            "Request permission from this chat" to "このチャットで位置情報の許可をリクエスト",
+            "Requests waiting for your decision" to "確認待ちのリクエスト",
+            "No pending requests." to "保留中のリクエストはありません。",
+            "Approve" to "許可",
+            "Your sharing" to "自分の共有",
+            "Stop sharing my location" to "位置情報の共有を停止",
+            "Locations shared with you" to "共有された位置情報",
+            "No active shared locations." to "共有中の位置情報はありません。",
+            "Coordinates: " to "座標: ",
+            "Close" to "閉じる",
+            "Choose how long new messages remain in this conversation." to "新しいメッセージをこの会話に残す期間を選択してください。",
+            "Invite username" to "ユーザー名で招待",
+            "Sending invitation…" to "招待を送信中…",
+            "Tell us why this group should be reviewed." to "このグループを審査する理由を入力してください。",
+            "Reason" to "理由",
+            "Submit report" to "報告を送信",
+            "Save" to "保存",
+            "Find someone new" to "新しい人を探す",
+            "Search using their public HangOwler username." to "公開 HangOwler ユーザー名で検索します。",
+            "Find" to "検索",
+            "Create a group" to "グループを作成",
+            "HANGOWLER USERS" to "HANGOWLER ユーザー",
+            "Block user" to "ユーザーをブロック",
+            "Group name" to "グループ名",
+            "Member username" to "メンバーのユーザー名",
+            "Done" to "完了",
+            "Finish later" to "後で完了",
+            "Incoming video call" to "ビデオ通話の着信",
+            "Incoming audio call" to "音声通話の着信",
+            "Back to channels" to "チャンネルに戻る",
+            "Back" to "戻る",
+            "Start audio call" to "音声通話を開始",
+            "Start video call" to "ビデオ通話を開始",
+            "Conversation options" to "チャットのオプション",
+            "Attach file" to "ファイルを添付",
+            "Insert emoji" to "絵文字を挿入",
+            "Send message" to "メッセージを送信",
+            "Message contact" to "連絡先にメッセージを送信",
+            "More contact actions" to "連絡先のその他の操作",
+            "Your email remains private" to "メールアドレスは非公開です",
+            "RECENT" to "最近",
+            "GROUP" to "グループ",
+            "OPEN" to "開く",
+            "HANGOWLER" to "HANGOWLER",
+            "participants" to "人の参加者",
+            "3–24 letters, numbers or underscores" to "英字・数字・アンダースコアで3～24文字"
+            "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to "通話の権限が拒否されました。ビデオ通話を行うには、Androidの設定でマイクとカメラを許可してください。",
+            "The other participant couldn't be identified, so calling is unavailable." to "相手の参加者を確認できないため、通話を利用できません。",
+            "This conversation is no longer available. Refresh your chats and try again." to "この会話は利用できなくなりました。チャットを更新して、もう一度お試しください。",
+            "Call details couldn't load." to "通話の詳細を読み込めませんでした。",
+            "This file type could not be identified." to "このファイル形式を識別できませんでした。",
+            "Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file." to "JPG、PNG、GIF、WebP、MP4、WebM、PDF、またはテキストファイルを選択してください。",
+            "Attachments must be 1 MB or smaller." to "添付ファイルは1 MB以下である必要があります。",
+            "Could not open this file." to "このファイルを開けませんでした。",
+            "Could not attach this file." to "このファイルを添付できませんでした。",
+        )
+        else -> emptyMap()
+    }
+    val common = mapOf(
+        "Incoming call" to listOf("Incoming call", "Simu inayoingia", "Appel entrant", "مكالمة واردة", "Chamada recebida", "Llamada entrante", "来电", "來電", "수신 전화", "着信"),
+        "Call in progress" to listOf("Call in progress", "Simu inaendelea", "Appel en cours", "المكالمة جارية", "Chamada em curso", "Llamada en curso", "通话进行中", "通話進行中", "통화 중", "通話中"),
+        "Tap to open call controls" to listOf("Tap to open call controls", "Gusa kufungua vidhibiti vya simu", "Touchez pour ouvrir les commandes d’appel", "اضغط لفتح عناصر التحكم بالمكالمة", "Toque para abrir os controlos da chamada", "Toca para abrir los controles de llamada", "点按以打开通话控制", "點選以開啟通話控制", "눌러 통화 제어 열기", "タップして通話コントロールを開く"),
+        "Something went wrong. Please try again." to listOf("Something went wrong. Please try again.", "Hitilafu imetokea. Tafadhali jaribu tena.", "Une erreur s’est produite. Veuillez réessayer.", "حدث خطأ ما. يُرجى المحاولة مرة أخرى.", "Ocorreu um erro. Tente novamente.", "Algo salió mal. Inténtalo de nuevo.", "发生错误，请重试。", "發生錯誤，請再試一次。", "문제가 발생했습니다. 다시 시도해 주세요.", "問題が発生しました。もう一度お試しください。"),
+        "OPEN" to listOf("OPEN", "FUNGUA", "OUVRIR", "فتح", "ABRIR", "ABRIR", "打开", "開啟", "열기", "開く"),
+        "Archived" to listOf("Archived", "Yaliyohifadhiwa", "Archivées", "المؤرشفة", "Arquivadas", "Archivados", "已归档", "已封存", "보관됨", "アーカイブ"),
+        "Favorites" to listOf("Favorites", "Vipendwa", "Favoris", "المفضلة", "Favoritos", "Favoritos", "收藏", "收藏", "즐겨찾기", "お気に入り"),
+        "Folder" to listOf("Folder", "Folda", "Dossier", "مجلد", "Pasta", "Carpeta", "文件夹", "資料夾", "폴더", "フォルダー"),
+        "Chat folder" to listOf("Chat folder", "Folda la mazungumzo", "Dossier de discussion", "مجلد المحادثة", "Pasta de conversa", "Carpeta de chat", "聊天文件夹", "聊天資料夾", "채팅 폴더", "チャットフォルダー"),
+        "Folder name" to listOf("Folder name", "Jina la folda", "Nom du dossier", "اسم المجلد", "Nome da pasta", "Nombre de carpeta", "文件夹名称", "資料夾名稱", "폴더 이름", "フォルダー名"),
+        "All folders" to listOf("All folders", "Folda zote", "Tous les dossiers", "كل المجلدات", "Todas as pastas", "Todas las carpetas", "所有文件夹", "所有資料夾", "모든 폴더", "すべてのフォルダー"),
+        "Remove folder" to listOf("Remove folder", "Ondoa folda", "Supprimer le dossier", "إزالة المجلد", "Remover pasta", "Quitar carpeta", "移除文件夹", "移除資料夾", "폴더 삭제", "フォルダーを削除"),
+        "Save" to listOf("Save", "Hifadhi", "Enregistrer", "حفظ", "Guardar", "Guardar", "保存", "儲存", "저장", "保存"),
+        "e.g. Work, Family" to listOf("e.g. Work, Family", "mf. Kazi, Familia", "ex. Travail, Famille", "مثلاً العمل، العائلة", "ex. Trabalho, Família", "ej. Trabajo, Familia", "例如：工作、家庭", "例如：工作、家庭", "예: 직장, 가족", "例：仕事、家族"),
+
+        "ARCHIVED" to listOf("ARCHIVED", "YALIYOHIFADHIWA", "ARCHIVÉES", "المؤرشفة", "ARQUIVADAS", "ARCHIVADOS", "已归档", "已封存", "보관됨", "アーカイブ"),
+        "Back to chats" to listOf("Back to chats", "Rudi kwenye mazungumzo", "Retour aux discussions", "العودة إلى المحادثات", "Voltar às conversas", "Volver a chats", "返回聊天", "返回聊天", "채팅으로 돌아가기", "チャットに戻る"),
+        "Archive" to listOf("Archive", "Hifadhi", "Archiver", "أرشفة", "Arquivar", "Archivar", "归档", "封存", "보관", "アーカイブする"),
+        "Unarchive" to listOf("Unarchive", "Ondoa kwenye yaliyohifadhiwa", "Désarchiver", "إلغاء الأرشفة", "Desarquivar", "Desarchivar", "取消归档", "取消封存", "보관 해제", "アーカイブ解除"),
+        "No archived chats" to listOf("No archived chats", "Hakuna mazungumzo yaliyohifadhiwa", "Aucune discussion archivée", "لا توجد محادثات مؤرشفة", "Não há conversas arquivadas", "No hay chats archivados", "没有已归档聊天", "沒有已封存聊天", "보관된 채팅이 없습니다", "アーカイブされたチャットはありません"),
+        "Archived conversations will appear here." to listOf("Archived conversations will appear here.", "Mazungumzo yaliyohifadhiwa yataonekana hapa.", "Les discussions archivées apparaîtront ici.", "ستظهر المحادثات المؤرشفة هنا.", "As conversas arquivadas aparecerão aqui.", "Los chats archivados aparecerán aquí.", "已归档的聊天会显示在这里。", "已封存的聊天會顯示在這裡。", "보관된 대화가 여기에 표시됩니다.", "アーカイブした会話がここに表示されます。"),
+        "RECENT" to listOf("RECENT", "HIVI KARIBUNI", "RÉCENT", "الأخيرة", "RECENTES", "RECIENTES", "最近", "最近", "최근", "最近"),
+        "GROUP" to listOf("GROUP", "KUNDI", "GROUPE", "مجموعة", "GRUPO", "GRUPO", "群组", "群組", "그룹", "グループ"),
+        "participants" to listOf("participants", "washiriki", "participants", "مشاركون", "participantes", "participantes", "位参与者", "位參與者", "명 참여자", "人の参加者"),
+        "Stay close. Hang together." to listOf("Stay close. Hang together.", "Kaa karibu. Shikamaneni.", "Restez proches. Restez unis.", "ابقوا قريبين. ابقوا معًا.", "Fiquem perto. Fiquem juntos.", "Manténganse cerca. Manténganse unidos.", "保持亲近，彼此相伴。", "保持親近，彼此相伴。", "가까이 함께하세요.", "近くでつながろう。"),
+        "Discover channels" to listOf("Discover channels", "Gundua chaneli", "Découvrir les chaînes", "اكتشف القنوات", "Descobrir canais", "Descubrir canales", "发现频道", "探索頻道", "채널 둘러보기", "チャンネルを探す"),
+        "Follow public channels or create your own." to listOf("Follow public channels or create your own.", "Fuata chaneli za umma au unda yako.", "Suivez des chaînes publiques ou créez la vôtre.", "تابع القنوات العامة أو أنشئ قناتك.", "Segue canais públicos ou cria o teu.", "Sigue canales públicos o crea el tuyo.", "关注公开频道，或创建自己的频道。", "追蹤公開頻道，或建立自己的頻道。", "공개 채널을 팔로우하거나 직접 만드세요.", "公開チャンネルをフォローするか、自分のチャンネルを作成しましょう。"),
+        "Create" to listOf("Create", "Unda", "Créer", "إنشاء", "Criar", "Crear", "创建", "建立", "만들기", "作成"),
+        "Back to channels" to listOf("Back to channels", "Rudi kwenye chaneli", "Retour aux chaînes", "العودة إلى القنوات", "Voltar aos canais", "Volver a los canales", "返回频道", "返回頻道", "채널로 돌아가기", "チャンネルに戻る"),
+        "Leave" to listOf("Leave", "Ondoka", "Quitter", "مغادرة", "Sair", "Salir", "退出", "離開", "나가기", "退出"),
+        "Invite by username" to listOf("Invite by username", "Alika kwa jina la mtumiaji", "Inviter par nom d’utilisateur", "دعوة باسم المستخدم", "Convidar por nome de utilizador", "Invitar por nombre de usuario", "通过用户名邀请", "透過使用者名稱邀請", "사용자 이름으로 초대", "ユーザー名で招待"),
+        "Invite" to listOf("Invite", "Alika", "Inviter", "دعوة", "Convidar", "Invitar", "邀请", "邀請", "초대", "招待"),
+        "Write a channel post" to listOf("Write a channel post", "Andika chapisho la chaneli", "Rédiger une publication", "اكتب منشورًا للقناة", "Escrever uma publicação no canal", "Escribir una publicación del canal", "撰写频道帖子", "撰寫頻道貼文", "채널 게시물 작성", "チャンネル投稿を書く"),
+        "Recent posts" to listOf("Recent posts", "Machapisho ya hivi karibuni", "Publications récentes", "المنشورات الأخيرة", "Publicações recentes", "Publicaciones recientes", "最近的帖子", "近期貼文", "최근 게시물", "最近の投稿"),
+        "Create a channel" to listOf("Create a channel", "Unda chaneli", "Créer une chaîne", "إنشاء قناة", "Criar um canal", "Crear un canal", "创建频道", "建立頻道", "채널 만들기", "チャンネルを作成"),
+        "Channel name" to listOf("Channel name", "Jina la chaneli", "Nom de la chaîne", "اسم القناة", "Nome do canal", "Nombre del canal", "频道名称", "頻道名稱", "채널 이름", "チャンネル名"),
+        "Channel username" to listOf("Channel username", "Jina la mtumiaji la chaneli", "Nom d’utilisateur de la chaîne", "اسم مستخدم القناة", "Nome de utilizador do canal", "Nombre de usuario del canal", "频道用户名", "頻道使用者名稱", "채널 사용자 이름", "チャンネルのユーザー名"),
+        "Description" to listOf("Description", "Maelezo", "Description", "الوصف", "Descrição", "Descripción", "简介", "簡介", "설명", "説明"),
+        "Public channel" to listOf("Public channel", "Chaneli ya umma", "Chaîne publique", "قناة عامة", "Canal público", "Canal público", "公开频道", "公開頻道", "공개 채널", "公開チャンネル"),
+        "Cancel" to listOf("Cancel", "Ghairi", "Annuler", "إلغاء", "Cancelar", "Cancelar", "取消", "取消", "취소", "キャンセル"),
+        "Your call space" to listOf("Your call space", "Eneo lako la simu", "Votre espace d’appels", "مساحة مكالماتك", "O teu espaço de chamadas", "Tu espacio de llamadas", "你的通话空间", "你的通話空間", "통화 공간", "通話スペース"),
+        "Video" to listOf("Video", "Video", "Vidéo", "فيديو", "Vídeo", "Vídeo", "视频", "視訊", "영상", "ビデオ"),
+        "Answer" to listOf("Answer", "Jibu", "Répondre", "رد", "Atender", "Contestar", "接听", "接聽", "받기", "応答"),
+        "Decline" to listOf("Decline", "Kataa", "Refuser", "رفض", "Recusar", "Rechazar", "拒接", "拒接", "거절", "拒否"),
+        "Flip" to listOf("Flip", "Geuza", "Retourner", "تبديل", "Inverter", "Girar", "切换", "切換", "전환", "切り替え"),
+        "End call" to listOf("End call", "Kata simu", "Terminer l’appel", "إنهاء المكالمة", "Terminar chamada", "Finalizar llamada", "结束通话", "結束通話", "통화 종료", "通話を終了"),
+        "Dismiss" to listOf("Dismiss", "Ondoa", "Fermer", "إغلاق", "Dispensar", "Descartar", "关闭", "關閉", "닫기", "閉じる"),
+        "No active calls" to listOf("No active calls", "Hakuna simu zinazoendelea", "Aucun appel actif", "لا توجد مكالمات نشطة", "Sem chamadas ativas", "No hay llamadas activas", "没有正在进行的通话", "沒有進行中的通話", "진행 중인 통화 없음", "通話中ではありません"),
+        "Call history" to listOf("Call history", "Historia ya simu", "Historique des appels", "سجل المكالمات", "Histórico de chamadas", "Historial de llamadas", "通话记录", "通話紀錄", "통화 기록", "通話履歴"),
+        "Email address" to listOf("Email address", "Anwani ya barua pepe", "Adresse e-mail", "عنوان البريد الإلكتروني", "Endereço de e-mail", "Correo electrónico", "电子邮件地址", "電子郵件地址", "이메일 주소", "メールアドレス"),
+        "Password" to listOf("Password", "Nenosiri", "Mot de passe", "كلمة المرور", "Palavra-passe", "Contraseña", "密码", "密碼", "비밀번호", "パスワード"),
+        "Forgot password?" to listOf("Forgot password?", "Umesahau nenosiri?", "Mot de passe oublié ?", "هل نسيت كلمة المرور؟", "Esqueceste a palavra-passe?", "¿Olvidaste tu contraseña?", "忘记密码？", "忘記密碼？", "비밀번호를 잊으셨나요?", "パスワードをお忘れですか？"),
+        "Try again" to listOf("Try again", "Jaribu tena", "Réessayer", "حاول مرة أخرى", "Tentar novamente", "Intentar de nuevo", "重试", "再試一次", "다시 시도", "もう一度試す"),
+        "Show last seen" to listOf("Show last seen", "Onyesha mara ya mwisho kuonekana", "Afficher la dernière connexion", "إظهار آخر ظهور", "Mostrar última vez online", "Mostrar última conexión", "显示最后上线时间", "顯示最後上線時間", "최근 접속 표시", "最終ログインを表示"),
+        "Saving…" to listOf("Saving…", "Inahifadhi…", "Enregistrement…", "جارٍ الحفظ…", "A guardar…", "Guardando…", "正在保存…", "正在儲存…", "저장 중…", "保存中…"),
+        "Loading blocked users…" to listOf("Loading blocked users…", "Inapakia watumiaji waliozuiwa…", "Chargement des utilisateurs bloqués…", "جارٍ تحميل المستخدمين المحظورين…", "A carregar utilizadores bloqueados…", "Cargando usuarios bloqueados…", "正在加载已屏蔽用户…", "正在載入已封鎖的使用者…", "차단된 사용자 불러오는 중…", "ブロックしたユーザーを読み込み中…"),
+        "You haven't blocked anyone." to listOf("You haven't blocked anyone.", "Hujamzuia mtu yeyote.", "Vous n’avez bloqué personne.", "لم تحظر أي شخص.", "Não bloqueaste ninguém.", "No has bloqueado a nadie.", "你还没有屏蔽任何人。", "你尚未封鎖任何人。", "차단한 사용자가 없습니다.", "ブロックしたユーザーはいません。"),
+        "Unblock" to listOf("Unblock", "Ondoa zuio", "Débloquer", "إلغاء الحظر", "Desbloquear", "Desbloquear", "取消屏蔽", "解除封鎖", "차단 해제", "ブロック解除"),
+        "Updating…" to listOf("Updating…", "Inasasisha…", "Mise à jour…", "جارٍ التحديث…", "A atualizar…", "Actualizando…", "正在更新…", "正在更新…", "업데이트 중…", "更新中…"),
+        "Display name" to listOf("Display name", "Jina la kuonyesha", "Nom affiché", "اسم العرض", "Nome de apresentação", "Nombre visible", "显示名称", "顯示名稱", "표시 이름", "表示名"),
+        "About you" to listOf("About you", "Kuhusu wewe", "À propos de vous", "نبذة عنك", "Sobre ti", "Sobre ti", "关于你", "關於你", "내 소개", "あなたについて"),
+        "Presence" to listOf("Presence", "Hali ya mtandaoni", "Présence", "الحالة", "Presença", "Presencia", "在线状态", "在線狀態", "접속 상태", "オンライン状態"),
+        "Back" to listOf("Back", "Rudi", "Retour", "رجوع", "Voltar", "Volver", "返回", "返回", "뒤로", "戻る"),
+        "Refresh messages" to listOf("Refresh messages", "Onyesha upya ujumbe", "Actualiser les messages", "تحديث الرسائل", "Atualizar mensagens", "Actualizar mensajes", "刷新消息", "重新整理訊息", "메시지 새로고침", "メッセージを更新"),
+        "Mark as read" to listOf("Mark as read", "Weka kuwa imesomwa", "Marquer comme lu", "تحديد كمقروء", "Marcar como lida", "Marcar como leído", "标记为已读", "標記為已讀", "읽음으로 표시", "既読にする"),
+        "Clear read status" to listOf("Clear read status", "Ondoa hali ya kusomwa", "Effacer le statut de lecture", "مسح حالة القراءة", "Limpar estado de leitura", "Borrar estado de lectura", "清除已读状态", "清除已讀狀態", "읽음 상태 지우기", "既読状態を解除"),
+        "Retry" to listOf("Retry", "Jaribu tena", "Réessayer", "إعادة المحاولة", "Tentar novamente", "Reintentar", "重试", "重試", "다시 시도", "再試行"),
+        "Copy text" to listOf("Copy text", "Nakili maandishi", "Copier le texte", "نسخ النص", "Copiar texto", "Copiar texto", "复制文本", "複製文字", "텍스트 복사", "テキストをコピー"),
+        "Share message" to listOf("Share message", "Shiriki ujumbe", "Partager le message", "مشاركة الرسالة", "Partilhar mensagem", "Compartir mensaje", "分享消息", "分享訊息", "메시지 공유", "メッセージを共有"),
+        "Mute for 8 hours" to listOf("Mute for 8 hours", "Zima arifa kwa saa 8", "Mettre en sourdine pendant 8 heures", "كتم الإشعارات لمدة 8 ساعات", "Silenciar por 8 horas", "Silenciar durante 8 horas", "静音 8 小时", "靜音 8 小時", "8시간 동안 알림 끄기", "8時間ミュート"),
+        "Schedule" to listOf("Schedule", "Panga muda", "Programmer", "جدولة", "Agendar", "Programar", "定时发送", "預約傳送", "예약", "送信予約"),
+        "Scheduled messages" to listOf("Scheduled messages", "Ujumbe uliopangwa", "Messages programmés", "الرسائل المجدولة", "Mensagens agendadas", "Mensajes programados", "定时消息", "預約訊息", "예약 메시지", "予約メッセージ"),
+        "Schedule message" to listOf("Schedule message", "Panga ujumbe", "Programmer le message", "جدولة الرسالة", "Agendar mensagem", "Programar mensaje", "定时发送消息", "預約傳送訊息", "메시지 예약", "メッセージを予約"),
+        "Date and time" to listOf("Date and time", "Tarehe na muda", "Date et heure", "التاريخ والوقت", "Data e hora", "Fecha y hora", "日期和时间", "日期和時間", "날짜 및 시간", "日時"),
+        "No scheduled messages" to listOf("No scheduled messages", "Hakuna ujumbe uliopangwa", "Aucun message programmé", "لا توجد رسائل مجدولة", "Não há mensagens agendadas", "No hay mensajes programados", "没有定时消息", "沒有預約訊息", "예약된 메시지가 없습니다", "予約されたメッセージはありません"),
+        "Cancel scheduled message" to listOf("Cancel scheduled message", "Ghairi ujumbe uliopangwa", "Annuler le message programmé", "إلغاء الرسالة المجدولة", "Cancelar mensagem agendada", "Cancelar mensaje programado", "取消定时消息", "取消預約訊息", "예약 메시지 취소", "予約メッセージをキャンセル"),
+        "Message scheduled." to listOf("Message scheduled.", "Ujumbe umepangwa.", "Message programmé.", "تمت جدولة الرسالة.", "Mensagem agendada.", "Mensaje programado.", "消息已安排。", "訊息已預約。", "메시지가 예약되었습니다.", "メッセージを予約しました。"),
+        "Choose a local date and time. Scheduled messages are sent when HangOwler's server reaches that time." to listOf("Choose a local date and time. Scheduled messages are sent when HangOwler's server reaches that time.", "Chagua tarehe na muda wa eneo lako. Ujumbe utatumwa seva ya HangOwler itakapofikia muda huo.", "Choisissez une date et une heure locales. Le message sera envoyé lorsque le serveur HangOwler atteindra cette heure.", "اختر التاريخ والوقت المحليين. ستُرسل الرسالة عندما يصل خادم HangOwler إلى ذلك الوقت.", "Escolha uma data e hora locais. A mensagem será enviada quando o servidor HangOwler atingir esse horário.", "Elige una fecha y hora local. El servidor de HangOwler enviará el mensaje cuando llegue ese momento.", "选择本地日期和时间。HangOwler 服务器到达该时间时将发送消息。", "選擇當地日期和時間。HangOwler 伺服器到達該時間時將傳送訊息。", "현지 날짜와 시간을 선택하세요. HangOwler 서버가 해당 시간에 도달하면 메시지가 전송됩니다.", "現地の日付と時刻を選択してください。HangOwler サーバーがその時刻になるとメッセージが送信されます。"),
+        "Enter date and time as YYYY-MM-DD HH:MM." to listOf("Enter date and time as YYYY-MM-DD HH:MM.", "Weka tarehe na muda kama YYYY-MM-DD HH:MM.", "Saisissez la date et l'heure au format YYYY-MM-DD HH:MM.", "أدخل التاريخ والوقت بالتنسيق YYYY-MM-DD HH:MM.", "Insira a data e hora como YYYY-MM-DD HH:MM.", "Introduce la fecha y hora como YYYY-MM-DD HH:MM.", "请按 YYYY-MM-DD HH:MM 输入日期和时间。", "請以 YYYY-MM-DD HH:MM 輸入日期和時間。", "날짜와 시간을 YYYY-MM-DD HH:MM 형식으로 입력하세요.", "日付と時刻を YYYY-MM-DD HH:MM 形式で入力してください。"),
+        "Choose a time at least one minute from now and within 30 days." to listOf("Choose a time at least one minute from now and within 30 days.", "Chagua muda wa angalau dakika moja kutoka sasa na ndani ya siku 30.", "Choisissez une heure située au moins une minute dans le futur et dans les 30 jours.", "اختر وقتًا بعد دقيقة واحدة على الأقل وخلال 30 يومًا.", "Escolha um horário pelo menos um minuto à frente e dentro de 30 dias.", "Elige una hora al menos un minuto después y dentro de 30 días.", "请选择至少一分钟后且在 30 天内的时间。", "請選擇至少一分鐘後且在 30 天內的時間。", "현재로부터 최소 1분 후, 30일 이내의 시간을 선택하세요.", "現在から1分以上先で、30日以内の時刻を選択してください。"),
+        "Scheduling…" to listOf("Scheduling…", "Inapanga…", "Programmation…", "جارٍ الجدولة…", "A agendar…", "Programando…", "正在安排…", "正在預約…", "예약 중…", "予約中…"),
+        "Polls and quizzes" to listOf("Polls and quizzes", "Kura na maswali", "Sondages et quiz", "استطلاعات واختبارات", "Enquetes e quizzes", "Encuestas y cuestionarios", "投票和测验", "投票與測驗", "투표 및 퀴즈", "投票とクイズ"),
+        "Create poll or quiz" to listOf("Create poll or quiz", "Tengeneza kura au chemsha bongo", "Créer un sondage ou un quiz", "إنشاء استطلاع أو اختبار", "Criar enquete ou quiz", "Crear encuesta o cuestionario", "创建投票或测验", "建立投票或測驗", "투표 또는 퀴즈 만들기", "投票またはクイズを作成"),
+        "No polls yet" to listOf("No polls yet", "Bado hakuna kura", "Aucun sondage", "لا توجد استطلاعات بعد", "Ainda não há enquetes", "Aún no hay encuestas", "暂无投票", "尚無投票", "아직 투표가 없습니다", "まだ投票はありません"),
+        "Question" to listOf("Question", "Swali", "Question", "السؤال", "Pergunta", "Pregunta", "问题", "問題", "질문", "質問"),
+        "Option" to listOf("Option", "Chaguo", "Option", "الخيار", "Opção", "Opción", "选项", "選項", "옵션", "選択肢"),
+        "Add option" to listOf("Add option", "Ongeza chaguo", "Ajouter une option", "إضافة خيار", "Adicionar opção", "Añadir opción", "添加选项", "新增選項", "옵션 추가", "選択肢を追加"),
+        "Remove option" to listOf("Remove option", "Ondoa chaguo", "Supprimer l’option", "إزالة الخيار", "Remover opção", "Quitar opción", "移除选项", "移除選項", "옵션 삭제", "選択肢を削除"),
+        "Make this a quiz" to listOf("Make this a quiz", "Fanya hili kuwa chemsha bongo", "Transformer en quiz", "اجعل هذا اختبارًا", "Transformar em quiz", "Convertir en cuestionario", "设为测验", "設為測驗", "퀴즈로 만들기", "クイズにする"),
+        "Correct answer" to listOf("Correct answer", "Jibu sahihi", "Bonne réponse", "الإجابة الصحيحة", "Resposta correta", "Respuesta correcta", "正确答案", "正確答案", "정답", "正解"),
+        "Set as correct" to listOf("Set as correct", "Weka kuwa sahihi", "Définir comme correcte", "تعيين كإجابة صحيحة", "Definir como correta", "Marcar como correcta", "设为正确答案", "設為正確答案", "정답으로 설정", "正解に設定"),
+        "Explanation (optional)" to listOf("Explanation (optional)", "Maelezo (si lazima)", "Explication (facultatif)", "التوضيح (اختياري)", "Explicação (opcional)", "Explicación (opcional)", "说明（可选）", "說明（選填）", "설명(선택)", "説明（任意）"),
+        "Tap an option to vote" to listOf("Tap an option to vote", "Gusa chaguo kupiga kura", "Touchez une option pour voter", "اضغط على خيار للتصويت", "Toque numa opção para votar", "Toca una opción para votar", "点击选项投票", "點選選項投票", "옵션을 눌러 투표하세요", "選択肢をタップして投票"),
+        "Total votes" to listOf("Total votes", "Jumla ya kura", "Total des votes", "إجمالي الأصوات", "Total de votos", "Total de votos", "总票数", "總票數", "총 투표 수", "総投票数"),
+        "POLL" to listOf("POLL", "KURA", "SONDAGE", "استطلاع", "ENQUETE", "ENCUESTA", "投票", "投票", "투표", "投票"),
+        "QUIZ" to listOf("QUIZ", "MASWALI", "QUIZ", "اختبار", "QUIZ", "CUESTIONARIO", "测验", "測驗", "퀴즈", "クイズ"),
+        "Enter a question." to listOf("Enter a question.", "Weka swali.", "Saisissez une question.", "أدخل سؤالاً.", "Insira uma pergunta.", "Introduce una pregunta.", "请输入问题。", "請輸入問題。", "질문을 입력하세요.", "質問を入力してください。"),
+        "Add unique, non-empty options." to listOf("Add unique, non-empty options.", "Ongeza machaguo ya kipekee yasiyo tupu.", "Ajoutez des options uniques et non vides.", "أضف خيارات فريدة وغير فارغة.", "Adicione opções únicas e não vazias.", "Añade opciones únicas y no vacías.", "添加不重复且非空的选项。", "新增不重複且非空的選項。", "중복되지 않고 비어 있지 않은 옵션을 추가하세요.", "重複しない空欄でない選択肢を追加してください。"),
+        "Choose the correct quiz answer." to listOf("Choose the correct quiz answer.", "Chagua jibu sahihi la chemsha bongo.", "Choisissez la bonne réponse du quiz.", "اختر إجابة الاختبار الصحيحة.", "Escolha a resposta correta do quiz.", "Elige la respuesta correcta.", "请选择测验的正确答案。", "請選擇測驗的正確答案。", "퀴즈의 정답을 선택하세요.", "クイズの正解を選択してください。"),
+        "Forward" to listOf("Forward", "Sambaza", "Transférer", "إعادة توجيه", "Reencaminhar", "Reenviar", "转发", "轉發", "전달", "転送"),
+        "Forward message" to listOf("Forward message", "Sambaza ujumbe", "Transférer le message", "إعادة توجيه الرسالة", "Reencaminhar mensagem", "Reenviar mensaje", "转发消息", "轉發訊息", "메시지 전달", "メッセージを転送"),
+        "No conversations available." to listOf("No conversations available.", "Hakuna mazungumzo yanayopatikana.", "Aucune conversation disponible.", "لا توجد محادثات متاحة.", "Nenhuma conversa disponível.", "No hay conversaciones disponibles.", "没有可用的对话。", "沒有可用的對話。", "사용 가능한 대화가 없습니다.", "利用できる会話はありません。"),
+        "Reply" to listOf("Reply", "Jibu", "Répondre", "رد", "Responder", "Responder", "回复", "回覆", "답장", "返信"),
+        "Edited" to listOf("Edited", "Imehaririwa", "Modifié", "تم التعديل", "Editada", "Editado", "已编辑", "已編輯", "수정됨", "編集済み"),
+        "Pinned" to listOf("Pinned", "Imebandikwa", "Épinglé", "مثبّت", "Afixada", "Fijado", "已置顶", "已置頂", "고정됨", "固定済み"),
+        "Attach file" to listOf("Attach file", "Ambatisha faili", "Joindre un fichier", "إرفاق ملف", "Anexar ficheiro", "Adjuntar archivo", "添加文件", "附加檔案", "파일 첨부", "ファイルを添付"),
+        "Record voice message" to listOf("Record voice message", "Rekodi ujumbe wa sauti", "Enregistrer un message vocal", "تسجيل رسالة صوتية", "Gravar mensagem de voz", "Grabar mensaje de voz", "录制语音消息", "錄製語音訊息", "음성 메시지 녹음", "音声メッセージを録音"),
+        "Stop recording" to listOf("Stop recording", "Simamisha kurekodi", "Arrêter l’enregistrement", "إيقاف التسجيل", "Parar gravação", "Detener grabación", "停止录音", "停止錄音", "녹음 중지", "録音を停止"),
+        "Recording voice message… Tap the microphone to finish." to listOf("Recording voice message… Tap the microphone to finish.", "Inarekodi ujumbe wa sauti… Gusa maikrofoni kumaliza.", "Enregistrement… Touchez le micro pour terminer.", "جارٍ تسجيل الرسالة الصوتية… اضغط على الميكروفون للإنهاء.", "A gravar… Toque no microfone para terminar.", "Grabando… Toca el micrófono para terminar.", "正在录制语音消息… 点击麦克风结束。", "正在錄製語音訊息… 點擊麥克風結束。", "正在錄製語音訊息… 點擊麥克風結束。", "音声メッセージを録音中… マイクをタップして終了。"),
+        "Voice message" to listOf("Voice message", "Ujumbe wa sauti", "Message vocal", "رسالة صوتية", "Mensagem de voz", "Mensaje de voz", "语音消息", "語音訊息", "음성 메시지", "音声メッセージ"),
+        "Play voice message" to listOf("Play voice message", "Cheza ujumbe wa sauti", "Lire le message vocal", "تشغيل الرسالة الصوتية", "Reproduzir mensagem de voz", "Reproducir mensaje de voz", "播放语音消息", "播放語音訊息", "음성 메시지 재생", "音声メッセージを再生"),
+        "Microphone permission was declined. No recording was made." to listOf("Microphone permission was declined. No recording was made.", "Ruhusa ya maikrofoni imekataliwa. Hakuna rekodi iliyofanywa.", "Permission du micro refusée. Aucun enregistrement effectué.", "تم رفض إذن الميكروفون. لم يتم التسجيل.", "A permissão do microfone foi recusada. Nada foi gravado.", "Se rechazó el permiso del micrófono. No se grabó nada.", "麦克风权限被拒绝，未进行录音。", "麥克風權限遭拒，未進行錄音。", "마이크 권한이 거부되어 녹음하지 않았습니다.", "マイクの許可が拒否されたため録音していません。"),
+        "Could not start voice recording. Check microphone permission." to listOf("Could not start voice recording. Check microphone permission.", "Imeshindikana kuanza kurekodi. Angalia ruhusa ya maikrofoni.", "Impossible de démarrer l’enregistrement. Vérifiez l’autorisation du micro.", "تعذر بدء التسجيل. تحقق من إذن الميكروفون.", "Não foi possível iniciar a gravação. Verifique a permissão do microfone.", "No se pudo iniciar la grabación. Comprueba el permiso del micrófono.", "无法开始录音，请检查麦克风权限。", "無法開始錄音，請檢查麥克風權限。", "녹음을 시작할 수 없습니다. 마이크 권한을 확인하세요.", "録音を開始できません。マイクの許可を確認してください。"),
+        "Voice messages must be shorter than 1 MB. Please record a shorter message." to listOf("Voice messages must be shorter than 1 MB. Please record a shorter message.", "Ujumbe wa sauti lazima uwe chini ya MB 1. Rekodi ujumbe mfupi zaidi.", "Les messages vocaux doivent faire moins de 1 Mo. Enregistrez un message plus court.", "يجب أن يكون حجم الرسالة الصوتية أقل من 1 ميغابايت. سجّل رسالة أقصر.", "As mensagens de voz devem ter menos de 1 MB. Grave uma mensagem mais curta.", "Los mensajes de voz deben ocupar menos de 1 MB. Graba uno más corto.", "语音消息必须小于 1 MB，请录制更短的消息。", "語音訊息必須小於 1 MB，請錄製較短的訊息。", "음성 메시지는 1MB 미만이어야 합니다. 더 짧게 녹음하세요.", "音声メッセージは1 MB未満にしてください。短く録音してください。"),
+        "Could not prepare this voice message." to listOf("Could not prepare this voice message.", "Imeshindikana kuandaa ujumbe huu wa sauti.", "Impossible de préparer ce message vocal.", "تعذر تجهيز هذه الرسالة الصوتية.", "Não foi possível preparar esta mensagem de voz.", "No se pudo preparar este mensaje de voz.", "无法准备此语音消息。", "無法準備此語音訊息。", "음성 메시지를 준비할 수 없습니다.", "この音声メッセージを準備できませんでした。"),
+        "Could not play this voice message." to listOf("Could not play this voice message.", "Imeshindikana kucheza ujumbe huu wa sauti.", "Impossible de lire ce message vocal.", "تعذر تشغيل هذه الرسالة الصوتية.", "Não foi possível reproduzir esta mensagem de voz.", "No se pudo reproducir este mensaje de voz.", "无法播放此语音消息。", "無法播放此語音訊息。", "이 음성 메시지를 재생할 수 없습니다.", "この音声メッセージを再生できませんでした。"),
+
+        "Write a message…" to listOf("Write a message…", "Andika ujumbe…", "Écrire un message…", "اكتب رسالة…", "Escrever uma mensagem…", "Escribe un mensaje…", "输入消息…", "輸入訊息…", "메시지 입력…", "メッセージを入力…"),
+        "Insert emoji" to listOf("Insert emoji", "Weka emoji", "Insérer un emoji", "إدراج رمز تعبيري", "Inserir emoji", "Insertar emoji", "插入表情", "插入表情符號", "이모지 삽입", "絵文字を挿入"),
+        "Send message" to listOf("Send message", "Tuma ujumbe", "Envoyer le message", "إرسال الرسالة", "Enviar mensagem", "Enviar mensaje", "发送消息", "傳送訊息", "메시지 보내기", "メッセージを送信"),
+        "Close" to listOf("Close", "Funga", "Fermer", "إغلاق", "Fechar", "Cerrar", "关闭", "關閉", "닫기", "閉じる"),
+        "Save" to listOf("Save", "Hifadhi", "Enregistrer", "حفظ", "Guardar", "Guardar", "保存", "儲存", "저장", "保存"),
+        "Find" to listOf("Find", "Tafuta", "Rechercher", "بحث", "Pesquisar", "Buscar", "查找", "搜尋", "찾기", "検索"),
+        "Create a group" to listOf("Create a group", "Unda kundi", "Créer un groupe", "إنشاء مجموعة", "Criar um grupo", "Crear un grupo", "创建群组", "建立群組", "그룹 만들기", "グループを作成"),
+        "Group name" to listOf("Group name", "Jina la kundi", "Nom du groupe", "اسم المجموعة", "Nome do grupo", "Nombre del grupo", "群组名称", "群組名稱", "그룹 이름", "グループ名"),
+        "Message contact" to listOf("Message contact", "Mtumie ujumbe mtu", "Envoyer un message au contact", "مراسلة جهة الاتصال", "Enviar mensagem ao contacto", "Enviar mensaje al contacto", "给联系人发消息", "傳送訊息給聯絡人", "연락처에 메시지 보내기", "連絡先にメッセージを送信"),
+        "Block user" to listOf("Block user", "Mzuie mtumiaji", "Bloquer l’utilisateur", "حظر المستخدم", "Bloquear utilizador", "Bloquear usuario", "屏蔽用户", "封鎖使用者", "사용자 차단", "ユーザーをブロック"),,
+        "Location sharing" to listOf("Location sharing", "Kushiriki eneo", "Partage de position", "مشاركة الموقع", "Partilha de localização", "Compartir ubicación", "位置共享", "位置分享", "위치 공유", "位置情報の共有"),
+        "Request permission from this chat" to listOf("Request permission from this chat", "Omba ruhusa kupitia gumzo hili", "Demander l’autorisation dans cette discussion", "اطلب الإذن من هذه المحادثة", "Pedir autorização nesta conversa", "Solicitar permiso desde este chat", "在此聊天中请求权限", "在此聊天室中請求權限", "이 채팅에서 권한 요청", "このチャットで許可をリクエスト"),
+        "Requests waiting for your decision" to listOf("Requests waiting for your decision", "Maombi yanayosubiri uamuzi wako", "Demandes en attente de votre décision", "طلبات بانتظار قرارك", "Pedidos à espera da tua decisão", "Solicitudes pendientes de tu decisión", "等待你处理的请求", "等待你決定的請求", "결정을 기다리는 요청", "判断待ちのリクエスト"),
+        "No pending requests." to listOf("No pending requests.", "Hakuna maombi yanayosubiri.", "Aucune demande en attente.", "لا توجد طلبات معلقة.", "Não há pedidos pendentes.", "No hay solicitudes pendientes.", "没有待处理的请求。", "沒有待處理的請求。", "대기 중인 요청이 없습니다.", "保留中のリクエストはありません。"),
+        "Approve" to listOf("Approve", "Kubali", "Approuver", "موافقة", "Aprovar", "Aprobar", "批准", "核准", "승인", "承認"),
+        "Your sharing" to listOf("Your sharing", "Unachoshiriki", "Vos partages", "مشاركاتك", "A tua partilha", "Lo que compartes", "你的共享", "你的分享", "공유 중인 항목", "共有中"),
+        "Stop sharing my location" to listOf("Stop sharing my location", "Acha kushiriki eneo langu", "Arrêter de partager ma position", "إيقاف مشاركة موقعي", "Parar de partilhar a minha localização", "Dejar de compartir mi ubicación", "停止共享我的位置", "停止分享我的位置", "내 위치 공유 중지", "現在地の共有を停止"),
+        "Locations shared with you" to listOf("Locations shared with you", "Maeneo yaliyoshirikiwa nawe", "Positions partagées avec vous", "المواقع التي تمت مشاركتها معك", "Localizações partilhadas contigo", "Ubicaciones compartidas contigo", "与你共享的位置", "與你分享的位置", "나와 공유된 위치", "あなたと共有された位置"),
+        "No active shared locations." to listOf("No active shared locations.", "Hakuna maeneo yanayoshirikiwa kwa sasa.", "Aucune position partagée active.", "لا توجد مواقع مشتركة نشطة.", "Não há localizações partilhadas ativas.", "No hay ubicaciones compartidas activas.", "目前没有共享位置。", "目前沒有共享位置。", "활성 공유 위치가 없습니다.", "共有中の位置情報はありません。"),
+        "Choose how long new messages remain in this conversation." to listOf("Choose how long new messages remain in this conversation.", "Chagua muda ambao ujumbe mpya utabaki kwenye mazungumzo haya.", "Choisissez la durée de conservation des nouveaux messages dans cette discussion.", "اختر مدة بقاء الرسائل الجديدة في هذه المحادثة.", "Escolhe durante quanto tempo as novas mensagens ficam nesta conversa.", "Elige cuánto tiempo permanecen los mensajes nuevos en esta conversación.", "选择新消息在此对话中的保留时间。", "選擇新訊息在此對話中的保留時間。", "이 대화에서 새 메시지를 보관할 기간을 선택하세요.", "この会話で新しいメッセージを保持する期間を選択してください。"),
+        "Tell us why this group should be reviewed." to listOf("Tell us why this group should be reviewed.", "Tuambie kwa nini kundi hili linapaswa kukaguliwa.", "Expliquez pourquoi ce groupe doit être examiné.", "أخبرنا بسبب ضرورة مراجعة هذه المجموعة.", "Diz-nos porque é que este grupo deve ser analisado.", "Cuéntanos por qué debería revisarse este grupo.", "请说明为什么需要审核此群组。", "請告訴我們為何需要審查此群組。", "이 그룹을 검토해야 하는 이유를 알려주세요.", "このグループを審査する理由を教えてください。"),
+        "Submit report" to listOf("Submit report", "Wasilisha ripoti", "Envoyer le signalement", "إرسال البلاغ", "Enviar denúncia", "Enviar denuncia", "提交举报", "提交檢舉", "신고 제출", "報告を送信"),
+        "Find someone new" to listOf("Find someone new", "Tafuta mtu mpya", "Trouver quelqu’un", "ابحث عن شخص جديد", "Encontrar alguém novo", "Encontrar a alguien", "寻找新朋友", "尋找新朋友", "새로운 사람 찾기", "新しい人を探す"),
+        "Search using their public HangOwler username." to listOf("Search using their public HangOwler username.", "Tafuta kwa kutumia jina lao la umma la HangOwler.", "Recherchez avec leur nom d’utilisateur public HangOwler.", "ابحث باستخدام اسم مستخدم HangOwler العام الخاص بهم.", "Pesquisa pelo nome de utilizador público no HangOwler.", "Busca con su nombre de usuario público de HangOwler.", "使用对方公开的 HangOwler 用户名搜索。", "使用對方公開的 HangOwler 使用者名稱搜尋。", "공개 HangOwler 사용자 이름으로 검색하세요.", "公開 HangOwler ユーザー名で検索してください。"),
+        "Choose a group name. You can invite members next. Groups support up to 250 participants." to listOf("Choose a group name. You can invite members next. Groups support up to 250 participants.", "Chagua jina la kundi. Unaweza kuwaalika wanachama baadaye. Makundi yanaruhusu washiriki hadi 250.", "Choisissez un nom de groupe. Vous pourrez ensuite inviter des membres. Les groupes acceptent jusqu’à 250 participants.", "اختر اسمًا للمجموعة. يمكنك دعوة الأعضاء لاحقًا. تدعم المجموعات ما يصل إلى 250 مشاركًا.", "Escolhe um nome para o grupo. Depois podes convidar membros. Os grupos suportam até 250 participantes.", "Elige un nombre para el grupo. Después podrás invitar miembros. Los grupos admiten hasta 250 participantes.", "选择群组名称。接下来可以邀请成员。群组最多支持 250 人。", "選擇群組名稱。接著可以邀請成員。群組最多支援 250 人。", "그룹 이름을 선택하세요. 다음에 멤버를 초대할 수 있습니다. 그룹은 최대 250명까지 지원합니다.", "グループ名を選択してください。次にメンバーを招待できます。グループは最大250人まで参加できます。"),
+        "Member username" to listOf("Member username", "Jina la mtumiaji la mwanachama", "Nom d’utilisateur du membre", "اسم مستخدم العضو", "Nome de utilizador do membro", "Nombre de usuario del miembro", "成员用户名", "成員使用者名稱", "멤버 사용자 이름", "メンバーのユーザー名"),
+        "Done" to listOf("Done", "Imekamilika", "Terminé", "تم", "Concluído", "Listo", "完成", "完成", "완료", "完了"),
+        "Hide password" to listOf("Hide password", "Ficha nenosiri", "Masquer le mot de passe", "إخفاء كلمة المرور", "Ocultar palavra-passe", "Ocultar contraseña", "隐藏密码", "隱藏密碼", "비밀번호 숨기기", "パスワードを隠す"),
+        "Show password" to listOf("Show password", "Onyesha nenosiri", "Afficher le mot de passe", "إظهار كلمة المرور", "Mostrar palavra-passe", "Mostrar contraseña", "显示密码", "顯示密碼", "비밀번호 표시", "パスワードを表示"),
+        "Enter a valid email address." to listOf("Enter a valid email address.", "Weka anwani sahihi ya barua pepe.", "Saisissez une adresse e-mail valide.", "أدخل عنوان بريد إلكتروني صالحًا.", "Introduz um endereço de e-mail válido.", "Introduce una dirección de correo válida.", "请输入有效的电子邮件地址。", "請輸入有效的電子郵件地址。", "올바른 이메일 주소를 입력하세요.", "有効なメールアドレスを入力してください。"),
+        "Password must be at least 6 characters." to listOf("Password must be at least 6 characters.", "Nenosiri lazima liwe na angalau herufi 6.", "Le mot de passe doit contenir au moins 6 caractères.", "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.", "A palavra-passe deve ter pelo menos 6 caracteres.", "La contraseña debe tener al menos 6 caracteres.", "密码至少需要 6 个字符。", "密碼至少需要 6 個字元。", "비밀번호는 6자 이상이어야 합니다.", "パスワードは6文字以上である必要があります。"),
+        "Verification email sent. Verify your email, then return here and sign in." to listOf("Verification email sent. Verify your email, then return here and sign in.", "Barua pepe ya uthibitishaji imetumwa. Thibitisha barua pepe yako, kisha urudi hapa uingie.", "E-mail de vérification envoyé. Vérifiez votre adresse, puis revenez vous connecter.", "تم إرسال رسالة التحقق. تحقق من بريدك الإلكتروني، ثم عُد إلى هنا وسجّل الدخول.", "E-mail de verificação enviado. Verifica o teu endereço e volta para iniciar sessão.", "Se envió el correo de verificación. Verifica tu correo y vuelve para iniciar sesión.", "验证邮件已发送。请验证邮箱，然后返回此处登录。", "驗證郵件已寄出。請驗證電子郵件，然後返回此處登入。", "인증 이메일을 보냈습니다. 이메일을 인증한 후 돌아와 로그인하세요.", "確認メールを送信しました。メールを確認してから、ここに戻ってログインしてください。"),
+        "Sign-in failed. Check your email and password." to listOf("Sign-in failed. Check your email and password.", "Kuingia kumeshindikana. Angalia barua pepe na nenosiri lako.", "Échec de la connexion. Vérifiez votre e-mail et votre mot de passe.", "فشل تسجيل الدخول. تحقق من بريدك الإلكتروني وكلمة المرور.", "Falha ao iniciar sessão. Verifica o e-mail e a palavra-passe.", "No se pudo iniciar sesión. Comprueba tu correo y contraseña.", "登录失败。请检查邮箱和密码。", "登入失敗。請檢查電子郵件和密碼。", "로그인에 실패했습니다. 이메일과 비밀번호를 확인하세요.", "ログインできませんでした。メールアドレスとパスワードを確認してください。"),
+        "Your email is not verified yet. We sent another verification email. Verify it, then sign in again." to listOf("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", "Barua pepe yako bado haijathibitishwa. Tumetuma barua pepe nyingine ya uthibitishaji. Ithibitishe, kisha ingia tena.", "Votre adresse e-mail n’est pas encore vérifiée. Nous avons renvoyé un e-mail de vérification. Vérifiez-le, puis reconnectez-vous.", "لم يتم التحقق من بريدك الإلكتروني بعد. أرسلنا رسالة تحقق أخرى. تحقق منها ثم سجّل الدخول مجددًا.", "O teu e-mail ainda não foi verificado. Enviámos outro e-mail de verificação. Verifica-o e inicia sessão novamente.", "Tu correo aún no está verificado. Enviamos otro correo de verificación. Verifícalo y vuelve a iniciar sesión.", "你的邮箱尚未验证。我们已重新发送验证邮件。请验证后再次登录。", "你的電子郵件尚未驗證。我們已重新寄送驗證郵件。請驗證後再次登入。", "이메일이 아직 인증되지 않았습니다. 인증 이메일을 다시 보냈습니다. 인증한 후 다시 로그인하세요.", "メールアドレスがまだ確認されていません。確認メールを再送しました。確認後、もう一度ログインしてください。"),
+        "Create your HangOwler account" to listOf("Create your HangOwler account", "Fungua akaunti yako ya HangOwler", "Créer votre compte HangOwler", "أنشئ حساب HangOwler الخاص بك", "Cria a tua conta HangOwler", "Crea tu cuenta de HangOwler", "创建你的 HangOwler 账户", "建立你的 HangOwler 帳戶", "HangOwler 계정 만들기", "HangOwlerアカウントを作成"),
+        "Welcome back" to listOf("Welcome back", "Karibu tena", "Bon retour", "مرحبًا بعودتك", "Bem-vindo de volta", "Te damos la bienvenida", "欢迎回来", "歡迎回來", "다시 오신 것을 환영합니다", "おかえりなさい"),
+        "Publishing…" to listOf("Publishing…", "Inachapisha…", "Publication…", "جارٍ النشر…", "A publicar…", "Publicando…", "正在发布…", "正在發布…", "게시 중…", "公開中…"),
+        "Publish post" to listOf("Publish post", "Chapisha", "Publier", "نشر المنشور", "Publicar", "Publicar publicación", "发布帖子", "發布貼文", "게시물 게시", "投稿を公開"),
+        "Manage" to listOf("Manage", "Dhibiti", "Gérer", "إدارة", "Gerir", "Administrar", "管理", "管理", "관리", "管理"),
+        "Accept invite" to listOf("Accept invite", "Kubali mwaliko", "Accepter l’invitation", "قبول الدعوة", "Aceitar convite", "Aceptar invitación", "接受邀请", "接受邀請", "초대 수락", "招待を承諾"),
+        "Follow" to listOf("Follow", "Fuata", "Suivre", "متابعة", "Seguir", "Seguir", "关注", "追蹤", "팔로우", "フォロー"),
+        "Finish later" to listOf("Finish later", "Maliza baadaye", "Terminer plus tard", "إنهاء لاحقًا", "Terminar mais tarde", "Terminar más tarde", "稍后完成", "稍後完成", "나중에 완료", "後で完了"),
+        "Creating…" to listOf("Creating…", "Inaunda…", "Création…", "جارٍ الإنشاء…", "A criar…", "Creando…", "正在创建…", "正在建立…", "만드는 중…", "作成中…"),
+        "Create group" to listOf("Create group", "Unda kundi", "Créer un groupe", "إنشاء مجموعة", "Criar grupo", "Crear grupo", "创建群组", "建立群組", "그룹 만들기", "グループを作成"),
+        "Inviting…" to listOf("Inviting…", "Inaialika…", "Invitation…", "جارٍ إرسال الدعوة…", "A convidar…", "Invitando…", "正在邀请…", "正在邀請…", "초대 중…", "招待中…"),
+        "Open" to listOf("Open", "Fungua", "Ouvrir", "فتح", "Abrir", "Abrir", "打开", "開啟", "열기", "開く"),
+        "followers" to listOf("followers", "wafuasi", "abonnés", "متابعون", "seguidores", "seguidores", "位关注者", "位追蹤者", "팔로워", "フォロワー"),
+        "Private" to listOf("Private", "Faragha", "Privé", "خاص", "Privado", "Privado", "私密", "私人", "비공개", "非公開"),
+        "Anyone can discover and follow" to listOf("Anyone can discover and follow", "Mtu yeyote anaweza kugundua na kufuata", "Tout le monde peut découvrir et suivre", "يمكن للجميع اكتشاف القناة ومتابعتها", "Qualquer pessoa pode descobrir e seguir", "Cualquiera puede descubrir y seguir", "任何人都可以发现并关注", "任何人都可以探索並追蹤", "누구나 검색하고 팔로우할 수 있습니다", "誰でも見つけてフォローできます"),
+        "Only invited people can join" to listOf("Only invited people can join", "Watu walioalikwa pekee wanaweza kujiunga", "Seules les personnes invitées peuvent rejoindre", "يمكن للأشخاص المدعوين فقط الانضمام", "Só as pessoas convidadas podem participar", "Solo pueden unirse las personas invitadas", "仅受邀者可以加入", "只有受邀者可以加入", "초대받은 사람만 참여할 수 있습니다", "招待された人だけが参加できます"),
+        "Please wait…" to listOf("Please wait…", "Tafadhali subiri…", "Veuillez patienter…", "يرجى الانتظار…", "Aguarda…", "Espera…", "请稍候…", "請稍候…", "잠시 기다려 주세요…", "お待ちください…"),
+        "Create account" to listOf("Create account", "Fungua akaunti", "Créer un compte", "إنشاء حساب", "Criar conta", "Crear cuenta", "创建账户", "建立帳戶", "계정 만들기", "アカウントを作成"),
+        "Sign in" to listOf("Sign in", "Ingia", "Se connecter", "تسجيل الدخول", "Iniciar sessão", "Iniciar sesión", "登录", "登入", "로그인", "ログイン"),
+        "Enter your email address first." to listOf("Enter your email address first.", "Weka anwani yako ya barua pepe kwanza.", "Saisissez d’abord votre adresse e-mail.", "أدخل عنوان بريدك الإلكتروني أولًا.", "Introduz primeiro o teu endereço de e-mail.", "Primero introduce tu correo electrónico.", "请先输入电子邮件地址。", "請先輸入電子郵件地址。", "먼저 이메일 주소를 입력하세요.", "先にメールアドレスを入力してください。"),
+        "Password reset email sent. Check your inbox." to listOf("Password reset email sent. Check your inbox.", "Barua pepe ya kuweka upya nenosiri imetumwa. Angalia kisanduku pokezi.", "E-mail de réinitialisation envoyé. Consultez votre boîte de réception.", "تم إرسال رسالة إعادة تعيين كلمة المرور. تحقق من صندوق الوارد.", "Foi enviado um e-mail para redefinir a palavra-passe. Verifica a caixa de entrada.", "Se envió el correo para restablecer la contraseña. Revisa tu bandeja de entrada.", "密码重置邮件已发送。请检查收件箱。", "密碼重設郵件已寄出。請檢查收件匣。", "비밀번호 재설정 이메일을 보냈습니다. 받은 편지함을 확인하세요.", "パスワード再設定メールを送信しました。受信トレイを確認してください。"),
+        "Password reset couldn't be requested. Try again." to listOf("Password reset couldn't be requested. Try again.", "Ombi la kuweka upya nenosiri halikuweza kutumwa. Jaribu tena.", "Impossible de demander la réinitialisation du mot de passe. Réessayez.", "تعذر طلب إعادة تعيين كلمة المرور. حاول مرة أخرى.", "Não foi possível pedir a reposição da palavra-passe. Tenta novamente.", "No se pudo solicitar el restablecimiento de la contraseña. Inténtalo de nuevo.", "无法请求重置密码。请重试。", "無法提出重設密碼的要求。請再試一次。", "비밀번호 재설정을 요청할 수 없습니다. 다시 시도하세요.", "パスワードの再設定をリクエストできませんでした。もう一度お試しください。"),
+        "Password reset failed. Check your connection and try again." to listOf("Password reset failed. Check your connection and try again.", "Kuweka upya nenosiri kumeshindikana. Angalia muunganisho wako kisha ujaribu tena.", "Échec de la réinitialisation du mot de passe. Vérifiez votre connexion et réessayez.", "فشلت إعادة تعيين كلمة المرور. تحقق من اتصالك وحاول مرة أخرى.", "Falha ao redefinir a palavra-passe. Verifica a ligação e tenta novamente.", "No se pudo restablecer la contraseña. Comprueba la conexión e inténtalo de nuevo.", "密码重置失败。请检查网络连接后重试。", "密碼重設失敗。請檢查網路連線後再試一次。", "비밀번호 재설정에 실패했습니다. 연결을 확인하고 다시 시도하세요.", "パスワードの再設定に失敗しました。接続を確認して、もう一度お試しください。"),
+        "Unmute" to listOf("Unmute", "Washa sauti", "Rétablir le son", "إلغاء كتم الصوت", "Ativar som", "Activar sonido", "取消静音", "取消靜音", "음소거 해제", "ミュート解除"),
+        "Mute" to listOf("Mute", "Zima sauti", "Couper le son", "كتم الصوت", "Silenciar", "Silenciar", "静音", "靜音", "음소거", "ミュート"),
+        "Camera on" to listOf("Camera on", "Washa kamera", "Activer la caméra", "تشغيل الكاميرا", "Ligar câmara", "Encender cámara", "打开摄像头", "開啟相機", "카메라 켜기", "カメラをオン"),
+        "Camera off" to listOf("Camera off", "Zima kamera", "Désactiver la caméra", "إيقاف الكاميرا", "Desligar câmara", "Apagar cámara", "关闭摄像头", "關閉相機", "카메라 끄기", "カメラをオフ"),
+        "The call could not connect." to listOf("The call could not connect.", "Simu haikuweza kuunganishwa.", "L’appel n’a pas pu être connecté.", "تعذر الاتصال بالمكالمة.", "Não foi possível estabelecer a chamada.", "No se pudo conectar la llamada.", "无法连接通话。", "無法連線通話。", "통화를 연결할 수 없습니다.", "通話を接続できませんでした。"),
+        "Call ended" to listOf("Call ended", "Simu imekatika", "Appel terminé", "انتهت المكالمة", "Chamada terminada", "Llamada finalizada", "通话已结束", "通話已結束", "통화 종료", "通話が終了しました"),
+        "Already have an account? Sign in" to listOf("Already have an account? Sign in", "Tayari una akaunti? Ingia", "Vous avez déjà un compte ? Connectez-vous", "لديك حساب بالفعل؟ سجّل الدخول", "Já tens uma conta? Inicia sessão", "¿Ya tienes una cuenta? Inicia sesión", "已有账户？登录", "已經有帳戶？登入", "이미 계정이 있으신가요? 로그인", "すでにアカウントをお持ちですか？ログイン"),
+        "New to HangOwler? Create account" to listOf("New to HangOwler? Create account", "Mgeni HangOwler? Fungua akaunti", "Nouveau sur HangOwler ? Créez un compte", "جديد على HangOwler؟ أنشئ حسابًا", "Novo no HangOwler? Cria uma conta", "¿Nuevo en HangOwler? Crea una cuenta", "刚加入 HangOwler？创建账户", "初次使用 HangOwler？建立帳戶", "HangOwler가 처음이신가요? 계정 만들기", "HangOwlerは初めてですか？アカウントを作成"),
+        "Visible to everyone" to listOf("Visible to everyone", "Inaonekana kwa wote", "Visible par tout le monde", "مرئي للجميع", "Visível para todos", "Visible para todos", "所有人可见", "所有人都能看到", "모두에게 표시", "全員に公開"),
+        "Hidden from everyone" to listOf("Hidden from everyone", "Imefichwa kwa wote", "Masqué pour tout le monde", "مخفي عن الجميع", "Oculto para todos", "Oculto para todos", "对所有人隐藏", "對所有人隱藏", "모두에게 숨김", "全員に非公開"),
+        "Blocked users couldn't load." to listOf("Blocked users couldn't load.", "Watumiaji waliozuiwa hawakuweza kupakiwa.", "Impossible de charger les utilisateurs bloqués.", "تعذر تحميل المستخدمين المحظورين.", "Não foi possível carregar os utilizadores bloqueados.", "No se pudieron cargar los usuarios bloqueados.", "无法加载已屏蔽用户。", "無法載入已封鎖的使用者。", "차단된 사용자를 불러오지 못했습니다.", "ブロックしたユーザーを読み込めませんでした。"),
+        "HangOwler member" to listOf("HangOwler member", "Mwanachama wa HangOwler", "Membre HangOwler", "عضو في HangOwler", "Membro do HangOwler", "Miembro de HangOwler", "HangOwler 成员", "HangOwler 成員", "HangOwler 회원", "HangOwlerメンバー"),
+        "Save changes" to listOf("Save changes", "Hifadhi mabadiliko", "Enregistrer les modifications", "حفظ التغييرات", "Guardar alterações", "Guardar cambios", "保存更改", "儲存變更", "변경사항 저장", "変更を保存"),
+        "Refreshing…" to listOf("Refreshing…", "Inasasisha…", "Actualisation…", "جارٍ التحديث…", "A atualizar…", "Actualizando…", "正在刷新…", "正在重新整理…", "새로고침 중…", "更新中…"),
+        "Refresh profile" to listOf("Refresh profile", "Onyesha upya wasifu", "Actualiser le profil", "تحديث الملف الشخصي", "Atualizar perfil", "Actualizar perfil", "刷新个人资料", "重新整理個人檔案", "프로필 새로고침", "プロフィールを更新"),
+        "Continue" to listOf("Continue", "Endelea", "Continuer", "متابعة", "Continuar", "Continuar", "继续", "繼續", "계속", "続行"),
+        "Search messages" to listOf("Search messages", "Tafuta ujumbe", "Rechercher des messages", "البحث في الرسائل", "Pesquisar mensagens", "Buscar mensajes", "搜索消息", "搜尋訊息", "메시지 검색", "メッセージを検索"),
+        "All messages" to listOf("All messages", "Ujumbe wote", "Tous les messages", "كل الرسائل", "Todas as mensagens", "Todos los mensajes", "全部消息", "所有訊息", "모든 메시지", "すべてのメッセージ"),
+        "No pinned messages" to listOf("No pinned messages", "Hakuna ujumbe uliobandikwa", "Aucun message épinglé", "لا توجد رسائل مثبتة", "Não há mensagens fixadas", "No hay mensajes fijados", "没有置顶消息", "沒有置頂訊息", "고정된 메시지가 없습니다", "固定されたメッセージはありません"),
+        "No messages match your search" to listOf("No messages match your search", "Hakuna ujumbe unaolingana na utafutaji wako", "Aucun message ne correspond à votre recherche", "لا توجد رسائل تطابق بحثك", "Nenhuma mensagem corresponde à tua pesquisa", "Ningún mensaje coincide con tu búsqueda", "没有符合搜索条件的消息", "沒有符合搜尋條件的訊息", "검색과 일치하는 메시지가 없습니다", "検索に一致するメッセージはありません"),
+        "Pin message" to listOf("Pin message", "Bandika ujumbe", "Épingler le message", "تثبيت الرسالة", "Fixar mensagem", "Fijar mensaje", "置顶消息", "釘選訊息", "메시지 고정", "メッセージを固定"),
+        "Unpin message" to listOf("Unpin message", "Ondoa ujumbe uliobandikwa", "Désépingler le message", "إلغاء تثبيت الرسالة", "Desafixar mensagem", "Desfijar mensaje", "取消置顶消息", "取消釘選訊息", "메시지 고정 해제", "メッセージの固定を解除"),
+        "Share my current location" to listOf("Share my current location", "Shiriki eneo langu la sasa", "Partager ma position actuelle", "مشاركة موقعي الحالي", "Partilhar a minha localização atual", "Compartir mi ubicación actual", "分享我的当前位置", "分享我的目前位置", "현재 위치 공유", "現在地を共有"),
+        "Members could not load." to listOf("Members could not load.", "Wanachama hawakuweza kupakiwa.", "Impossible de charger les membres.", "تعذر تحميل الأعضاء.", "Não foi possível carregar os membros.", "No se pudieron cargar los miembros.", "无法加载成员。", "無法載入成員。", "멤버를 불러오지 못했습니다.", "メンバーを読み込めませんでした。"),
+        "Sign in to find people" to listOf("Sign in to find people", "Ingia ili kutafuta watu", "Connectez-vous pour trouver des personnes", "سجّل الدخول للعثور على أشخاص", "Inicia sessão para encontrar pessoas", "Inicia sesión para encontrar personas", "登录以查找用户", "登入以尋找使用者", "사람을 찾으려면 로그인하세요", "ログインしてユーザーを検索してください"),
+        "Your contacts and HangOwler user search will appear after you sign in." to listOf("Your contacts and HangOwler user search will appear after you sign in.", "Mawasiliano yako na utafutaji wa watumiaji wa HangOwler vitaonekana baada ya kuingia.", "Vos contacts et la recherche d’utilisateurs HangOwler apparaîtront après connexion.", "ستظهر جهات اتصالك والبحث عن مستخدمي HangOwler بعد تسجيل الدخول.", "Os teus contactos e a pesquisa de utilizadores HangOwler aparecerão após iniciares sessão.", "Tus contactos y la búsqueda de usuarios de HangOwler aparecerán cuando inicies sesión.", "登录后即可查看联系人并搜索 HangOwler 用户。", "登入後即可查看聯絡人並搜尋 HangOwler 使用者。", "로그인하면 연락처와 HangOwler 사용자 검색이 표시됩니다.", "ログインすると連絡先とHangOwlerユーザー検索が表示されます。"),
+        "Find your people" to listOf("Find your people", "Tafuta watu wako", "Trouvez vos contacts", "اعثر على معارفك", "Encontra as tuas pessoas", "Encuentra a tu gente", "寻找联系人", "尋找你的聯絡人", "사람 찾기", "連絡先を探す"),
+        "Search by a public HangOwler username. Email addresses are never used as public usernames." to listOf("Search by a public HangOwler username. Email addresses are never used as public usernames.", "Tafuta kwa jina la mtumiaji la HangOwler la umma. Barua pepe hazitumiki kama majina ya umma.", "Recherchez avec un nom d’utilisateur public HangOwler. Les adresses e-mail ne sont jamais des noms publics.", "ابحث باستخدام اسم مستخدم عام على HangOwler. لا تُستخدم عناوين البريد الإلكتروني كأسماء عامة.", "Pesquisa por um nome de utilizador público do HangOwler. Os e-mails nunca são usados como nomes públicos.", "Busca con un nombre de usuario público de HangOwler. Los correos nunca se usan como nombres públicos.", "使用公开的 HangOwler 用户名搜索。电子邮件地址不会用作公开用户名。", "使用公開的 HangOwler 使用者名稱搜尋。電子郵件地址不會作為公開名稱。", "공개 HangOwler 사용자 이름으로 검색하세요. 이메일 주소는 공개 사용자 이름으로 사용되지 않습니다.", "公開HangOwlerユーザー名で検索してください。メールアドレスが公開ユーザー名として使われることはありません。"),
+        "Search failed" to listOf("Search failed", "Utafutaji umeshindikana", "Échec de la recherche", "فشل البحث", "A pesquisa falhou", "La búsqueda falló", "搜索失败", "搜尋失敗", "검색 실패", "検索に失敗しました"),
+        "No users found" to listOf("No users found", "Hakuna watumiaji waliopatikana", "Aucun utilisateur trouvé", "لم يتم العثور على مستخدمين", "Nenhum utilizador encontrado", "No se encontraron usuarios", "未找到用户", "找不到使用者", "사용자를 찾을 수 없습니다", "ユーザーが見つかりません"),
+        "Try another username. Only discoverable HangOwler accounts appear here." to listOf("Try another username. Only discoverable HangOwler accounts appear here.", "Jaribu jina jingine. Akaunti za HangOwler zinazoweza kugunduliwa pekee ndizo huonekana hapa.", "Essayez un autre nom. Seuls les comptes HangOwler visibles apparaissent ici.", "جرّب اسم مستخدم آخر. تظهر هنا فقط حسابات HangOwler القابلة للاكتشاف.", "Tenta outro nome. Só aparecem aqui contas HangOwler que podem ser descobertas.", "Prueba otro nombre. Aquí solo aparecen cuentas de HangOwler visibles.", "试试其他用户名。这里只显示可被发现的 HangOwler 账户。", "請嘗試其他使用者名稱。此處只會顯示可供搜尋的 HangOwler 帳戶。", "다른 사용자 이름을 시도하세요. 검색 가능한 HangOwler 계정만 여기에 표시됩니다.", "別のユーザー名をお試しください。ここには検索可能なHangOwlerアカウントのみ表示されます。"),
+        "Try again." to listOf("Try again.", "Jaribu tena.", "Réessayez.", "حاول مرة أخرى.", "Tenta novamente.", "Inténtalo de nuevo.", "请重试。", "請再試一次。", "다시 시도하세요.", "もう一度お試しください。"),
+        "Invite group members" to listOf("Invite group members", "Alika wanachama wa kundi", "Inviter des membres au groupe", "دعوة أعضاء المجموعة", "Convidar membros para o grupo", "Invitar miembros al grupo", "邀请群组成员", "邀請群組成員", "그룹 멤버 초대", "グループメンバーを招待"),
+        "Account creation failed. Check your details and try again." to listOf("Account creation failed. Check your details and try again.", "Kufungua akaunti kumeshindikana. Angalia taarifa zako kisha ujaribu tena.", "Échec de la création du compte. Vérifiez vos informations et réessayez.", "تعذر إنشاء الحساب. تحقق من بياناتك وحاول مرة أخرى.", "Não foi possível criar a conta. Verifica os teus dados e tenta novamente.", "No se pudo crear la cuenta. Comprueba tus datos e inténtalo de nuevo.", "账户创建失败。请检查填写的信息后重试。", "建立帳戶失敗。請檢查資料後再試一次。", "계정을 만들지 못했습니다. 정보를 확인하고 다시 시도하세요.", "アカウントを作成できませんでした。入力内容を確認して、もう一度お試しください。"),
+        "Your account was created, but the verification email couldn't be sent. Try signing in to resend it." to listOf("Your account was created, but the verification email couldn't be sent. Try signing in to resend it.", "Akaunti yako imeundwa, lakini barua pepe ya uthibitishaji haikutumwa. Jaribu kuingia ili kuituma tena.", "Votre compte a été créé, mais l’e-mail de vérification n’a pas pu être envoyé. Connectez-vous pour le renvoyer.", "تم إنشاء حسابك، لكن تعذر إرسال رسالة التحقق. حاول تسجيل الدخول لإعادة إرسالها.", "A tua conta foi criada, mas não foi possível enviar o e-mail de verificação. Inicia sessão para o reenviar.", "Tu cuenta se creó, pero no se pudo enviar el correo de verificación. Inicia sesión para volver a enviarlo.", "账户已创建，但验证邮件发送失败。请尝试登录以重新发送。", "帳戶已建立，但驗證郵件未能寄出。請嘗試登入以重新寄送。", "계정이 생성되었지만 인증 이메일을 보내지 못했습니다. 다시 보내려면 로그인을 시도하세요.", "アカウントは作成されましたが、確認メールを送信できませんでした。再送するにはログインしてください。"),
+        "Your email is not verified and another verification email couldn't be sent." to listOf("Your email is not verified and another verification email couldn't be sent.", "Barua pepe yako haijathibitishwa na barua pepe nyingine ya uthibitishaji haikuweza kutumwa.", "Votre adresse e-mail n’est pas vérifiée et un nouvel e-mail de vérification n’a pas pu être envoyé.", "لم يتم التحقق من بريدك الإلكتروني وتعذر إرسال رسالة تحقق أخرى.", "O teu e-mail não foi verificado e não foi possível enviar outro e-mail de verificação.", "Tu correo no está verificado y no se pudo enviar otro correo de verificación.", "你的邮箱尚未验证，且无法再次发送验证邮件。", "你的電子郵件尚未驗證，而且無法再次寄送驗證郵件。", "이메일이 인증되지 않았으며 인증 이메일을 다시 보내지 못했습니다.", "メールアドレスが未確認で、確認メールを再送信できませんでした。"),
+        "Something went wrong. Check your connection and try again." to listOf("Something went wrong. Check your connection and try again.", "Hitilafu imetokea. Angalia muunganisho wako kisha ujaribu tena.", "Une erreur s’est produite. Vérifiez votre connexion et réessayez.", "حدث خطأ ما. تحقق من اتصالك وحاول مرة أخرى.", "Ocorreu um erro. Verifica a ligação e tenta novamente.", "Algo salió mal. Comprueba tu conexión e inténtalo de nuevo.", "发生错误。请检查网络连接后重试。", "發生錯誤。請檢查網路連線後再試一次。", "문제가 발생했습니다. 연결을 확인하고 다시 시도하세요.", "問題が発生しました。接続を確認して、もう一度お試しください。"),
+        "Appearance" to listOf("Appearance", "Mwonekano", "Apparence", "المظهر", "Aparência", "Apariencia", "外观", "外觀", "화면 모드", "外観"),
+        "Choose how HangOwler looks on this device." to listOf("Choose how HangOwler looks on this device.", "Chagua mwonekano wa HangOwler kwenye kifaa hiki.", "Choisissez l’apparence de HangOwler sur cet appareil.", "اختر مظهر HangOwler على هذا الجهاز.", "Escolhe o aspeto do HangOwler neste dispositivo.", "Elige el aspecto de HangOwler en este dispositivo.", "选择 HangOwler 在此设备上的外观。", "選擇 HangOwler 在此裝置上的外觀。", "이 기기에서 HangOwler의 화면 모드를 선택하세요.", "この端末での HangOwler の表示方法を選択します。"),
+        "System default" to listOf("System default", "Chaguo-msingi la mfumo", "Par défaut du système", "إعداد النظام الافتراضي", "Predefinição do sistema", "Predeterminado del sistema", "跟随系统", "跟隨系統", "시스템 기본값", "システム設定に従う"),
+        "Light mode" to listOf("Light mode", "Hali ya mwanga", "Mode clair", "الوضع الفاتح", "Modo claro", "Modo claro", "浅色模式", "淺色模式", "라이트 모드", "ライトモード"),
+        "Dark mode" to listOf("Dark mode", "Hali ya giza", "Mode sombre", "الوضع الداكن", "Modo escuro", "Modo oscuro", "深色模式", "深色模式", "다크 모드", "ダークモード"),
+        "System default follows your device appearance setting." to listOf("System default follows your device appearance setting.", "Chaguo-msingi la mfumo hufuata mpangilio wa mwonekano wa kifaa chako.", "Le mode par défaut suit le réglage d’apparence de votre appareil.", "يتبع الإعداد الافتراضي إعداد المظهر في جهازك.", "A predefinição do sistema segue a aparência definida no dispositivo.", "El modo predeterminado sigue el ajuste de apariencia de tu dispositivo.", "跟随系统会使用设备当前的外观设置。", "跟隨系統會使用裝置目前的外觀設定。", "시스템 기본값은 기기의 화면 설정을 따릅니다.", "システム設定に従う場合、端末の外観設定が適用されます。"),
+        "Privacy settings couldn't load." to listOf("Privacy settings couldn't load.", "Mipangilio ya faragha haikuweza kupakiwa.", "Impossible de charger les paramètres de confidentialité.", "تعذر تحميل إعدادات الخصوصية.", "Não foi possível carregar as definições de privacidade.", "No se pudo cargar la configuración de privacidad.", "无法加载隐私设置。", "無法載入隱私設定。", "개인정보 설정을 불러오지 못했습니다.", "プライバシー設定を読み込めませんでした。"),
+        "Privacy setting saved." to listOf("Privacy setting saved.", "Mpangilio wa faragha umehifadhiwa.", "Paramètre de confidentialité enregistré.", "تم حفظ إعداد الخصوصية.", "Definição de privacidade guardada.", "Se guardó la configuración de privacidad.", "隐私设置已保存。", "隱私設定已儲存。", "개인정보 설정을 저장했습니다.", "プライバシー設定を保存しました。"),
+        "Your privacy setting couldn't be saved." to listOf("Your privacy setting couldn't be saved.", "Mpangilio wako wa faragha haukuweza kuhifadhiwa.", "Impossible d’enregistrer votre paramètre de confidentialité.", "تعذر حفظ إعداد الخصوصية.", "Não foi possível guardar a tua definição de privacidade.", "No se pudo guardar tu configuración de privacidad.", "无法保存隐私设置。", "無法儲存隱私設定。", "개인정보 설정을 저장하지 못했습니다.", "プライバシー設定を保存できませんでした。"),
+        "Sign out failed. Please try again." to listOf("Sign out failed. Please try again.", "Kuondoka kumeshindikana. Tafadhali jaribu tena.", "Échec de la déconnexion. Veuillez réessayer.", "فشل تسجيل الخروج. يرجى المحاولة مرة أخرى.", "Falha ao terminar sessão. Tenta novamente.", "No se pudo cerrar sesión. Inténtalo de nuevo.", "退出登录失败。请重试。", "登出失敗。請再試一次。", "로그아웃에 실패했습니다. 다시 시도하세요.", "ログアウトできませんでした。もう一度お試しください。"),
+        "Profile saved." to listOf("Profile saved.", "Wasifu umehifadhiwa.", "Profil enregistré.", "تم حفظ الملف الشخصي.", "Perfil guardado.", "Perfil guardado.", "个人资料已保存。", "個人檔案已儲存。", "프로필을 저장했습니다.", "プロフィールを保存しました。"),
+        "That username couldn't be saved. Try another one." to listOf("That username couldn't be saved. Try another one.", "Jina hilo la mtumiaji halikuweza kuhifadhiwa. Jaribu jingine.", "Impossible d’enregistrer ce nom d’utilisateur. Essayez-en un autre.", "تعذر حفظ اسم المستخدم هذا. جرّب اسمًا آخر.", "Não foi possível guardar esse nome de utilizador. Tenta outro.", "No se pudo guardar ese nombre de usuario. Prueba con otro.", "无法保存该用户名。请尝试其他用户名。", "無法儲存此使用者名稱。請嘗試其他名稱。", "해당 사용자 이름을 저장할 수 없습니다. 다른 이름을 시도하세요.", "そのユーザー名を保存できませんでした。別の名前をお試しください。"),
+        "Username setup failed. Check your connection and try again." to listOf("Username setup failed. Check your connection and try again.", "Kuweka jina la mtumiaji kumeshindikana. Angalia muunganisho kisha ujaribu tena.", "Échec de la configuration du nom d’utilisateur. Vérifiez votre connexion et réessayez.", "تعذر إعداد اسم المستخدم. تحقق من اتصالك وحاول مرة أخرى.", "Falha ao definir o nome de utilizador. Verifica a ligação e tenta novamente.", "No se pudo configurar el nombre de usuario. Comprueba la conexión e inténtalo de nuevo.", "用户名设置失败。请检查网络连接后重试。", "使用者名稱設定失敗。請檢查網路連線後再試一次。", "사용자 이름 설정에 실패했습니다. 연결을 확인하고 다시 시도하세요.", "ユーザー名を設定できませんでした。接続を確認して、もう一度お試しください。"),
+        "Calling" to listOf("Calling", "Inapiga", "Appel en cours", "جارٍ الاتصال", "A chamar", "Llamando", "正在呼叫", "正在撥打", "전화 거는 중", "発信中"),
+        "Connecting" to listOf("Connecting", "Inaunganisha", "Connexion…", "جارٍ الاتصال", "A ligar…", "Conectando…", "正在连接", "正在連線", "연결 중", "接続中"),
+        "Connected" to listOf("Connected", "Imeunganishwa", "Connecté", "متصل", "Ligado", "Conectado", "已连接", "已連線", "연결됨", "接続済み"),
+        "Reconnecting" to listOf("Reconnecting", "Inaunganisha tena", "Reconnexion…", "جارٍ إعادة الاتصال", "A restabelecer ligação…", "Reconectando…", "正在重新连接", "正在重新連線", "다시 연결 중", "再接続中"),
+        "Choose your username" to listOf("Choose your username", "Chagua jina lako la mtumiaji", "Choisissez votre nom d’utilisateur", "اختر اسم المستخدم", "Escolhe o teu nome de utilizador", "Elige tu nombre de usuario", "选择你的用户名", "選擇你的使用者名稱", "사용자 이름 선택", "ユーザー名を選択"),
+        "Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private." to listOf("Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private.", "Unahitaji jina la mtumiaji kabla ya kutumia HangOwler. Tumia herufi, nambari au alama ya chini 3–24. Barua pepe yako ni ya faragha.", "Un nom d’utilisateur est obligatoire pour utiliser HangOwler. Utilisez 3 à 24 lettres, chiffres ou traits de soulignement. Votre e-mail reste privé.", "اسم المستخدم مطلوب قبل استخدام HangOwler. استخدم من 3 إلى 24 حرفًا أو رقمًا أو شرطة سفلية. بريدك الإلكتروني خاص.", "É obrigatório escolher um nome de utilizador antes de usar o HangOwler. Usa 3 a 24 letras, números ou underscores. O teu e-mail é privado.", "Debes elegir un nombre de usuario para usar HangOwler. Usa entre 3 y 24 letras, números o guiones bajos. Tu correo es privado.", "使用 HangOwler 前必须设置用户名。请使用 3–24 个字母、数字或下划线。你的邮箱是私密的。", "使用 HangOwler 前必須設定使用者名稱。請使用 3–24 個字母、數字或底線。你的電子郵件是私密的。", "HangOwler를 사용하려면 사용자 이름이 필요합니다. 영문자, 숫자 또는 밑줄을 3~24자로 사용하세요. 이메일은 비공개입니다.", "HangOwlerを利用するにはユーザー名が必要です。英字、数字、アンダースコアを3〜24文字で入力してください。メールアドレスは非公開です。"),
+        "Could not get a current location. Check that Location is enabled and try again." to listOf("Could not get a current location. Check that Location is enabled and try again.", "Haikuweza kupata eneo la sasa. Hakikisha huduma ya Mahali imewashwa kisha ujaribu tena.", "Impossible d’obtenir votre position actuelle. Vérifiez que la localisation est activée et réessayez.", "تعذر تحديد موقعك الحالي. تحقق من تفعيل الموقع وحاول مرة أخرى.", "Não foi possível obter a localização atual. Confirma se a localização está ativada e tenta novamente.", "No se pudo obtener la ubicación actual. Comprueba que la ubicación esté activada e inténtalo de nuevo.", "无法获取当前位置。请检查是否已开启定位服务，然后重试。", "無法取得目前位置。請確認定位功能已開啟，然後再試一次。", "현재 위치를 가져오지 못했습니다. 위치 서비스가 켜져 있는지 확인하고 다시 시도하세요.", "現在地を取得できませんでした。位置情報が有効か確認して、もう一度お試しください。"),
+        "Your location is shared for up to 60 minutes." to listOf("Your location is shared for up to 60 minutes.", "Eneo lako limeshirikiwa kwa hadi dakika 60.", "Votre position est partagée pendant 60 minutes maximum.", "تمت مشاركة موقعك لمدة تصل إلى 60 دقيقة.", "A tua localização é partilhada por até 60 minutos.", "Tu ubicación se comparte durante un máximo de 60 minutos.", "你的位置最多共享 60 分钟。", "你的位置最多分享 60 分鐘。", "현재 위치가 최대 60분 동안 공유됩니다.", "現在地は最大60分間共有されます。"),
+        "Location permission was declined. No location was shared." to listOf("Location permission was declined. No location was shared.", "Ruhusa ya eneo imekataliwa. Hakuna eneo lililoshirikiwa.", "L’autorisation de localisation a été refusée. Aucune position n’a été partagée.", "تم رفض إذن الموقع. لم تتم مشاركة أي موقع.", "A permissão de localização foi recusada. Nenhuma localização foi partilhada.", "Se rechazó el permiso de ubicación. No se compartió ninguna ubicación.", "定位权限已被拒绝。未共享任何位置。", "定位權限遭到拒絕。未分享任何位置。", "위치 권한이 거부되었습니다. 위치가 공유되지 않았습니다.", "位置情報の許可が拒否されました。位置情報は共有されていません。"),
+        "Request sent. Wait for at least one recipient to approve before sharing." to listOf("Request sent. Wait for at least one recipient to approve before sharing.", "Ombi limetumwa. Subiri angalau mpokeaji mmoja aidhinishe kabla ya kushiriki eneo.", "Demande envoyée. Attendez qu’au moins un destinataire l’approuve avant de partager votre position.", "تم إرسال الطلب. انتظر موافقة مستلم واحد على الأقل قبل مشاركة الموقع.", "Pedido enviado. Aguarda que pelo menos um destinatário aprove antes de partilhares a localização.", "Solicitud enviada. Espera a que al menos un destinatario la apruebe antes de compartir la ubicación.", "请求已发送。请等待至少一位接收者批准后再共享位置。", "已送出請求。請至少等待一位接收者核准後再分享位置。", "요청을 보냈습니다. 위치를 공유하기 전에 수신자 한 명 이상이 승인할 때까지 기다리세요.", "リクエストを送信しました。位置情報を共有する前に、少なくとも1人の受信者が承認するまでお待ちください。"),
+        "Request declined." to listOf("Request declined.", "Ombi limekataliwa.", "Demande refusée.", "تم رفض الطلب.", "Pedido recusado.", "Solicitud rechazada.", "请求已拒绝。", "請求已拒絕。", "요청이 거부되었습니다.", "リクエストは拒否されました。"),
+        "Approved. Their location will appear here if they choose to share." to listOf("Approved. Their location will appear here if they choose to share.", "Imeidhinishwa. Eneo lao litaonekana hapa wakichagua kulishiriki.", "Approuvé. Sa position apparaîtra ici si cette personne choisit de la partager.", "تمت الموافقة. سيظهر موقعهم هنا إذا اختاروا مشاركته.", "Aprovado. A localização dessa pessoa aparecerá aqui se ela optar por partilhá-la.", "Aprobado. Su ubicación aparecerá aquí si decide compartirla.", "已批准。如果对方选择共享，位置将显示在这里。", "已核准。如果對方選擇分享，位置就會顯示在這裡。", "승인되었습니다. 상대방이 공유하기로 선택하면 위치가 여기에 표시됩니다.", "承認されました。相手が共有を選択すると、ここに位置情報が表示されます。"),
+        "Location sharing stopped." to listOf("Location sharing stopped.", "Kushiriki eneo kumesimamishwa.", "Le partage de position a été arrêté.", "تم إيقاف مشاركة الموقع.", "A partilha de localização foi interrompida.", "Se detuvo el uso compartido de la ubicación.", "位置共享已停止。", "位置分享已停止。", "위치 공유가 중지되었습니다.", "位置情報の共有を停止しました。"),
+        "Couldn't follow this channel. Check your connection and try again." to listOf("Couldn't follow this channel. Check your connection and try again.", "Imeshindikana kufuata chaneli hii. Angalia muunganisho kisha ujaribu tena.", "Impossible de suivre cette chaîne. Vérifiez votre connexion et réessayez.", "تعذرت متابعة هذه القناة. تحقق من اتصالك وحاول مرة أخرى.", "Não foi possível seguir este canal. Verifica a ligação e tenta novamente.", "No se pudo seguir este canal. Comprueba tu conexión e inténtalo de nuevo.", "无法关注此频道。请检查网络连接后重试。", "無法追蹤此頻道。請檢查網路連線後再試一次。", "이 채널을 팔로우하지 못했습니다. 연결을 확인하고 다시 시도하세요.", "このチャンネルをフォローできませんでした。接続を確認して、もう一度お試しください。"),
+        "Couldn't leave this channel. Check your connection and try again." to listOf("Couldn't leave this channel. Check your connection and try again.", "Imeshindikana kuondoka kwenye chaneli hii. Angalia muunganisho kisha ujaribu tena.", "Impossible de quitter cette chaîne. Vérifiez votre connexion et réessayez.", "تعذر مغادرة هذه القناة. تحقق من اتصالك وحاول مرة أخرى.", "Não foi possível sair deste canal. Verifica a ligação e tenta novamente.", "No se pudo salir de este canal. Comprueba tu conexión e inténtalo de nuevo.", "无法退出此频道。请检查网络连接后重试。", "無法離開此頻道。請檢查網路連線後再試一次。", "이 채널에서 나가지 못했습니다. 연결을 확인하고 다시 시도하세요.", "このチャンネルから退出できませんでした。接続を確認して、もう一度お試しください。"),
+        "Couldn't send the channel invitation. Try again." to listOf("Couldn't send the channel invitation. Try again.", "Imeshindikana kutuma mwaliko wa chaneli. Jaribu tena.", "Impossible d’envoyer l’invitation à la chaîne. Réessayez.", "تعذر إرسال دعوة القناة. حاول مرة أخرى.", "Não foi possível enviar o convite do canal. Tenta novamente.", "No se pudo enviar la invitación al canal. Inténtalo de nuevo.", "无法发送频道邀请。请重试。", "無法傳送頻道邀請。請再試一次。", "채널 초대를 보내지 못했습니다. 다시 시도하세요.", "チャンネルへの招待を送信できませんでした。もう一度お試しください。"),
+        "Post was published, but the feed couldn't refresh." to listOf("Post was published, but the feed couldn't refresh.", "Chapisho limechapishwa, lakini mpasho haukuweza kuonyeshwa upya.", "La publication a été publiée, mais le fil n’a pas pu être actualisé.", "تم نشر المنشور، لكن تعذر تحديث الخلاصة.", "A publicação foi publicada, mas não foi possível atualizar o feed.", "La publicación se publicó, pero no se pudo actualizar el feed.", "帖子已发布，但无法刷新动态。", "貼文已發布，但無法重新整理動態。", "게시물이 게시되었지만 피드를 새로 고치지 못했습니다.", "投稿は公開されましたが、フィードを更新できませんでした。"),
+        "Couldn't publish the post. Check your connection and try again." to listOf("Couldn't publish the post. Check your connection and try again.", "Imeshindikana kuchapisha chapisho. Angalia muunganisho kisha ujaribu tena.", "Impossible de publier la publication. Vérifiez votre connexion et réessayez.", "تعذر نشر المنشور. تحقق من اتصالك وحاول مرة أخرى.", "Não foi possível publicar a mensagem. Verifica a ligação e tenta novamente.", "No se pudo publicar la publicación. Comprueba tu conexión e inténtalo de nuevo.", "无法发布帖子。请检查网络连接后重试。", "無法發布貼文。請檢查網路連線後再試一次。", "게시물을 게시하지 못했습니다. 연결을 확인하고 다시 시도하세요.", "投稿を公開できませんでした。接続を確認して、もう一度お試しください。"),
+        "This user couldn't be unblocked." to listOf("This user couldn't be unblocked.", "Mtumiaji huyu hakuweza kuondolewa kwenye orodha ya waliozuiwa.", "Impossible de débloquer cet utilisateur.", "تعذر إلغاء حظر هذا المستخدم.", "Não foi possível desbloquear este utilizador.", "No se pudo desbloquear a este usuario.", "无法取消屏蔽此用户。", "無法解除封鎖此使用者。", "이 사용자의 차단을 해제하지 못했습니다.", "このユーザーのブロックを解除できませんでした。"),
+        "Couldn't create the group. Check your connection and try again." to listOf("Couldn't create the group. Check your connection and try again.", "Imeshindikana kuunda kikundi. Angalia muunganisho kisha ujaribu tena.", "Impossible de créer le groupe. Vérifiez votre connexion et réessayez.", "تعذر إنشاء المجموعة. تحقق من اتصالك وحاول مرة أخرى.", "Não foi possível criar o grupo. Verifica a ligação e tenta novamente.", "No se pudo crear el grupo. Comprueba tu conexión e inténtalo de nuevo.", "无法创建群组。请检查网络连接后重试。", "無法建立群組。請檢查網路連線後再試一次。", "그룹을 만들지 못했습니다. 연결을 확인하고 다시 시도하세요.", "グループを作成できませんでした。接続を確認して、もう一度お試しください。"),
+        "Couldn't invite this member. Try again." to listOf("Couldn't invite this member. Try again.", "Imeshindikana kumwalika mwanachama huyu. Jaribu tena.", "Impossible d’inviter ce membre. Réessayez.", "تعذرت دعوة هذا العضو. حاول مرة أخرى.", "Não foi possível convidar este membro. Tenta novamente.", "No se pudo invitar a este miembro. Inténtalo de nuevo.", "无法邀请此成员。请重试。", "無法邀請此成員。請再試一次。", "이 회원을 초대하지 못했습니다. 다시 시도하세요.", "このメンバーを招待できませんでした。もう一度お試しください。"),
+        "Getting things ready" to listOf("Getting things ready", "Tunaandaa kila kitu", "Préparation en cours", "جارٍ تجهيز كل شيء", "A preparar tudo", "Preparando todo", "正在准备", "正在準備", "준비 중", "準備しています"),
+        "Connecting securely to your account…" to listOf("Connecting securely to your account…", "Inaunganisha akaunti yako kwa usalama…", "Connexion sécurisée à votre compte…", "جارٍ الاتصال بحسابك بأمان…", "A ligar à tua conta em segurança…", "Conectando de forma segura a tu cuenta…", "正在安全连接到账户…", "正在安全連線至你的帳戶…", "계정에 안전하게 연결하는 중…", "アカウントに安全に接続しています…"),
+        "Couldn’t load your account" to listOf("Couldn’t load your account", "Imeshindwa kupakia akaunti yako", "Impossible de charger votre compte", "تعذر تحميل حسابك", "Não foi possível carregar a tua conta", "No se pudo cargar tu cuenta", "无法加载你的账户", "無法載入你的帳戶", "계정을 불러오지 못했습니다", "アカウントを読み込めませんでした"),
+        "Check your connection and try again." to listOf("Check your connection and try again.", "Angalia muunganisho wako kisha ujaribu tena.", "Vérifiez votre connexion et réessayez.", "تحقق من اتصالك وحاول مرة أخرى.", "Verifica a ligação e tenta novamente.", "Comprueba tu conexión e inténtalo de nuevo.", "请检查网络连接后重试。", "請檢查網路連線後再試一次。", "연결을 확인하고 다시 시도하세요.", "接続を確認して、もう一度お試しください。"),
+        "Account unavailable" to listOf("Account unavailable", "Akaunti haipatikani", "Compte indisponible", "الحساب غير متاح", "Conta indisponível", "Cuenta no disponible", "账户不可用", "帳戶無法使用", "계정을 사용할 수 없습니다", "アカウントを利用できません"),
+        "Loading conversations" to listOf("Loading conversations", "Inapakia mazungumzo", "Chargement des conversations", "جارٍ تحميل المحادثات", "A carregar conversas", "Cargando conversaciones", "正在加载聊天", "正在載入聊天", "대화를 불러오는 중", "会話を読み込んでいます"),
+        "Your account is connected. Getting your chats…" to listOf("Your account is connected. Getting your chats…", "Akaunti yako imeunganishwa. Inatafuta mazungumzo yako…", "Votre compte est connecté. Récupération des conversations…", "تم الاتصال بحسابك. جارٍ جلب محادثاتك…", "A tua conta está ligada. A obter as conversas…", "Tu cuenta está conectada. Cargando tus chats…", "账户已连接。正在获取聊天…", "帳戶已連線。正在取得聊天…", "계정이 연결되었습니다. 대화를 가져오는 중…", "アカウントに接続しました。チャットを取得しています…"),
+        "Chats aren’t ready" to listOf("Chats aren’t ready", "Mazungumzo hayako tayari", "Les discussions ne sont pas prêtes", "المحادثات غير جاهزة", "As conversas ainda não estão prontas", "Los chats aún no están listos", "聊天尚未准备好", "聊天尚未就緒", "대화가 아직 준비되지 않았습니다", "チャットの準備ができていません"),
+        "We couldn’t retrieve your conversations." to listOf("We couldn’t retrieve your conversations.", "Hatukuweza kupata mazungumzo yako.", "Nous n’avons pas pu récupérer vos conversations.", "تعذر استرداد محادثاتك.", "Não foi possível obter as tuas conversas.", "No pudimos recuperar tus conversaciones.", "无法获取你的聊天记录。", "無法取得你的聊天內容。", "대화를 가져오지 못했습니다.", "会話を取得できませんでした。"),
+        "Chats unavailable" to listOf("Chats unavailable", "Mazungumzo hayapatikani", "Discussions indisponibles", "المحادثات غير متاحة", "Conversas indisponíveis", "Chats no disponibles", "聊天不可用", "聊天無法使用", "대화를 사용할 수 없습니다", "チャットを利用できません"),
+        "Channels couldn’t load" to listOf("Channels couldn’t load", "Chaneli hazikuweza kupakiwa", "Impossible de charger les chaînes", "تعذر تحميل القنوات", "Não foi possível carregar os canais", "No se pudieron cargar los canales", "无法加载频道", "無法載入頻道", "채널을 불러오지 못했습니다", "チャンネルを読み込めませんでした"),
+        "No channels yet" to listOf("No channels yet", "Bado hakuna chaneli", "Aucune chaîne pour le moment", "لا توجد قنوات بعد", "Ainda não há canais", "Aún no hay canales", "暂无频道", "尚無頻道", "아직 채널이 없습니다", "チャンネルはまだありません"),
+        "Create a channel or check back later." to listOf("Create a channel or check back later.", "Unda chaneli au urudi baadaye.", "Créez une chaîne ou revenez plus tard.", "أنشئ قناة أو تحقق مرة أخرى لاحقًا.", "Cria um canal ou volta mais tarde.", "Crea un canal o vuelve más tarde.", "创建频道或稍后再来查看。", "建立頻道或稍後再回來查看。", "채널을 만들거나 나중에 다시 확인하세요.", "チャンネルを作成するか、後でもう一度確認してください。"),
+        "Posts couldn’t load" to listOf("Posts couldn’t load", "Machapisho hayakuweza kupakiwa", "Impossible de charger les publications", "تعذر تحميل المنشورات", "Não foi possível carregar as publicações", "No se pudieron cargar las publicaciones", "无法加载帖子", "無法載入貼文", "게시물을 불러오지 못했습니다", "投稿を読み込めませんでした"),
+        "No posts yet" to listOf("No posts yet", "Bado hakuna machapisho", "Aucune publication pour le moment", "لا توجد منشورات بعد", "Ainda não há publicações", "Aún no hay publicaciones", "暂无帖子", "尚無貼文", "아직 게시물이 없습니다", "投稿はまだありません"),
+        "New channel posts will appear here." to listOf("New channel posts will appear here.", "Machapisho mapya ya chaneli yataonekana hapa.", "Les nouvelles publications de la chaîne apparaîtront ici.", "ستظهر منشورات القناة الجديدة هنا.", "As novas publicações do canal aparecerão aqui.", "Las nuevas publicaciones del canal aparecerán aquí.", "新的频道帖子会显示在这里。", "新的頻道貼文會顯示在這裡。", "새 채널 게시물이 여기에 표시됩니다.", "新しいチャンネル投稿がここに表示されます。"),
+        "No calls yet" to listOf("No calls yet", "Bado hakuna simu", "Aucun appel pour le moment", "لا توجد مكالمات بعد", "Ainda não há chamadas", "Aún no hay llamadas", "暂无通话", "尚無通話", "아직 통화가 없습니다", "通話履歴はまだありません"),
+        "Your call attempts will appear here on this device." to listOf("Your call attempts will appear here on this device.", "Majaribio yako ya kupiga simu yataonekana hapa kwenye kifaa hiki.", "Vos tentatives d’appel apparaîtront ici sur cet appareil.", "ستظهر محاولات الاتصال هنا على هذا الجهاز.", "As tuas tentativas de chamada aparecerão aqui neste dispositivo.", "Tus intentos de llamada aparecerán aquí en este dispositivo.", "你的通话尝试记录会显示在此设备上。", "你的通話嘗試紀錄會顯示在這部裝置上。", "통화 시도 기록이 이 기기에 표시됩니다.", "発信履歴はこの端末に表示されます。"),
+        "It’s quiet in here" to listOf("It’s quiet in here", "Hakuna shughuli kwa sasa", "C’est calme ici", "لا توجد محادثات هنا", "Está tudo tranquilo por aqui", "Aquí todo está tranquilo", "这里还很安静", "這裡還很安靜", "아직 조용하네요", "ここにはまだ何もありません"),
+        "Your conversations will show up here. Find someone in Contacts to start a chat." to listOf("Your conversations will show up here. Find someone in Contacts to start a chat.", "Mazungumzo yako yataonekana hapa. Tafuta mtu kwenye Mawasiliano ili kuanza gumzo.", "Vos conversations apparaîtront ici. Trouvez quelqu’un dans Contacts pour commencer à discuter.", "ستظهر محادثاتك هنا. ابحث عن شخص في جهات الاتصال لبدء محادثة.", "As tuas conversas aparecerão aqui. Encontra alguém nos Contactos para começar a conversar.", "Tus conversaciones aparecerán aquí. Busca a alguien en Contactos para iniciar un chat.", "你的聊天会显示在这里。前往联系人查找用户并开始聊天。", "你的聊天會顯示在這裡。前往聯絡人尋找對象並開始聊天。", "대화가 여기에 표시됩니다. 연락처에서 사람을 찾아 채팅을 시작하세요.", "会話はここに表示されます。連絡先から相手を探してチャットを始めましょう。"),
+        "Loading your profile" to listOf("Loading your profile", "Inapakia wasifu wako", "Chargement de votre profil", "جارٍ تحميل ملفك الشخصي", "A carregar o teu perfil", "Cargando tu perfil", "正在加载个人资料", "正在載入個人資料", "프로필을 불러오는 중", "プロフィールを読み込んでいます"),
+        "Fetching your account details…" to listOf("Fetching your account details…", "Inapata taarifa za akaunti yako…", "Récupération des informations de votre compte…", "جارٍ جلب تفاصيل حسابك…", "A obter os dados da tua conta…", "Obteniendo los datos de tu cuenta…", "正在获取账户资料…", "正在取得帳戶資料…", "계정 정보를 가져오는 중…", "アカウント情報を取得しています…"),
+        "Profile unavailable" to listOf("Profile unavailable", "Wasifu haupatikani", "Profil indisponible", "الملف الشخصي غير متاح", "Perfil indisponível", "Perfil no disponible", "个人资料不可用", "個人資料無法使用", "프로필을 사용할 수 없습니다", "プロフィールを利用できません"),
+        "Sign in to view your profile." to listOf("Sign in to view your profile.", "Ingia ili kuona wasifu wako.", "Connectez-vous pour voir votre profil.", "سجّل الدخول لعرض ملفك الشخصي.", "Inicia sessão para veres o teu perfil.", "Inicia sesión para ver tu perfil.", "登录以查看个人资料。", "登入以查看你的個人資料。", "프로필을 보려면 로그인하세요.", "プロフィールを表示するにはログインしてください。"),
+        "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to listOf("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", "Ruhusa ya simu imekataliwa. Ruhusu maikrofoni na kamera kwa simu za video kwenye mipangilio ya Android.", "Autorisation d’appel refusée. Autorisez le microphone et la caméra pour les appels vidéo dans les paramètres Android.", "تم رفض إذن الاتصال. اسمح باستخدام الميكروفون والكاميرا لمكالمات الفيديو من إعدادات Android.", "A permissão de chamada foi recusada. Permite o microfone e a câmara para videochamadas nas definições do Android.", "Se rechazó el permiso de llamada. Permite el micrófono y la cámara para videollamadas en los ajustes de Android.", "通话权限已被拒绝。请在 Android 设置中允许麦克风和摄像头，以进行视频通话。", "通話權限遭到拒絕。請在 Android 設定中允許麥克風和相機，以進行視訊通話。", "통화 권한이 거부되었습니다. 영상 통화를 하려면 Android 설정에서 마이크와 카메라를 허용하세요.", "通話の権限が拒否されました。ビデオ通話を行うには、Androidの設定でマイクとカメラを許可してください。"),
+        "The other participant couldn't be identified, so calling is unavailable." to listOf("The other participant couldn’t be identified, so calling is unavailable.", "Haikuwezekana kumtambua mshiriki mwingine, kwa hivyo simu haipatikani.", "Impossible d’identifier l’autre participant ; les appels sont indisponibles.", "تعذر تحديد هوية المشارك الآخر، لذا الاتصال غير متاح.", "Não foi possível identificar o outro participante; as chamadas não estão disponíveis.", "No se pudo identificar al otro participante, por lo que las llamadas no están disponibles.", "无法识别另一位参与者，因此无法通话。", "無法識別另一位參與者，因此無法通話。", "다른 참가자를 확인할 수 없어 통화를 사용할 수 없습니다.", "相手の参加者を確認できないため、通話を利用できません。"),
+        "This conversation is no longer available. Refresh your chats and try again." to listOf("This conversation is no longer available. Refresh your chats and try again.", "Mazungumzo haya hayapatikani tena. Onyesha upya mazungumzo yako kisha ujaribu tena.", "Cette conversation n’est plus disponible. Actualisez vos discussions et réessayez.", "لم تعد هذه المحادثة متاحة. حدّث محادثاتك وحاول مرة أخرى.", "Esta conversa já não está disponível. Atualiza as conversas e tenta novamente.", "Esta conversación ya no está disponible. Actualiza tus chats e inténtalo de nuevo.", "此聊天已不可用。请刷新聊天列表后重试。", "此聊天已無法使用。請重新整理聊天列表後再試一次。", "이 대화를 더 이상 사용할 수 없습니다. 채팅을 새로고침하고 다시 시도하세요.", "この会話は利用できなくなりました。チャットを更新して、もう一度お試しください。"),
+        "Call details couldn't load." to listOf("Call details couldn’t load.", "Maelezo ya simu hayakuweza kupakiwa.", "Impossible de charger les détails de l’appel.", "تعذر تحميل تفاصيل المكالمة.", "Não foi possível carregar os detalhes da chamada.", "No se pudieron cargar los detalles de la llamada.", "无法加载通话详情。", "無法載入通話詳細資料。", "통화 세부정보를 불러오지 못했습니다.", "通話の詳細を読み込めませんでした。"),
+        "This file type could not be identified." to listOf("This file type could not be identified.", "Aina ya faili hii haikuweza kutambuliwa.", "Impossible d’identifier ce type de fichier.", "تعذر تحديد نوع هذا الملف.", "Não foi possível identificar este tipo de ficheiro.", "No se pudo identificar este tipo de archivo.", "无法识别此文件类型。", "無法識別此檔案類型。", "파일 형식을 확인할 수 없습니다.", "このファイル形式を識別できませんでした。"),
+        "Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file." to listOf("Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.", "Chagua faili la JPG, PNG, GIF, WebP, MP4, WebM, PDF au maandishi.", "Choisissez un fichier JPG, PNG, GIF, WebP, MP4, WebM, PDF ou texte.", "اختر ملف JPG أو PNG أو GIF أو WebP أو MP4 أو WebM أو PDF أو ملفًا نصيًا.", "Escolhe um ficheiro JPG, PNG, GIF, WebP, MP4, WebM, PDF ou de texto.", "Elige un archivo JPG, PNG, GIF, WebP, MP4, WebM, PDF o de texto.", "请选择 JPG、PNG、GIF、WebP、MP4、WebM、PDF 或文本文件。", "請選擇 JPG、PNG、GIF、WebP、MP4、WebM、PDF 或文字檔。", "JPG, PNG, GIF, WebP, MP4, WebM, PDF 또는 텍스트 파일을 선택하세요.", "JPG、PNG、GIF、WebP、MP4、WebM、PDF、またはテキストファイルを選択してください。"),
+        "Attachments must be 1 MB or smaller." to listOf("Attachments must be 1 MB or smaller.", "Viambatisho lazima viwe na ukubwa wa MB 1 au chini.", "Les pièces jointes doivent faire 1 Mo maximum.", "يجب ألا يتجاوز حجم المرفقات 1 ميغابايت.", "Os anexos têm de ter 1 MB ou menos.", "Los archivos adjuntos deben ocupar 1 MB o menos.", "附件大小必须不超过 1 MB。", "附件大小必須為 1 MB 或以下。", "첨부 파일은 1MB 이하여야 합니다.", "添付ファイルは1 MB以下である必要があります。"),
+        "Could not open this file." to listOf("Could not open this file.", "Faili hili halikuweza kufunguliwa.", "Impossible d’ouvrir ce fichier.", "تعذر فتح هذا الملف.", "Não foi possível abrir este ficheiro.", "No se pudo abrir este archivo.", "无法打开此文件。", "無法開啟此檔案。", "이 파일을 열 수 없습니다.", "このファイルを開けませんでした。"),
+        "Could not attach this file." to listOf("Could not attach this file.", "Faili hili halikuweza kuambatishwa.", "Impossible de joindre ce fichier.", "تعذر إرفاق هذا الملف.", "Não foi possível anexar este ficheiro.", "No se pudo adjuntar este archivo.", "无法附加此文件。", "無法附加此檔案。", "이 파일을 첨부할 수 없습니다.", "このファイルを添付できませんでした。"),
+        "Disappearing messages updated:" to listOf("Disappearing messages updated:", "Mipangilio ya ujumbe unaopotea imesasishwa:", "Les messages éphémères ont été mis à jour :", "تم تحديث إعدادات الرسائل المختفية:", "As mensagens temporárias foram atualizadas:", "Se actualizó la configuración de mensajes temporales:", "阅后即焚消息设置已更新：", "自動消失訊息設定已更新：", "사라지는 메시지 설정이 업데이트되었습니다:", "消えるメッセージの設定を更新しました："),
+        "Message action failed. Try again." to listOf("Message action failed. Try again.", "Kitendo cha ujumbe kimeshindwa. Jaribu tena.", "L’action sur le message a échoué. Réessayez.", "تعذر تنفيذ الإجراء على الرسالة. حاول مرة أخرى.", "A ação da mensagem falhou. Tenta novamente.", "La acción del mensaje ha fallado. Inténtalo de nuevo.", "消息操作失败。请重试。", "訊息操作失敗。請再試一次。", "메시지 작업에 실패했습니다. 다시 시도하세요.", "メッセージ操作に失敗しました。もう一度お試しください。"),
+        "Mark as read failed. Try again." to listOf("Mark as read failed. Try again.", "Imeshindikana kuweka alama kuwa imesomwa. Jaribu tena.", "Impossible de marquer comme lu. Réessayez.", "تعذر تحديد الرسالة كمقروءة. حاول مرة أخرى.", "Não foi possível marcar como lida. Tenta novamente.", "No se pudo marcar como leído. Inténtalo de nuevo.", "标记为已读失败。请重试。", "標示為已讀失敗。請再試一次。", "읽음으로 표시하지 못했습니다. 다시 시도하세요.", "既読にできませんでした。もう一度お試しください。"),
+        "Clear read status failed. Try again." to listOf("Clear read status failed. Try again.", "Imeshindikana kuondoa hali ya kusomwa. Jaribu tena.", "Impossible d’effacer l’état de lecture. Réessayez.", "تعذر مسح حالة القراءة. حاول مرة أخرى.", "Não foi possível limpar o estado de leitura. Tenta novamente.", "No se pudo borrar el estado de lectura. Inténtalo de nuevo.", "清除已读状态失败。请重试。", "清除已讀狀態失敗。請再試一次。", "읽음 상태를 지우지 못했습니다. 다시 시도하세요.", "既読状態を解除できませんでした。もう一度お試しください。"),
+        "Network request failed. Check your connection and try again." to listOf("Network request failed. Check your connection and try again.", "Ombi la mtandao limeshindwa. Angalia muunganisho wako kisha ujaribu tena.", "La requête réseau a échoué. Vérifiez votre connexion et réessayez.", "فشل طلب الشبكة. تحقق من اتصالك وحاول مرة أخرى.", "O pedido de rede falhou. Verifica a ligação e tenta novamente.", "La solicitud de red falló. Comprueba tu conexión e inténtalo de nuevo.", "网络请求失败。请检查网络连接后重试。", "網路要求失敗。請檢查連線後再試一次。", "네트워크 요청에 실패했습니다. 연결을 확인하고 다시 시도하세요.", "ネットワークリクエストに失敗しました。接続を確認して、もう一度お試しください。"),
+        "Your session has expired. Sign in again." to listOf("Your session has expired. Sign in again.", "Kipindi chako cha kuingia kimeisha. Ingia tena.", "Votre session a expiré. Reconnectez-vous.", "انتهت صلاحية جلستك. سجّل الدخول مرة أخرى.", "A tua sessão expirou. Inicia sessão novamente.", "Tu sesión ha caducado. Vuelve a iniciar sesión.", "登录会话已过期。请重新登录。", "登入工作階段已逾期。請重新登入。", "세션이 만료되었습니다. 다시 로그인하세요.", "セッションの有効期限が切れました。もう一度ログインしてください。"),
+        "You don’t have permission to do that." to listOf("You don’t have permission to do that.", "Huna ruhusa ya kufanya hivyo.", "Vous n’avez pas l’autorisation d’effectuer cette action.", "ليس لديك إذن لتنفيذ ذلك.", "Não tens permissão para fazer isso.", "No tienes permiso para hacer eso.", "你没有权限执行此操作。", "你沒有權限執行此操作。", "이 작업을 수행할 권한이 없습니다.", "この操作を行う権限がありません。"),
+        "This item could not be found. Refresh and try again." to listOf("This item could not be found. Refresh and try again.", "Kipengee hiki hakikupatikana. Onyesha upya kisha ujaribu tena.", "Élément introuvable. Actualisez et réessayez.", "تعذر العثور على هذا العنصر. حدّث الصفحة وحاول مرة أخرى.", "Não foi possível encontrar este item. Atualiza e tenta novamente.", "No se encontró este elemento. Actualiza e inténtalo de nuevo.", "找不到此项目。请刷新后重试。", "找不到此項目。請重新整理後再試一次。", "항목을 찾을 수 없습니다. 새로고침한 후 다시 시도하세요.", "この項目が見つかりません。更新して、もう一度お試しください。"),
+        "The service is temporarily unavailable. Try again shortly." to listOf("The service is temporarily unavailable. Try again shortly.", "Huduma haipatikani kwa muda. Jaribu tena baada ya muda mfupi.", "Le service est temporairement indisponible. Réessayez bientôt.", "الخدمة غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.", "O serviço está temporariamente indisponível. Tenta novamente em breve.", "El servicio no está disponible temporalmente. Inténtalo de nuevo en breve.", "服务暂时不可用。请稍后重试。", "服務暫時無法使用。請稍後再試一次。", "서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.", "サービスは一時的に利用できません。しばらくしてからもう一度お試しください。"),
+        "The request was rejected. Check your details and try again." to listOf("The request was rejected. Check your details and try again.", "Ombi limekataliwa. Angalia maelezo yako kisha ujaribu tena.", "La demande a été refusée. Vérifiez vos informations et réessayez.", "تم رفض الطلب. تحقق من بياناتك وحاول مرة أخرى.", "O pedido foi rejeitado. Verifica os teus dados e tenta novamente.", "La solicitud fue rechazada. Comprueba tus datos e inténtalo de nuevo.", "请求被拒绝。请检查填写的信息后重试。", "要求遭到拒絕。請檢查資料後再試一次。", "요청이 거부되었습니다. 입력한 정보를 확인하고 다시 시도하세요.", "リクエストが拒否されました。入力内容を確認して、もう一度お試しください。"),
+        "Group report submitted." to listOf("Group report submitted.", "Ripoti ya kundi imetumwa.", "Le signalement du groupe a été envoyé.", "تم إرسال بلاغ المجموعة.", "A denúncia do grupo foi enviada.", "Se ha enviado el informe del grupo.", "群组举报已提交。", "群組檢舉已送出。", "그룹 신고가 제출되었습니다.", "グループの報告を送信しました。"),
+        "Chat created, but its conversation ID was missing." to listOf("Chat created, but its conversation ID was missing.", "Mazungumzo yameundwa, lakini kitambulisho chake hakikupatikana.", "La discussion a été créée, mais son identifiant est introuvable.", "تم إنشاء المحادثة، لكن معرّفها غير موجود.", "A conversa foi criada, mas falta o respetivo identificador.", "Se creó el chat, pero falta su identificador.", "聊天已创建，但缺少会话 ID。", "聊天已建立，但缺少對話 ID。", "채팅이 생성되었지만 대화 ID가 없습니다.", "チャットは作成されましたが、会話IDがありません。"),
+        "Group created, but its ID was missing." to listOf("Group created, but its ID was missing.", "Kundi limeundwa, lakini kitambulisho chake hakikupatikana.", "Le groupe a été créé, mais son identifiant est introuvable.", "تم إنشاء المجموعة، لكن معرّفها غير موجود.", "O grupo foi criado, mas falta o respetivo identificador.", "Se creó el grupo, pero falta su identificador.", "群组已创建，但缺少群组 ID。", "群組已建立，但缺少群組 ID。", "그룹이 생성되었지만 그룹 ID가 없습니다.", "グループは作成されましたが、グループIDがありません。"),
+        "An account already exists with this email. Sign in instead." to listOf("An account already exists with this email. Sign in instead.", "Tayari kuna akaunti yenye barua pepe hii. Ingia badala yake.", "Un compte existe déjà avec cette adresse e-mail. Connectez-vous plutôt.", "يوجد حساب بالفعل بهذا البريد الإلكتروني. سجّل الدخول بدلًا من ذلك.", "Já existe uma conta com este e-mail. Inicia sessão.", "Ya existe una cuenta con este correo. Inicia sesión.", "此邮箱已注册账户。请直接登录。", "此電子郵件已有帳戶。請改為登入。", "이 이메일로 등록된 계정이 있습니다. 로그인하세요.", "このメールアドレスのアカウントは既に存在します。ログインしてください。"),
+        "Choose a stronger password with at least 6 characters." to listOf("Choose a stronger password with at least 6 characters.", "Chagua nenosiri imara lenye angalau herufi 6.", "Choisissez un mot de passe plus robuste d’au moins 6 caractères.", "اختر كلمة مرور أقوى تتكون من 6 أحرف على الأقل.", "Escolhe uma palavra-passe mais forte com pelo menos 6 caracteres.", "Elige una contraseña más segura de al menos 6 caracteres.", "请设置至少包含 6 个字符的更强密码。", "請設定至少包含 6 個字元的更強密碼。", "6자 이상으로 더 강력한 비밀번호를 선택하세요.", "6文字以上のより強いパスワードを設定してください。"),
+        "Email or password is incorrect. Check your details and try again." to listOf("Email or password is incorrect. Check your details and try again.", "Barua pepe au nenosiri si sahihi. Angalia taarifa zako kisha ujaribu tena.", "L’adresse e-mail ou le mot de passe est incorrect. Vérifiez vos informations et réessayez.", "البريد الإلكتروني أو كلمة المرور غير صحيحة. تحقق من بياناتك وحاول مرة أخرى.", "O e-mail ou a palavra-passe está incorreto. Verifica os dados e tenta novamente.", "El correo o la contraseña son incorrectos. Comprueba los datos e inténtalo de nuevo.", "邮箱或密码不正确。请检查信息后重试。", "電子郵件或密碼不正確。請檢查資料後再試一次。", "이메일 또는 비밀번호가 올바르지 않습니다. 정보를 확인하고 다시 시도하세요.", "メールアドレスまたはパスワードが正しくありません。入力内容を確認して、もう一度お試しください。"),
+        "This account has been disabled. Contact support." to listOf("This account has been disabled. Contact support.", "Akaunti hii imezimwa. Wasiliana na usaidizi.", "Ce compte a été désactivé. Contactez l’assistance.", "تم تعطيل هذا الحساب. تواصل مع الدعم.", "Esta conta foi desativada. Contacta o suporte.", "Esta cuenta se ha inhabilitado. Contacta con soporte.", "此账户已停用。请联系支持团队。", "此帳戶已停用。請聯絡支援團隊。", "이 계정은 비활성화되었습니다. 지원팀에 문의하세요.", "このアカウントは無効になっています。サポートにお問い合わせください。"),
+        "Too many attempts. Wait a little and try again." to listOf("Too many attempts. Wait a little and try again.", "Majaribio yamezidi. Subiri kidogo kisha ujaribu tena.", "Trop de tentatives. Patientez un peu et réessayez.", "محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.", "Demasiadas tentativas. Aguarda um pouco e tenta novamente.", "Demasiados intentos. Espera un poco e inténtalo de nuevo.", "尝试次数过多。请稍等片刻后重试。", "嘗試次數過多。請稍候再試一次。", "시도 횟수가 너무 많습니다. 잠시 기다린 후 다시 시도하세요.", "試行回数が多すぎます。しばらく待ってからもう一度お試しください。"),
+        "Email and password sign-in is not enabled for this Firebase project." to listOf("Email and password sign-in is not enabled for this Firebase project.", "Kuingia kwa barua pepe na nenosiri hakujawashwa kwenye mradi huu wa Firebase.", "La connexion par e-mail et mot de passe n’est pas activée pour ce projet Firebase.", "تسجيل الدخول بالبريد الإلكتروني وكلمة المرور غير مفعّل في مشروع Firebase هذا.", "O início de sessão por e-mail e palavra-passe não está ativado neste projeto Firebase.", "El inicio de sesión con correo y contraseña no está habilitado en este proyecto de Firebase.", "此 Firebase 项目尚未启用邮箱和密码登录。", "此 Firebase 專案尚未啟用電子郵件與密碼登入。", "이 Firebase 프로젝트에서는 이메일 및 비밀번호 로그인이 사용 설정되어 있지 않습니다.", "この Firebase プロジェクトではメールアドレスとパスワードによるログインが有効になっていません。"),
+ 
+        "Username or password is incorrect. Check your details and try again." to listOf("Username or password is incorrect. Check your details and try again.", "Jina la mtumiaji au nenosiri si sahihi. Angalia taarifa zako kisha ujaribu tena.", "Le nom d’utilisateur ou le mot de passe est incorrect. Vérifiez vos informations et réessayez.", "اسم المستخدم أو كلمة المرور غير صحيحة. تحقق من بياناتك وحاول مرة أخرى.", "O nome de utilizador ou a palavra-passe está incorreto. Verifica os dados e tenta novamente.", "El nombre de usuario o la contraseña son incorrectos. Comprueba los datos e inténtalo de nuevo.", "用户名或密码不正确。请检查信息后重试。", "使用者名稱或密碼不正確。請檢查資料後再試一次。", "사용자 이름 또는 비밀번호가 올바르지 않습니다. 정보를 확인하고 다시 시도하세요.", "ユーザー名またはパスワードが正しくありません。入力内容を確認して、もう一度お試しください。"),
+        "This channel action couldn’t be completed. Try again." to listOf("This channel action couldn’t be completed. Try again.", "Kitendo hiki cha chaneli hakikuweza kukamilika. Jaribu tena.", "Cette action sur la chaîne n’a pas pu aboutir. Réessayez.", "تعذر إكمال هذا الإجراء في القناة. حاول مرة أخرى.", "Não foi possível concluir esta ação no canal. Tenta novamente.", "No se pudo completar esta acción del canal. Inténtalo de nuevo.", "无法完成此频道操作。请重试。", "無法完成此頻道操作。請再試一次。", "채널 작업을 완료하지 못했습니다. 다시 시도하세요.", "このチャンネル操作を完了できませんでした。もう一度お試しください。"),
+        "Location sharing couldn’t be updated. Try again." to listOf("Location sharing couldn’t be updated. Try again.", "Mipangilio ya kushiriki eneo haikuweza kusasishwa. Jaribu tena.", "Le partage de position n’a pas pu être mis à jour. Réessayez.", "تعذر تحديث مشاركة الموقع. حاول مرة أخرى.", "Não foi possível atualizar a partilha de localização. Tenta novamente.", "No se pudo actualizar el uso compartido de la ubicación. Inténtalo de nuevo.", "无法更新位置共享。请重试。", "無法更新位置分享。請再試一次。", "위치 공유를 업데이트하지 못했습니다. 다시 시도하세요.", "位置情報の共有を更新できませんでした。もう一度お試しください。"),
+        "Calls are unavailable right now. Try again later." to listOf("Calls are unavailable right now. Try again later.", "Simu hazipatikani kwa sasa. Jaribu tena baadaye.", "Les appels sont indisponibles pour le moment. Réessayez plus tard.", "المكالمات غير متاحة حاليًا. حاول مرة أخرى لاحقًا.", "As chamadas não estão disponíveis neste momento. Tenta novamente mais tarde.", "Las llamadas no están disponibles ahora. Inténtalo más tarde.", "目前无法使用通话功能。请稍后重试。", "目前無法使用通話功能。請稍後再試一次。", "현재 통화를 사용할 수 없습니다. 나중에 다시 시도하세요.", "現在、通話を利用できません。後でもう一度お試しください。"),
+        "This action isn’t available right now. Check your details and try again." to listOf("This action isn’t available right now. Check your details and try again.", "Kitendo hiki hakipatikani kwa sasa. Angalia taarifa zako kisha ujaribu tena.", "Cette action n’est pas disponible pour le moment. Vérifiez vos informations et réessayez.", "هذا الإجراء غير متاح حاليًا. تحقق من بياناتك وحاول مرة أخرى.", "Esta ação não está disponível neste momento. Verifica os dados e tenta novamente.", "Esta acción no está disponible ahora. Comprueba los datos e inténtalo de nuevo.", "目前无法执行此操作。请检查信息后重试。", "目前無法執行此操作。請檢查資料後再試一次。", "현재 이 작업을 사용할 수 없습니다. 정보를 확인하고 다시 시도하세요.", "現在この操作は利用できません。入力内容を確認して、もう一度お試しください。"),
+
+    )
+    return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
+}
+
+private fun localizedServerError(message: String?, language: AppLanguage): String {
+    val normalized = message.orEmpty().trim().lowercase()
+    val key = when {
+        normalized.contains("email_exists") || normalized.contains("already exists with this email") || normalized.contains("already uses this email") || normalized.contains("email already in use") -> "An account already exists with this email. Sign in instead."
+        normalized.contains("invalid_email") || normalized.contains("badly formatted") -> "Enter a valid email address."
+        normalized.contains("weak_password") || normalized.contains("password should be at least") -> "Choose a stronger password with at least 6 characters."
+        normalized.contains("incorrect username or password") -> "Username or password is incorrect. Check your details and try again."
+        normalized.contains("email_not_found") || normalized.contains("invalid_password") || normalized.contains("invalid_login_credentials") || normalized.contains("wrong-password") || normalized.contains("invalid credential") || normalized.contains("incorrect password") -> "Email or password is incorrect. Check your details and try again."
+        normalized.contains("user_disabled") || normalized.contains("account has been disabled") -> "This account has been disabled. Contact support."
+        normalized.contains("too_many_attempts") || normalized.contains("too many attempts") || normalized.contains("too many requests") || normalized.contains("quota exceeded") -> "Too many attempts. Wait a little and try again."
+        normalized.contains("operation_not_allowed") -> "Email and password sign-in is not enabled for this Firebase project."
+        normalized.contains("not found") || normalized.contains("does not exist") -> "This item could not be found. Refresh and try again."
+        normalized.contains("network") || normalized.contains("timeout") || normalized.contains("unable to resolve host") || normalized.contains("connection") -> "Network request failed. Check your connection and try again."
+        normalized.contains("call") || normalized.contains("websocket") || normalized.contains("signal") -> "Calls are unavailable right now. Try again later."
+        normalized.contains("location") || normalized.contains("recipient has approved") -> "Location sharing couldn’t be updated. Try again."
+        normalized.contains("channel") -> "This channel action couldn’t be completed. Try again."
+        normalized.contains("attachment") || normalized.contains("file type") -> "Could not attach this file."
+        normalized.contains("message") || normalized.contains("reaction") -> "Message action failed. Try again."
+        normalized.contains("permission") || normalized.contains("forbidden") || normalized.contains("unauthorized") || normalized.startsWith("only ") -> "You don’t have permission to do that."
+        normalized.contains("conversation") || normalized.contains("group") || normalized.contains("chat") || normalized.contains("cannot") || normalized.contains("can't") || normalized.contains("not allowed") -> "This action isn’t available right now. Check your details and try again."
+        else -> "The request was rejected. Check your details and try again."
+    }
+    return appText(key, language)
+}
+
+private fun localizedExceptionError(error: Throwable?, language: AppLanguage): String {
+    val message = error?.message?.trim().orEmpty()
+    if (message.isNotEmpty() && error is IllegalArgumentException) return message
+    val normalized = message.lowercase()
+    return when {
+        error is java.net.UnknownHostException || error is java.net.SocketTimeoutException || error is java.io.IOException || normalized.contains("network") || normalized.contains("timed out") || normalized.contains("unable to resolve host") || normalized.contains("connection reset") -> appText("Network request failed. Check your connection and try again.", language)
+        error is SecurityException || normalized.contains("permission denied") -> appText("You don’t have permission to do that.", language)
+        normalized.contains("firebase") || normalized.contains("email_exists") || normalized.contains("invalid_email") || normalized.contains("weak_password") || normalized.contains("invalid_login_credentials") || normalized.contains("too_many_attempts") -> localizedServerError(message, language)
+        else -> appText("Something went wrong. Please try again.", language)
+    }
+}
+
+private fun localizedApiError(result: ApiResult?, language: AppLanguage): String {
+    if (result == null) return appText("The service is temporarily unavailable. Try again shortly.", language)
+    return when (result.status) {
+        0 -> appText("Network request failed. Check your connection and try again.", language)
+        401 -> appText("Your session has expired. Sign in again.", language)
+        403 -> appText("You don’t have permission to do that.", language)
+        404 -> appText("This item could not be found. Refresh and try again.", language)
+        408 -> appText("Network request failed. Check your connection and try again.", language)
+        429 -> appText("Too many attempts. Wait a little and try again.", language)
+        in 500..599 -> appText("The service is temporarily unavailable. Try again shortly.", language)
+        else -> localizedServerError(result.errorMessage, language)
+    }
+}
+private enum class Destination(val label: String) {
+    Chats("Chats"), Calls("Calls"), Contacts("Contacts"), Settings("Settings"), Profile("Profile")
+}
+
+@Composable
+private fun HangOwlerNativeApp() {
+    var selected by remember { mutableStateOf(Destination.Chats) }
+    val appContext = LocalContext.current
+    val preferences = remember(appContext) { appContext.getSharedPreferences("hangowler_preferences", android.content.Context.MODE_PRIVATE) }
+    var appLanguage by remember { mutableStateOf(AppLanguage.fromCode(preferences.getString("app_language", "en") ?: "en")) }
+    var appearanceMode by remember { mutableStateOf(AppearanceMode.fromKey(preferences.getString("appearance_mode", "System default") ?: "System default")) }
+    val darkTheme = when (appearanceMode) {
+        AppearanceMode.System -> isSystemInDarkTheme()
+        AppearanceMode.Light -> false
+        AppearanceMode.Dark -> true
+    }
+    val palette = if (darkTheme) OwlDarkPalette else OwlLightPalette
+    var openedConversation by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var channelsOpen by remember { mutableStateOf(false) }
+    val api = remember(appContext) { HangOwlerApi(appContext) }
+    var account by remember { mutableStateOf<ApiResult?>(null) }
+    var chats by remember { mutableStateOf<ApiResult?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val callEngine = remember(appContext) { NativeCallEngine(appContext, api, scope) }
+    val callState by callEngine.state.collectAsState()
+    val hasActiveCall = callState.phase in listOf(
+        NativeCallPhase.INCOMING, NativeCallPhase.CALLING, NativeCallPhase.CONNECTING,
+        NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING
+    )
+    val sessionReady = account?.isSuccess == true && account?.usernameRequired != true
+    LaunchedEffect(sessionReady) {
+        if (sessionReady) callEngine.startInbox() else callEngine.stopInbox()
+    }
+    DisposableEffect(callEngine) { onDispose { callEngine.destroy() } }
+
+    val refresh: () -> Unit = {
+        scope.launch {
+            loading = true
+            loadError = null
+            try {
+                account = api.currentUser()
+                if (account?.isSuccess == true && account?.usernameRequired != true) {
+                    chats = api.conversations()
+                } else {
+                    chats = null
+                }
+                if (account?.isSuccess == true && chats?.isSuccess == false) {
+                    loadError = localizedApiError(chats, LocalAppLanguage.current)
+                }
+            } catch (error: Exception) {
+                loadError = localizedExceptionError(error, appLanguage)
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { refresh() }
+
+    SideEffect {
+        (appContext as? Activity)?.window?.let { window ->
+            window.statusBarColor = palette.canvas.toArgb()
+            window.navigationBarColor = palette.surface.toArgb()
+            window.decorView.systemUiVisibility = if (darkTheme) 0 else
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
+    }
+    MaterialTheme(
+        colorScheme = if (darkTheme) darkColorScheme(
+            primary = palette.primary, onPrimary = Color(0xFF211638), secondary = palette.deepPurple,
+            background = palette.canvas, surface = palette.surface, onSurface = palette.ink,
+            outline = palette.line, error = palette.danger
+        ) else lightColorScheme(
+            primary = palette.primary, onPrimary = Color.White, secondary = palette.deepPurple,
+            background = palette.canvas, surface = palette.surface, onSurface = palette.ink,
+            outline = palette.line, error = palette.danger
+        ),
+        shapes = Shapes(
+            extraSmall = RoundedCornerShape(10.dp),
+            small = RoundedCornerShape(14.dp),
+            medium = RoundedCornerShape(20.dp),
+            large = RoundedCornerShape(26.dp),
+            extraLarge = RoundedCornerShape(32.dp)
+        )
+    ) {
+        CompositionLocalProvider(
+            LocalOwlPalette provides palette,
+            LocalAppLanguage provides appLanguage,
+            LocalLayoutDirection provides if (appLanguage == AppLanguage.Arabic) LayoutDirection.Rtl else LayoutDirection.Ltr
+        ) {
+        Scaffold(
+            containerColor = LocalOwlPalette.current.canvas,
+            bottomBar = {
+                NavigationBar(
+                    containerColor = LocalOwlPalette.current.surface,
+                    tonalElevation = 0.dp,
+                    windowInsets = NavigationBarDefaults.windowInsets
+                ) {
+                    Destination.entries.forEach { destination ->
+                        val icon = when (destination) {
+                            Destination.Chats -> Icons.Filled.Chat
+                            Destination.Calls -> Icons.Filled.Call
+                            Destination.Contacts -> Icons.Filled.Contacts
+                            Destination.Settings -> Icons.Filled.Settings
+                            Destination.Profile -> Icons.Filled.Person
+                        }
+                        NavigationBarItem(
+                            selected = selected == destination,
+                            onClick = { selected = destination },
+                            icon = { Icon(icon, contentDescription = appText(destination.label, appLanguage)) },
+                            label = { Text(appText(destination.label, appLanguage), fontSize = 11.sp, fontWeight = if (selected == destination) FontWeight.SemiBold else FontWeight.Medium) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = LocalOwlPalette.current.primary,
+                                selectedTextColor = LocalOwlPalette.current.primary,
+                                unselectedIconColor = LocalOwlPalette.current.muted,
+                                unselectedTextColor = LocalOwlPalette.current.muted,
+                                indicatorColor = LocalOwlPalette.current.lilac
+                            )
+                        )
+                    }
+                }
+            }
+        ) { padding ->
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding)
+            ) {
+                if (hasActiveCall) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .clickable { selected = Destination.Calls },
+                        color = LocalOwlPalette.current.deepPurple,
+                        shape = RoundedCornerShape(18.dp),
+                        shadowElevation = 2.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                if (callState.video) Icons.Filled.VideoCall else Icons.Filled.Call,
+                                contentDescription = null,
+                                tint = Color.White
+                            )
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    if (callState.phase == NativeCallPhase.INCOMING) appText("Incoming call", appLanguage)
+                                    else appText("Call in progress", appLanguage),
+                                    color = Color.White,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    callState.peerName.ifBlank { appText("Tap to open call controls", appLanguage) },
+                                    color = Color.White.copy(alpha = 0.78f),
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Text(appText("OPEN", LocalAppLanguage.current), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        }
+                    }
+                }
+                AnimatedContent(
+                    targetState = selected,
+                    transitionSpec = {
+                    (slideInHorizontally(initialOffsetX = { it / 12 }) + fadeIn()) togetherWith
+                        (slideOutHorizontally(targetOffsetX = { -it / 12 }) + fadeOut())
+                },
+                    label = "hangowler-page-transition",
+                    modifier = Modifier.weight(1f)
+                ) { page ->
+                    NativePage(
+                        destination = page,
+                        account = account,
+                        chats = chats,
+                        loading = loading,
+                        loadError = loadError,
+                        refresh = refresh,
+                        openedConversation = openedConversation,
+                        openConversation = { id, title -> openedConversation = id to title },
+                        closeConversation = { openedConversation = null },
+                        channelsOpen = channelsOpen,
+                        openChannels = { channelsOpen = true },
+                        closeChannels = { channelsOpen = false },
+                        api = api,
+                        callEngine = callEngine,
+                        appLanguage = appLanguage,
+                        onLanguageChange = { next ->
+                            appLanguage = next
+                            appContext.getSharedPreferences("hangowler_preferences", android.content.Context.MODE_PRIVATE).edit().putString("app_language", next.code).apply()
+                        }
+                    )
+                }
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun NativePage(
+    destination: Destination,
+    account: ApiResult?,
+    chats: ApiResult?,
+    loading: Boolean,
+    loadError: String?,
+    refresh: () -> Unit,
+    openedConversation: Pair<String, String>?,
+    openConversation: (String, String) -> Unit,
+    closeConversation: () -> Unit,
+    channelsOpen: Boolean,
+    openChannels: () -> Unit,
+    closeChannels: () -> Unit,
+    api: HangOwlerApi,
+    callEngine: NativeCallEngine,
+    appLanguage: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit
+) {
+    if (account?.isSuccess == true && account.usernameRequired) {
+        UsernameSetupPanel(api, refresh)
+        return
+    }
+    // Keep every destination behind the same account/session gate. This prevents
+    // Contacts, Calls, Profile and Settings from rendering half-authenticated states.
+    if (account == null) {
+        if (loading) LoadingPanel(appText("Getting things ready", LocalAppLanguage.current), appText("Connecting securely to your account…", LocalAppLanguage.current))
+        else ErrorPanel(appText("Couldn’t load your account", LocalAppLanguage.current), loadError ?: appText("Check your connection and try again.", LocalAppLanguage.current), refresh)
+        return
+    }
+    if (account.isUnauthorized) {
+        NativeAuthPanel(api, refresh)
+        return
+    }
+    if (!account.isSuccess) {
+        ErrorPanel(appText("Account unavailable", LocalAppLanguage.current), localizedApiError(account, LocalAppLanguage.current), refresh)
+        return
+    }
+    if (destination == Destination.Chats && openedConversation != null) {
+        ConversationDetail(openedConversation.first, openedConversation.second, account?.json?.optJSONObject("user")?.optString("id").orEmpty(), api, callEngine, closeConversation)
+        return
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LocalOwlPalette.current.canvas)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    modifier = Modifier.size(42.dp),
+                    shape = RoundedCornerShape(15.dp),
+                    color = LocalOwlPalette.current.deepPurple,
+                    shadowElevation = 4.dp
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(appText("H", LocalAppLanguage.current), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(appText("HANGOWLER", LocalAppLanguage.current), color = LocalOwlPalette.current.deepPurple, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.7.sp)
+                    Text(appText("Stay close. Hang together.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                }
+                if (destination == Destination.Chats) {
+                    if (channelsOpen) {
+                        TextButton(onClick = closeChannels) { Text(appText("Back to chats", appLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp) }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilledTonalButton(
+                                onClick = openChannels,
+                                enabled = true,
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            ) { Text(appText("Channels", appLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                            FilledTonalButton(
+                                onClick = refresh,
+                                enabled = !loading,
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Text(appText(if (loading) "Syncing…" else "Refresh", appLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(19.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = LocalOwlPalette.current.surface,
+                shape = RoundedCornerShape(23.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+            ) {
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(appText(if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label, appLanguage), color = LocalOwlPalette.current.ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
+                    Text(
+                        when (destination) {
+                            Destination.Chats -> appText(if (channelsOpen) "Discover and follow HangOwler channels" else "Your conversations, all in one place", appLanguage)
+                            Destination.Calls -> appText("Your calls and recent activity", appLanguage)
+                            Destination.Contacts -> appText("Find people and start connecting", appLanguage)
+                            Destination.Settings -> appText("Make HangOwler feel like yours", appLanguage)
+                            Destination.Profile -> appText("Your identity on HangOwler", appLanguage)
+                        },
+                        color = LocalOwlPalette.current.muted,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        }
+
+        when (destination) {
+            Destination.Chats -> {
+                if (channelsOpen) {
+                    ChannelsPanel(api, closeChannels)
+                    return@Column
+                }
+                when {
+                    account == null && loading -> LoadingPanel(appText("Getting things ready", LocalAppLanguage.current), appText("Connecting securely to your account…", LocalAppLanguage.current))
+                    account == null -> ErrorPanel(appText("Couldn’t load your account", LocalAppLanguage.current), loadError ?: appText("Check your connection and try again.", LocalAppLanguage.current), refresh)
+                    account.isUnauthorized -> NativeAuthPanel(api, refresh)
+                    !account.isSuccess -> ErrorPanel(appText("Account unavailable", LocalAppLanguage.current), localizedApiError(account, LocalAppLanguage.current), refresh)
+                    account.usernameRequired -> UsernameSetupPanel(api, refresh)
+                    chats == null && loading -> LoadingPanel(appText("Loading conversations", LocalAppLanguage.current), appText("Your account is connected. Getting your chats…", LocalAppLanguage.current))
+                    chats == null -> ErrorPanel(appText("Chats aren’t ready", LocalAppLanguage.current), loadError ?: appText("We couldn’t retrieve your conversations.", LocalAppLanguage.current), refresh)
+                    !chats.isSuccess -> ErrorPanel(appText("Chats unavailable", LocalAppLanguage.current), localizedApiError(chats, LocalAppLanguage.current), refresh)
+                    else -> ConversationList(chats, api, openConversation)
+                }
+            }
+            Destination.Calls -> CallsPanel(callEngine, appLanguage)
+            Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true, openConversation)
+            Destination.Settings -> SettingsPanel(api, refresh, appLanguage, onLanguageChange, appearanceMode, { next ->
+                appearanceMode = next
+                preferences.edit().putString("appearance_mode", next.key).apply()
+            })
+            Destination.Profile -> ProfilePanel(account, refresh, loading, api)
+        }
+    }
+}
+
+
+@Composable
+private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
+    var channelsResult by remember { mutableStateOf<ApiResult?>(null) }
+    var selectedChannel by remember { mutableStateOf<JSONObject?>(null) }
+    var postsResult by remember { mutableStateOf<ApiResult?>(null) }
+    var postDraft by remember { mutableStateOf("") }
+    var inviteUsername by remember { mutableStateOf("") }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var showCreate by remember { mutableStateOf(false) }
+    var newTitle by remember { mutableStateOf("") }
+    var newUsername by remember { mutableStateOf("") }
+    var newDescription by remember { mutableStateOf("") }
+    var newChannelPublic by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
+
+    val reloadChannels: () -> Unit = {
+        scope.launch { channelsResult = api.channels() }
+    }
+    LaunchedEffect(Unit) { reloadChannels() }
+
+    if (selectedChannel == null) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(appText("Discover channels", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(appText("Follow public channels or create your own.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                }
+                FilledTonalButton(onClick = { showCreate = true }, shape = CircleShape) { Text(appText("Create", LocalAppLanguage.current)) }
+            }
+            when {
+                channelsResult == null -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = LocalOwlPalette.current.primary)
+                }
+                channelsResult?.isSuccess != true -> ErrorPanel(appText("Channels couldn’t load", LocalAppLanguage.current), localizedApiError(channelsResult, LocalAppLanguage.current) ?: appText("Try again.", LocalAppLanguage.current), reloadChannels)
+                else -> {
+                    val array = channelsResult?.json?.optJSONArray("channels")
+                    if (array == null || array.length() == 0) {
+                        EmptyPanel(appText("No channels yet", LocalAppLanguage.current), appText("Create a channel or check back later.", LocalAppLanguage.current))
+                    } else {
+                        val rows = remember(channelsResult?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
+                        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
+                            items(rows) { channel ->
+                                val id = channel.optString("id")
+                                val title = channel.optString("title").ifBlank { "Channel" }
+                                val username = channel.optString("username")
+                                val subscribed = channel.optBoolean("subscribed")
+                                val invited = channel.optBoolean("invited")
+                                val isPublic = channel.optInt("is_public", 1) == 1
+                                val role = channel.optString("role")
+                                Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+                                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                                            Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                        }
+                                        Spacer(Modifier.width(10.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+                                            Text(appText("@", LocalAppLanguage.current) + username + " · " + channel.optInt("subscriber_count") + " followers" + if (isPublic) "" else " · Private", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                                        }
+                                        if (subscribed) {
+                                            TextButton(onClick = {
+                                                selectedChannel = channel
+                                                scope.launch { postsResult = api.channelPosts(id) }
+                                            }) { Text(if (role == "owner" || role == "admin") appText("Manage", LocalAppLanguage.current) else appText("Open", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                                        } else {
+                                            TextButton(enabled = !busy, onClick = {
+                                                scope.launch {
+                                                    busy = true
+                                                     try {
+                                                         val followed = api.subscribeChannel(id)
+                                                         if (followed.isSuccess) reloadChannels() else actionError = localizedApiError(followed, LocalAppLanguage.current)
+                                                     } catch (failure: Exception) {
+                                                         actionError = localizedExceptionError(failure, LocalAppLanguage.current)
+                                                     } finally { busy = false }
+                                                }
+                                            }) { Text(if (invited) appText("Accept invite", LocalAppLanguage.current) else appText("Follow", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            actionError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+        }
+    } else {
+        val channel = selectedChannel!!
+        val channelId = channel.optString("id")
+        val role = channel.optString("role")
+        val canPublish = role == "owner" || role == "admin"
+        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { selectedChannel = null; postsResult = null; reloadChannels() }) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = appText("Back to channels", LocalAppLanguage.current), tint = LocalOwlPalette.current.ink)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(channel.optString("title"), color = LocalOwlPalette.current.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(appText("@", LocalAppLanguage.current) + channel.optString("username"), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                }
+                if (role != "owner") {
+                    TextButton(enabled = !busy, onClick = {
+                        scope.launch {
+                            busy = true
+                             try {
+                                 val left = api.unsubscribeChannel(channelId)
+                                 if (left.isSuccess) { selectedChannel = null; reloadChannels() } else actionError = localizedApiError(left, LocalAppLanguage.current)
+                             } catch (failure: Exception) {
+                                 actionError = localizedExceptionError(failure, LocalAppLanguage.current)
+                             } finally { busy = false }
+                        }
+                    }) { Text(appText("Leave", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                }
+            }
+            Text(channel.optString("description"), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+            if (canPublish) {
+                OutlinedTextField(
+                    value = inviteUsername,
+                    onValueChange = { inviteUsername = it.trim().removePrefix("@") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(appText("Invite by username", LocalAppLanguage.current)) },
+                    shape = RoundedCornerShape(15.dp),
+                    trailingIcon = {
+                        TextButton(enabled = inviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
+                            scope.launch {
+                                busy = true
+                                 try {
+                                     val invited = api.inviteToChannel(channelId, inviteUsername.trim())
+                                     if (invited.isSuccess) inviteUsername = "" else actionError = localizedApiError(invited, LocalAppLanguage.current)
+                                 } catch (failure: Exception) {
+                                     actionError = localizedExceptionError(failure, LocalAppLanguage.current)
+                                 } finally { busy = false }
+                            }
+                        }) { Text(appText("Invite", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    }
+                )
+                OutlinedTextField(
+                    value = postDraft,
+                    onValueChange = { postDraft = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 4,
+                    label = { Text(appText("Write a channel post", LocalAppLanguage.current)) },
+                    shape = RoundedCornerShape(15.dp)
+                )
+                Button(enabled = postDraft.isNotBlank() && !busy, onClick = {
+                    scope.launch {
+                        busy = true
+                         try {
+                             val posted = api.createChannelPost(channelId, postDraft.trim())
+                             if (posted.isSuccess) {
+                                 postDraft = ""
+                                 postsResult = api.channelPosts(channelId)
+                                 if (postsResult?.isSuccess != true) actionError = localizedApiError(postsResult, LocalAppLanguage.current) ?: appText("Post was published, but the feed couldn't refresh.", LocalAppLanguage.current)
+                             } else actionError = localizedApiError(posted, LocalAppLanguage.current)
+                         } catch (failure: Exception) {
+                             actionError = localizedExceptionError(failure, LocalAppLanguage.current)
+                         } finally { busy = false }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) appText("Publishing…", LocalAppLanguage.current) else appText("Publish post", LocalAppLanguage.current)) }
+            }
+            Text(appText("Recent posts", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            when {
+                postsResult == null -> CircularProgressIndicator(color = LocalOwlPalette.current.primary, modifier = Modifier.size(22.dp))
+                postsResult?.isSuccess != true -> ErrorPanel(appText("Posts couldn’t load", LocalAppLanguage.current), localizedApiError(postsResult, LocalAppLanguage.current) ?: appText("Try again.", LocalAppLanguage.current), {
+                    scope.launch { postsResult = api.channelPosts(channelId) }
+                })
+                else -> {
+                    val array = postsResult?.json?.optJSONArray("posts")
+                    if (array == null || array.length() == 0) {
+                        EmptyPanel(appText("No posts yet", LocalAppLanguage.current), appText("New channel posts will appear here.", LocalAppLanguage.current))
+                    } else {
+                        val posts = remember(postsResult?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
+                        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
+                            items(posts) { post ->
+                                Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+                                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text(post.optString("author_name"), color = LocalOwlPalette.current.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(post.optString("text"), color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            actionError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+        }
+    }
+
+    if (showCreate) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) showCreate = false },
+            title = { Text(appText("Create a channel", LocalAppLanguage.current)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(newTitle, { newTitle = it }, label = { Text(appText("Channel name", LocalAppLanguage.current)) }, singleLine = true)
+                    OutlinedTextField(newUsername, { newUsername = it.trim().removePrefix("@") }, label = { Text(appText("Channel username", LocalAppLanguage.current)) }, singleLine = true, leadingIcon = { Text(appText("@", LocalAppLanguage.current)) })
+                    OutlinedTextField(newDescription, { newDescription = it }, label = { Text(appText("Description", LocalAppLanguage.current)) }, minLines = 2, maxLines = 3)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(appText("Public channel", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
+                            Text(if (newChannelPublic) appText("Anyone can discover and follow", LocalAppLanguage.current) else appText("Only invited people can join", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        }
+                        Switch(checked = newChannelPublic, onCheckedChange = { newChannelPublic = it })
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = newTitle.trim().length in 2..60 && newUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
+                    scope.launch {
+                        busy = true
+                        val created = api.createChannel(newTitle.trim(), newUsername, newDescription.trim(), newChannelPublic)
+                        busy = false
+                        if (created.isSuccess) {
+                            showCreate = false
+                            newTitle = ""; newUsername = ""; newDescription = ""; newChannelPublic = true
+                            reloadChannels()
+                        } else actionError = localizedApiError(created, LocalAppLanguage.current)
+                    }
+                }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else appText("Create", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+            },
+            dismissButton = { TextButton(onClick = { showCreate = false }) { Text(appText("Cancel", LocalAppLanguage.current)) } }
+        )
+    }
+}
+
+
+@Composable
+private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage) {
+    val state by engine.state.collectAsState()
+    val history by engine.history.collectAsState()
+    val remoteVideoTrack by engine.remoteVideoTrack.collectAsState()
+    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val audio = grants[Manifest.permission.RECORD_AUDIO] == true
+        val camera = !state.video || grants[Manifest.permission.CAMERA] == true
+        if (audio && camera) engine.accept()
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Surface(color = LocalOwlPalette.current.deepPurple, shape = RoundedCornerShape(26.dp), shadowElevation = 3.dp) {
+            Column(Modifier.fillMaxWidth().padding(21.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Call, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                }
+                Text(appText("Your call space", LocalAppLanguage.current), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Your conversations are where calls begin. Incoming calls appear here while you're using HangOwler.", LocalAppLanguage.current), color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 19.sp)
+                if (state.video && state.phase in listOf(
+                    NativeCallPhase.CALLING, NativeCallPhase.CONNECTING,
+                    NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING
+                )) {
+                    Text(appText("Video", LocalAppLanguage.current), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    if (remoteVideoTrack != null) {
+                        CallVideoTile(remoteVideoTrack, engine.eglContext, "Other participant", mirror = false)
+                    } else {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().height(150.dp),
+                            color = Color.White.copy(alpha = 0.10f),
+                            shape = RoundedCornerShape(18.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(appText("Waiting for the other participant’s video…", LocalAppLanguage.current), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                    if (engine.localVideoTrack != null) {
+                        CallVideoTile(engine.localVideoTrack, engine.eglContext, "You", mirror = true)
+                    }
+                }
+                when (state.phase) {
+                    NativeCallPhase.INCOMING -> {
+                        Text(appText(if (state.video) "Incoming video call" else "Incoming audio call", LocalAppLanguage.current), color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(state.peerName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(onClick = {
+                                val required = mutableListOf(Manifest.permission.RECORD_AUDIO)
+                                if (state.video) required.add(Manifest.permission.CAMERA)
+                                permissions.launch(required.toTypedArray())
+                            }, modifier = Modifier.weight(1f)) { Text(appText("Answer", LocalAppLanguage.current)) }
+                            OutlinedButton(onClick = engine::reject, modifier = Modifier.weight(1f)) { Text(appText("Decline", LocalAppLanguage.current)) }
+                        }
+                    }
+                    NativeCallPhase.CALLING, NativeCallPhase.CONNECTING, NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING -> {
+                        Text(state.peerName.ifBlank { appText("Call in progress", LocalAppLanguage.current) }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text(appText(when (state.phase) { NativeCallPhase.CALLING -> "Calling"; NativeCallPhase.CONNECTING -> "Connecting"; NativeCallPhase.CONNECTED -> "Connected"; NativeCallPhase.RECONNECTING -> "Reconnecting"; else -> "Call in progress" }, LocalAppLanguage.current), color = Color.White.copy(alpha = 0.8f))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = engine::toggleMute, modifier = Modifier.weight(1f)) { Text(if (state.muted) appText("Unmute", LocalAppLanguage.current) else appText("Mute", LocalAppLanguage.current)) }
+                            if (state.video) {
+                                OutlinedButton(onClick = engine::toggleCamera, modifier = Modifier.weight(1f)) { Text(if (state.cameraOff) appText("Camera on", LocalAppLanguage.current) else appText("Camera off", LocalAppLanguage.current)) }
+                                OutlinedButton(onClick = engine::switchCamera, modifier = Modifier.weight(1f)) { Text(appText("Flip", LocalAppLanguage.current)) }
+                            }
+                        }
+                        Button(onClick = engine::endCall, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCE454B))) { Text(appText("End call", LocalAppLanguage.current)) }
+                    }
+                    NativeCallPhase.FAILED -> {
+                        Text(state.error ?: appText("The call could not connect.", LocalAppLanguage.current), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = engine::endCall) { Text(appText("Dismiss", LocalAppLanguage.current)) }
+                    }
+                    NativeCallPhase.ENDED -> Text(state.error ?: appText("Call ended", LocalAppLanguage.current), color = LocalOwlPalette.current.muted)
+                    else -> Text(appText("No active calls", LocalAppLanguage.current), color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+                state.error?.takeIf { state.phase != NativeCallPhase.FAILED }?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+            }
+        }
+        Text(appText("Call history", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        if (history.isEmpty()) {
+            EmptyPanel(appText("No calls yet", LocalAppLanguage.current), appText("Your call attempts will appear here on this device.", LocalAppLanguage.current))
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                history.forEach { record ->
+                    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(17.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(if (record.media == "Video") Icons.Filled.VideoCall else Icons.Filled.Call,
+                                contentDescription = null, tint = LocalOwlPalette.current.primary)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(record.peerName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
+                                Text(record.direction + " · " + record.media + " · " + record.outcome,
+                                    color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                            }
+                            Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, java.util.Locale.forLanguageTag(appLanguage.code))
+                                .format(java.util.Date(record.endedAt)), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private suspend fun fetchCurrentLocation(context: android.content.Context): Location? =
+    suspendCancellableCoroutine { continuation ->
+        val manager = context.getSystemService(android.content.Context.LOCATION_SERVICE) as LocationManager
+        val provider = when {
+            manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+            manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+            else -> null
+        }
+        if (provider == null) {
+            continuation.resume(null)
+            return@suspendCancellableCoroutine
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val cancellation = CancellationSignal()
+            continuation.invokeOnCancellation { cancellation.cancel() }
+            manager.getCurrentLocation(provider, cancellation, context.mainExecutor) { location ->
+                if (continuation.isActive) continuation.resume(location)
+            }
+        } else {
+            val listener = object : LocationListener {
+                override fun onLocationChanged(location: Location) {
+                    manager.removeUpdates(this)
+                    if (continuation.isActive) continuation.resume(location)
+                }
+                @Deprecated("Deprecated in Android API")
+                override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+                override fun onProviderEnabled(provider: String) {}
+                override fun onProviderDisabled(provider: String) {
+                    manager.removeUpdates(this)
+                    if (continuation.isActive) continuation.resume(null)
+                }
+            }
+            continuation.invokeOnCancellation { manager.removeUpdates(listener) }
+            try {
+                @Suppress("DEPRECATION")
+                manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+            } catch (_: SecurityException) {
+                if (continuation.isActive) continuation.resume(null)
+            }
+        }
+    }
+
+
+@Composable
+private fun CallVideoTile(track: VideoTrack?, eglContext: EglBase.Context?, label: String, mirror: Boolean) {
+    if (eglContext == null || track == null) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, color = Color.White.copy(alpha = 0.82f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        AndroidView(
+            factory = { context ->
+                SurfaceViewRenderer(context).apply {
+                    init(eglContext, null)
+                    setEnableHardwareScaler(true)
+                    setMirror(mirror)
+                }
+            },
+            update = { renderer ->
+                val previous = renderer.tag as? VideoTrack
+                if (previous !== track) {
+                    previous?.removeSink(renderer)
+                    track.addSink(renderer)
+                    renderer.tag = track
+                }
+            },
+            modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(18.dp)),
+            onRelease = { renderer ->
+                (renderer.tag as? VideoTrack)?.removeSink(renderer)
+                renderer.release()
+            }
+        )
+    }
+}
+
+
+@Composable
+private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
+    var createAccount by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (createAccount) appText("Create your HangOwler account", LocalAppLanguage.current) else appText("Welcome back", LocalAppLanguage.current),
+                    color = LocalOwlPalette.current.ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Sign in securely with your email. Your email is private and is never your public username.", LocalAppLanguage.current),
+                    color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                OutlinedTextField(
+                    value = email, onValueChange = { email = it; error = null },
+                    modifier = Modifier.fillMaxWidth(), label = { Text(appText("Email address", LocalAppLanguage.current)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = password, onValueChange = { password = it; error = null },
+                    modifier = Modifier.fillMaxWidth(), label = { Text(appText("Password", LocalAppLanguage.current)) },
+                    singleLine = true,
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(
+                                if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                contentDescription = if (passwordVisible) appText("Hide password", LocalAppLanguage.current) else appText("Show password", LocalAppLanguage.current),
+                                tint = LocalOwlPalette.current.muted
+                            )
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                )
+                if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                if (message != null) Text(message!!, color = OwlGreen, fontSize = 13.sp)
+                Button(
+                    onClick = {
+                        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+                            error = appText("Enter a valid email address.", LocalAppLanguage.current)
+                        } else if (password.length < 6) {
+                            error = appText("Password must be at least 6 characters.", LocalAppLanguage.current)
+                        } else {
+                            scope.launch {
+                                busy = true; error = null; message = null
+                                try {
+                                    if (createAccount) {
+                                        val created = api.firebaseSignUp(email.trim(), password)
+                                        val token = created.json?.optString("idToken").orEmpty()
+                                        if (!created.isSuccess || token.isBlank()) {
+                                            error = localizedApiError(created, LocalAppLanguage.current).ifBlank { appText("Account creation failed. Check your details and try again.", LocalAppLanguage.current) }
+                                        } else {
+                                            val sent = api.sendVerificationEmail(token)
+                                            if (sent.isSuccess) message = appText("Verification email sent. Verify your email, then return here and sign in.", LocalAppLanguage.current)
+                                            else error = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText("Your account was created, but the verification email couldn't be sent. Try signing in to resend it.", LocalAppLanguage.current) }
+                                            createAccount = false
+                                        }
+                                    } else {
+                                        val signed = api.firebaseSignIn(email.trim(), password)
+                                        val token = signed.json?.optString("idToken").orEmpty()
+                                        if (!signed.isSuccess || token.isBlank()) {
+                                            error = localizedApiError(signed, LocalAppLanguage.current).ifBlank { appText("Sign-in failed. Check your email and password.", LocalAppLanguage.current) }
+                                        } else if (signed.json?.optBoolean("emailVerified", false) != true) {
+                                            val sent = api.sendVerificationEmail(token)
+                                            if (sent.isSuccess) message = appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", LocalAppLanguage.current)
+                                            else error = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText("Your email is not verified and another verification email couldn't be sent.", LocalAppLanguage.current) }
+                                        } else {
+                                            val linked = api.signInWithFirebaseIdToken(token)
+                                            if (linked.isSuccess) refresh() else error = localizedApiError(linked, LocalAppLanguage.current)
+                                        }
+                                    }
+                                } catch (failure: Exception) {
+                                    error = localizedExceptionError(failure, LocalAppLanguage.current)
+                                } finally { busy = false }
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(), enabled = !busy
+                ) {
+                    Text(if (busy) appText("Please wait…", LocalAppLanguage.current) else if (createAccount) appText("Create account", LocalAppLanguage.current) else appText("Sign in", LocalAppLanguage.current))
+                }
+                if (!createAccount) {
+                    TextButton(
+                        onClick = {
+                            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+                                error = appText("Enter your email address first.", LocalAppLanguage.current)
+                            } else {
+                                scope.launch {
+                                    busy = true; error = null; message = null
+                                    try {
+                                        val sent = api.sendPasswordResetEmail(email.trim())
+                                        if (sent.isSuccess) message = appText("Password reset email sent. Check your inbox.", LocalAppLanguage.current)
+                                        else error = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText("Password reset couldn't be requested. Try again.", LocalAppLanguage.current) }
+                                    } catch (failure: Exception) {
+                                        error = localizedExceptionError(failure, LocalAppLanguage.current)
+                                    } finally { busy = false }
+                                }
+                            }
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.align(Alignment.End)
+                    ) { Text(appText("Forgot password?", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                }
+                TextButton(onClick = { createAccount = !createAccount; error = null; message = null }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(if (createAccount) appText("Already have an account? Sign in", LocalAppLanguage.current) else appText("New to HangOwler? Create account", LocalAppLanguage.current))
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguage: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, appearanceMode: AppearanceMode, onAppearanceChange: (AppearanceMode) -> Unit) {
+    var languageMenuOpen by remember { mutableStateOf(false) }
+    var lastSeenVisible by remember { mutableStateOf(true) }
+    var privacyLoading by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
+    var blocksResult by remember { mutableStateOf<ApiResult?>(null) }
+    var blockLoading by remember { mutableStateOf(true) }
+    var blockError by remember { mutableStateOf<String?>(null) }
+    val settingsContext = LocalContext.current
+    val notificationPrefs = remember(settingsContext) {
+        settingsContext.getSharedPreferences("hangowler_notification_preferences", android.content.Context.MODE_PRIVATE)
+    }
+    var messageAlerts by remember { mutableStateOf(notificationPrefs.getBoolean("messages", true)) }
+    var groupAlerts by remember { mutableStateOf(notificationPrefs.getBoolean("groups", true)) }
+    var callAlerts by remember { mutableStateOf(notificationPrefs.getBoolean("calls", true)) }
+    var notificationPreviews by remember { mutableStateOf(notificationPrefs.getBoolean("previews", true)) }
+    var notificationVibration by remember { mutableStateOf(notificationPrefs.getBoolean("vibration", true)) }
+    var notificationSound by remember { mutableStateOf(notificationPrefs.getBoolean("sound", true)) }
+    var remindLater by remember { mutableStateOf(notificationPrefs.getBoolean("update_remind_later", false)) }
+    val installedVersion = remember(settingsContext) {
+        runCatching {
+            @Suppress("DEPRECATION")
+            settingsContext.packageManager.getPackageInfo(settingsContext.packageName, 0).versionName ?: "Unknown"
+        }.getOrDefault("Unknown")
+    }
+    val scope = rememberCoroutineScope()
+    val saveNotificationPreference: (String, Boolean) -> Unit = { key, value ->
+        notificationPrefs.edit().putBoolean(key, value).apply()
+    }
+
+    val loadPrivacy: () -> Unit = {
+        scope.launch {
+            privacyLoading = true
+            error = null
+            val result = api.privacySettings()
+            if (result.isSuccess) {
+                lastSeenVisible = result.json?.optString("lastSeen") != "nobody"
+            } else {
+                error = localizedApiError(result, LocalAppLanguage.current).ifBlank { appText("Privacy settings couldn't load.", LocalAppLanguage.current) }
+            }
+            privacyLoading = false
+        }
+    }
+    val loadBlockedUsers: () -> Unit = {
+        scope.launch {
+            blockLoading = true
+            blockError = null
+            val result = api.blockedUsers()
+            blocksResult = result
+            if (!result.isSuccess) blockError = localizedApiError(result, LocalAppLanguage.current).ifBlank { appText("Blocked users couldn't load.", LocalAppLanguage.current) }
+            blockLoading = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        loadPrivacy()
+        loadBlockedUsers()
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(appText("Update Center", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text(appText("Orion-inspired app update experience", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    }
+                    Surface(color = LocalOwlPalette.current.lilac, shape = CircleShape) {
+                        Text("v$installedVersion", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = LocalOwlPalette.current.deepPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text(appText("Automatic update checks, APK downloads, installation and update history will appear here when the native update feed is connected.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Text(appText("Native in-app installation is not enabled in this build yet.", appLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(appText("Remind me later", appLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(appText("Keep this update reminder preference on this device.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = remindLater, onCheckedChange = {
+                        remindLater = it
+                        notificationPrefs.edit().putBoolean("update_remind_later", it).apply()
+                    })
+                }
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText("Notifications", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Telegram X-inspired notification controls. These preferences are stored on this device.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                @Composable fun NotificationToggle(title: String, detail: String, checked: Boolean, key: String, onChange: (Boolean) -> Unit) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(appText(title, appLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(appText(detail, appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        }
+                        Switch(checked = checked, onCheckedChange = { next -> onChange(next); saveNotificationPreference(key, next) })
+                    }
+                }
+                NotificationToggle("Message alerts", "Private chat notifications", messageAlerts, "messages") { messageAlerts = it }
+                NotificationToggle("Group alerts", "Group conversation notifications", groupAlerts, "groups") { groupAlerts = it }
+                NotificationToggle("Call alerts", "Incoming audio and video call alerts", callAlerts, "calls") { callAlerts = it }
+                Divider(color = LocalOwlPalette.current.line)
+                NotificationToggle("Message previews", "Show message text in notifications", notificationPreviews, "previews") { notificationPreviews = it }
+                NotificationToggle("Vibration", "Vibrate for supported alerts", notificationVibration, "vibration") { notificationVibration = it }
+                NotificationToggle("Notification sound", "Use the selected Android notification channel sound", notificationSound, "sound") { notificationSound = it }
+                Text(appText("Owl-hoot sound selection and live push-notification routing still need to be connected.", appLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp)
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText("Appearance", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Choose how HangOwler looks on this device.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppearanceMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = appearanceMode == mode,
+                            onClick = { onAppearanceChange(mode) },
+                            label = { Text(appText(mode.key, LocalAppLanguage.current), maxLines = 1, fontSize = 11.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Text(appText("System default follows your device appearance setting.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText("Language", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Choose the language used throughout HangOwler.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Box {
+                    OutlinedButton(onClick = { languageMenuOpen = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                        Text(appLanguage.nativeName, modifier = Modifier.weight(1f))
+                        Text(appText("⌄", LocalAppLanguage.current), color = LocalOwlPalette.current.primary)
+                    }
+                    DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }) {
+                        AppLanguage.entries.forEach { option ->
+                            DropdownMenuItem(text = { Text(option.nativeName) }, onClick = { onLanguageChange(option); languageMenuOpen = false }, trailingIcon = { if (option == appLanguage) Text(appText("✓", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) })
+                        }
+                    }
+                }
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText("Privacy", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Control the activity information other people can see.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                when {
+                    privacyLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                        Text(appText("Loading privacy settings…", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    }
+                    error != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(error.orEmpty(), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        TextButton(onClick = loadPrivacy) { Text(appText("Try again", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    }
+                    else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(appText("Show last seen", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
+                            Text(if (lastSeenVisible) appText("Visible to everyone", LocalAppLanguage.current) else appText("Hidden from everyone", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                        }
+                        Switch(checked = lastSeenVisible, enabled = !busy, onCheckedChange = { next ->
+                            scope.launch {
+                                busy = true
+                                error = null
+                                info = null
+                                val saved = api.setLastSeenVisibility(next)
+                                if (saved.isSuccess) {
+                                    lastSeenVisible = next
+                                    info = appText("Privacy setting saved.", LocalAppLanguage.current)
+                                } else {
+                                    error = localizedApiError(saved, LocalAppLanguage.current).ifBlank { appText("Your privacy setting couldn't be saved.", LocalAppLanguage.current) }
+                                }
+                                busy = false
+                            }
+                        })
+                    }
+                }
+                if (busy) Text(appText("Saving…", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                info?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
+                if (error != null && !privacyLoading) Text(error.orEmpty(), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText("Blocked users", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("People you block cannot contact you through HangOwler.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                val blocked = blocksResult?.json?.optJSONArray("blocks")
+                when {
+                    blockLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                        Text(appText("Loading blocked users…", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    }
+                    blocksResult?.isSuccess != true -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(blockError ?: appText(appText("Blocked users couldn't load.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        TextButton(onClick = loadBlockedUsers) { Text(appText("Try again", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    }
+                    blocked == null || blocked.length() == 0 -> Text(appText("You haven't blocked anyone.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                    else -> {
+                        for (index in 0 until blocked.length()) {
+                            val person = blocked.optJSONObject(index) ?: continue
+                            val personId = person.optString("userId")
+                            val personName = person.optString("displayName").ifBlank { person.optString("username", "HangOwler user") }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(personName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    person.optString("username").takeIf { it.isNotBlank() }?.let {
+                                        Text("@$it", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                                    }
+                                }
+                                TextButton(
+                                    enabled = !busy && personId.isNotBlank(),
+                                    onClick = {
+                                        scope.launch {
+                                            busy = true
+                                            blockError = null
+                                            val removed = api.unblockUser(personId)
+                                            if (removed.isSuccess) loadBlockedUsers()
+                                            else blockError = localizedApiError(removed, LocalAppLanguage.current).ifBlank { appText("This user couldn't be unblocked.", LocalAppLanguage.current) }
+                                            busy = false
+                                        }
+                                    }
+                                ) { Text(appText("Unblock", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                            }
+                        }
+                    }
+                }
+                if (busy) Text(appText("Updating…", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                blockError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(appText("Account", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Sign out of this device. Your HangOwler account will not be deleted.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        busy = true
+                        error = null
+                        val signedOut = api.logout()
+                        busy = false
+                        if (signedOut.isSuccess) onSignedOut()
+                        else error = localizedApiError(signedOut, LocalAppLanguage.current).ifBlank { appText("Sign out failed. Please try again.", LocalAppLanguage.current) }
+                    }
+                }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
+                    Text(if (busy) appText("Please wait…", appLanguage) else appText("Sign out", appLanguage), color = LocalOwlPalette.current.primary)
+                }
+                error?.takeIf { !privacyLoading }?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surfaceAlt, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(appText("More settings are on the way", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(appText("Sound and owl-hoot alerts, appearance options and in-app updates aren't available in this native build yet. We'll show them here only when they're ready to use.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp, lineHeight = 18.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversation: (String, String) -> Unit) {
+    val list = result?.json?.optJSONArray("conversations")
+    val scope = rememberCoroutineScope()
+    var preferences by remember { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
+    var showArchived by remember { mutableStateOf(false) }
+    var favoritesOnly by remember { mutableStateOf(false) }
+    var selectedFolder by remember { mutableStateOf<String?>(null) }
+    var folderDialogConversation by remember { mutableStateOf<String?>(null) }
+    var folderDraft by remember { mutableStateOf("") }
+    LaunchedEffect(api) {
+        val loaded = api.conversationPreferences()
+        if (loaded.isSuccess) {
+            val prefs = loaded.json?.optJSONArray("prefs")
+            preferences = if (prefs == null) emptyMap() else (0 until prefs.length()).mapNotNull { index ->
+                prefs.optJSONObject(index)?.let { it.optString("conversationId") to it }
+            }.toMap()
+        }
+    }
+    val conversations = remember(result?.raw) {
+        if (list == null) emptyList() else (0 until list.length()).mapNotNull { index -> list.optJSONObject(index) }
+    }
+    val folders = remember(preferences) { preferences.values.mapNotNull { it.optString("folderName").takeUnless { name -> name.isBlank() || name == "null" } }.distinct().sorted() }
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("All") }
+    val visible = remember(conversations, query, filter, preferences, showArchived, favoritesOnly, selectedFolder) {
+        conversations.filter { item ->
+            val id = item.optString("id")
+            val pref = preferences[id]
+            val isGroup = item.optBoolean("is_group", false)
+            val isArchived = pref?.optBoolean("archived") == true
+            val matchesType = when (filter) {
+                "Private" -> !isGroup
+                "Groups" -> isGroup
+                else -> true
+            }
+            val matchesFolder = selectedFolder == null || pref?.optString("folderName") == selectedFolder
+            val searchable = listOf(item.optString("title"), item.optString("last_message"), item.optString("username")).joinToString(" ").lowercase()
+            matchesType && (isArchived == showArchived) && (!favoritesOnly || pref?.optBoolean("isFavorite") == true) &&
+                matchesFolder && (query.isBlank() || searchable.contains(query.trim().lowercase()))
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(
+            value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText("Search chats", LocalAppLanguage.current), tint = LocalOwlPalette.current.muted) },
+            placeholder = { Text(appText("Search chats", LocalAppLanguage.current), fontSize = 13.sp) },
+            trailingIcon = { if (query.isNotBlank()) TextButton(onClick = { query = "" }) { Text(appText("Clear", LocalAppLanguage.current), fontSize = 11.sp) } },
+            shape = RoundedCornerShape(18.dp)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (if (showArchived) listOf("Archived") else listOf("All", "Private", "Groups", "Favorites")).forEach { option ->
+                FilterChip(selected = if (option == "Favorites") favoritesOnly else filter == option,
+                    onClick = { if (option == "Favorites") favoritesOnly = !favoritesOnly else { filter = option; if (option != "Archived") favoritesOnly = false } },
+                    label = { Text(appText(option, LocalAppLanguage.current), fontSize = 12.sp) }, shape = CircleShape)
+            }
+        }
+        if (!showArchived && folders.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = selectedFolder == null, onClick = { selectedFolder = null }, label = { Text(appText("All folders", LocalAppLanguage.current), fontSize = 11.sp) }, shape = CircleShape)
+                folders.forEach { folder ->
+                    FilterChip(selected = selectedFolder == folder, onClick = { selectedFolder = if (selectedFolder == folder) null else folder },
+                        label = { Text(folder, fontSize = 11.sp) }, shape = CircleShape)
+                }
+            }
+        }
+        when {
+            conversations.isEmpty() -> EmptyPanel(appText("It’s quiet in here", LocalAppLanguage.current), appText("Your conversations will show up here. Find someone in Contacts to start a chat.", LocalAppLanguage.current))
+            visible.isEmpty() -> EmptyPanel(appText(if (showArchived) "No archived chats" else "No chats match your search", LocalAppLanguage.current), appText(if (showArchived) "Archived conversations will appear here." else "Try another name or switch the chat filter.", LocalAppLanguage.current))
+            else -> LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(appText(if (showArchived) "ARCHIVED" else if (favoritesOnly) "FAVORITES" else selectedFolder ?: "RECENT", LocalAppLanguage.current),
+                            color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp,
+                            modifier = Modifier.weight(1f).padding(start = 4.dp, bottom = 3.dp))
+                        TextButton(onClick = { showArchived = !showArchived; filter = "All"; favoritesOnly = false; selectedFolder = null }) {
+                            Text(appText(if (showArchived) "Back to chats" else "Archived", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                        }
+                    }
+                }
+                items(visible, key = { it.optString("id") }) { item ->
+                    val id = item.optString("id")
+                    val pref = preferences[id]
+                    val archived = pref?.optBoolean("archived") == true
+                    val favorite = pref?.optBoolean("isFavorite") == true
+                    val folder = pref?.optString("folderName")?.takeUnless { it.isBlank() || it == "null" }
+                    ConversationRow(item, openConversation, archived, favorite, folder,
+                        onArchive = {
+                            scope.launch {
+                                val saved = api.updateConversationPreferences(id, archived = !archived)
+                                if (saved.isSuccess) preferences = preferences + (id to ((preferences[id] ?: JSONObject()).put("conversationId", id).put("archived", !archived)))
+                            }
+                        },
+                        onFavorite = {
+                            scope.launch {
+                                val saved = api.updateConversationPreferences(id, isFavorite = !favorite)
+                                if (saved.isSuccess) preferences = preferences + (id to ((preferences[id] ?: JSONObject()).put("conversationId", id).put("isFavorite", !favorite)))
+                            }
+                        },
+                        onFolder = { folderDialogConversation = id; folderDraft = folder.orEmpty() }
+                    )
+                }
+            }
+        }
+    }
+    if (folderDialogConversation != null) {
+        val id = folderDialogConversation!!
+        AlertDialog(
+            onDismissRequest = { folderDialogConversation = null },
+            title = { Text(appText("Chat folder", LocalAppLanguage.current)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = folderDraft, onValueChange = { folderDraft = it.take(32) }, singleLine = true,
+                        label = { Text(appText("Folder name", LocalAppLanguage.current)) },
+                        placeholder = { Text(appText("e.g. Work, Family", LocalAppLanguage.current)) })
+                    if (preferences[id]?.optString("folderName")?.let { it.isNotBlank() && it != "null" } == true) {
+                        TextButton(onClick = { folderDraft = "" }) { Text(appText("Remove folder", LocalAppLanguage.current)) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        val name = folderDraft.trim()
+                        val saved = api.updateConversationPreferences(id, folderName = name.ifBlank { null }, clearFolder = name.isBlank())
+                        if (saved.isSuccess) {
+                            val updated = (preferences[id] ?: JSONObject()).put("conversationId", id)
+                            if (name.isBlank()) updated.put("folderName", JSONObject.NULL) else updated.put("folderName", name)
+                            preferences = preferences + (id to updated)
+                        }
+                        folderDialogConversation = null
+                    }
+                }) { Text(appText("Save", LocalAppLanguage.current)) }
+            },
+            dismissButton = { TextButton(onClick = { folderDialogConversation = null }) { Text(appText("Cancel", LocalAppLanguage.current)) } }
+        )
+    }
+}
+
+@Composable
+private fun ConversationRow(
+    item: JSONObject,
+    openConversation: (String, String) -> Unit,
+    archived: Boolean,
+    favorite: Boolean,
+    folder: String?,
+    onArchive: () -> Unit,
+    onFavorite: () -> Unit,
+    onFolder: () -> Unit
+) {
+    val title = item.optString("title").ifBlank { "Conversation" }
+    val preview = item.optString("last_message").ifBlank { "No messages yet" }
+    val isGroup = item.optBoolean("is_group", false)
+    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(23.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line), shadowElevation = 1.dp) {
+        Row(Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 12.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(17.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                    if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 13.sp)
+                    if (isGroup) Text(appText("GROUP", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(folder ?: preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onFavorite, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
+                        Text(if (favorite) "★" else "☆", color = LocalOwlPalette.current.primary, fontSize = 15.sp)
+                    }
+                    TextButton(onClick = onFolder, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
+                        Text(appText("Folder", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp)
+                    }
+                    TextButton(onClick = onArchive, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
+                        Text(appText(if (archived) "Unarchive" else "Archive", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Boolean, api: HangOwlerApi) {
+    val user = account?.json?.optJSONObject("user")
+    if (user == null) {
+        if (account == null && loading) LoadingPanel(appText("Loading your profile", LocalAppLanguage.current), appText("Fetching your account details…", LocalAppLanguage.current))
+        else ErrorPanel(appText("Profile unavailable", LocalAppLanguage.current), localizedApiError(account, LocalAppLanguage.current) ?: appText("Sign in to view your profile.", LocalAppLanguage.current), refresh)
+        return
+    }
+    var displayName by remember(user.toString()) { mutableStateOf(user.optString("displayName")) }
+    var bio by remember(user.toString()) { mutableStateOf(user.optString("bio")) }
+    var status by remember(user.toString()) { mutableStateOf(user.optString("status", "Online").ifBlank { "Online" }) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val statuses = listOf("Online", "Busy", "Idle")
+    val statusColor = when (status.lowercase()) {
+        "busy" -> Color(0xFFD94F52)
+        "idle" -> Color(0xFF92909B)
+        else -> OwlGreen
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = LocalOwlPalette.current.deepPurple,
+            shape = RoundedCornerShape(28.dp),
+            shadowElevation = 3.dp
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    Modifier.size(88.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(displayName.ifBlank { "H" }.take(1).uppercase(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(displayName.ifBlank { appText("HangOwler member", LocalAppLanguage.current) }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Surface(color = LocalOwlPalette.current.surface.copy(alpha = 0.14f), shape = CircleShape) {
+                    Text("@${user.optString("username", "username-pending")}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(statusColor))
+                    Text(appText("Your email remains private", LocalAppLanguage.current), color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
+                }
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(19.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(appText("Your details", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Keep your public profile up to date.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                OutlinedTextField(value = displayName, onValueChange = { displayName = it.take(40); notice = null; error = null },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(appText("Display name", LocalAppLanguage.current)) },
+                    supportingText = { Text("${displayName.length}/40", color = LocalOwlPalette.current.muted) },
+                    shape = RoundedCornerShape(14.dp))
+                OutlinedTextField(value = bio, onValueChange = { bio = it.take(160); notice = null; error = null },
+                    modifier = Modifier.fillMaxWidth(), label = { Text(appText("About you", LocalAppLanguage.current)) }, minLines = 2, maxLines = 4,
+                    supportingText = { Text("${bio.length}/160", color = LocalOwlPalette.current.muted) },
+                    shape = RoundedCornerShape(14.dp))
+                Text(appText("Presence", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                    statuses.forEach { option ->
+                        val selected = status.equals(option, ignoreCase = true)
+                        val color = when (option) {
+                            "Busy" -> Color(0xFFD94F52)
+                            "Idle" -> Color(0xFF92909B)
+                            else -> OwlGreen
+                        }
+                        Surface(
+                            onClick = { status = option; notice = null },
+                            modifier = Modifier.weight(1f),
+                            color = if (selected) color.copy(alpha = 0.12f) else LocalOwlPalette.current.canvas,
+                            shape = RoundedCornerShape(14.dp),
+                            border = androidx.compose.foundation.BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) color else LocalOwlPalette.current.line)
+                        ) {
+                            Row(Modifier.padding(vertical = 11.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(color))
+                                Spacer(Modifier.width(5.dp))
+                                Text(option, color = if (selected) color else LocalOwlPalette.current.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+                Button(onClick = {
+                    scope.launch {
+                        saving = true; error = null; notice = null
+                        val saved = api.updateProfile(displayName.trim(), bio.trim(), "public", status)
+                        saving = false
+                        if (saved.isSuccess) { notice = appText("Profile saved.", LocalAppLanguage.current); refresh() }
+                        else error = localizedApiError(saved, LocalAppLanguage.current)
+                    }
+                }, enabled = !saving && displayName.trim().isNotEmpty() && displayName.trim().length <= 40,
+                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
+                    Text(if (saving) appText("Saving…", LocalAppLanguage.current) else appText("Save changes", LocalAppLanguage.current))
+                }
+                error?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+                notice?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
+            }
+        }
+        TextButton(onClick = refresh, enabled = !loading, modifier = Modifier.align(Alignment.End)) {
+            Text(if (loading) appText("Refreshing…", LocalAppLanguage.current) else appText("Refresh profile", LocalAppLanguage.current), color = LocalOwlPalette.current.primary)
+        }
+    }
+}
+
+@Composable
+private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
+    var username by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        StatePanel(appText("Choose your username", LocalAppLanguage.current), appText("Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private.", LocalAppLanguage.current))
+        OutlinedTextField(value = username, onValueChange = { username = it.trim().removePrefix("@"); error = null },
+            modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(appText("Your username", LocalAppLanguage.current)) },
+            leadingIcon = { Text(appText("@", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
+            shape = RoundedCornerShape(16.dp))
+        error?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+        Button(onClick = {
+            scope.launch {
+                saving = true
+                error = null
+                try {
+                    val result = api.setUsername(username.trim())
+                    if (result.isSuccess) refresh()
+                    else error = localizedApiError(result, LocalAppLanguage.current).ifBlank { appText("That username couldn't be saved. Try another one.", LocalAppLanguage.current) }
+                } catch (failure: Exception) {
+                    error = localizedExceptionError(failure, LocalAppLanguage.current)
+                        ?: appText("Username setup failed. Check your connection and try again.", LocalAppLanguage.current)
+                } finally { saving = false }
+            }
+        }, enabled = !saving && username.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
+            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+            Text(if (saving) appText("Saving…", LocalAppLanguage.current) else appText("Continue", LocalAppLanguage.current))
+        }
+    }
+}
+
+@Composable
+private fun LoadingPanel(title: String, body: String) {
+    StatePanel(title, body, loading = true)
+}
+
+@Composable
+private fun EmptyPanel(title: String, body: String) {
+    StatePanel(title, body)
+}
+
+@Composable
+private fun ErrorPanel(title: String, body: String, retry: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        StatePanel(title, body, error = true)
+        OutlinedButton(onClick = retry, modifier = Modifier.align(Alignment.End), shape = RoundedCornerShape(14.dp)) {
+            Text(appText("Try again", LocalAppLanguage.current), color = LocalOwlPalette.current.primary)
+        }
+    }
+}
+
+@Composable
+private fun StatePanel(title: String, body: String, loading: Boolean = false, error: Boolean = false) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+        color = LocalOwlPalette.current.surface,
+        shape = RoundedCornerShape(24.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(if (error) LocalOwlPalette.current.danger.copy(alpha = 0.12f) else LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                if (loading) {
+                    CircularProgressIndicator(modifier = Modifier.size(25.dp), strokeWidth = 2.5.dp, color = LocalOwlPalette.current.primary)
+                } else {
+                    Text(if (error) "!" else "H", color = if (error) LocalOwlPalette.current.danger else LocalOwlPalette.current.primary, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                }
+            }
+            Spacer(Modifier.height(15.dp))
+            Text(title, color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(7.dp))
+            Text(body, color = LocalOwlPalette.current.muted, fontSize = 13.sp, lineHeight = 20.sp)
+        }
+    }
+}
+
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ConversationDetail(
+    conversationId: String,
+    title: String,
+    currentUserId: String,
+    api: HangOwlerApi,
+    callEngine: NativeCallEngine,
+    onBack: () -> Unit
+) {
+    var peerId by remember(conversationId) { mutableStateOf("") }
+    var isGroup by remember(conversationId) { mutableStateOf(false) }
+    var peerLookupError by remember(conversationId) { mutableStateOf<String?>(null) }
+    var groupMembersResult by remember { mutableStateOf<ApiResult?>(null) }
+    var showGroupMembers by remember { mutableStateOf(false) }
+    var groupInviteUsername by remember { mutableStateOf("") }
+    var invitingGroupMember by remember { mutableStateOf(false) }
+    var showGroupReport by remember { mutableStateOf(false) }
+    var groupReportReason by remember { mutableStateOf("") }
+    var result by remember(conversationId) { mutableStateOf<ApiResult?>(null) }
+    var messageSearch by remember(conversationId) { mutableStateOf("") }
+    var showPinnedOnly by remember(conversationId) { mutableStateOf(false) }
+    val context = LocalContext.current
+    val draftPreferences = remember(context) {
+        context.getSharedPreferences("hangowler_message_drafts", android.content.Context.MODE_PRIVATE)
+    }
+    var draft by remember(conversationId) {
+        mutableStateOf(draftPreferences.getString(conversationId, "").orEmpty())
+    }
+    var sending by remember { mutableStateOf(false) }
+    var sendError by remember { mutableStateOf<String?>(null) }
+    var attachmentName by remember { mutableStateOf<String?>(null) }
+    var attachmentDataUrl by remember { mutableStateOf<String?>(null) }
+    var pendingAttachmentSave by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var recordingVoice by remember { mutableStateOf(false) }
+    var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var voiceRecordingFile by remember { mutableStateOf<File?>(null) }
+    var playingVoiceId by remember { mutableStateOf<String?>(null) }
+    var voicePlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var replyToMessageId by remember { mutableStateOf<String?>(null) }
+    var replyToText by remember { mutableStateOf<String?>(null) }
+    var selectedMessage by remember { mutableStateOf<JSONObject?>(null) }
+    var showForwardDialog by remember { mutableStateOf(false) }
+    var showScheduleDialog by remember { mutableStateOf(false) }
+    var scheduleAtDraft by remember { mutableStateOf(java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(System.currentTimeMillis() + 5 * 60 * 1000))) }
+    var schedulingMessage by remember { mutableStateOf(false) }
+    var scheduleError by remember { mutableStateOf<String?>(null) }
+    var showScheduledList by remember { mutableStateOf(false) }
+    var scheduledRows by remember { mutableStateOf<org.json.JSONArray?>(null) }
+    var showPollDialog by remember { mutableStateOf(false) }
+    var showCreatePollDialog by remember { mutableStateOf(false) }
+    var pollRows by remember { mutableStateOf<org.json.JSONArray?>(null) }
+    var pollQuestion by remember { mutableStateOf("") }
+    var pollOptions by remember { mutableStateOf(listOf("", "")) }
+    var pollIsQuiz by remember { mutableStateOf(false) }
+    var pollCorrectIndex by remember { mutableIntStateOf(0) }
+    var pollExplanation by remember { mutableStateOf("") }
+    var pollBusy by remember { mutableStateOf(false) }
+    var pollError by remember { mutableStateOf<String?>(null) }
+    var forwardTargets by remember { mutableStateOf<org.json.JSONArray?>(null) }
+    var forwardingMessage by remember { mutableStateOf(false) }
+    var forwardError by remember { mutableStateOf<String?>(null) }
+    var messageMenuExpanded by remember { mutableStateOf(false) }
+    var editingMessageId by remember { mutableStateOf<String?>(null) }
+    var editText by remember { mutableStateOf("") }
+    var showEditDialog by remember { mutableStateOf(false) }
+    var showDisappearingDialog by remember { mutableStateOf(false) }
+    var showLocationDialog by remember { mutableStateOf(false) }
+    var locationRequests by remember { mutableStateOf<org.json.JSONArray?>(null) }
+    var sharedLocations by remember { mutableStateOf<org.json.JSONArray?>(null) }
+    var locationMessage by remember { mutableStateOf<String?>(null) }
+    var locationBusy by remember { mutableStateOf(false) }
+    var conversationMenuExpanded by remember { mutableStateOf(false) }
+    var emojiMenuExpanded by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var myLocationExpiresAt by remember(conversationId) {
+        mutableLongStateOf(
+            context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
+                .getLong(conversationId, 0L)
+        )
+    }
+    val refreshLocations: () -> Unit = {
+        scope.launch {
+            if (myLocationExpiresAt in 1 until System.currentTimeMillis()) {
+                myLocationExpiresAt = 0L
+                context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
+                    .edit().remove(conversationId).apply()
+            }
+            locationBusy = true
+            val pending = api.pendingLocationRequests(conversationId)
+            val shared = api.sharedLocations(conversationId)
+            locationRequests = pending.json?.optJSONArray("requests") ?: org.json.JSONArray()
+            sharedLocations = shared.json?.optJSONArray("locations") ?: org.json.JSONArray()
+            if (!pending.isSuccess) locationMessage = localizedApiError(pending, LocalAppLanguage.current)
+            else if (!shared.isSuccess) locationMessage = localizedApiError(shared, LocalAppLanguage.current)
+            locationBusy = false
+        }
+    }
+    val locationPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val allowed = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (allowed) {
+            scope.launch {
+                locationBusy = true
+                val current = runCatching {
+                    kotlinx.coroutines.withTimeoutOrNull(20_000L) { fetchCurrentLocation(context) }
+                }.getOrNull()
+                if (current == null) {
+                    locationMessage = appText("Could not get a current location. Check that Location is enabled and try again.", LocalAppLanguage.current)
+                } else {
+                    val sent = api.publishLocation(conversationId, current.latitude, current.longitude, current.accuracy.toDouble(), 60)
+                    if (sent.isSuccess) {
+                        myLocationExpiresAt = System.currentTimeMillis() + 60L * 60L * 1000L
+                        context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
+                            .edit().putLong(conversationId, myLocationExpiresAt).apply()
+                    }
+                    locationMessage = if (sent.isSuccess) appText("Your location is shared for up to 60 minutes.", LocalAppLanguage.current) else localizedApiError(sent, LocalAppLanguage.current)
+                    refreshLocations()
+                }
+                locationBusy = false
+            }
+        } else locationMessage = appText("Location permission was declined. No location was shared.", LocalAppLanguage.current)
+    }
+    val startVoiceRecording: () -> Unit = {
+        try {
+            val file = File(context.cacheDir, "hangowler-voice-" + System.currentTimeMillis() + ".m4a")
+            @Suppress("DEPRECATION")
+            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            recorder.setAudioEncodingBitRate(64000)
+            recorder.setAudioSamplingRate(44100)
+            recorder.setOutputFile(file.absolutePath)
+            recorder.prepare()
+            recorder.start()
+            voiceRecorder = recorder
+            voiceRecordingFile = file
+            recordingVoice = true
+            sendError = null
+        } catch (cause: Exception) {
+            runCatching { voiceRecorder?.reset(); voiceRecorder?.release() }
+            voiceRecorder = null
+            recordingVoice = false
+            sendError = appText("Could not start voice recording. Check microphone permission.", LocalAppLanguage.current)
+        }
+    }
+    val voicePermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startVoiceRecording()
+        else sendError = appText("Microphone permission was declined. No recording was made.", LocalAppLanguage.current)
+    }
+    val stopVoiceRecording: () -> Unit = {
+        val recorder = voiceRecorder
+        val file = voiceRecordingFile
+        voiceRecorder = null
+        recordingVoice = false
+        runCatching { recorder?.stop() }
+        runCatching { recorder?.release() }
+        if (file != null && file.exists()) {
+            scope.launch {
+                try {
+                    val bytes = withContext(Dispatchers.IO) { file.readBytes() }
+                    if (bytes.isEmpty() || bytes.size > 1_000_000) {
+                        sendError = appText("Voice messages must be shorter than 1 MB. Please record a shorter message.", LocalAppLanguage.current)
+                    } else {
+                        attachmentName = "Voice message.m4a"
+                        attachmentDataUrl = "data:audio/mp4;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+                        draft = ""
+                        draftPreferences.edit().remove(conversationId).apply()
+                    }
+                } catch (cause: Exception) {
+                    sendError = appText("Could not prepare this voice message.", LocalAppLanguage.current)
+                } finally {
+                    file.delete()
+                }
+            }
+        }
+    }
+    DisposableEffect(conversationId) {
+        onDispose {
+            runCatching { voiceRecorder?.stop() }
+            runCatching { voiceRecorder?.release() }
+            runCatching { voicePlayer?.stop() }
+            runCatching { voicePlayer?.release() }
+            voiceRecordingFile?.delete()
+        }
+    }
+    val attachmentSaveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val pending = pendingAttachmentSave
+        pendingAttachmentSave = null
+        if (uri != null && pending != null) {
+            scope.launch {
+                try {
+                    val bytes = Base64.decode(pending.second.substringAfter(",", ""), Base64.DEFAULT)
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { output -> output.write(bytes) }
+                            ?: throw IllegalStateException("Could not write the selected destination.")
+                    }
+                } catch (cause: Exception) {
+                    sendError = "Could not save this attachment."
+                }
+            }
+        }
+    }
+    val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    sendError = null
+                    val selectedAttachment = withContext(Dispatchers.IO) {
+                        val mime = context.contentResolver.getType(uri)?.lowercase()
+                            ?: throw IllegalArgumentException(appText("This file type could not be identified.", LocalAppLanguage.current))
+                        val allowed = setOf(
+                            "image/png", "image/jpeg", "image/gif", "image/webp",
+                            "video/mp4", "video/webm", "video/quicktime",
+                            "audio/mp4", "application/pdf", "text/plain"
+                        )
+                        if (mime !in allowed) {
+                            throw IllegalArgumentException(appText("Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.", LocalAppLanguage.current))
+                        }
+                        val displayName = context.contentResolver.query(
+                            uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                        )?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        }
+                        val name = displayName?.substringAfterLast('/')?.take(180)
+                            ?.ifBlank { "attachment" } ?: "attachment"
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                            val output = ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                if (total > 1_000_000) {
+                                    throw IllegalArgumentException(appText("Attachments must be 1 MB or smaller.", LocalAppLanguage.current))
+                                }
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray()
+                        } ?: throw IllegalArgumentException(appText("Could not open this file.", LocalAppLanguage.current))
+                        name to "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+                    }
+                    attachmentName = selectedAttachment.first
+                    attachmentDataUrl = selectedAttachment.second
+                } catch (error: Exception) {
+                    sendError = localizedExceptionError(error, LocalAppLanguage.current)
+                }
+            }
+        }
+    }
+    val callPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val audio = grants[Manifest.permission.RECORD_AUDIO] == true
+        val video = callEngine.state.value.video
+        if (audio && (!video || grants[Manifest.permission.CAMERA] == true) &&
+            peerId.isNotBlank() && !isGroup) {
+            callEngine.startCall(conversationId, peerId, title, video)
+        } else if (!audio || (video && grants[Manifest.permission.CAMERA] != true)) {
+            sendError = appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", LocalAppLanguage.current)
+        }
+    }
+
+    val requestConversationCall: (Boolean) -> Unit = { video ->
+        when {
+            isGroup -> sendError = appText("Voice and video calls are unavailable in group conversations.", LocalAppLanguage.current)
+            peerId.isBlank() || peerLookupError != null -> sendError = appText("Call details are not ready yet. Try again in a moment.", LocalAppLanguage.current)
+            callEngine.state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED) ->
+                sendError = appText("A call is already in progress.", LocalAppLanguage.current)
+            else -> {
+                sendError = null
+                callEngine.prepareOutgoing(video)
+                val permissions = if (video) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
+                    else arrayOf(Manifest.permission.RECORD_AUDIO)
+                callPermissions.launch(permissions)
+            }
+        }
+    }
+    LaunchedEffect(conversationId) {
+        peerId = ""
+        isGroup = false
+        peerLookupError = null
+        try {
+            val conversationsResult = api.conversations()
+            if (!conversationsResult.isSuccess) {
+                peerLookupError = appText("Call details couldn't load.", LocalAppLanguage.current) + " " + localizedApiError(conversationsResult, LocalAppLanguage.current)
+            } else {
+                val list = conversationsResult.json?.optJSONArray("conversations")
+                var found = false
+                for (index in 0 until (list?.length() ?: 0)) {
+                    val item = list?.optJSONObject(index) ?: continue
+                    if (item.optString("id") == conversationId) {
+                        found = true
+                        isGroup = item.optBoolean("is_group", false)
+                        peerId = item.optString("peer_id")
+                        if (!isGroup && peerId.isBlank()) {
+                            peerLookupError = appText("The other participant couldn't be identified, so calling is unavailable.", LocalAppLanguage.current)
+                        }
+                        break
+                    }
+                }
+                if (!found) peerLookupError = appText("This conversation is no longer available. Refresh your chats and try again.", LocalAppLanguage.current)
+            }
+        } catch (error: Exception) {
+            peerLookupError = appText("Call details couldn't load.", LocalAppLanguage.current) + " " + localizedExceptionError(error, LocalAppLanguage.current)
+        }
+    }
+
+    val loadMessages: () -> Unit = {
+        scope.launch {
+            result = api.conversationMessages(conversationId)
+            if (result?.isSuccess == true) api.markConversationRead(conversationId)
+        }
+    }
+    LaunchedEffect(conversationId) { loadMessages() }
+
+    Column(Modifier.fillMaxSize().background(LocalOwlPalette.current.canvas)) {
+        if (peerLookupError != null) {
+            Text(peerLookupError!!, color = LocalOwlPalette.current.danger, fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().background(LocalOwlPalette.current.surface).padding(horizontal = 16.dp, vertical = 6.dp))
+        } else if (isGroup) {
+            Text(appText("Voice and video calls are unavailable in group conversations.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().background(LocalOwlPalette.current.surface).padding(horizontal = 16.dp, vertical = 6.dp))
+        }
+        Surface(color = LocalOwlPalette.current.surface, shadowElevation = 1.dp) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = appText("Back", LocalAppLanguage.current), tint = LocalOwlPalette.current.ink)
+                }
+                Box(Modifier.size(38.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                    Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+                    Text(appText("HangOwler conversation", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                }
+                if (!isGroup) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            onClick = { requestConversationCall(false) },
+                            enabled = peerId.isNotBlank() && peerLookupError == null,
+                            modifier = Modifier.size(40.dp),
+                            color = LocalOwlPalette.current.lilac,
+                            contentColor = LocalOwlPalette.current.primary,
+                            shape = CircleShape,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Filled.Call, contentDescription = appText("Audio call", LocalAppLanguage.current), modifier = Modifier.size(19.dp))
+                            }
+                        }
+                        Surface(
+                            onClick = { requestConversationCall(true) },
+                            enabled = peerId.isNotBlank() && peerLookupError == null,
+                            modifier = Modifier.size(40.dp),
+                            color = LocalOwlPalette.current.deepPurple,
+                            contentColor = Color.White,
+                            shape = CircleShape
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Filled.VideoCall, contentDescription = appText("Video call", LocalAppLanguage.current), modifier = Modifier.size(21.dp))
+                            }
+                        }
+                    }
+                }
+                Box {
+                    IconButton(onClick = { conversationMenuExpanded = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = appText("Conversation options", LocalAppLanguage.current), tint = LocalOwlPalette.current.ink)
+                    }
+                    DropdownMenu(
+                        expanded = conversationMenuExpanded,
+                        onDismissRequest = { conversationMenuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(appText("Refresh messages", LocalAppLanguage.current)) },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                loadMessages()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(appText("Mark as read", LocalAppLanguage.current)) },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                scope.launch {
+                                    val marked = api.markConversationRead(conversationId)
+                                    if (!marked.isSuccess) sendError = localizedApiError(marked, LocalAppLanguage.current).ifBlank { appText("Mark as read failed. Try again.", LocalAppLanguage.current) }
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(appText("Clear read status", LocalAppLanguage.current)) },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                scope.launch {
+                                    val cleared = api.clearConversationRead(conversationId)
+                                    if (!cleared.isSuccess) sendError = localizedApiError(cleared, LocalAppLanguage.current).ifBlank { appText("Clear read status failed. Try again.", LocalAppLanguage.current) }
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(appText("Mute for 8 hours", LocalAppLanguage.current)) },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                scope.launch {
+                                    val until = java.time.Instant.now().plusSeconds(8 * 60 * 60L).toString()
+                                    val changed = api.updateConversationPreferences(conversationId, mutedUntil = until)
+                                    if (!changed.isSuccess) sendError = localizedApiError(changed, LocalAppLanguage.current)
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(appText("Polls and quizzes", LocalAppLanguage.current)) },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                scope.launch {
+                                    val loaded = api.conversationPolls(conversationId)
+                                    if (loaded.isSuccess) {
+                                        pollRows = loaded.json?.optJSONArray("polls") ?: org.json.JSONArray()
+                                        showPollDialog = true
+                                    } else sendError = localizedApiError(loaded, LocalAppLanguage.current)
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(appText("Scheduled messages", LocalAppLanguage.current)) },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                scope.launch {
+                                    val pending = api.scheduledMessages(conversationId)
+                                    if (pending.isSuccess) {
+                                        scheduledRows = pending.json?.optJSONArray("scheduledMessages") ?: org.json.JSONArray()
+                                        showScheduledList = true
+                                    } else sendError = localizedApiError(pending, LocalAppLanguage.current)
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(appText("Disappearing messages", LocalAppLanguage.current)) },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                showDisappearingDialog = true
+                            }
+                        )
+                        if (isGroup) {
+                            DropdownMenuItem(
+                                text = { Text(appText("Group members", LocalAppLanguage.current)) },
+                                onClick = {
+                                    conversationMenuExpanded = false
+                                    scope.launch {
+                                        groupMembersResult = api.groupMembers(conversationId)
+                                        showGroupMembers = true
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(appText("Report group", LocalAppLanguage.current), color = MaterialTheme.colorScheme.error) },
+                                onClick = {
+                                    conversationMenuExpanded = false
+                                    groupReportReason = ""
+                                    showGroupReport = true
+                                }
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(appText("Location sharing", LocalAppLanguage.current)) },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                showLocationDialog = true
+                                locationMessage = null
+                                refreshLocations()
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        val messages = result?.json?.optJSONArray("messages")
+        val messageRows = remember(result?.raw) {
+            if (messages == null) emptyList() else (0 until messages.length()).mapNotNull { messages.optJSONObject(it) }
+        }
+        val visibleMessages = remember(messageRows, messageSearch, showPinnedOnly) {
+            messageRows.filter { message ->
+                val text = message.optString("text").ifBlank { message.optString("attachment_name", "Attachment") }
+                (!showPinnedOnly || message.optString("pinned_at").isNotBlank()) &&
+                    (messageSearch.isBlank() || text.contains(messageSearch.trim(), ignoreCase = true))
+            }
+        }
+        when {
+            result == null -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = LocalOwlPalette.current.primary)
+            }
+            result?.isSuccess != true -> Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text(appText("Messages couldn't load", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold)
+                Text(localizedApiError(result, LocalAppLanguage.current) ?: appText("Try again", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                TextButton(onClick = loadMessages) { Text(appText("Retry", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+            }
+            messages == null || messages.length() == 0 -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(appText("Say hello and start the conversation", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+            }
+            else -> {
+                Column(Modifier.weight(1f).fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = messageSearch,
+                        onValueChange = { messageSearch = it },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText("Search messages", LocalAppLanguage.current), tint = LocalOwlPalette.current.muted) },
+                        placeholder = { Text(appText("Search messages", LocalAppLanguage.current), fontSize = 12.sp) },
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = !showPinnedOnly,
+                            onClick = { showPinnedOnly = false },
+                            label = { Text(appText("All messages", LocalAppLanguage.current), fontSize = 11.sp) },
+                            shape = CircleShape
+                        )
+                        FilterChip(
+                            selected = showPinnedOnly,
+                            onClick = { showPinnedOnly = true },
+                            label = { Text(appText("Pinned", LocalAppLanguage.current), fontSize = 11.sp) },
+                            shape = CircleShape
+                        )
+                    }
+                    if (visibleMessages.isEmpty()) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text(
+                                appText(if (showPinnedOnly) "No pinned messages" else "No messages match your search", LocalAppLanguage.current),
+                                color = LocalOwlPalette.current.muted,
+                                fontSize = 13.sp
+                            )
+                        }
+                    } else LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                    items(visibleMessages, key = { it.optString("id") }) { message ->
+                        val bubbleText = message.optString("text").ifBlank { message.optString("attachment_name", "Attachment") }
+                        val mine = currentUserId.isNotBlank() && message.optString("sender_id") == currentUserId
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                            Box {
+                                Surface(
+                                    color = if (mine) LocalOwlPalette.current.lilac else LocalOwlPalette.current.surface,
+                                    shape = RoundedCornerShape(18.dp),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
+                                    modifier = Modifier.widthIn(max = 300.dp).combinedClickable(
+                                        onClick = { },
+                                        onLongClick = {
+                                            selectedMessage = message
+                                            messageMenuExpanded = true
+                                        }
+                                    )
+                                ) {
+                                    Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
+                                        if (message.optString("reply_to_text").isNotBlank()) {
+                                            Text(appText("Replying to: ", LocalAppLanguage.current) + message.optString("reply_to_text").take(90),
+                                                color = LocalOwlPalette.current.primary, fontSize = 10.sp, maxLines = 1)
+                                        }
+                                        val audioData = message.optString("attachment_data_url")
+                                        if (audioData.startsWith("data:audio/")) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                IconButton(onClick = {
+                                                    val messageId = message.optString("id")
+                                                    if (playingVoiceId == messageId) {
+                                                        runCatching { voicePlayer?.stop(); voicePlayer?.release() }
+                                                        voicePlayer = null
+                                                        playingVoiceId = null
+                                                    } else {
+                                                        scope.launch {
+                                                            try {
+                                                                runCatching { voicePlayer?.stop(); voicePlayer?.release() }
+                                                                val encoded = audioData.substringAfter(",", "")
+                                                                val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                                                                val audioFile = withContext(Dispatchers.IO) {
+                                                                    File(context.cacheDir, "hangowler-play-" + messageId + ".m4a").apply { writeBytes(bytes) }
+                                                                }
+                                                                voicePlayer = MediaPlayer().apply {
+                                                                    setDataSource(audioFile.absolutePath)
+                                                                    setOnCompletionListener {
+                                                                        playingVoiceId = null
+                                                                        runCatching { release() }
+                                                                        voicePlayer = null
+                                                                        audioFile.delete()
+                                                                    }
+                                                                    prepare()
+                                                                    start()
+                                                                }
+                                                                playingVoiceId = messageId
+                                                            } catch (cause: Exception) {
+                                                                playingVoiceId = null
+                                                                sendError = appText("Could not play this voice message.", LocalAppLanguage.current)
+                                                            }
+                                                        }
+                                                    }
+                                                }) {
+                                                    Icon(if (playingVoiceId == message.optString("id")) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                                        contentDescription = appText("Play voice message", LocalAppLanguage.current),
+                                                        tint = LocalOwlPalette.current.primary)
+                                                }
+                                                Column {
+                                                    Text(appText("Voice message", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                                    Text(message.optString("attachment_name"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                                }
+                                            }
+                                        } else if (audioData.startsWith("data:image/")) {
+                                            val previewBitmap = remember(audioData) {
+                                                runCatching {
+                                                    val bytes = Base64.decode(audioData.substringAfter(",", ""), Base64.DEFAULT)
+                                                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                                                }.getOrNull()
+                                            }
+                                            if (previewBitmap != null) {
+                                                Image(bitmap = previewBitmap, contentDescription = message.optString("attachment_name"),
+                                                    modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(12.dp)),
+                                                    contentScale = ContentScale.Fit)
+                                                Text(message.optString("attachment_name"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                            } else {
+                                                Text(message.optString("attachment_name").ifBlank { "Attachment" }, color = LocalOwlPalette.current.ink, fontSize = 13.sp)
+                                            }
+                                        } else if (audioData.isNotBlank()) {
+                                            val attachmentMime = audioData.substringAfter("data:", "").substringBefore(";")
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Icon(Icons.Filled.AttachFile, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(message.optString("attachment_name").ifBlank { "Attachment" }, color = LocalOwlPalette.current.ink, fontSize = 12.sp, maxLines = 2)
+                                                    Text(attachmentMime, color = LocalOwlPalette.current.muted, fontSize = 9.sp)
+                                                }
+                                                TextButton(onClick = {
+                                                    scope.launch {
+                                                        try {
+                                                            val bytes = Base64.decode(audioData.substringAfter(",", ""), Base64.DEFAULT)
+                                                            val safeName = message.optString("attachment_name").substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_").take(100).ifBlank { "attachment" }
+                                                            val file = withContext(Dispatchers.IO) {
+                                                                File(context.cacheDir, "shared-" + message.optString("id") + "-" + safeName).apply { writeBytes(bytes) }
+                                                            }
+                                                            val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+                                                            val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, attachmentMime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                            context.startActivity(Intent.createChooser(intent, "Open attachment"))
+                                                        } catch (cause: Exception) {
+                                                            sendError = "Could not open this attachment. Install a compatible app and try again."
+                                                        }
+                                                    }
+                                                }) { Text("Open", color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
+                                                TextButton(onClick = {
+                                                    val suggestedName = message.optString("attachment_name").substringAfterLast("/").take(100).ifBlank { "attachment" }
+                                                    pendingAttachmentSave = suggestedName to audioData
+                                                    attachmentSaveLauncher.launch(suggestedName)
+                                                }) { Text("Save", color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
+                                            }
+                                        } else {
+                                            Text(bubbleText, color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
+                                        }
+                                        if (message.optString("edited_at").isNotBlank()) {
+                                            Text(appText("Edited", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                                        }
+                                        if (message.optString("pinned_at").isNotBlank()) {
+                                            Text(appText("Pinned", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                                        }
+                                    }
+                                }
+                                val reactionRows = remember(message.optString("reactions")) {
+                                    runCatching { org.json.JSONArray(message.optString("reactions")) }.getOrNull()
+                                }
+                                if (reactionRows != null && reactionRows.length() > 0) {
+                                    Row(
+                                        modifier = Modifier.padding(start = 6.dp, top = 3.dp).widthIn(max = 300.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        for (reactionIndex in 0 until reactionRows.length()) {
+                                            val reaction = reactionRows.optJSONObject(reactionIndex) ?: continue
+                                            val emoji = reaction.optString("emoji")
+                                            val count = reaction.optInt("count")
+                                            if (emoji.isNotBlank() && count > 0) {
+                                                Surface(
+                                                    color = LocalOwlPalette.current.surfaceAlt,
+                                                    shape = RoundedCornerShape(50),
+                                                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
+                                                    modifier = Modifier.clickable {
+                                                        scope.launch {
+                                                            val changed = api.reactToMessage(conversationId, message.optString("id"), emoji)
+                                                            if (changed.isSuccess) loadMessages()
+                                                            else sendError = localizedApiError(changed, LocalAppLanguage.current)
+                                                        }
+                                                    }
+                                                ) {
+                                                    Text("$emoji $count", modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp), fontSize = 11.sp, color = LocalOwlPalette.current.ink)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = messageMenuExpanded && selectedMessage?.optString("id") == message.optString("id"),
+                                    onDismissRequest = { messageMenuExpanded = false; selectedMessage = null }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(appText("Copy text", LocalAppLanguage.current)) },
+                                        onClick = {
+                                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("HangOwler message", bubbleText))
+                                            messageMenuExpanded = false
+                                            selectedMessage = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(appText("Forward", LocalAppLanguage.current)) },
+                                        onClick = {
+                                            messageMenuExpanded = false
+                                            forwardError = null
+                                            scope.launch {
+                                                val targets = api.conversations()
+                                                if (targets.isSuccess) {
+                                                    forwardTargets = targets.json?.optJSONArray("conversations") ?: org.json.JSONArray()
+                                                    showForwardDialog = true
+                                                } else {
+                                                    sendError = localizedApiError(targets, LocalAppLanguage.current)
+                                                }
+                                            }
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(appText("Share message", LocalAppLanguage.current)) },
+                                        onClick = {
+                                            val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(android.content.Intent.EXTRA_TEXT, bubbleText)
+                                            }
+                                            context.startActivity(android.content.Intent.createChooser(shareIntent, appText("Share message", LocalAppLanguage.current)))
+                                            messageMenuExpanded = false
+                                            selectedMessage = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(appText("Reply", LocalAppLanguage.current)) },
+                                        onClick = {
+                                            replyToMessageId = message.optString("id")
+                                            replyToText = bubbleText.take(100)
+                                            messageMenuExpanded = false
+                                            selectedMessage = null
+                                        }
+                                    )
+                                    listOf("👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "🎉").forEach { emoji ->
+                                        DropdownMenuItem(
+                                            text = { Text(emoji) },
+                                            onClick = {
+                                                messageMenuExpanded = false
+                                                scope.launch {
+                                                    val changed = api.reactToMessage(conversationId, message.optString("id"), emoji)
+                                                    if (changed.isSuccess) loadMessages()
+                                                    else sendError = localizedApiError(changed, LocalAppLanguage.current).ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
+                                                }
+                                                selectedMessage = null
+                                            }
+                                        )
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text(if (message.optString("pinned_at").isBlank()) appText("Pin message", LocalAppLanguage.current) else appText("Unpin message", LocalAppLanguage.current)) },
+                                        onClick = {
+                                            messageMenuExpanded = false
+                                            scope.launch {
+                                                val changed = api.pinMessage(conversationId, message.optString("id"), message.optString("pinned_at").isBlank())
+                                                if (changed.isSuccess) loadMessages() else sendError = localizedApiError(changed, LocalAppLanguage.current)
+                                            }
+                                            selectedMessage = null
+                                        }
+                                    )
+                                    if (mine) {
+                                        DropdownMenuItem(
+                                            text = { Text(appText("Edit message", LocalAppLanguage.current)) },
+                                            onClick = {
+                                                editText = message.optString("text")
+                                                editingMessageId = message.optString("id")
+                                                showEditDialog = true
+                                                messageMenuExpanded = false
+                                                selectedMessage = null
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(appText("Delete message", LocalAppLanguage.current), color = MaterialTheme.colorScheme.error) },
+                                            onClick = {
+                                                messageMenuExpanded = false
+                                                scope.launch {
+                                                    val changed = api.deleteMessage(conversationId, message.optString("id"))
+                                                    if (changed.isSuccess) loadMessages() else sendError = localizedApiError(changed, LocalAppLanguage.current)
+                                                }
+                                                selectedMessage = null
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    }
+                }
+            }
+        }
+
+        if (sendError != null) {
+            Text(sendError!!, color = LocalOwlPalette.current.danger, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp))
+        }
+        Surface(color = LocalOwlPalette.current.surface, tonalElevation = 2.dp) {
+            Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 10.dp, vertical = 8.dp)) {
+                if (replyToMessageId != null) {
+                    Row(Modifier.fillMaxWidth().padding(start = 6.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(appText("Replying to", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(replyToText.orEmpty(), color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
+                        }
+                        TextButton(onClick = { replyToMessageId = null; replyToText = null }) {
+                            Text(appText("Cancel", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                        }
+                    }
+                }
+                if (recordingVoice) {
+                    Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(LocalOwlPalette.current.danger))
+                        Spacer(Modifier.width(8.dp))
+                        Text(appText("Recording voice message… Tap the microphone to finish.", LocalAppLanguage.current),
+                            color = LocalOwlPalette.current.danger, fontSize = 11.sp)
+                    }
+                }
+                if (attachmentName != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Filled.AttachFile, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                        Text(attachmentName!!, color = LocalOwlPalette.current.ink, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { attachmentName = null; attachmentDataUrl = null }) {
+                            Text(appText("Remove", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { attachmentPicker.launch("*/*") }, enabled = !sending) {
+                        Icon(Icons.Filled.AttachFile, contentDescription = appText("Attach file", LocalAppLanguage.current), tint = LocalOwlPalette.current.primary)
+                    }
+                    IconButton(onClick = {
+                        if (recordingVoice) stopVoiceRecording()
+                        else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startVoiceRecording()
+                        else voicePermissions.launch(Manifest.permission.RECORD_AUDIO)
+                    }, enabled = !sending && attachmentDataUrl == null) {
+                        Icon(Icons.Filled.Mic, contentDescription = appText(if (recordingVoice) "Stop recording" else "Record voice message", LocalAppLanguage.current),
+                            tint = if (recordingVoice) LocalOwlPalette.current.danger else LocalOwlPalette.current.primary)
+                    }
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = {
+                            draft = it
+                            draftPreferences.edit().putString(conversationId, it).apply()
+                            sendError = null
+                        },
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text(appText("Write a message…", LocalAppLanguage.current), fontSize = 13.sp) },
+                        shape = RoundedCornerShape(22.dp),
+                        maxLines = 4,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = LocalOwlPalette.current.primary,
+                            unfocusedBorderColor = LocalOwlPalette.current.line
+                        )
+                    )
+                    if (draft.isNotBlank() && attachmentDataUrl == null) {
+                        TextButton(onClick = {
+                            scheduleError = null
+                            scheduleAtDraft = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+                                .format(java.util.Date(System.currentTimeMillis() + 5 * 60 * 1000))
+                            showScheduleDialog = true
+                        }, enabled = !sending) {
+                            Text(appText("Schedule", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                        }
+                    }
+                    Box {
+                        IconButton(onClick = { emojiMenuExpanded = true }) {
+                            Icon(Icons.Filled.EmojiEmotions, contentDescription = appText("Insert emoji", LocalAppLanguage.current), tint = LocalOwlPalette.current.primary)
+                        }
+                        DropdownMenu(
+                            expanded = emojiMenuExpanded,
+                            onDismissRequest = { emojiMenuExpanded = false }
+                        ) {
+                            listOf("😀", "😂", "🥰", "❤️", "👍", "🎉", "🙏", "👋").forEach { emoji ->
+                                DropdownMenuItem(
+                                    text = { Text(emoji, fontSize = 20.sp) },
+                                    onClick = { draft += emoji; emojiMenuExpanded = false }
+                                )
+                            }
+                        }
+                    }
+                    IconButton(
+                        enabled = (draft.isNotBlank() || attachmentDataUrl != null) && !sending,
+                        onClick = {
+                            val message = draft.trim()
+                            scope.launch {
+                                sending = true
+                                sendError = null
+                                val sent = api.sendMessage(conversationId, message, attachmentName, attachmentDataUrl, replyToMessageId)
+                                if (sent.isSuccess) {
+                                    draft = ""
+                                    draftPreferences.edit().remove(conversationId).apply()
+                                    attachmentName = null
+                                    attachmentDataUrl = null
+                                    replyToMessageId = null
+                                    replyToText = null
+                                    loadMessages()
+                                } else sendError = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
+                                sending = false
+                            }
+                        },
+                        modifier = Modifier.size(46.dp).clip(CircleShape).background(
+                            if ((draft.isNotBlank() || attachmentDataUrl != null) && !sending) LocalOwlPalette.current.primary else LocalOwlPalette.current.lilac
+                        )
+                    ) {
+                        if (sending) CircularProgressIndicator(Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                        else Icon(
+                            Icons.Filled.Send,
+                            contentDescription = appText("Send message", LocalAppLanguage.current),
+                            tint = if (draft.isNotBlank() || attachmentDataUrl != null) Color.White else LocalOwlPalette.current.muted
+                        )
+                    }
+                }
+            }
+        }
+    }
+    if (showLocationDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!locationBusy) showLocationDialog = false },
+            title = { Text(appText("Location sharing", LocalAppLanguage.current)) },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(appText("Your location is never shared until you request access, a recipient approves, and you choose to share. You can stop sharing at any time.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp, lineHeight = 18.sp)
+                    OutlinedButton(
+                        onClick = {
+                            locationBusy = true
+                            scope.launch {
+                                val requested = api.requestLocationConsent(conversationId)
+                                locationMessage = if (requested.isSuccess) appText("Request sent. Wait for at least one recipient to approve before sharing.", LocalAppLanguage.current) else localizedApiError(requested, LocalAppLanguage.current)
+                                refreshLocations()
+                            }
+                        },
+                        enabled = !locationBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(appText("Request permission from this chat", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    Text(appText("Requests waiting for your decision", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    val requests = locationRequests
+                    if (requests == null || requests.length() == 0) {
+                        Text(appText("No pending requests.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    } else {
+                        for (index in 0 until requests.length()) {
+                            val request = requests.optJSONObject(index) ?: continue
+                            val ownerId = request.optString("owner_id")
+                            val ownerName = request.optString("display_name").ifBlank { request.optString("public_username", "HangOwler user") }
+                            Surface(color = LocalOwlPalette.current.canvas, shape = RoundedCornerShape(14.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(ownerName + " wants to share their location.", color = LocalOwlPalette.current.ink, fontSize = 12.sp)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    val decided = api.decideLocationRequest(conversationId, ownerId, false)
+                                                    locationMessage = if (decided.isSuccess) appText("Request declined.", LocalAppLanguage.current) else localizedApiError(decided, LocalAppLanguage.current)
+                                                    refreshLocations()
+                                                }
+                                            },
+                                            enabled = !locationBusy,
+                                            modifier = Modifier.weight(1f)
+                                        ) { Text(appText("Decline", LocalAppLanguage.current), color = LocalOwlPalette.current.muted) }
+                                        Button(
+                                            onClick = {
+                                                scope.launch {
+                                                    val decided = api.decideLocationRequest(conversationId, ownerId, true)
+                                                    locationMessage = if (decided.isSuccess) appText("Approved. Their location will appear here if they choose to share.", LocalAppLanguage.current) else localizedApiError(decided, LocalAppLanguage.current)
+                                                    refreshLocations()
+                                                }
+                                            },
+                                            enabled = !locationBusy,
+                                            modifier = Modifier.weight(1f)
+                                        ) { Text(appText("Approve", LocalAppLanguage.current)) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text(appText("Your sharing", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Button(
+                        onClick = {
+                            locationPermissions.launch(arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            ))
+                        },
+                        enabled = !locationBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (locationBusy) appText("Please wait…", LocalAppLanguage.current) else appText("Share my current location", LocalAppLanguage.current)) }
+                    if (myLocationExpiresAt > System.currentTimeMillis()) {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    locationBusy = true
+                                    val stopped = api.stopLocationSharing(conversationId)
+                                    if (stopped.isSuccess) {
+                                        myLocationExpiresAt = 0L
+                                        context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
+                                            .edit().remove(conversationId).apply()
+                                    }
+                                    locationMessage = if (stopped.isSuccess) appText("Location sharing stopped.", LocalAppLanguage.current) else localizedApiError(stopped, LocalAppLanguage.current)
+                                    refreshLocations()
+                                }
+                            },
+                            enabled = !locationBusy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(appText("Stop sharing my location", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    }
+                    Text(appText("Locations shared with you", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    val locations = sharedLocations
+                    if (locations == null || locations.length() == 0) {
+                        Text(appText("No active shared locations.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    } else {
+                        for (index in 0 until locations.length()) {
+                            val shared = locations.optJSONObject(index) ?: continue
+                            val name = shared.optString("display_name").ifBlank { shared.optString("public_username", "HangOwler user") }
+                            Text(name + " is sharing a location with you.", color = LocalOwlPalette.current.ink, fontSize = 12.sp)
+                            Text(appText("Coordinates: ", LocalAppLanguage.current) + shared.optDouble("latitude") + ", " + shared.optDouble("longitude"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                        }
+                    }
+                    locationMessage?.let { status -> Text(status, color = if (status in listOf(appText("Your location is shared for up to 60 minutes.", LocalAppLanguage.current), appText("Approved. Their location will appear here if they choose to share.", LocalAppLanguage.current), appText("Location sharing stopped.", LocalAppLanguage.current))) OwlGreen else LocalOwlPalette.current.danger, fontSize = 11.sp) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { refreshLocations() }, enabled = !locationBusy) { Text(appText("Refresh", LocalAppLanguage.current)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLocationDialog = false }, enabled = !locationBusy) { Text(appText("Close", LocalAppLanguage.current)) }
+            }
+        )
+    }
+    if (showDisappearingDialog) {
+        AlertDialog(
+            onDismissRequest = { showDisappearingDialog = false },
+            title = { Text(appText("Disappearing messages", LocalAppLanguage.current)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(appText("Choose how long new messages remain in this conversation.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                    listOf(0 to "Off", 3600 to "1 hour", 86400 to "1 day", 604800 to "7 days").forEach { (seconds, label) ->
+                        OutlinedButton(
+                            onClick = {
+                                showDisappearingDialog = false
+                                scope.launch {
+                                    val changed = api.setDisappearingMessages(conversationId, seconds)
+                                    if (!changed.isSuccess) sendError = localizedApiError(changed, LocalAppLanguage.current).ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
+                                    else sendError = appText("Disappearing messages updated:", LocalAppLanguage.current) + " " + appText(label, LocalAppLanguage.current)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        ) { Text(label, color = LocalOwlPalette.current.primary) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDisappearingDialog = false }) { Text(appText("Close", LocalAppLanguage.current)) }
+            }
+        )
+    }
+    if (showGroupMembers) {
+        val members = groupMembersResult?.json?.optJSONArray("members")
+        val canInvite = groupMembersResult?.json?.optBoolean("canInvite") == true
+        AlertDialog(
+            onDismissRequest = { showGroupMembers = false },
+            title = { Text(appText("Group members", LocalAppLanguage.current)) },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    when {
+                        groupMembersResult == null -> CircularProgressIndicator(color = LocalOwlPalette.current.primary)
+                        groupMembersResult?.isSuccess != true -> Text(localizedApiError(groupMembersResult, LocalAppLanguage.current) ?: appText("Members could not load.", LocalAppLanguage.current), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        else -> {
+                            Text("${members?.length() ?: 0} / 250 " + appText("participants", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                            for (index in 0 until (members?.length() ?: 0)) {
+                                val member = members?.optJSONObject(index) ?: continue
+                                val name = member.optString("displayName").ifBlank { member.optString("username", "HangOwler user") }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.size(34.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                                        Text(name.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
+                                    Spacer(Modifier.width(9.dp))
+                                    Column {
+                                        Text(name, color = LocalOwlPalette.current.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("@${member.optString("username")}", color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                            if (canInvite) {
+                                Divider(color = LocalOwlPalette.current.line)
+                                OutlinedTextField(
+                                    value = groupInviteUsername,
+                                    onValueChange = { groupInviteUsername = it.trim().removePrefix("@").take(24) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                    label = { Text(appText("Invite username", LocalAppLanguage.current)) },
+                                    supportingText = { Text("${groupInviteUsername.length}/24 · " + appText("3–24 letters, numbers or underscores", LocalAppLanguage.current)) },
+                                    leadingIcon = { Text(appText("@", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) },
+                                    enabled = !invitingGroupMember
+                                )
+                                if (invitingGroupMember) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        CircularProgressIndicator(Modifier.size(16.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                                        Text(appText("Sending invitation…", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (canInvite) {
+                    TextButton(
+                        enabled = !invitingGroupMember && groupInviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
+                        onClick = {
+                            scope.launch {
+                                invitingGroupMember = true
+                                try {
+                                    val invited = api.inviteToGroup(conversationId, groupInviteUsername.trim())
+                                    if (invited.isSuccess) {
+                                        groupInviteUsername = ""
+                                        groupMembersResult = api.groupMembers(conversationId)
+                                        if (!groupMembersResult!!.isSuccess) sendError = localizedApiError(groupMembersResult, LocalAppLanguage.current)
+                                    } else sendError = localizedApiError(invited, LocalAppLanguage.current)
+                                } finally {
+                                    invitingGroupMember = false
+                                }
+                            }
+                        }
+                    ) { Text(appText("Invite", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                }
+            },
+            dismissButton = { TextButton(onClick = { showGroupMembers = false }) { Text(appText("Close", LocalAppLanguage.current), color = LocalOwlPalette.current.muted) } }
+        )
+    }
+    if (showGroupReport) {
+        AlertDialog(
+            onDismissRequest = { showGroupReport = false },
+            title = { Text(appText("Report group", LocalAppLanguage.current)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(appText("Tell us why this group should be reviewed.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = groupReportReason,
+                        onValueChange = { groupReportReason = it.take(1000) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        maxLines = 5,
+                        label = { Text(appText("Reason", LocalAppLanguage.current)) }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = groupReportReason.trim().length in 5..1000,
+                    onClick = {
+                        scope.launch {
+                            val reported = api.reportGroup(conversationId, groupReportReason.trim())
+                            if (reported.isSuccess) {
+                                showGroupReport = false
+                                sendError = appText("Group report submitted.", LocalAppLanguage.current)
+                            } else sendError = localizedApiError(reported, LocalAppLanguage.current)
+                        }
+                    }
+                ) { Text(appText("Submit report", LocalAppLanguage.current), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { showGroupReport = false }) { Text(appText("Cancel", LocalAppLanguage.current), color = LocalOwlPalette.current.muted) } }
+        )
+    }
+    if (showScheduledList) {
+        val rows = scheduledRows
+        AlertDialog(
+            onDismissRequest = { showScheduledList = false },
+            title = { Text(appText("Scheduled messages", LocalAppLanguage.current)) },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (rows == null || rows.length() == 0) {
+                        Text(appText("No scheduled messages", LocalAppLanguage.current), color = LocalOwlPalette.current.muted)
+                    } else {
+                        for (index in 0 until rows.length()) {
+                            val item = rows.optJSONObject(index) ?: continue
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(LocalOwlPalette.current.surfaceAlt).padding(10.dp)) {
+                                Text(item.optString("text"), color = LocalOwlPalette.current.ink, fontSize = 13.sp)
+                                Text(item.optString("sendAt"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        val cancelled = api.cancelScheduledMessage(item.optString("id"))
+                                        if (cancelled.isSuccess) {
+                                            val refreshed = api.scheduledMessages(conversationId)
+                                            scheduledRows = refreshed.json?.optJSONArray("scheduledMessages") ?: org.json.JSONArray()
+                                        } else sendError = localizedApiError(cancelled, LocalAppLanguage.current)
+                                    }
+                                }) { Text(appText("Cancel scheduled message", LocalAppLanguage.current), color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showScheduledList = false }) { Text(appText("Close", LocalAppLanguage.current)) } }
+        )
+    }
+    if (showScheduleDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!schedulingMessage) showScheduleDialog = false },
+            title = { Text(appText("Schedule message", LocalAppLanguage.current)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(appText("Choose a local date and time. Scheduled messages are sent when HangOwler's server reaches that time.", LocalAppLanguage.current),
+                        color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    OutlinedTextField(value = scheduleAtDraft, onValueChange = { scheduleAtDraft = it },
+                        label = { Text(appText("Date and time", LocalAppLanguage.current)) },
+                        placeholder = { Text("2026-12-09 18:30") }, singleLine = true)
+                    if (!scheduleError.isNullOrBlank()) Text(scheduleError!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !schedulingMessage && draft.isNotBlank(), onClick = {
+                    val parsed = try {
+                        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { isLenient = false }.parse(scheduleAtDraft.trim())
+                    } catch (_: Exception) { null }
+                    if (parsed == null) {
+                        scheduleError = appText("Enter date and time as YYYY-MM-DD HH:MM.", LocalAppLanguage.current)
+                    } else if (parsed.time < System.currentTimeMillis() + 60_000L || parsed.time > System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1000) {
+                        scheduleError = appText("Choose a time at least one minute from now and within 30 days.", LocalAppLanguage.current)
+                    } else {
+                        schedulingMessage = true
+                        scope.launch {
+                            val iso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", java.util.Locale.US).format(parsed)
+                            val scheduled = api.scheduleMessage(conversationId, draft.trim(), iso)
+                            schedulingMessage = false
+                            if (scheduled.isSuccess) {
+                                draft = ""
+                                draftPreferences.edit().remove(conversationId).apply()
+                                showScheduleDialog = false
+                                sendError = appText("Message scheduled.", LocalAppLanguage.current)
+                            } else scheduleError = localizedApiError(scheduled, LocalAppLanguage.current)
+                        }
+                    }
+                }) { Text(if (schedulingMessage) appText("Scheduling…", LocalAppLanguage.current) else appText("Schedule", LocalAppLanguage.current)) }
+            },
+            dismissButton = { TextButton(onClick = { showScheduleDialog = false }) { Text(appText("Cancel", LocalAppLanguage.current)) } }
+        )
+    }
+    if (showPollDialog) {
+        val rows = pollRows
+        AlertDialog(
+            onDismissRequest = { showPollDialog = false },
+            title = { Text(appText("Polls and quizzes", LocalAppLanguage.current)) },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TextButton(onClick = {
+                        pollQuestion = ""; pollOptions = listOf("", ""); pollIsQuiz = false
+                        pollCorrectIndex = 0; pollExplanation = ""; pollError = null
+                        showPollDialog = false; showCreatePollDialog = true
+                    }) { Text(appText("Create poll or quiz", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    if (rows == null || rows.length() == 0) {
+                        Text(appText("No polls yet", LocalAppLanguage.current), color = LocalOwlPalette.current.muted)
+                    } else {
+                        for (index in 0 until rows.length()) {
+                            val poll = rows.optJSONObject(index) ?: continue
+                            val options = poll.optJSONArray("options") ?: org.json.JSONArray()
+                            val myVote = poll.optString("myVote").takeIf { it.isNotBlank() && it != "null" }
+                            val total = poll.optInt("totalVotes")
+                            val isQuiz = poll.optBoolean("isQuiz")
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.surfaceAlt).padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(poll.optString("question"), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                    Text(appText(if (isQuiz) "QUIZ" else "POLL", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
+                                for (optionIndex in 0 until options.length()) {
+                                    val option = options.optJSONObject(optionIndex) ?: continue
+                                    val optionId = option.optString("id")
+                                    val votes = option.optInt("votes")
+                                    val percent = if (total > 0) votes * 100 / total else 0
+                                    val selected = myVote == optionId
+                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                        .background(if (selected) LocalOwlPalette.current.lilac else LocalOwlPalette.current.surface)
+                                        .clickable(enabled = myVote == null) {
+                                            scope.launch {
+                                                val voted = api.votePoll(poll.optString("id"), optionId)
+                                                if (voted.isSuccess) {
+                                                    val refreshed = api.conversationPolls(conversationId)
+                                                    if (refreshed.isSuccess) pollRows = refreshed.json?.optJSONArray("polls") ?: org.json.JSONArray()
+                                                } else pollError = localizedApiError(voted, LocalAppLanguage.current)
+                                            }
+                                        }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(if (selected) "●" else "○", color = LocalOwlPalette.current.primary, fontSize = 13.sp)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(option.optString("text"), color = LocalOwlPalette.current.ink, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                        if (myVote != null) Text(percent.toString() + "% (" + votes + ")", color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                    }
+                                    if (isQuiz && myVote != null && optionId == poll.optString("correctOptionId")) {
+                                        Text(appText("Correct answer", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 10.sp)
+                                    }
+                                }
+                                Text(appText(if (myVote == null) "Tap an option to vote" else "Total votes", LocalAppLanguage.current) +
+                                    if (myVote == null) "" else ": " + total, color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                if (isQuiz && myVote != null && poll.optString("explanation").isNotBlank() && poll.optString("explanation") != "null") {
+                                    Text(poll.optString("explanation"), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                    if (!pollError.isNullOrBlank()) Text(pollError!!, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showPollDialog = false }) { Text(appText("Close", LocalAppLanguage.current)) } }
+        )
+    }
+    if (showCreatePollDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!pollBusy) showCreatePollDialog = false },
+            title = { Text(appText("Create poll or quiz", LocalAppLanguage.current)) },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = pollQuestion, onValueChange = { pollQuestion = it.take(300) },
+                        label = { Text(appText("Question", LocalAppLanguage.current)) }, modifier = Modifier.fillMaxWidth())
+                    pollOptions.forEachIndexed { optionIndex, value ->
+                        OutlinedTextField(value = value, onValueChange = { changed ->
+                            pollOptions = pollOptions.toMutableList().also { it[optionIndex] = changed.take(120) }
+                        }, label = { Text(appText("Option", LocalAppLanguage.current) + " " + (optionIndex + 1)) },
+                            singleLine = true, modifier = Modifier.fillMaxWidth())
+                        if (pollIsQuiz) TextButton(onClick = { pollCorrectIndex = optionIndex }) {
+                            Text(if (pollCorrectIndex == optionIndex) "● " + appText("Correct answer", LocalAppLanguage.current) else "○ " + appText("Set as correct", LocalAppLanguage.current),
+                                color = LocalOwlPalette.current.primary, fontSize = 10.sp)
+                        }
+                    }
+                    Row {
+                        TextButton(enabled = pollOptions.size < 10, onClick = { pollOptions = pollOptions + "" }) { Text(appText("Add option", LocalAppLanguage.current)) }
+                        TextButton(enabled = pollOptions.size > 2, onClick = {
+                            pollOptions = pollOptions.dropLast(1)
+                            if (pollCorrectIndex >= pollOptions.size) pollCorrectIndex = pollOptions.lastIndex
+                        }) { Text(appText("Remove option", LocalAppLanguage.current)) }
+                    }
+                    FilterChip(selected = pollIsQuiz, onClick = { pollIsQuiz = !pollIsQuiz },
+                        label = { Text(appText("Make this a quiz", LocalAppLanguage.current)) }, shape = CircleShape)
+                    if (pollIsQuiz) OutlinedTextField(value = pollExplanation, onValueChange = { pollExplanation = it.take(500) },
+                        label = { Text(appText("Explanation (optional)", LocalAppLanguage.current)) }, modifier = Modifier.fillMaxWidth())
+                    if (!pollError.isNullOrBlank()) Text(pollError!!, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !pollBusy, onClick = {
+                    val cleaned = pollOptions.map { it.trim() }
+                    when {
+                        pollQuestion.isBlank() -> pollError = appText("Enter a question.", LocalAppLanguage.current)
+                        cleaned.any { it.isBlank() } || cleaned.distinctBy { it.lowercase() }.size != cleaned.size -> pollError = appText("Add unique, non-empty options.", LocalAppLanguage.current)
+                        pollIsQuiz && pollCorrectIndex !in cleaned.indices -> pollError = appText("Choose the correct quiz answer.", LocalAppLanguage.current)
+                        else -> {
+                            pollBusy = true; pollError = null
+                            scope.launch {
+                                val created = api.createPoll(conversationId, pollQuestion.trim(), cleaned, pollIsQuiz, pollCorrectIndex, pollExplanation.trim())
+                                pollBusy = false
+                                if (created.isSuccess) {
+                                    val refreshed = api.conversationPolls(conversationId)
+                                    if (refreshed.isSuccess) pollRows = refreshed.json?.optJSONArray("polls") ?: org.json.JSONArray()
+                                    showCreatePollDialog = false; showPollDialog = true
+                                } else pollError = localizedApiError(created, LocalAppLanguage.current)
+                            }
+                        }
+                    }
+                }) { Text(if (pollBusy) appText("Creating…", LocalAppLanguage.current) else appText("Create", LocalAppLanguage.current)) }
+            },
+            dismissButton = { TextButton(enabled = !pollBusy, onClick = { showCreatePollDialog = false }) { Text(appText("Cancel", LocalAppLanguage.current)) } }
+        )
+    }
+    if (showForwardDialog) {
+        val targets = forwardTargets
+        AlertDialog(
+            onDismissRequest = { if (!forwardingMessage) showForwardDialog = false },
+            title = { Text(appText("Forward message", LocalAppLanguage.current)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!forwardError.isNullOrBlank()) Text(forwardError!!, color = MaterialTheme.colorScheme.error)
+                    if (targets == null || targets.length() == 0) {
+                        Text(appText("No conversations available.", LocalAppLanguage.current))
+                    } else {
+                        for (index in 0 until targets.length()) {
+                            val target = targets.optJSONObject(index) ?: continue
+                            val targetId = target.optString("id")
+                            if (targetId.isBlank() || targetId == conversationId) continue
+                            val targetTitle = target.optString("title").ifBlank { appText("HangOwler conversation", LocalAppLanguage.current) }
+                            TextButton(
+                                enabled = !forwardingMessage,
+                                onClick = {
+                                    val sourceMessage = selectedMessage
+                                    if (sourceMessage != null) {
+                                        forwardingMessage = true
+                                        scope.launch {
+                                            val forwarded = api.forwardMessage(conversationId, sourceMessage.optString("id"), targetId)
+                                            forwardingMessage = false
+                                            if (forwarded.isSuccess) {
+                                                showForwardDialog = false
+                                                selectedMessage = null
+                                                loadMessages()
+                                            } else {
+                                                forwardError = localizedApiError(forwarded, LocalAppLanguage.current)
+                                            }
+                                        }
+                                    }
+                                }
+                            ) {
+                                Text(targetTitle, color = LocalOwlPalette.current.ink)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showForwardDialog = false; selectedMessage = null }) {
+                    Text(appText("Close", LocalAppLanguage.current))
+                }
+            }
+        )
+    }
+
+    if (showEditDialog && editingMessageId != null) {
+        AlertDialog(
+            onDismissRequest = { showEditDialog = false; editingMessageId = null },
+            title = { Text(appText("Edit message", LocalAppLanguage.current)) },
+            text = {
+                OutlinedTextField(
+                    value = editText,
+                    onValueChange = { editText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 5
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = editText.isNotBlank(),
+                    onClick = {
+                        val id = editingMessageId!!
+                        scope.launch {
+                            val changed = api.editMessage(conversationId, id, editText.trim())
+                            if (changed.isSuccess) {
+                                showEditDialog = false
+                                editingMessageId = null
+                                loadMessages()
+                            } else sendError = localizedApiError(changed, LocalAppLanguage.current)
+                        }
+                    }
+                ) { Text(appText("Save", LocalAppLanguage.current)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDialog = false; editingMessageId = null }) { Text(appText("Cancel", LocalAppLanguage.current)) }
+            }
+        )
+    }
+}
+
+
+@Composable
+private fun ContactsPanel(
+    api: HangOwlerApi,
+    signedIn: Boolean,
+    openConversation: (String, String) -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf<ApiResult?>(null) }
+    var searching by remember { mutableStateOf(false) }
+    var creatingGroup by remember { mutableStateOf(false) }
+    var groupTitle by remember { mutableStateOf("") }
+    var createdGroupId by remember { mutableStateOf<String?>(null) }
+    var inviteUsername by remember { mutableStateOf("") }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    val search: () -> Unit = {
+        if (query.trim().length >= 2) {
+            scope.launch {
+                searching = true
+                actionError = null
+                result = api.searchUsers(query.trim())
+                searching = false
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = LocalOwlPalette.current.surface,
+            shape = RoundedCornerShape(24.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText("Find someone new", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Search using their public HangOwler username.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it; result = null; actionError = null },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        shape = RoundedCornerShape(17.dp),
+                        placeholder = { Text(appText("@username", LocalAppLanguage.current), fontSize = 13.sp) },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = LocalOwlPalette.current.muted) }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    FilledTonalButton(
+                        onClick = search,
+                        enabled = signedIn && query.trim().length >= 2 && !searching,
+                        shape = RoundedCornerShape(16.dp),
+                        contentPadding = PaddingValues(horizontal = 15.dp, vertical = 15.dp)
+                    ) {
+                        if (searching) CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp)
+                        else Text(appText("Find", LocalAppLanguage.current), fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+        Button(
+            onClick = { creatingGroup = true; createdGroupId = null; inviteUsername = ""; groupTitle = ""; actionError = null },
+            enabled = signedIn && !busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            shape = RoundedCornerShape(18.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 13.dp)
+        ) {
+            Icon(Icons.Filled.GroupAdd, contentDescription = null)
+            Spacer(Modifier.width(9.dp))
+            Text(appText("Create a group", LocalAppLanguage.current), fontWeight = FontWeight.SemiBold)
+        }
+        if (!signedIn) {
+            Spacer(Modifier.height(12.dp))
+            EmptyPanel(appText("Sign in to find people", LocalAppLanguage.current), appText("Your contacts and HangOwler user search will appear after you sign in.", LocalAppLanguage.current))
+        } else if (result == null) {
+            Spacer(Modifier.height(22.dp))
+            EmptyPanel(appText("Find your people", LocalAppLanguage.current), appText("Search by a public HangOwler username. Email addresses are never used as public usernames.", LocalAppLanguage.current))
+        } else if (result?.isSuccess != true) {
+            ErrorPanel(appText("Search failed", LocalAppLanguage.current), localizedApiError(result, LocalAppLanguage.current) ?: appText("Try again.", LocalAppLanguage.current), search)
+        } else {
+            val array = result?.json?.optJSONArray("users")
+                ?: result?.json?.optJSONArray("results")
+            if (array == null || array.length() == 0) {
+                Spacer(Modifier.height(20.dp))
+                EmptyPanel(appText("No users found", LocalAppLanguage.current), appText("Try another username. Only discoverable HangOwler accounts appear here.", LocalAppLanguage.current))
+            } else {
+                val users = remember(result?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    item {
+                        Text(appText("HANGOWLER USERS", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+                            modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+                    }
+                    items(users) { user ->
+                        val username = user.optString("username")
+                        val displayName = user.optString("displayName").ifBlank { username.ifBlank { "HangOwler user" } }
+                        val userId = user.optString("id")
+                        var userMenuExpanded by remember(userId) { mutableStateOf(false) }
+                        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(18.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+                            Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(44.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                                    Text(displayName.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.width(11.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(displayName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text("@$username", color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                                }
+                                IconButton(enabled = !busy && username.isNotBlank(), onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        val created = api.createConversation(username, false)
+                                        busy = false
+                                        if (created.isSuccess) {
+                                            val conversation = created.json?.optJSONObject("conversation")
+                                            val id = conversation?.optString("id").orEmpty()
+                                            if (id.isNotBlank()) openConversation(id, displayName)
+                                            else actionError = appText("Chat created, but its conversation ID was missing.", LocalAppLanguage.current)
+                                        } else actionError = localizedApiError(created, LocalAppLanguage.current)
+                                    }
+                                }) { Icon(Icons.Filled.Chat, contentDescription = appText("Message contact", LocalAppLanguage.current) + " $displayName", tint = LocalOwlPalette.current.primary) }
+                                Box {
+                                    IconButton(onClick = { userMenuExpanded = true }) {
+                                        Icon(Icons.Filled.MoreVert, contentDescription = appText("More contact actions", LocalAppLanguage.current) + " $displayName", tint = LocalOwlPalette.current.muted)
+                                    }
+                                    DropdownMenu(
+                                        expanded = userMenuExpanded,
+                                        onDismissRequest = { userMenuExpanded = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text(appText("Block user", LocalAppLanguage.current), color = MaterialTheme.colorScheme.error) },
+                                            onClick = {
+                                                userMenuExpanded = false
+                                                scope.launch {
+                                                    busy = true
+                                                    val blocked = api.blockUser(userId)
+                                                    if (blocked.isSuccess) result = api.searchUsers(query.trim())
+                                                    else actionError = localizedApiError(blocked, LocalAppLanguage.current)
+                                                    busy = false
+                                                }
+                                            },
+                                            enabled = userId.isNotBlank() && !busy
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        actionError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp)) }
+    }
+
+    if (creatingGroup) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) creatingGroup = false },
+            title = { Text(if (createdGroupId == null) appText("Create a group", LocalAppLanguage.current) else appText("Invite group members", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (createdGroupId == null) {
+                        Text(appText("Choose a group name. You can invite members next. Groups support up to 250 participants.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                        OutlinedTextField(value = groupTitle, onValueChange = { groupTitle = it.take(60); actionError = null },
+                            singleLine = true, label = { Text(appText("Group name", LocalAppLanguage.current)) },
+                            supportingText = { Text("${groupTitle.length}/60", color = LocalOwlPalette.current.muted) },
+                            shape = RoundedCornerShape(14.dp))
+                    } else {
+                        Text(appText("Invite people by their public HangOwler username. You can add more members later, up to 250 participants.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                        OutlinedTextField(
+                            value = inviteUsername,
+                            onValueChange = { inviteUsername = it.trim().removePrefix("@").take(24); actionError = null },
+                            singleLine = true,
+                            label = { Text(appText("Member username", LocalAppLanguage.current)) },
+                            leadingIcon = { Text(appText("@", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        Text(appText("You can also finish now and invite members later.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    }
+                    actionError?.let {
+                        Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp, lineHeight = 17.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                if (createdGroupId == null) {
+                    TextButton(enabled = groupTitle.trim().isNotEmpty() && !busy, onClick = {
+                        scope.launch {
+                            busy = true
+                             actionError = null
+                             try {
+                                 val created = api.createConversation(groupTitle.trim(), true)
+                                 if (created.isSuccess) {
+                                     val conversation = created.json?.optJSONObject("conversation")
+                                     val id = conversation?.optString("id").orEmpty()
+                                     if (id.isNotBlank()) createdGroupId = id
+                                     else actionError = appText("Group created, but its ID was missing.", LocalAppLanguage.current)
+                                 } else actionError = localizedApiError(created, LocalAppLanguage.current)
+                             } catch (failure: Exception) {
+                                 actionError = localizedExceptionError(failure, LocalAppLanguage.current)
+                             } finally { busy = false }
+                        }
+                    }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else appText("Create group", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                } else {
+                    TextButton(enabled = inviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
+                        scope.launch {
+                            busy = true
+                             actionError = null
+                             try {
+                                 val invited = api.inviteToGroup(createdGroupId!!, inviteUsername.trim())
+                                 if (invited.isSuccess) inviteUsername = ""
+                                 else actionError = localizedApiError(invited, LocalAppLanguage.current)
+                             } catch (failure: Exception) {
+                                 actionError = localizedExceptionError(failure, LocalAppLanguage.current)
+                             } finally { busy = false }
+                        }
+                    }) { Text(if (busy) appText("Inviting…", LocalAppLanguage.current) else "Invite", color = LocalOwlPalette.current.primary) }
+                    TextButton(enabled = !busy, onClick = {
+                        val id = createdGroupId!!
+                        creatingGroup = false
+                        openConversation(id, groupTitle.trim())
+                    }) { Text(appText("Done", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                }
+            },
+            dismissButton = { TextButton(enabled = !busy, onClick = {
+                if (createdGroupId != null) {
+                    val id = createdGroupId!!
+                    creatingGroup = false
+                    openConversation(id, groupTitle.trim())
+                } else creatingGroup = false
+            }) { Text(if (createdGroupId == null) "Cancel" else appText("Finish later", LocalAppLanguage.current), color = LocalOwlPalette.current.muted) } }
+        )
+    }
+}

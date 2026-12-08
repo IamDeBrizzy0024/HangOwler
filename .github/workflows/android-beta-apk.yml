@@ -1,0 +1,274 @@
+name: Build HangOwler Beta APK (test branch only)
+on:
+  push:
+    branches: [test/firebase-auth-verification]
+    paths:
+      - ".github/workflows/android-beta-apk.yml"
+      - "android-native/**"
+      - "scripts/create-owl-notification-sound.py"
+      - "capacitor.config.ts"
+      - "capacitor.config.beta.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "src/**"
+      - "worker/**"
+      - "migrations/**"
+      - "tests/**"
+      - "scripts/**"
+      - "wrangler*.jsonc"
+      - "public/**"
+      - "index.html"
+      - "vite.config.ts"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hangowler-beta-apk
+  cancel-in-progress: false
+jobs:
+  build-beta-apk:
+    if: github.ref == 'refs/heads/test/firebase-auth-verification'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      HAS_SIGNING: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: test/firebase-auth-verification
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install dependencies and Capacitor tooling
+        run: |
+          npm ci --no-fund
+          npm install --save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-firebase/authentication@7.2.0
+      - name: Test and build APK-bundled app
+        env:
+          VITE_API_BASE_URL: https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev
+        run: |
+          npm run typecheck
+          npm test
+          npm run build
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Generate Android project and add native updater
+        run: |
+          # Capacitor 7 does not accept --config on cap add/sync; select the beta config for this isolated CI build.
+          cp capacitor.config.beta.ts capacitor.config.ts
+          npx cap add android
+          # With server.url configured, Capacitor may not create its assets directory during add.
+          # Create it before sync so capacitor.config.json and capacitor.plugins.json can be written.
+          mkdir -p android/app/src/main/assets
+          npx cap sync android
+          echo 'Checking Capacitor discovered the native Firebase Authentication plugin...'
+          test -s android/app/src/main/assets/capacitor.plugins.json
+          grep -q 'FirebaseAuthentication' android/app/src/main/assets/capacitor.plugins.json
+          cat android/app/src/main/assets/capacitor.plugins.json
+          printf '\next.rgcfaIncludeGoogle = true\next.androidxCredentialsVersion = "1.3.0"\n' >> android/variables.gradle
+          mkdir -p android/app/src/main/java/com/hangowler/beta android/app/src/main/res/xml
+          cp android-native/ApkUpdatePlugin.java android/app/src/main/java/com/hangowler/beta/
+          cp android-native/MainActivity.java android/app/src/main/java/com/hangowler/beta/
+          cp android-native/HangOwlerPushPlugin.java android/app/src/main/java/com/hangowler/beta/
+          cp android-native/HangOwlerFirebaseMessagingService.java android/app/src/main/java/com/hangowler/beta/
+          python3 scripts/create-owl-notification-sound.py android/app/src/main/res/raw/hangowler_owl_hoot.wav
+          cp android-native/google-services.json android/app/google-services.json
+          cp android-native/file_paths.xml android/app/src/main/res/xml/
+          cp -r android-native/res/. android/app/src/main/res/
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          permissions = """<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-feature android:name="android.hardware.microphone" android:required="false" />
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
+              <uses-feature android:name="android.hardware.camera.front" android:required="false" />
+          """
+          s=s.replace('<application', permissions + '<application', 1)
+          messaging = """
+                <service android:name=".HangOwlerFirebaseMessagingService" android:exported="false">
+                    <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+                </service>
+          """
+          s=s.replace('</application>', messaging+'\n    </application>', 1)
+          provider = """
+                  <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="${applicationId}.fileprovider"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+                  </provider>
+          """
+          s=s.replace('</application>', provider+'\n    </application>', 1)
+          p.write_text(s)
+          root=Path("android/build.gradle")
+          root.write_text(root.read_text()+'''\nbuildscript {\n    repositories { google(); mavenCentral() }\n    dependencies { classpath 'com.google.gms:google-services:4.4.2' }\n}\n''')
+          p=Path("android/app/build.gradle")
+          s=p.read_text()+'''\n\napply plugin: 'com.google.gms.google-services'\n\ndependencies {\n    implementation platform('com.google.firebase:firebase-bom:33.7.0')\n    implementation 'com.google.firebase:firebase-messaging'\n}\n''' + '''
+          android {
+              defaultConfig {
+                  versionCode Integer.parseInt(System.getenv("HANGOWLER_VERSION_CODE") ?: "1")
+                  versionName System.getenv("HANGOWLER_VERSION_NAME") ?: "1.0.0"
+              }
+              signingConfigs {
+                  release {
+                      if (System.getenv("ANDROID_KEYSTORE_FILE") != null) {
+                          storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
+                          storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                          keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                          keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                      }
+                  }
+              }
+              buildTypes {
+                  release {
+                      if (System.getenv("ANDROID_KEYSTORE_FILE") != null) signingConfig signingConfigs.release
+                      minifyEnabled false
+                  }
+              }
+          }
+          '''
+          p.write_text(s)
+          PY
+      - name: Build debug test APK
+        env:
+          HANGOWLER_VERSION_CODE: ${{ github.run_number }}
+          HANGOWLER_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HangOwler-Beta-Test-APK-${{ github.run_number }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Decode and validate permanent signing key
+        if: env.HAS_SIGNING == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_FILE="$RUNNER_TEMP/hangowler-release.jks"
+          python3 scripts/decode-keystore.py "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE"
+          # Safe diagnostics: sizes, file type and booleans only. Secret values are never printed.
+          B64_LEN=$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | wc -c)
+          B64_BAD=$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d 'A-Za-z0-9+/=[:space:]' | wc -c)
+          echo "Keystore secret: ${B64_LEN} chars, ${B64_BAD} characters outside the Base64 alphabet (ignored)."
+          echo "Decoded keystore: $(stat -c%s "$KEYSTORE_FILE") bytes, first bytes: $(head -c4 "$KEYSTORE_FILE" | od -An -tx1 | tr -d ' \n') (feedfeed = JKS, 3082... = PKCS12)"
+          echo "Store password secret: length ${#ANDROID_KEYSTORE_PASSWORD}; has leading/trailing space: $([[ "$ANDROID_KEYSTORE_PASSWORD" =~ ^[[:space:]]|[[:space:]]$ ]] && echo yes || echo no); contains CR/LF: $([[ "$ANDROID_KEYSTORE_PASSWORD" == *$'\r'* || "$ANDROID_KEYSTORE_PASSWORD" == *$'\n'* ]] && echo yes || echo no); non-ASCII: $(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | LC_ALL=C grep -q '[^ -~]' && echo yes || echo no)"
+          echo "Alias secret: length ${#ANDROID_KEY_ALIAS}; equals 'hangowler': $([ "$ANDROID_KEY_ALIAS" = "hangowler" ] && echo yes || echo no)"
+          echo "Key password secret: length ${#ANDROID_KEY_PASSWORD}; has leading/trailing space: $([[ "$ANDROID_KEY_PASSWORD" =~ ^[[:space:]]|[[:space:]]$ ]] && echo yes || echo no)"
+          echo "Key password equals store password: $([ "$ANDROID_KEY_PASSWORD" = "$ANDROID_KEYSTORE_PASSWORD" ] && echo yes || echo no)"
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD > "$RUNNER_TEMP/keystore-list.txt" 2>&1; then
+            echo "::error::GitHub could not open the decoded keystore with ANDROID_KEYSTORE_PASSWORD. keytool said:"
+            cat "$RUNNER_TEMP/keystore-list.txt"
+            echo "Password variants tried without printing them (trimmed / CR-stripped):"
+            TRIMMED=$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+            if ANDROID_TRIMMED="$TRIMMED" keytool -list -keystore "$KEYSTORE_FILE" -storepass:env ANDROID_TRIMMED >/dev/null 2>&1; then echo "  -> the trimmed password WORKS: the secret contains stray whitespace or a line break. Re-enter it without a trailing newline."; else echo "  -> trimmed password also fails: the secret does not match the keystore's store password."; fi
+            exit 1
+          fi
+          echo "Store password accepted. Keystore entries:"; cat "$RUNNER_TEMP/keystore-list.txt"
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2> "$RUNNER_TEMP/alias-error.txt"; then
+            echo "::error::The keystore password is valid, but ANDROID_KEY_ALIAS does not match an entry in this keystore. Available alias names:"
+            sed -n 's/^\([^,]*\),.*/  - \1/p' "$RUNNER_TEMP/keystore-list.txt"
+            cat "$RUNNER_TEMP/alias-error.txt"
+            exit 1
+          fi
+          echo "Keystore password and alias validated successfully."
+      - name: Build signed APK
+        if: env.HAS_SIGNING == 'true'
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/hangowler-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          HANGOWLER_VERSION_CODE: ${{ github.run_number }}
+          HANGOWLER_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          cd android
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/HangOwler-beta.apk"
+          sha256sum "$RUNNER_TEMP/HangOwler-beta.apk" | awk '{print $1}' > "$RUNNER_TEMP/apk.sha256"
+      - name: Verify the APK is signed with the permanent key
+        if: env.HAS_SIGNING == 'true'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs "$RUNNER_TEMP/HangOwler-beta.apk" > "$RUNNER_TEMP/apksigner.txt"
+          grep -E "^Verifies|Verified using|certificate SHA-256" "$RUNNER_TEMP/apksigner.txt"
+          # Public fingerprints only (not secrets): register these in Firebase for Google sign-in.
+          grep -E "certificate SHA-(1|256) digest" "$RUNNER_TEMP/apksigner.txt" | head -2
+          if ! grep -q '"client_type": *1' android-native/google-services.json; then
+            echo "::warning::google-services.json has no Android OAuth client (type 1). Native Google sign-in will say 'No credentials available'. Add the SHA-1/SHA-256 above to the Firebase Android app com.hangowler.beta and replace android-native/google-services.json."
+          fi
+          APK_FP=$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apksigner.txt" | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+          KS_FP=$(keytool -list -keystore "$RUNNER_TEMP/hangowler-release.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD | sed -n 's/.*SHA-256): //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+          test -n "$APK_FP" && test "$APK_FP" = "$KS_FP"
+          echo "APK signing certificate matches the permanent keystore (SHA-256 $APK_FP)."
+      - name: Upload the signed release APK as a downloadable artifact
+        if: env.HAS_SIGNING == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HangOwler-Signed-Release-APK-${{ github.run_number }}
+          path: ${{ runner.temp }}/HangOwler-beta.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish APK and public Preview update feed
+        id: publish
+        if: env.HAS_SIGNING == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '316ef76f207f29f188b160485f538f9f' }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          SHA="$(cat "$RUNNER_TEMP/apk.sha256")"
+          printf '{"versionCode":%s,"versionName":"%s","sha256":"%s"}\n' "$VERSION_CODE" "$VERSION_NAME" "$SHA" > "$RUNNER_TEMP/update.json"
+          NS=eb0ad82fee6041099c56a995a934b2b1
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/$NS/values"
+          AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          # Use the KV HTTP API for binary-safe upload and read-back verification.
+          curl --fail-with-body --silent --show-error --request PUT "$API/latest.apk" --header "$AUTH" --header "Content-Type: application/octet-stream" --data-binary @"$RUNNER_TEMP/HangOwler-beta.apk" --output "$RUNNER_TEMP/put-apk.json"
+          jq -e '.success == true' "$RUNNER_TEMP/put-apk.json" >/dev/null
+          curl --fail-with-body --silent --show-error --request PUT "$API/latest.json" --header "$AUTH" --header "Content-Type: application/json" --data-binary @"$RUNNER_TEMP/update.json" --output "$RUNNER_TEMP/put-update.json"
+          jq -e '.success == true' "$RUNNER_TEMP/put-update.json" >/dev/null
+          # Read the raw values back from the remote namespace and verify both byte-for-byte.
+          curl --fail-with-body --silent --show-error "$API/latest.apk" --header "$AUTH" --output "$RUNNER_TEMP/roundtrip.apk"
+          curl --fail-with-body --silent --show-error "$API/latest.json" --header "$AUTH" --output "$RUNNER_TEMP/roundtrip.json"
+          test "$(sha256sum "$RUNNER_TEMP/roundtrip.apk" | awk '{print $1}')" = "$SHA"
+          cmp "$RUNNER_TEMP/roundtrip.json" "$RUNNER_TEMP/update.json"
+          echo "Signed APK (sha256 $SHA) and update metadata are in the remote KV namespace and read back identically."
+      - name: Build summary
+        if: always()
+        run: |
+          echo "Native APK updater is included. Debug APK artifact is available for testing." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$HAS_SIGNING" != "true" ]; then
+            echo "Permanent signing secrets are not configured; no signed APK or Preview update has been published." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ steps.publish.outcome }}" = "success" ]; then
+            echo "Signed APK and Preview update feed were uploaded and read back from Workers KV successfully." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Signed APK was built, certificate-verified, and uploaded as a downloadable artifact. Preview update publishing did NOT complete; see the publish step for the required Cloudflare permission." >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -1,0 +1,92 @@
+name: Build nativebeta Android APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hangowler-nativebeta-apk
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/test/firebase-auth-verification'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      HAS_SIGNING: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: test/firebase-auth-verification
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Verify nativebeta package identity
+        run: |
+          grep -F 'namespace = "com.hangowler.nativebeta"' native-android/app/build.gradle.kts
+          grep -F 'applicationId = "com.hangowler.nativebeta"' native-android/app/build.gradle.kts
+          grep -F 'package com.hangowler.nativebeta' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
+      - name: Build nativebeta debug APK
+        env:
+          HANGOWLER_VERSION_CODE: ${{ github.run_number }}
+          HANGOWLER_VERSION_NAME: 1.0.${{ github.run_number }}-nativebeta
+        run: |
+          gradle -p native-android --no-daemon :app:assembleDebug
+          APK=native-android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          aapt dump badging "$APK" | grep -F "package: name='com.hangowler.nativebeta'"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HangOwler-nativebeta-debug-${{ github.run_number }}
+          path: native-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Decode permanent signing key
+        if: env.HAS_SIGNING == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          python3 scripts/decode-keystore.py "$RUNNER_TEMP/hangowler-release.jks"
+          test -s "$RUNNER_TEMP/hangowler-release.jks"
+      - name: Build signed nativebeta release APK
+        if: env.HAS_SIGNING == 'true'
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/hangowler-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          HANGOWLER_VERSION_CODE: ${{ github.run_number }}
+          HANGOWLER_VERSION_NAME: 1.0.${{ github.run_number }}-nativebeta
+        run: |
+          gradle -p native-android --no-daemon :app:assembleRelease
+          APK=native-android/app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          aapt dump badging "$APK" | grep -F "package: name='com.hangowler.nativebeta'"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          CERT=$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | tr -d ':' | tr '[:upper:]' '[:lower:]' | sort -u)
+          test "$CERT" = "1890a40c73fe1aae6ff51644eeef39e1c9a797246c21ffae48d8edbf69ff459c" || { echo "Release signing key does not match the original HangOwler certificate."; exit 1; }
+          sha256sum "$APK"
+      - name: Upload signed nativebeta release APK
+        if: env.HAS_SIGNING == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HangOwler-nativebeta-signed-${{ github.run_number }}
+          path: native-android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Build summary
+        if: always()
+        run: |
+          echo "Native applicationId: com.hangowler.nativebeta" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$HAS_SIGNING" = "true" ]; then
+            echo "A signed nativebeta APK was built and uploaded if all preceding checks passed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No signing secrets were available. Only the debug APK is produced; no signed update or release is published." >> "$GITHUB_STEP_SUMMARY"
+          fi

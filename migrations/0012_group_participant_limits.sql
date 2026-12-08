@@ -1,0 +1,1 @@
+ALTER TABLE conversations ADD COLUMN max_members INTEGER NOT NULL DEFAULT 50 CHECK(max_members BETWEEN 2 AND 100);

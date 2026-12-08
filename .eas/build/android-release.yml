@@ -1,0 +1,44 @@
+# Signed release APK of the existing Capacitor app. The APK is uploaded only if it passes verify-apk.sh.
+build:
+  name: HangOwler Android release APK
+  steps:
+    - eas/checkout
+    - eas/install_node_modules
+    - eas/resolve_build_config
+    - run:
+        name: Install Capacitor tooling
+        command: npm install --save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-firebase/authentication@7.2.0
+    - run:
+        name: Test and build web app
+        command: |
+          npm run typecheck
+          npm test
+          npm run build
+    - run:
+        name: Generate Android project
+        command: bash .eas/scripts/prepare-android.sh
+    - run:
+        name: Install JDK 21 (required by Capacitor 7)
+        command: |
+          sudo apt-get update
+          sudo apt-get install -y openjdk-21-jdk-headless
+    - eas/inject_android_credentials
+    - run:
+        name: Build release APK
+        command: |
+          VERSION_CODE="${ eas.job.version.versionCode }"
+          test -n "$VERSION_CODE" || { echo "No versionCode from EAS; refusing to build."; exit 1; }
+          export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+          export HANGOWLER_VERSION_CODE="$VERSION_CODE"
+          export HANGOWLER_VERSION_NAME="1.0.$VERSION_CODE"
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+    - run:
+        name: Verify signing certificate, package and versionCode
+        command: |
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          export PATH="$TOOLS:$PATH"
+          export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+          bash .eas/scripts/verify-apk.sh android/app/build/outputs/apk/release/app-release.apk
+    - eas/find_and_upload_build_artifacts

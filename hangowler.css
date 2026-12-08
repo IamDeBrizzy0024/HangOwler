@@ -115,3 +115,36 @@
 .hangowler-main.is-compact .thread-item {
   padding: 8px 16px;
 }
+
+/* Chat composer: keep the expanded emoji panel usable on small mobile screens. */
+.emoji-bar {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  max-height: 190px;
+  overflow-y: auto;
+  gap: 5px;
+}
+.emoji-bar button {
+  min-width: 0;
+  min-height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: #252b3a;
+  color: inherit;
+  font-size: 22px;
+}
+.emoji-bar button:active { transform: scale(.94); }
+.message-attachment { display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
+.message-attachment a { color: #c4b5fd; text-decoration: underline; }
+.location-approval-panel, .location-status, .shared-location-item {
+  margin: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid #343b4c;
+  border-radius: 12px;
+  background: #1a2030;
+  color: #f3f4f6;
+}
+.location-approval-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; }
+.location-approval-row span { flex: 1 1 100%; }
+.location-approval-row button { border: 0; border-radius: 8px; padding: 7px 10px; background: #3730a3; color: white; }
+.shared-location-item a { color: #c4b5fd; }

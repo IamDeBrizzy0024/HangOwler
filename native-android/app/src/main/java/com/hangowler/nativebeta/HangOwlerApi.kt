@@ -1,0 +1,338 @@
+package com.hangowler.nativebeta
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+/**
+ * Native transport for the existing HangOwler Worker API.
+ * The Worker issues an HttpOnly session cookie after Firebase token verification.
+ * The cookie is persisted encrypted with an Android Keystore-backed AES-GCM key.
+ * Firebase refresh-token restoration and lifecycle recovery remain separate work.
+ */
+class HangOwlerApi(
+    context: Context,
+    private val baseUrl: String = "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev"
+) {
+    private val appContext = context.applicationContext
+    @Volatile private var sessionCookie: String? = SessionVault.read(appContext)
+
+    suspend fun signInWithFirebaseIdToken(idToken: String): ApiResult =
+        request("/api/auth/firebase", "POST", JSONObject().put("idToken", idToken))
+
+
+    private val firebaseApiKey = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE"
+
+    suspend fun firebaseSignUp(email: String, password: String): ApiResult =
+        firebaseAuthRequest("accounts:signUp", JSONObject().put("email", email.trim()).put("password", password).put("returnSecureToken", true))
+
+    suspend fun firebaseSignIn(email: String, password: String): ApiResult =
+        firebaseAuthRequest("accounts:signInWithPassword", JSONObject().put("email", email.trim()).put("password", password).put("returnSecureToken", true))
+
+    suspend fun sendVerificationEmail(idToken: String): ApiResult =
+        firebaseAuthRequest("accounts:sendOobCode", JSONObject().put("requestType", "VERIFY_EMAIL").put("idToken", idToken))
+
+    suspend fun sendPasswordResetEmail(email: String): ApiResult =
+        firebaseAuthRequest("accounts:sendOobCode", JSONObject()
+            .put("requestType", "PASSWORD_RESET")
+            .put("email", email.trim()))
+
+    private suspend fun firebaseAuthRequest(endpoint: String, payload: JSONObject): ApiResult = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+        try {
+            val url = URL("https://identitytoolkit.googleapis.com/v1/$endpoint?key=$firebaseApiKey")
+            connection = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15_000
+                readTimeout = 15_000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Content-Type", "application/json")
+                doOutput = true
+                outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val code = connection.responseCode
+            val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val parsed = runCatching { JSONObject(body) }.getOrNull()
+            val message = parsed?.optJSONObject("error")?.optString("message")
+            ApiResult(code, message?.takeIf { it.isNotBlank() } ?: body, parsed)
+        } catch (error: Exception) {
+            ApiResult(0, error.message ?: "Firebase authentication failed", null)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    suspend fun currentUser(): ApiResult = request("/api/auth/me")
+    suspend fun setUsername(username: String): ApiResult =
+        request("/api/profile/username", "PATCH", JSONObject().put("username", username))
+
+    suspend fun updateProfile(displayName: String, bio: String, visibility: String, status: String): ApiResult =
+        request("/api/auth/me", "PATCH", JSONObject()
+            .put("displayName", displayName)
+            .put("bio", bio)
+            .put("profileVisibility", visibility)
+            .put("status", status))
+
+    suspend fun searchUsers(query: String): ApiResult =
+        request("/api/users/search?q=" + URLEncoder.encode(query, "UTF-8"))
+
+    suspend fun sendCallSignal(conversationId: String, targetId: String, signal: JSONObject): ApiResult =
+        request("/api/conversations/$conversationId/call-signal", "POST",
+            JSONObject().put("targetId", targetId).put("signal", signal))
+
+    fun callInboxUrl(): String = baseUrl.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") + "/api/calls/live"
+    fun sessionCookieHeader(): String? = sessionCookie
+
+    suspend fun conversations(): ApiResult = request("/api/conversations")
+    suspend fun conversationMessages(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/messages")
+    suspend fun scheduledMessages(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/scheduled-messages")
+    suspend fun scheduleMessage(conversationId: String, text: String, sendAt: String): ApiResult =
+        request("/api/conversations/$conversationId/scheduled-messages", "POST",
+            JSONObject().put("text", text).put("sendAt", sendAt))
+    suspend fun cancelScheduledMessage(messageId: String): ApiResult =
+        request("/api/scheduled-messages/$messageId", "DELETE")
+    suspend fun conversationPolls(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/polls")
+    suspend fun createPoll(conversationId: String, question: String, options: List<String>,
+                           isQuiz: Boolean = false, correctIndex: Int = -1, explanation: String = ""): ApiResult {
+        val values = org.json.JSONArray()
+        options.forEach { values.put(it) }
+        val body = JSONObject().put("question", question).put("options", values).put("isQuiz", isQuiz)
+        if (isQuiz) body.put("correctIndex", correctIndex).put("explanation", explanation)
+        return request("/api/conversations/$conversationId/polls", "POST", body)
+    }
+    suspend fun votePoll(pollId: String, optionId: String): ApiResult =
+        request("/api/polls/$pollId/vote", "POST", JSONObject().put("optionId", optionId))
+    suspend fun sendMessage(conversationId: String, text: String, attachmentName: String? = null,
+                            attachmentDataUrl: String? = null, replyToMessageId: String? = null): ApiResult {
+        val payload = JSONObject().put("text", text)
+        attachmentName?.let { payload.put("attachmentName", it) }
+        attachmentDataUrl?.let { payload.put("attachmentDataUrl", it) }
+        replyToMessageId?.let { payload.put("replyToMessageId", it) }
+        return request("/api/conversations/$conversationId/messages", "POST", payload)
+    }
+    suspend fun editMessage(conversationId: String, messageId: String, text: String): ApiResult =
+        request("/api/conversations/$conversationId/messages/$messageId", "PATCH", JSONObject().put("text", text))
+    suspend fun deleteMessage(conversationId: String, messageId: String): ApiResult =
+        request("/api/conversations/$conversationId/messages/$messageId", "DELETE")
+    suspend fun pinMessage(conversationId: String, messageId: String, pinned: Boolean): ApiResult =
+        request("/api/conversations/$conversationId/messages/$messageId/pin", if (pinned) "POST" else "DELETE", JSONObject())
+    suspend fun forwardMessage(sourceConversationId: String, messageId: String, destinationConversationId: String): ApiResult =
+        request("/api/conversations/$sourceConversationId/messages/$messageId/forward", "POST",
+            JSONObject().put("destinationConversationId", destinationConversationId))
+    suspend fun reactToMessage(conversationId: String, messageId: String, emoji: String): ApiResult =
+        request("/api/conversations/$conversationId/messages/$messageId/reactions", "POST", JSONObject().put("emoji", emoji))
+    suspend fun removeMessageReaction(conversationId: String, messageId: String): ApiResult =
+        request("/api/conversations/$conversationId/messages/$messageId/reactions", "DELETE")
+
+    suspend fun markConversationRead(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/read", "POST", JSONObject())
+    suspend fun clearConversationRead(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/read", "DELETE")
+    suspend fun setDisappearingMessages(conversationId: String, seconds: Int): ApiResult =
+        request("/api/conversations/$conversationId/disappearing", "PUT", JSONObject().put("seconds", seconds))
+    suspend fun disappearingMessages(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/disappearing")
+    suspend fun createConversation(title: String, isGroup: Boolean): ApiResult =
+        request("/api/conversations", "POST", JSONObject()
+            .put("title", title)
+            .put("isGroup", isGroup)
+            .put("maxParticipants", 250))
+
+    suspend fun channels(): ApiResult = request("/api/channels")
+    suspend fun createChannel(title: String, username: String, description: String = "", isPublic: Boolean = true): ApiResult =
+        request("/api/channels", "POST", JSONObject().put("title", title).put("username", username)
+            .put("description", description).put("isPublic", isPublic))
+    suspend fun subscribeChannel(channelId: String): ApiResult =
+        request("/api/channels/$channelId/subscribe", "POST", JSONObject())
+    suspend fun unsubscribeChannel(channelId: String): ApiResult =
+        request("/api/channels/$channelId/subscribe", "DELETE")
+    suspend fun inviteToChannel(channelId: String, username: String): ApiResult =
+        request("/api/channels/$channelId/invites", "POST", JSONObject().put("username", username))
+    suspend fun channelPosts(channelId: String): ApiResult =
+        request("/api/channels/$channelId/posts")
+    suspend fun createChannelPost(channelId: String, text: String): ApiResult =
+        request("/api/channels/$channelId/posts", "POST", JSONObject().put("text", text))
+    suspend fun groupMembers(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/members")
+    suspend fun inviteToGroup(conversationId: String, username: String): ApiResult =
+        request("/api/conversations/$conversationId/members", "POST", JSONObject().put("username", username))
+    suspend fun reportGroup(conversationId: String, reason: String): ApiResult =
+        request("/api/conversations/$conversationId/report", "POST", JSONObject().put("reason", reason))
+
+    suspend fun groupInvites(): ApiResult = request("/api/group-invites")
+    suspend fun matchContacts(emails: List<String>): ApiResult =
+        request("/api/contacts/match", "POST", JSONObject().put("emails", org.json.JSONArray(emails.take(100))))
+
+    suspend fun requestLocationConsent(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/locations/requests", "POST", JSONObject())
+    suspend fun pendingLocationRequests(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/locations/requests")
+    suspend fun decideLocationRequest(conversationId: String, ownerId: String, approve: Boolean): ApiResult =
+        request("/api/conversations/$conversationId/locations/requests/$ownerId", "POST",
+            JSONObject().put("decision", if (approve) "approve" else "decline"))
+    suspend fun sharedLocations(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/locations")
+    suspend fun publishLocation(conversationId: String, latitude: Double, longitude: Double,
+                                accuracy: Double? = null, durationMinutes: Int = 60): ApiResult =
+        request("/api/conversations/$conversationId/locations", "POST", JSONObject()
+            .put("latitude", latitude).put("longitude", longitude)
+            .put("accuracy", accuracy ?: JSONObject.NULL).put("durationMinutes", durationMinutes))
+    suspend fun stopLocationSharing(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/locations", "DELETE")
+
+    suspend fun blockedUsers(): ApiResult = request("/api/blocks")
+    suspend fun blockUser(userId: String): ApiResult =
+        request("/api/blocks", "POST", JSONObject().put("userId", userId))
+    suspend fun unblockUser(userId: String): ApiResult = request("/api/blocks/$userId", "DELETE")
+    suspend fun privacySettings(): ApiResult = request("/api/privacy")
+    suspend fun setLastSeenVisibility(visible: Boolean): ApiResult =
+        request("/api/privacy", "PUT", JSONObject().put("lastSeen", if (visible) "everyone" else "nobody"))
+    suspend fun conversationPreferences(): ApiResult = request("/api/conversation-prefs")
+    suspend fun updateConversationPreferences(conversationId: String, mutedUntil: String? = null,
+                                              archived: Boolean? = null, isFavorite: Boolean? = null,
+                                              folderName: String? = null, clearFolder: Boolean = false): ApiResult {
+        val body = JSONObject().put("conversationId", conversationId)
+        if (mutedUntil != null) body.put("mutedUntil", mutedUntil)
+        if (archived != null) body.put("archived", archived)
+        if (isFavorite != null) body.put("isFavorite", isFavorite)
+        if (folderName != null) body.put("folderName", folderName)
+        else if (clearFolder) body.put("folderName", JSONObject.NULL)
+        return request("/api/conversations/$conversationId/prefs", "PUT", body)
+    }
+
+    suspend fun logout(): ApiResult {
+        val result = request("/api/auth/logout", "POST", JSONObject())
+        // Keep the local session if logout failed due to a transient network/server error.
+        // Clear it only when the server confirms logout or says the session is already invalid.
+        if (result.isSuccess || result.isUnauthorized) {
+            sessionCookie = null
+            SessionVault.clear(appContext)
+        }
+        return result
+    }
+
+    private suspend fun request(
+        path: String,
+        method: String = "GET",
+        payload: JSONObject? = null
+    ): ApiResult = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
+                requestMethod = method
+                connectTimeout = 15_000
+                readTimeout = 15_000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Content-Type", "application/json")
+                sessionCookie?.let { setRequestProperty("Cookie", it) }
+                if (payload != null) {
+                    doOutput = true
+                    outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                }
+            }
+            val code = connection.responseCode
+            connection.getHeaderField("Set-Cookie")?.substringBefore(";")?.let { cookie ->
+                if (cookie.startsWith("__Host-hangowler_session=")) { sessionCookie = cookie; SessionVault.write(appContext, cookie) }
+            }
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
+        } catch (error: Exception) {
+            ApiResult(0, error.message ?: "Network request failed", null)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+}
+
+data class ApiResult(val status: Int, val raw: String, val json: JSONObject?) {
+    val isSuccess: Boolean get() = status in 200..299
+    val isUnauthorized: Boolean get() = status == 401
+    val usernameRequired: Boolean get() = json?.optBoolean("usernameRequired", false) == true
+    val errorMessage: String
+        get() {
+            val serverMessage = json?.optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() }
+                ?: json?.optString("error")?.takeIf { it.isNotBlank() }
+                ?: raw.takeIf { status == 0 && it.isNotBlank() }
+                ?: "Request failed ($status)"
+            val firebaseCode = serverMessage.substringAfterLast(':').trim().uppercase()
+            return when (firebaseCode) {
+                "EMAIL_EXISTS" -> "An account already exists with this email. Sign in instead."
+                "INVALID_EMAIL" -> "Enter a valid email address."
+                "WEAK_PASSWORD" -> "Choose a stronger password with at least 6 characters."
+                "EMAIL_NOT_FOUND", "INVALID_PASSWORD", "INVALID_LOGIN_CREDENTIALS" ->
+                    "Email or password is incorrect. Check your details and try again."
+                "USER_DISABLED" -> "This account has been disabled. Contact support."
+                "TOO_MANY_ATTEMPTS_TRY_LATER" -> "Too many attempts. Wait a little and try again."
+                "OPERATION_NOT_ALLOWED" -> "Email and password sign-in is not enabled for this Firebase project."
+                else -> serverMessage
+            }
+        }
+}
+
+
+private object SessionVault {
+    private const val PREFS = "hangowler_secure_session"
+    private const val VALUE = "cookie"
+    private const val KEY_ALIAS = "hangowler_session_aes_v1"
+
+    private fun key(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val existing = store.getKey(KEY_ALIAS, null) as? SecretKey
+        if (existing != null) return existing
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        val spec = KeyGenParameterSpec.Builder(
+            KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true)
+            .build()
+        generator.init(spec)
+        return generator.generateKey()
+    }
+
+    fun write(context: Context, value: String) {
+        runCatching {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key())
+            val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+            val packed = cipher.iv + encrypted
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(VALUE, Base64.encodeToString(packed, Base64.NO_WRAP)).apply()
+        }
+    }
+
+    fun read(context: Context): String? = runCatching {
+        val encoded = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(VALUE, null)
+            ?: return null
+        val packed = Base64.decode(encoded, Base64.NO_WRAP)
+        require(packed.size > 12)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, packed.copyOfRange(0, 12)))
+        String(cipher.doFinal(packed.copyOfRange(12, packed.size)), Charsets.UTF_8)
+    }.getOrElse {
+        clear(context)
+        null
+    }
+
+    fun clear(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(VALUE).apply()
+    }
+}

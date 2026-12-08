@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "HangOwler",
+    "slug": "denonchalant",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "hangowler",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.hangowler.beta",
+      "versionCode": 1000,
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "INTERNET"
+      ]
+    },
+    "extra": {
+      "eas": {
+        "projectId": "cfda3a74-48fa-4ebf-8a0f-ec99546c5883"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/cfda3a74-48fa-4ebf-8a0f-ec99546c5883",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
+  }
+}
