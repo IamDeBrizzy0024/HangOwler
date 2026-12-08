@@ -1,0 +1,146 @@
+package com.hangowler.nativebeta
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Contacts
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val Ink = Color(0xFF171326)
+private val Purple = Color(0xFF6C4CE3)
+private val Canvas = Color(0xFFF7F5FB)
+private val Muted = Color(0xFF777184)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { HangOwlerNativeApp() }
+    }
+}
+
+private enum class Destination(val label: String) {
+    Chats("Chats"), Calls("Calls"), Contacts("Contacts"), Settings("Settings"), Profile("Profile")
+}
+
+@Composable
+private fun HangOwlerNativeApp() {
+    var selected by remember { mutableStateOf(Destination.Chats) }
+    MaterialTheme(
+        colorScheme = lightColorScheme(
+            primary = Purple,
+            background = Canvas,
+            surface = Color.White,
+            onSurface = Ink
+        )
+    ) {
+        Scaffold(
+            containerColor = Canvas,
+            bottomBar = {
+                NavigationBar(containerColor = Color.White) {
+                    Destination.entries.forEach { destination ->
+                        val icon = when (destination) {
+                            Destination.Chats -> Icons.Filled.Chat
+                            Destination.Calls -> Icons.Filled.Call
+                            Destination.Contacts -> Icons.Filled.Contacts
+                            Destination.Settings -> Icons.Filled.Settings
+                            Destination.Profile -> Icons.Filled.Person
+                        }
+                        NavigationBarItem(
+                            selected = selected == destination,
+                            onClick = { selected = destination },
+                            icon = { Icon(icon, contentDescription = destination.label) },
+                            label = { Text(destination.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Purple,
+                                selectedTextColor = Purple,
+                                indicatorColor = Purple.copy(alpha = 0.12f)
+                            )
+                        )
+                    }
+                }
+            }
+        ) { padding ->
+            AnimatedContent(
+                targetState = selected,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "native-tab-transition",
+                modifier = Modifier.padding(padding)
+            ) { page ->
+                NativePage(page)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativePage(destination: Destination) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp)
+    ) {
+        Text("HangOwler", color = Purple, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text(destination.label, color = Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(18.dp))
+        when (destination) {
+            Destination.Chats -> {
+                Text("Your conversations", color = Muted, fontSize = 14.sp)
+                Spacer(Modifier.height(18.dp))
+                NativeNotice(
+                    title = "Native foundation",
+                    body = "The Android interface is now built with Jetpack Compose. Your account and conversations will appear here after the verified API and sign-in connection is implemented."
+                )
+            }
+            Destination.Calls -> NativeNotice("Calls", "Call history and calling will be connected only after the existing call API and media/signalling support have been verified.")
+            Destination.Contacts -> NativeNotice("Contacts", "HangOwler contacts, invitations and group creation are the next native feature integration.")
+            Destination.Settings -> NativeNotice("Settings", "Notification, privacy, appearance and update controls will be connected to their native Android services.")
+            Destination.Profile -> NativeNotice("Your profile", "Account details and username will load from the existing authenticated HangOwler account.")
+        }
+    }
+}
+
+@Composable
+private fun NativeNotice(title: String, body: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = Color.White,
+        shadowElevation = 1.dp
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(38.dp).background(Purple.copy(alpha = 0.12f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.Chat, contentDescription = null, tint = Purple)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(body, fontSize = 14.sp, lineHeight = 21.sp, color = Muted)
+        }
+    }
+}
