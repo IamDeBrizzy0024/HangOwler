@@ -952,33 +952,48 @@ private fun ContactsPanel(
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                shape = RoundedCornerShape(18.dp),
-                placeholder = { Text("Search by username", fontSize = 13.sp) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = OwlMuted) }
-            )
-            Spacer(Modifier.width(8.dp))
-            Button(onClick = search, enabled = signedIn && query.trim().length >= 2 && !searching,
-                shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
-                if (searching) CircularProgressIndicator(Modifier.size(17.dp), color = Color.White, strokeWidth = 2.dp)
-                else Text("Find")
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            shape = RoundedCornerShape(24.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Find someone new", color = OwlInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Search using their public HangOwler username.", color = OwlMuted, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        shape = RoundedCornerShape(17.dp),
+                        placeholder = { Text("@username", fontSize = 13.sp) },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = OwlMuted) }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    FilledTonalButton(
+                        onClick = search,
+                        enabled = signedIn && query.trim().length >= 2 && !searching,
+                        shape = RoundedCornerShape(16.dp),
+                        contentPadding = PaddingValues(horizontal = 15.dp, vertical = 15.dp)
+                    ) {
+                        if (searching) CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp)
+                        else Text("Find", fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(
+        Button(
             onClick = { creatingGroup = true },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            shape = RoundedCornerShape(18.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 13.dp)
         ) {
             Icon(Icons.Filled.GroupAdd, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Create a group")
+            Spacer(Modifier.width(9.dp))
+            Text("Create a group", fontWeight = FontWeight.SemiBold)
         }
         if (!signedIn) {
             Spacer(Modifier.height(12.dp))
