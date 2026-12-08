@@ -364,18 +364,28 @@ async function route(request: Request, env: Env): Promise<Response> {
     return error("Create your HangOwler username before using the app.", 428);
   }
 
-  // Cloud attachment storage is deliberately fail-closed until a dedicated R2 bucket is
-  // configured. Never reuse APP_UPDATES: APK releases and private chat files must be isolated.
+  // Cloud attachment storage is deliberately fail-closed until the dedicated bucket,
+  // schema and transfer routes are all ready. Never reuse APP_UPDATES for chat files.
   if (request.method === "GET" && path === "/api/attachments/storage-status") {
     const configured = Boolean(env.CHAT_ATTACHMENTS);
+    const schema = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('attachment_uploads','attachment_upload_parts','attachments','attachment_storage_budget','attachment_budget_events')"
+    ).all<{ name: string }>();
+    const requiredTables = ["attachment_uploads", "attachment_upload_parts", "attachments", "attachment_storage_budget", "attachment_budget_events"];
+    const presentTables = new Set((schema.results ?? []).map(row => row.name));
+    const migrationReady = requiredTables.every(name => presentTables.has(name));
     return json({
       available: false,
       provider: "cloudflare-r2",
       configured,
+      migrationReady,
+      missingTables: requiredTables.filter(name => !presentTables.has(name)),
       proposedAppStorageCapBytes: 8 * 1024 * 1024 * 1024,
-      message: configured
-        ? "The dedicated storage bucket is bound, but cloud transfer endpoints are not enabled yet."
-        : "Cloud file storage is not configured yet. Existing chat attachments remain unchanged."
+      message: !configured
+        ? "Cloud file storage is not configured. Existing chat attachments remain unchanged."
+        : !migrationReady
+          ? "The dedicated bucket is bound, but attachment database migrations are incomplete."
+          : "Storage and metadata prerequisites are present, but cloud transfer endpoints are not enabled yet."
     });
   }
 
