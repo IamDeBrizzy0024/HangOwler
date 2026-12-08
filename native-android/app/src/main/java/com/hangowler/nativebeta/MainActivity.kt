@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,7 +66,8 @@ private enum class Destination(val label: String) {
 private fun HangOwlerNativeApp() {
     var selected by remember { mutableStateOf(Destination.Chats) }
     var openedConversation by remember { mutableStateOf<Pair<String, String>?>(null) }
-    val api = remember { HangOwlerApi() }
+    val appContext = LocalContext.current
+    val api = remember(appContext) { HangOwlerApi(appContext) }
     var account by remember { mutableStateOf<ApiResult?>(null) }
     var chats by remember { mutableStateOf<ApiResult?>(null) }
     var loading by remember { mutableStateOf(false) }
