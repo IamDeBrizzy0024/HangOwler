@@ -25,7 +25,9 @@ public class HangOwlerFirebaseMessagingService extends FirebaseMessagingService 
     String body = message.getData().getOrDefault("body",
       message.getNotification() != null && message.getNotification().getBody() != null
         ? message.getNotification().getBody() : "You have a new message");
-    String category = message.getData().getOrDefault("category", message.getData().getOrDefault("type", "message")).toLowerCase();\n    String channelId = channelFor(category);\n    ensureChannels(this);
+    String category = message.getData().getOrDefault("category", message.getData().getOrDefault("type", "message")).toLowerCase();
+    String channelId = channelFor(category);
+    ensureChannels(this);
     Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
     PendingIntent pending = launch == null ? null : PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     NotificationCompat.Builder notification = new NotificationCompat.Builder(this, channelId)
