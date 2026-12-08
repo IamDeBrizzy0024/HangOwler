@@ -1272,8 +1272,19 @@ private fun ConversationDetail(
     var emojiMenuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var myLocationExpiresAt by remember(conversationId) {
+        mutableLongStateOf(
+            context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
+                .getLong(conversationId, 0L)
+        )
+    }
     val refreshLocations: () -> Unit = {
         scope.launch {
+            if (myLocationExpiresAt in 1 until System.currentTimeMillis()) {
+                myLocationExpiresAt = 0L
+                context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
+                    .edit().remove(conversationId).apply()
+            }
             locationBusy = true
             val pending = api.pendingLocationRequests(conversationId)
             val shared = api.sharedLocations(conversationId)
@@ -1295,6 +1306,11 @@ private fun ConversationDetail(
                     locationMessage = "Could not get a current location. Check that Location is enabled and try again."
                 } else {
                     val sent = api.publishLocation(conversationId, current.latitude, current.longitude, current.accuracy.toDouble(), 60)
+                    if (sent.isSuccess) {
+                        myLocationExpiresAt = System.currentTimeMillis() + 60L * 60L * 1000L
+                        context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
+                            .edit().putLong(conversationId, myLocationExpiresAt).apply()
+                    }
                     locationMessage = if (sent.isSuccess) "Your location is shared for up to 60 minutes." else sent.errorMessage
                     refreshLocations()
                 }
@@ -1733,18 +1749,25 @@ private fun ConversationDetail(
                         enabled = !locationBusy,
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(if (locationBusy) "Please wait…" else "Share my current location") }
-                    OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                locationBusy = true
-                                val stopped = api.stopLocationSharing(conversationId)
-                                locationMessage = if (stopped.isSuccess) "Location sharing stopped." else stopped.errorMessage
-                                refreshLocations()
-                            }
-                        },
-                        enabled = !locationBusy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Stop sharing my location", color = OwlPurple) }
+                    if (myLocationExpiresAt > System.currentTimeMillis()) {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    locationBusy = true
+                                    val stopped = api.stopLocationSharing(conversationId)
+                                    if (stopped.isSuccess) {
+                                        myLocationExpiresAt = 0L
+                                        context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
+                                            .edit().remove(conversationId).apply()
+                                    }
+                                    locationMessage = if (stopped.isSuccess) "Location sharing stopped." else stopped.errorMessage
+                                    refreshLocations()
+                                }
+                            },
+                            enabled = !locationBusy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Stop sharing my location", color = OwlPurple) }
+                    }
                     Text("Locations shared with you", color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     val locations = sharedLocations
                     if (locations == null || locations.length() == 0) {
