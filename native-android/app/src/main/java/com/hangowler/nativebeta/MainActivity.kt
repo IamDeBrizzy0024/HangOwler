@@ -398,6 +398,213 @@ private fun NativePage(
 
 
 @Composable
+private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
+    var channelsResult by remember { mutableStateOf<ApiResult?>(null) }
+    var selectedChannel by remember { mutableStateOf<JSONObject?>(null) }
+    var postsResult by remember { mutableStateOf<ApiResult?>(null) }
+    var postDraft by remember { mutableStateOf("") }
+    var inviteUsername by remember { mutableStateOf("") }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var showCreate by remember { mutableStateOf(false) }
+    var newTitle by remember { mutableStateOf("") }
+    var newUsername by remember { mutableStateOf("") }
+    var newDescription by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    val reloadChannels: () -> Unit = {
+        scope.launch { channelsResult = api.channels() }
+    }
+    LaunchedEffect(Unit) { reloadChannels() }
+
+    if (selectedChannel == null) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Discover channels", color = OwlInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("Follow public channels or create your own.", color = OwlMuted, fontSize = 12.sp)
+                }
+                FilledTonalButton(onClick = { showCreate = true }, shape = CircleShape) { Text("Create") }
+            }
+            when {
+                channelsResult == null -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = OwlPurple)
+                }
+                channelsResult?.isSuccess != true -> ErrorPanel("Channels couldn't load", channelsResult?.errorMessage ?: "Try again.", reloadChannels)
+                else -> {
+                    val array = channelsResult?.json?.optJSONArray("channels")
+                    if (array == null || array.length() == 0) {
+                        EmptyPanel("No channels yet", "Create a channel or check back later.")
+                    } else {
+                        val rows = remember(channelsResult?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
+                        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
+                            items(rows) { channel ->
+                                val id = channel.optString("id")
+                                val title = channel.optString("title").ifBlank { "Channel" }
+                                val username = channel.optString("username")
+                                val subscribed = channel.optBoolean("subscribed")
+                                val role = channel.optString("role")
+                                Surface(color = Color.White, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+                                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(OwlLilac), contentAlignment = Alignment.Center) {
+                                            Text(title.take(1).uppercase(), color = OwlPurple, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                        }
+                                        Spacer(Modifier.width(10.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(title, color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+                                            Text("@" + username + " · " + channel.optInt("subscriber_count") + " followers", color = OwlMuted, fontSize = 11.sp)
+                                        }
+                                        if (subscribed) {
+                                            TextButton(onClick = {
+                                                selectedChannel = channel
+                                                scope.launch { postsResult = api.channelPosts(id) }
+                                            }) { Text(if (role == "owner" || role == "admin") "Manage" else "Open", color = OwlPurple) }
+                                        } else {
+                                            TextButton(enabled = !busy, onClick = {
+                                                scope.launch {
+                                                    busy = true
+                                                    val followed = api.subscribeChannel(id)
+                                                    busy = false
+                                                    if (followed.isSuccess) reloadChannels() else actionError = followed.errorMessage
+                                                }
+                                            }) { Text("Follow", color = OwlPurple) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            actionError?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
+        }
+    } else {
+        val channel = selectedChannel!!
+        val channelId = channel.optString("id")
+        val role = channel.optString("role")
+        val canPublish = role == "owner" || role == "admin"
+        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { selectedChannel = null; postsResult = null; reloadChannels() }) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back to channels", tint = OwlInk)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(channel.optString("title"), color = OwlInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("@" + channel.optString("username"), color = OwlMuted, fontSize = 11.sp)
+                }
+                if (role != "owner") {
+                    TextButton(enabled = !busy, onClick = {
+                        scope.launch {
+                            busy = true
+                            val left = api.unsubscribeChannel(channelId)
+                            busy = false
+                            if (left.isSuccess) { selectedChannel = null; reloadChannels() } else actionError = left.errorMessage
+                        }
+                    }) { Text("Leave", color = OwlPurple) }
+                }
+            }
+            Text(channel.optString("description"), color = OwlMuted, fontSize = 12.sp)
+            if (canPublish) {
+                OutlinedTextField(
+                    value = inviteUsername,
+                    onValueChange = { inviteUsername = it.trim().removePrefix("@") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Invite by username") },
+                    shape = RoundedCornerShape(15.dp),
+                    trailingIcon = {
+                        TextButton(enabled = inviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
+                            scope.launch {
+                                busy = true
+                                val invited = api.inviteToChannel(channelId, inviteUsername)
+                                busy = false
+                                if (invited.isSuccess) inviteUsername = "" else actionError = invited.errorMessage
+                            }
+                        }) { Text("Invite", color = OwlPurple) }
+                    }
+                )
+                OutlinedTextField(
+                    value = postDraft,
+                    onValueChange = { postDraft = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 4,
+                    label = { Text("Write a channel post") },
+                    shape = RoundedCornerShape(15.dp)
+                )
+                Button(enabled = postDraft.isNotBlank() && !busy, onClick = {
+                    scope.launch {
+                        busy = true
+                        val posted = api.createChannelPost(channelId, postDraft.trim())
+                        busy = false
+                        if (posted.isSuccess) {
+                            postDraft = ""
+                            postsResult = api.channelPosts(channelId)
+                        } else actionError = posted.errorMessage
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Publishing…" else "Publish post") }
+            }
+            Text("Recent posts", color = OwlInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            when {
+                postsResult == null -> CircularProgressIndicator(color = OwlPurple, modifier = Modifier.size(22.dp))
+                postsResult?.isSuccess != true -> ErrorPanel("Posts couldn't load", postsResult?.errorMessage ?: "Try again.", {
+                    scope.launch { postsResult = api.channelPosts(channelId) }
+                })
+                else -> {
+                    val array = postsResult?.json?.optJSONArray("posts")
+                    if (array == null || array.length() == 0) {
+                        EmptyPanel("No posts yet", "New channel posts will appear here.")
+                    } else {
+                        val posts = remember(postsResult?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
+                        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
+                            items(posts) { post ->
+                                Surface(color = Color.White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+                                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text(post.optString("author_name"), color = OwlPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(post.optString("text"), color = OwlInk, fontSize = 14.sp, lineHeight = 20.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            actionError?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
+        }
+    }
+
+    if (showCreate) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) showCreate = false },
+            title = { Text("Create a channel") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(newTitle, { newTitle = it }, label = { Text("Channel name") }, singleLine = true)
+                    OutlinedTextField(newUsername, { newUsername = it.trim().removePrefix("@") }, label = { Text("Channel username") }, singleLine = true, leadingIcon = { Text("@") })
+                    OutlinedTextField(newDescription, { newDescription = it }, label = { Text("Description") }, minLines = 2, maxLines = 3)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = newTitle.trim().length in 2..60 && newUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
+                    scope.launch {
+                        busy = true
+                        val created = api.createChannel(newTitle.trim(), newUsername, newDescription.trim(), true)
+                        busy = false
+                        if (created.isSuccess) {
+                            showCreate = false
+                            newTitle = ""; newUsername = ""; newDescription = ""
+                            reloadChannels()
+                        } else actionError = created.errorMessage
+                    }
+                }) { Text(if (busy) "Creating…" else "Create", color = OwlPurple) }
+            },
+            dismissButton = { TextButton(onClick = { showCreate = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+
+@Composable
 private fun CallsPanel(engine: NativeCallEngine) {
     val state by engine.state.collectAsState()
     val history by engine.history.collectAsState()
