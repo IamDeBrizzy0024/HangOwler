@@ -614,7 +614,7 @@ private fun CallsPanel(engine: NativeCallEngine) {
         val camera = !state.video || grants[Manifest.permission.CAMERA] == true
         if (audio && camera) engine.accept()
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Surface(color = OwlDeepPurple, shape = RoundedCornerShape(26.dp), shadowElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().padding(21.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(OwlLilac), contentAlignment = Alignment.Center) {
@@ -683,8 +683,8 @@ private fun CallsPanel(engine: NativeCallEngine) {
         if (history.isEmpty()) {
             EmptyPanel("No calls yet", "Your call attempts will appear here on this device.")
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(history) { record ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                history.forEach { record ->
                     Surface(color = Color.White, shape = RoundedCornerShape(17.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
