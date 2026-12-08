@@ -210,6 +210,43 @@ class HangOwlerApi(
         }
     }
 
+    /** Downloads a cloud attachment to app cache using a streaming copy, never a whole-file byte array. */
+    suspend fun downloadCloudAttachment(attachmentId: String): ApiResult = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URL("$baseUrl/api/attachments/$attachmentId/download").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 15_000
+                readTimeout = 120_000
+                sessionCookie?.let { setRequestProperty("Cookie", it) }
+            }
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                val text = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                return@withContext ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
+            }
+            val mimeType = connection.contentType?.substringBefore(";") ?: "application/octet-stream"
+            val safeId = attachmentId.replace(Regex("[^A-Za-z0-9_-]"), "").take(48)
+            val file = java.io.File(appContext.cacheDir, "hangowler-cloud-$safeId").apply {
+                outputStream().use { output ->
+                    connection.inputStream.use { input ->
+                        val buffer = ByteArray(128 * 1024)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+            }
+            ApiResult(200, "Downloaded", JSONObject().put("path", file.absolutePath).put("mimeType", mimeType))
+        } catch (error: Exception) {
+            ApiResult(0, error.message ?: "Cloud attachment download failed.", null)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
     suspend fun sendMessage(conversationId: String, text: String, attachmentName: String? = null,
                             attachmentDataUrl: String? = null, replyToMessageId: String? = null): ApiResult {
         val payload = JSONObject().put("text", text)
