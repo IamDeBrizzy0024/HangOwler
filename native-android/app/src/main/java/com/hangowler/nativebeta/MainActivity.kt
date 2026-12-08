@@ -621,7 +621,7 @@ private fun appText(key: String, language: AppLanguage): String {
         "OPEN" to listOf("OPEN", "FUNGUA", "OUVRIR", "فتح", "ABRIR", "ABRIR", "打开", "開啟", "열기", "開く"),
         "RECENT" to listOf("RECENT", "HIVI KARIBUNI", "RÉCENT", "الأخيرة", "RECENTES", "RECIENTES", "最近", "最近", "최근", "最近"),
         "GROUP" to listOf("GROUP", "KUNDI", "GROUPE", "مجموعة", "GRUPO", "GRUPO", "群组", "群組", "그룹", "グループ"),
-        "participants" to listOf("participants", "washiriki", "participants", "مشاركون", "participantes", "participantes", "位参与者", "位參與者", "명 참여자", "人の参加者")
+        "participants" to listOf("participants", "washiriki", "participants", "مشاركون", "participantes", "participantes", "位参与者", "位參與者", "명 참여자", "人の参加者"),
         "Stay close. Hang together." to listOf("Stay close. Hang together.", "Kaa karibu. Shikamaneni.", "Restez proches. Restez unis.", "ابقوا قريبين. ابقوا معًا.", "Fiquem perto. Fiquem juntos.", "Manténganse cerca. Manténganse unidos.", "保持亲近，彼此相伴。", "保持親近，彼此相伴。", "가까이 함께하세요.", "近くでつながろう。"),
         "Discover channels" to listOf("Discover channels", "Gundua chaneli", "Découvrir les chaînes", "اكتشف القنوات", "Descobrir canais", "Descubrir canales", "发现频道", "探索頻道", "채널 둘러보기", "チャンネルを探す"),
         "Follow public channels or create your own." to listOf("Follow public channels or create your own.", "Fuata chaneli za umma au unda yako.", "Suivez des chaînes publiques ou créez la vôtre.", "تابع القنوات العامة أو أنشئ قناتك.", "Segue canais públicos ou cria o teu.", "Sigue canales públicos o crea el tuyo.", "关注公开频道，或创建自己的频道。", "追蹤公開頻道，或建立自己的頻道。", "공개 채널을 팔로우하거나 직접 만드세요.", "公開チャンネルをフォローするか、自分のチャンネルを作成しましょう。"),
