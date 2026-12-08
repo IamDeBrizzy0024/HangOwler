@@ -2,6 +2,12 @@ package com.hangowler.nativebeta
 
 import android.content.Context
 import android.media.AudioManager
+import android.media.Ringtone
+import android.media.RingtoneManager
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import org.json.JSONObject
 import org.webrtc.*
 import okhttp3.*
@@ -46,6 +52,8 @@ class NativeCallEngine(
         .retryOnConnectionFailure(true)
         .build()
     private var inbox: WebSocket? = null
+    private var ringtone: Ringtone? = null
+    private var vibrator: Vibrator? = null
     private var inboxRetry: Job? = null
     private var inboxRetryDelay = 1_000L
     private var destroyed = false
@@ -98,6 +106,38 @@ class NativeCallEngine(
         }
         app.getSharedPreferences("hangowler_call_history", Context.MODE_PRIVATE).edit().putString("records", array.toString()).apply()
         callStartedAt = 0L
+    }
+
+    private fun startRinging() {
+        runCatching {
+            if (ringtone?.isPlaying != true) {
+                val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                ringtone = uri?.let { RingtoneManager.getRingtone(app, it) }
+                ringtone?.play()
+            }
+        }
+        runCatching {
+            val deviceVibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                app.getSystemService(VibratorManager::class.java)?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                app.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+            vibrator = deviceVibrator
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                deviceVibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 500), 0))
+            } else {
+                @Suppress("DEPRECATION")
+                deviceVibrator?.vibrate(longArrayOf(0, 800, 500), 0)
+            }
+        }
+    }
+
+    private fun stopRinging() {
+        runCatching { ringtone?.stop() }
+        ringtone = null
+        runCatching { vibrator?.cancel() }
+        vibrator = null
     }
 
     fun startInbox() {
@@ -269,6 +309,7 @@ class NativeCallEngine(
 
     fun accept() {
         val offer = pendingOffer ?: return
+        stopRinging()
         scope.launch {
             try {
                 currentVideo = offer.optString("media") == "video"
@@ -314,6 +355,7 @@ class NativeCallEngine(
             currentVideo = signal.optString("media") == "video"
             _state.value = NativeCallState(NativeCallPhase.INCOMING, conversationId, remoteId,
                 packet.optString("senderName", "HangOwler user"), currentVideo)
+            startRinging()
             ringTimeout?.cancel()
             ringTimeout = scope.launch {
                 delay(45_000)
@@ -413,10 +455,11 @@ class NativeCallEngine(
             }
         })
     }
-    fun reject() { sendSignal(JSONObject().put("type", "reject").put("callId", callId)); saveHistory("Declined"); finish(NativeCallPhase.ENDED, null) }
+    fun reject() { stopRinging(); sendSignal(JSONObject().put("type", "reject").put("callId", callId)); saveHistory("Declined"); finish(NativeCallPhase.ENDED, null) }
     fun endCall() { sendSignal(JSONObject().put("type", "hangup").put("callId", callId)); saveHistory(if (_state.value.phase == NativeCallPhase.CALLING) "No answer" else "Completed"); finish(NativeCallPhase.ENDED, null) }
     private fun fail(message: String) { saveHistory("Failed"); finish(NativeCallPhase.FAILED, message) }
     private fun finish(phase: NativeCallPhase, message: String?) {
+        stopRinging()
         ringTimeout?.cancel(); ringTimeout = null
         iceRecoveryJob?.cancel(); iceRecoveryJob = null
         runCatching { capturer?.stopCapture() }; runCatching { capturer?.dispose() }
