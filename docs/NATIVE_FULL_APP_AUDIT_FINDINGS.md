@@ -2,7 +2,7 @@
 
 **Branch:** `native-android-migration`  
 **Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
-**Current implementation head at this update:** `2add29ece4c26f0b733cc78f94752b251b937801`  
+**Current implementation head at this update:** `12cad8444e14e464a6c80f2bd05d29dd6f2f1072`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
@@ -52,9 +52,10 @@ The following changes have been committed to this branch since the initial audit
 - Added block-user action to contact search results and unblock management in Settings.
 - Group creation now continues into a username-based member-invite step, with a finish-later option.
 - WebRTC engine now exposes remote/local video tracks and the Calls screen renders both with native SurfaceViewRenderer tiles; this remains unbuilt and untested.
-- Added consent-first location-sharing UI: request permission, approve/decline incoming requests, explicitly publish current location after Android runtime permission, inspect active shares, and stop sharing. Worker-side recipient approval remains the final enforcement.
+- Added consent-first location-sharing UI: request permission, approve/decline incoming requests, explicitly publish current location after Android runtime permission, inspect active shares, and stop sharing. The Stop action is now hidden unless this device has a locally tracked, unexpired share; location acquisition also times out instead of waiting indefinitely. Worker-side recipient approval remains the final enforcement.
 - Added Channels discovery/create/follow/leave screens, channel posts and publishing, and username-based channel invitations using the existing API.
-- Made the Calls screen and local call history vertically scrollable as one page so controls are not clipped below the fold.
+- Made the Calls screen and local call history vertically scrollable as one page so controls are not clipped below the fold; call history uses a regular column inside the scroll container to avoid nested vertical scrolling.
+- Persisted this device’s location-share expiry by conversation so Stop sharing is hidden when there is no locally active share, and added a 20-second timeout to location acquisition.
 - Masked password input by default with a show/hide control and configured email/password-specific keyboards.
 - Made sign-in, username setup, Settings and Profile content vertically scrollable on smaller screens.
 - Improved email/password entry with email/password keyboard types and a show/hide password control.
