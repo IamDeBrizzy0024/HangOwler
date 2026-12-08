@@ -1291,7 +1291,7 @@ private fun NativePage(
             Spacer(Modifier.height(19.dp))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
+                color = LocalOwlPalette.current.surface,
                 shape = RoundedCornerShape(23.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
             ) {
@@ -1586,7 +1586,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage) {
         Surface(color = LocalOwlPalette.current.deepPurple, shape = RoundedCornerShape(26.dp), shadowElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().padding(21.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Call, contentDescription = null, tint = Color.White)
+                    Icon(Icons.Filled.Call, contentDescription = null, tint = LocalOwlPalette.current.primary)
                 }
                 Text(appText("Your call space", LocalAppLanguage.current), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(appText("Your conversations are where calls begin. Incoming calls appear here while you're using HangOwler.", LocalAppLanguage.current), color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 19.sp)
@@ -2091,7 +2091,7 @@ private fun ConversationRow(item: JSONObject, openConversation: (String, String)
     val preview = item.optString("last_message").ifBlank { "No messages yet" }
     val isGroup = item.optBoolean("is_group", false)
     Surface(
-        color = Color.White,
+        color = LocalOwlPalette.current.surface,
         shape = RoundedCornerShape(23.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
         shadowElevation = 1.dp
@@ -2288,12 +2288,12 @@ private fun ErrorPanel(title: String, body: String, retry: () -> Unit) {
 private fun StatePanel(title: String, body: String, loading: Boolean = false, error: Boolean = false) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-        color = Color.White,
+        color = LocalOwlPalette.current.surface,
         shape = RoundedCornerShape(24.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
     ) {
         Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(if (error) Color(0xFFFFF0EF) else LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(if (error) LocalOwlPalette.current.danger.copy(alpha = 0.12f) else LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
                 if (loading) {
                     CircularProgressIndicator(modifier = Modifier.size(25.dp), strokeWidth = 2.5.dp, color = LocalOwlPalette.current.primary)
                 } else {
@@ -2624,7 +2624,7 @@ private fun ConversationDetail(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                             Box {
                                 Surface(
-                                    color = if (mine) LocalOwlPalette.current.lilac else Color.White,
+                                    color = if (mine) LocalOwlPalette.current.lilac else LocalOwlPalette.current.surface,
                                     shape = RoundedCornerShape(18.dp),
                                     border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
                                     modifier = Modifier.widthIn(max = 300.dp).combinedClickable(
@@ -3132,7 +3132,7 @@ private fun ContactsPanel(
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color.White,
+            color = LocalOwlPalette.current.surface,
             shape = RoundedCornerShape(24.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
         ) {
