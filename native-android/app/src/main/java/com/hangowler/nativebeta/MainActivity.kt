@@ -2621,9 +2621,13 @@ private fun ConversationDetail(
     }
     var sending by remember { mutableStateOf(false) }
     var sendError by remember { mutableStateOf<String?>(null) }
-    var attachmentName by remember { mutableStateOf<String?>(null) }
+    var attachmentName by remember(conversationId) {
+        mutableStateOf(draftPreferences.getString("attachment_upload_name_$conversationId", null))
+    }
     var attachmentDataUrl by remember { mutableStateOf<String?>(null) }
-    var attachmentUri by remember { mutableStateOf<Uri?>(null) }
+    var attachmentUri by remember(conversationId) {
+        mutableStateOf(draftPreferences.getString("attachment_upload_uri_$conversationId", null)?.let(Uri::parse))
+    }
     var attachmentProgress by remember { mutableFloatStateOf(0f) }
     var pendingAttachmentSave by remember { mutableStateOf<Pair<String, String>?>(null) }
     var recordingVoice by remember { mutableStateOf(false) }
@@ -2809,6 +2813,10 @@ private fun ConversationDetail(
                     )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
                     attachmentName = displayName?.substringAfterLast('/')?.take(180)?.ifBlank { "attachment" } ?: "attachment"
                     attachmentUri = uri
+                    draftPreferences.edit()
+                        .putString("attachment_upload_uri_$conversationId", uri.toString())
+                        .putString("attachment_upload_name_$conversationId", attachmentName)
+                        .apply()
                     attachmentDataUrl = null
                     attachmentProgress = 0f
                 } catch (error: Exception) {
@@ -3428,7 +3436,17 @@ private fun ConversationDetail(
                     ) {
                         Icon(Icons.Filled.AttachFile, contentDescription = null, tint = LocalOwlPalette.current.primary)
                         Text(attachmentName!!, color = LocalOwlPalette.current.ink, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { attachmentName = null; attachmentDataUrl = null; attachmentUri = null; attachmentProgress = 0f }) {
+                        TextButton(onClick = {
+                            attachmentName = null
+                            attachmentDataUrl = null
+                            attachmentUri = null
+                            attachmentProgress = 0f
+                            draftPreferences.edit()
+                                .remove("attachment_upload_id_$conversationId")
+                                .remove("attachment_upload_uri_$conversationId")
+                                .remove("attachment_upload_name_$conversationId")
+                                .apply()
+                        }) {
                             Text(appText("Remove", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
                         }
                     }
@@ -3533,6 +3551,7 @@ private fun ConversationDetail(
                                     draftPreferences.edit()
                                         .remove("attachment_upload_id_$conversationId")
                                         .remove("attachment_upload_uri_$conversationId")
+                                        .remove("attachment_upload_name_$conversationId")
                                         .apply()
                                     attachmentProgress = 0f
                                     replyToMessageId = null
