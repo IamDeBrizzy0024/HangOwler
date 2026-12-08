@@ -860,6 +860,7 @@ private fun ConversationDetail(
     var editingMessageId by remember { mutableStateOf<String?>(null) }
     var editText by remember { mutableStateOf("") }
     var showEditDialog by remember { mutableStateOf(false) }
+    var showDisappearingDialog by remember { mutableStateOf(false) }
     var conversationMenuExpanded by remember { mutableStateOf(false) }
     var emojiMenuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -988,6 +989,13 @@ private fun ConversationDetail(
                                     val cleared = api.clearConversationRead(conversationId)
                                     if (!cleared.isSuccess) sendError = cleared.errorMessage
                                 }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Disappearing messages") },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                showDisappearingDialog = true
                             }
                         )
                     }
@@ -1205,6 +1213,34 @@ private fun ConversationDetail(
                 }
             }
         }
+    }
+    if (showDisappearingDialog) {
+        AlertDialog(
+            onDismissRequest = { showDisappearingDialog = false },
+            title = { Text("Disappearing messages") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Choose how long new messages remain in this conversation.", color = OwlMuted, fontSize = 13.sp)
+                    listOf(0 to "Off", 86400 to "24 hours", 604800 to "7 days", 2592000 to "30 days").forEach { (seconds, label) ->
+                        OutlinedButton(
+                            onClick = {
+                                showDisappearingDialog = false
+                                scope.launch {
+                                    val changed = api.setDisappearingMessages(conversationId, seconds)
+                                    if (!changed.isSuccess) sendError = changed.errorMessage
+                                    else sendError = "Disappearing messages updated: $label"
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        ) { Text(label, color = OwlPurple) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDisappearingDialog = false }) { Text("Close") }
+            }
+        )
     }
     if (showEditDialog && editingMessageId != null) {
         AlertDialog(
