@@ -204,29 +204,42 @@ class HangOwlerApi(
                             offset += count
                         }
                     }
-                    val connection = (URL("$baseUrl/api/attachments/uploads/$uploadId/parts/$partNumber").openConnection() as HttpURLConnection).apply {
-                        requestMethod = "PUT"
-                        connectTimeout = 30_000
-                        readTimeout = 120_000
-                        doOutput = true
-                        setFixedLengthStreamingMode(partLength)
-                        setRequestProperty("Content-Type", "application/octet-stream")
-                        setRequestProperty("Content-Length", partLength.toString())
-                        sessionCookie?.let { setRequestProperty("Cookie", it) }
+                    var response: ApiResult? = null
+                    var lastFailure: Exception? = null
+                    // Retry the same bounded chunk in the same multipart session. R2 replaces
+                    // an existing part number, so a retry is safe if the first response was lost.
+                    for (attempt in 1..3) {
+                        var connection: HttpURLConnection? = null
+                        try {
+                            connection = (URL("$baseUrl/api/attachments/uploads/$uploadId/parts/$partNumber").openConnection() as HttpURLConnection).apply {
+                                requestMethod = "PUT"
+                                connectTimeout = 30_000
+                                readTimeout = 120_000
+                                doOutput = true
+                                setFixedLengthStreamingMode(partLength)
+                                setRequestProperty("Content-Type", "application/octet-stream")
+                                setRequestProperty("Content-Length", partLength.toString())
+                                sessionCookie?.let { setRequestProperty("Cookie", it) }
+                            }
+                            connection.outputStream.use { it.write(chunk) }
+                            val code = connection.responseCode
+                            val text = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                            val result = ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
+                            response = result
+                            if (result.isSuccess || code in 400..499) break
+                        } catch (failure: Exception) {
+                            lastFailure = failure
+                        } finally {
+                            connection?.disconnect()
+                        }
+                        if (attempt < 3) Thread.sleep(500L * attempt)
                     }
-                    val response = try {
-                        connection.outputStream.use { it.write(chunk) }
-                        val code = connection.responseCode
-                        val text = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                            ?.bufferedReader()?.use { it.readText() }.orEmpty()
-                        ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
-                    } finally {
-                        connection.disconnect()
-                    }
-                    if (!response.isSuccess) {
+                    val partResult = response
+                    if (partResult == null || !partResult.isSuccess) {
                         val details = JSONObject().put("uploadId", uploadId).put("failedPart", partNumber)
-                            .put("error", response.errorMessage)
-                        return@withContext ApiResult(response.status, response.raw, details)
+                            .put("error", partResult?.errorMessage ?: lastFailure?.message ?: "Part upload failed after retries.")
+                        return@withContext ApiResult(partResult?.status ?: 0, partResult?.raw ?: details.toString(), details)
                     }
                     sent += partLength
                     onProgress(sent, size)
