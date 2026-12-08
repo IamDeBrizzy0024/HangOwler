@@ -57,6 +57,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -93,6 +95,29 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private enum class AppLanguage(val code: String, val nativeName: String) {
+    English("en", "English"), Kiswahili("sw", "Kiswahili"), French("fr", "Français"),
+    Arabic("ar", "العربية"), Portuguese("pt", "Português"), Spanish("es", "Español");
+    companion object { fun fromCode(code: String) = entries.firstOrNull { it.code == code } ?: English }
+}
+private fun appText(key: String, language: AppLanguage): String {
+    val t = mapOf(
+        "Chats" to listOf("Chats","Mazungumzo","Discussions","المحادثات","Conversas","Chats"),
+        "Calls" to listOf("Calls","Simu","Appels","المكالمات","Chamadas","Llamadas"),
+        "Contacts" to listOf("Contacts","Mawasiliano","Contacts","جهات الاتصال","Contactos","Contactos"),
+        "Settings" to listOf("Settings","Mipangilio","Paramètres","الإعدادات","Definições","Ajustes"),
+        "Profile" to listOf("Profile","Wasifu","Profil","الملف الشخصي","Perfil","Perfil"),
+        "Language" to listOf("Language","Lugha","Langue","اللغة","Idioma","Idioma"),
+        "Choose the language used throughout HangOwler." to listOf("Choose the language used throughout HangOwler.","Chagua lugha itakayotumika kwenye HangOwler.","Choisissez la langue utilisée dans HangOwler.","اختر اللغة المستخدمة في HangOwler.","Escolha o idioma usado no HangOwler.","Elige el idioma que se usará en HangOwler."),
+        "Privacy" to listOf("Privacy","Faragha","Confidentialité","الخصوصية","Privacidade","Privacidad"),
+        "Control the activity information other people can see." to listOf("Control the activity information other people can see.","Dhibiti taarifa za shughuli ambazo watu wengine wanaweza kuona.","Contrôlez les informations d’activité visibles par les autres.","تحكم في معلومات النشاط التي يمكن للآخرين رؤيتها.","Controle as informações de atividade que outras pessoas podem ver.","Controla la información de actividad que otras personas pueden ver."),
+        "Blocked users" to listOf("Blocked users","Watumiaji waliozuiwa","Utilisateurs bloqués","المستخدمون المحظورون","Utilizadores bloqueados","Usuarios bloqueados"),
+        "People you block cannot contact you through HangOwler." to listOf("People you block cannot contact you through HangOwler.","Watu uliowazuia hawawezi kuwasiliana nawe kupitia HangOwler.","Les personnes bloquées ne peuvent pas vous contacter sur HangOwler.","لا يمكن للأشخاص الذين تحظرهم التواصل معك عبر HangOwler.","As pessoas bloqueadas não podem contactar-te pelo HangOwler.","Las personas bloqueadas no pueden contactarte por HangOwler."),
+        "Account" to listOf("Account","Akaunti","Compte","الحساب","Conta","Cuenta"),
+        "Sign out" to listOf("Sign out","Ondoka","Se déconnecter","تسجيل الخروج","Terminar sessão","Cerrar sesión")
+    )
+    return t[key]?.get(AppLanguage.entries.indexOf(language)) ?: key
+}
 private enum class Destination(val label: String) {
     Chats("Chats"), Calls("Calls"), Contacts("Contacts"), Settings("Settings"), Profile("Profile")
 }
@@ -100,9 +125,10 @@ private enum class Destination(val label: String) {
 @Composable
 private fun HangOwlerNativeApp() {
     var selected by remember { mutableStateOf(Destination.Chats) }
+    val appContext = LocalContext.current
+    var appLanguage by remember { mutableStateOf(AppLanguage.fromCode(appContext.getSharedPreferences("hangowler_preferences", android.content.Context.MODE_PRIVATE).getString("app_language", "en") ?: "en")) }
     var openedConversation by remember { mutableStateOf<Pair<String, String>?>(null) }
     var channelsOpen by remember { mutableStateOf(false) }
-    val appContext = LocalContext.current
     val api = remember(appContext) { HangOwlerApi(appContext) }
     var account by remember { mutableStateOf<ApiResult?>(null) }
     var chats by remember { mutableStateOf<ApiResult?>(null) }
@@ -183,7 +209,7 @@ private fun HangOwlerNativeApp() {
                             selected = selected == destination,
                             onClick = { selected = destination },
                             icon = { Icon(icon, contentDescription = destination.label) },
-                            label = { Text(destination.label, fontSize = 11.sp, fontWeight = if (selected == destination) FontWeight.SemiBold else FontWeight.Medium) },
+                            label = { Text(appText(destination.label, appLanguage), fontSize = 11.sp, fontWeight = if (selected == destination) FontWeight.SemiBold else FontWeight.Medium) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = OwlPurple,
                                 selectedTextColor = OwlPurple,
@@ -246,6 +272,7 @@ private fun HangOwlerNativeApp() {
                     label = "hangowler-page-transition",
                     modifier = Modifier.weight(1f)
                 ) { page ->
+                    CompositionLocalProvider(LocalLayoutDirection provides if (appLanguage == AppLanguage.Arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     NativePage(
                         destination = page,
                         account = account,
@@ -260,8 +287,14 @@ private fun HangOwlerNativeApp() {
                         openChannels = { channelsOpen = true },
                         closeChannels = { channelsOpen = false },
                         api = api,
-                        callEngine = callEngine
+                        callEngine = callEngine,
+                        appLanguage = appLanguage,
+                        onLanguageChange = { next ->
+                            appLanguage = next
+                            appContext.getSharedPreferences("hangowler_preferences", android.content.Context.MODE_PRIVATE).edit().putString("app_language", next.code).apply()
+                        }
                     )
+                    }
                 }
             }
         }
@@ -283,7 +316,9 @@ private fun NativePage(
     openChannels: () -> Unit,
     closeChannels: () -> Unit,
     api: HangOwlerApi,
-    callEngine: NativeCallEngine
+    callEngine: NativeCallEngine,
+    appLanguage: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit
 ) {
     if (account?.isSuccess == true && account.usernameRequired) {
         UsernameSetupPanel(api, refresh)
@@ -397,7 +432,7 @@ private fun NativePage(
             }
             Destination.Calls -> CallsPanel(callEngine)
             Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true, openConversation)
-            Destination.Settings -> SettingsPanel(api, refresh)
+            Destination.Settings -> SettingsPanel(api, refresh, appLanguage, onLanguageChange)
             Destination.Profile -> ProfilePanel(account, refresh, loading, api)
         }
     }
@@ -935,7 +970,8 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
 
 
 @Composable
-private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
+private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguage: AppLanguage, onLanguageChange: (AppLanguage) -> Unit) {
+    var languageMenuOpen by remember { mutableStateOf(false) }
     var lastSeenVisible by remember { mutableStateOf(true) }
     var privacyLoading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
@@ -978,8 +1014,25 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Privacy", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text("Control the activity information other people can see.", color = OwlMuted, fontSize = 13.sp)
+                Text(appText("Language", appLanguage), color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Choose the language used throughout HangOwler.", appLanguage), color = OwlMuted, fontSize = 12.sp)
+                Box {
+                    OutlinedButton(onClick = { languageMenuOpen = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                        Text(appLanguage.nativeName, modifier = Modifier.weight(1f))
+                        Text("⌄", color = OwlPurple)
+                    }
+                    DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }) {
+                        AppLanguage.entries.forEach { option ->
+                            DropdownMenuItem(text = { Text(option.nativeName) }, onClick = { onLanguageChange(option); languageMenuOpen = false }, trailingIcon = { if (option == appLanguage) Text("✓", color = OwlPurple) })
+                        }
+                    }
+                }
+            }
+        }
+        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText("Privacy", appLanguage), color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Control the activity information other people can see.", appLanguage), color = OwlMuted, fontSize = 13.sp)
                 when {
                     privacyLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), color = OwlPurple, strokeWidth = 2.dp)
@@ -1018,8 +1071,8 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
         }
         Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Blocked users", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text("People you block cannot contact you through HangOwler.", color = OwlMuted, fontSize = 12.sp)
+                Text(appText("Blocked users", appLanguage), color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("People you block cannot contact you through HangOwler.", appLanguage), color = OwlMuted, fontSize = 12.sp)
                 val blocked = blocksResult?.json?.optJSONArray("blocks")
                 when {
                     blockLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1066,7 +1119,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
         }
         Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Account", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Account", appLanguage), color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text("Sign out of this device. Your HangOwler account will not be deleted.", color = OwlMuted, fontSize = 13.sp)
                 OutlinedButton(onClick = {
                     scope.launch {
@@ -1078,7 +1131,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
                         else error = signedOut.errorMessage.ifBlank { "Sign out failed. Please try again." }
                     }
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
-                    Text(if (busy) "Please wait…" else "Sign out", color = OwlPurple)
+                    Text(if (busy) "Please wait…" else appText("Sign out", appLanguage), color = OwlPurple)
                 }
                 error?.takeIf { !privacyLoading }?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
             }
