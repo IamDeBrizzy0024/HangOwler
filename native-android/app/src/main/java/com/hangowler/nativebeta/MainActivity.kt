@@ -783,6 +783,17 @@ private fun appText(key: String, language: AppLanguage): String {
         "Copy text" to listOf("Copy text", "Nakili maandishi", "Copier le texte", "نسخ النص", "Copiar texto", "Copiar texto", "复制文本", "複製文字", "텍스트 복사", "テキストをコピー"),
         "Share message" to listOf("Share message", "Shiriki ujumbe", "Partager le message", "مشاركة الرسالة", "Partilhar mensagem", "Compartir mensaje", "分享消息", "分享訊息", "메시지 공유", "メッセージを共有"),
         "Mute for 8 hours" to listOf("Mute for 8 hours", "Zima arifa kwa saa 8", "Mettre en sourdine pendant 8 heures", "كتم الإشعارات لمدة 8 ساعات", "Silenciar por 8 horas", "Silenciar durante 8 horas", "静音 8 小时", "靜音 8 小時", "8시간 동안 알림 끄기", "8時間ミュート"),
+        "Schedule" to listOf("Schedule", "Panga muda", "Programmer", "جدولة", "Agendar", "Programar", "定时发送", "預約傳送", "예약", "送信予約"),
+        "Scheduled messages" to listOf("Scheduled messages", "Ujumbe uliopangwa", "Messages programmés", "الرسائل المجدولة", "Mensagens agendadas", "Mensajes programados", "定时消息", "預約訊息", "예약 메시지", "予約メッセージ"),
+        "Schedule message" to listOf("Schedule message", "Panga ujumbe", "Programmer le message", "جدولة الرسالة", "Agendar mensagem", "Programar mensaje", "定时发送消息", "預約傳送訊息", "메시지 예약", "メッセージを予約"),
+        "Date and time" to listOf("Date and time", "Tarehe na muda", "Date et heure", "التاريخ والوقت", "Data e hora", "Fecha y hora", "日期和时间", "日期和時間", "날짜 및 시간", "日時"),
+        "No scheduled messages" to listOf("No scheduled messages", "Hakuna ujumbe uliopangwa", "Aucun message programmé", "لا توجد رسائل مجدولة", "Não há mensagens agendadas", "No hay mensajes programados", "没有定时消息", "沒有預約訊息", "예약된 메시지가 없습니다", "予約されたメッセージはありません"),
+        "Cancel scheduled message" to listOf("Cancel scheduled message", "Ghairi ujumbe uliopangwa", "Annuler le message programmé", "إلغاء الرسالة المجدولة", "Cancelar mensagem agendada", "Cancelar mensaje programado", "取消定时消息", "取消預約訊息", "예약 메시지 취소", "予約メッセージをキャンセル"),
+        "Message scheduled." to listOf("Message scheduled.", "Ujumbe umepangwa.", "Message programmé.", "تمت جدولة الرسالة.", "Mensagem agendada.", "Mensaje programado.", "消息已安排。", "訊息已預約。", "메시지가 예약되었습니다.", "メッセージを予約しました。"),
+        "Choose a local date and time. Scheduled messages are sent when HangOwler's server reaches that time." to listOf("Choose a local date and time. Scheduled messages are sent when HangOwler's server reaches that time.", "Chagua tarehe na muda wa eneo lako. Ujumbe utatumwa seva ya HangOwler itakapofikia muda huo.", "Choisissez une date et une heure locales. Le message sera envoyé lorsque le serveur HangOwler atteindra cette heure.", "اختر التاريخ والوقت المحليين. ستُرسل الرسالة عندما يصل خادم HangOwler إلى ذلك الوقت.", "Escolha uma data e hora locais. A mensagem será enviada quando o servidor HangOwler atingir esse horário.", "Elige una fecha y hora local. El servidor de HangOwler enviará el mensaje cuando llegue ese momento.", "选择本地日期和时间。HangOwler 服务器到达该时间时将发送消息。", "選擇當地日期和時間。HangOwler 伺服器到達該時間時將傳送訊息。", "현지 날짜와 시간을 선택하세요. HangOwler 서버가 해당 시간에 도달하면 메시지가 전송됩니다.", "現地の日付と時刻を選択してください。HangOwler サーバーがその時刻になるとメッセージが送信されます。"),
+        "Enter date and time as YYYY-MM-DD HH:MM." to listOf("Enter date and time as YYYY-MM-DD HH:MM.", "Weka tarehe na muda kama YYYY-MM-DD HH:MM.", "Saisissez la date et l'heure au format YYYY-MM-DD HH:MM.", "أدخل التاريخ والوقت بالتنسيق YYYY-MM-DD HH:MM.", "Insira a data e hora como YYYY-MM-DD HH:MM.", "Introduce la fecha y hora como YYYY-MM-DD HH:MM.", "请按 YYYY-MM-DD HH:MM 输入日期和时间。", "請以 YYYY-MM-DD HH:MM 輸入日期和時間。", "날짜와 시간을 YYYY-MM-DD HH:MM 형식으로 입력하세요.", "日付と時刻を YYYY-MM-DD HH:MM 形式で入力してください。"),
+        "Choose a time at least one minute from now and within 30 days." to listOf("Choose a time at least one minute from now and within 30 days.", "Chagua muda wa angalau dakika moja kutoka sasa na ndani ya siku 30.", "Choisissez une heure située au moins une minute dans le futur et dans les 30 jours.", "اختر وقتًا بعد دقيقة واحدة على الأقل وخلال 30 يومًا.", "Escolha um horário pelo menos um minuto à frente e dentro de 30 dias.", "Elige una hora al menos un minuto después y dentro de 30 días.", "请选择至少一分钟后且在 30 天内的时间。", "請選擇至少一分鐘後且在 30 天內的時間。", "현재로부터 최소 1분 후, 30일 이내의 시간을 선택하세요.", "現在から1分以上先で、30日以内の時刻を選択してください。"),
+        "Scheduling…" to listOf("Scheduling…", "Inapanga…", "Programmation…", "جارٍ الجدولة…", "A agendar…", "Programando…", "正在安排…", "正在預約…", "예약 중…", "予約中…"),
         "Forward" to listOf("Forward", "Sambaza", "Transférer", "إعادة توجيه", "Reencaminhar", "Reenviar", "转发", "轉發", "전달", "転送"),
         "Forward message" to listOf("Forward message", "Sambaza ujumbe", "Transférer le message", "إعادة توجيه الرسالة", "Reencaminhar mensagem", "Reenviar mensaje", "转发消息", "轉發訊息", "메시지 전달", "メッセージを転送"),
         "No conversations available." to listOf("No conversations available.", "Hakuna mazungumzo yanayopatikana.", "Aucune conversation disponible.", "لا توجد محادثات متاحة.", "Nenhuma conversa disponível.", "No hay conversaciones disponibles.", "没有可用的对话。", "沒有可用的對話。", "사용 가능한 대화가 없습니다.", "利用できる会話はありません。"),
@@ -2505,6 +2516,12 @@ private fun ConversationDetail(
     var replyToText by remember { mutableStateOf<String?>(null) }
     var selectedMessage by remember { mutableStateOf<JSONObject?>(null) }
     var showForwardDialog by remember { mutableStateOf(false) }
+    var showScheduleDialog by remember { mutableStateOf(false) }
+    var scheduleAtDraft by remember { mutableStateOf(java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(System.currentTimeMillis() + 5 * 60 * 1000))) }
+    var schedulingMessage by remember { mutableStateOf(false) }
+    var scheduleError by remember { mutableStateOf<String?>(null) }
+    var showScheduledList by remember { mutableStateOf(false) }
+    var scheduledRows by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var forwardTargets by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var forwardingMessage by remember { mutableStateOf(false) }
     var forwardError by remember { mutableStateOf<String?>(null) }
@@ -2727,6 +2744,19 @@ private fun ConversationDetail(
                                     val until = java.time.Instant.now().plusSeconds(8 * 60 * 60L).toString()
                                     val changed = api.updateConversationPreferences(conversationId, mutedUntil = until)
                                     if (!changed.isSuccess) sendError = localizedApiError(changed, LocalAppLanguage.current)
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(appText("Scheduled messages", LocalAppLanguage.current)) },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                scope.launch {
+                                    val pending = api.scheduledMessages(conversationId)
+                                    if (pending.isSuccess) {
+                                        scheduledRows = pending.json?.optJSONArray("scheduledMessages") ?: org.json.JSONArray()
+                                        showScheduledList = true
+                                    } else sendError = localizedApiError(pending, LocalAppLanguage.current)
                                 }
                             }
                         )
@@ -3049,6 +3079,16 @@ private fun ConversationDetail(
                             unfocusedBorderColor = LocalOwlPalette.current.line
                         )
                     )
+                    if (draft.isNotBlank() && attachmentDataUrl == null) {
+                        TextButton(onClick = {
+                            scheduleError = null
+                            scheduleAtDraft = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+                                .format(java.util.Date(System.currentTimeMillis() + 5 * 60 * 1000))
+                            showScheduleDialog = true
+                        }, enabled = !sending) {
+                            Text(appText("Schedule", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                        }
+                    }
                     Box {
                         IconButton(onClick = { emojiMenuExpanded = true }) {
                             Icon(Icons.Filled.EmojiEmotions, contentDescription = appText("Insert emoji", LocalAppLanguage.current), tint = LocalOwlPalette.current.primary)
@@ -3353,6 +3393,81 @@ private fun ConversationDetail(
                 ) { Text(appText("Submit report", LocalAppLanguage.current), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { showGroupReport = false }) { Text(appText("Cancel", LocalAppLanguage.current), color = LocalOwlPalette.current.muted) } }
+        )
+    }
+    if (showScheduledList) {
+        val rows = scheduledRows
+        AlertDialog(
+            onDismissRequest = { showScheduledList = false },
+            title = { Text(appText("Scheduled messages", LocalAppLanguage.current)) },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (rows == null || rows.length() == 0) {
+                        Text(appText("No scheduled messages", LocalAppLanguage.current), color = LocalOwlPalette.current.muted)
+                    } else {
+                        for (index in 0 until rows.length()) {
+                            val item = rows.optJSONObject(index) ?: continue
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(LocalOwlPalette.current.surfaceAlt).padding(10.dp)) {
+                                Text(item.optString("text"), color = LocalOwlPalette.current.ink, fontSize = 13.sp)
+                                Text(item.optString("sendAt"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        val cancelled = api.cancelScheduledMessage(item.optString("id"))
+                                        if (cancelled.isSuccess) {
+                                            val refreshed = api.scheduledMessages(conversationId)
+                                            scheduledRows = refreshed.json?.optJSONArray("scheduledMessages") ?: org.json.JSONArray()
+                                        } else sendError = localizedApiError(cancelled, LocalAppLanguage.current)
+                                    }
+                                }) { Text(appText("Cancel scheduled message", LocalAppLanguage.current), color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showScheduledList = false }) { Text(appText("Close", LocalAppLanguage.current)) } }
+        )
+    }
+    if (showScheduleDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!schedulingMessage) showScheduleDialog = false },
+            title = { Text(appText("Schedule message", LocalAppLanguage.current)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(appText("Choose a local date and time. Scheduled messages are sent when HangOwler's server reaches that time.", LocalAppLanguage.current),
+                        color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    OutlinedTextField(value = scheduleAtDraft, onValueChange = { scheduleAtDraft = it },
+                        label = { Text(appText("Date and time", LocalAppLanguage.current)) },
+                        placeholder = { Text("2026-12-09 18:30") }, singleLine = true)
+                    if (!scheduleError.isNullOrBlank()) Text(scheduleError!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !schedulingMessage && draft.isNotBlank(), onClick = {
+                    val parsed = try {
+                        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { isLenient = false }.parse(scheduleAtDraft.trim())
+                    } catch (_: Exception) { null }
+                    if (parsed == null) {
+                        scheduleError = appText("Enter date and time as YYYY-MM-DD HH:MM.", LocalAppLanguage.current)
+                    } else if (parsed.time < System.currentTimeMillis() + 60_000L || parsed.time > System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1000) {
+                        scheduleError = appText("Choose a time at least one minute from now and within 30 days.", LocalAppLanguage.current)
+                    } else {
+                        schedulingMessage = true
+                        scope.launch {
+                            val iso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", java.util.Locale.US).format(parsed)
+                            val scheduled = api.scheduleMessage(conversationId, draft.trim(), iso)
+                            schedulingMessage = false
+                            if (scheduled.isSuccess) {
+                                draft = ""
+                                draftPreferences.edit().remove(conversationId).apply()
+                                showScheduleDialog = false
+                                sendError = appText("Message scheduled.", LocalAppLanguage.current)
+                            } else scheduleError = localizedApiError(scheduled, LocalAppLanguage.current)
+                        }
+                    }
+                }) { Text(if (schedulingMessage) appText("Scheduling…", LocalAppLanguage.current) else appText("Schedule", LocalAppLanguage.current)) }
+            },
+            dismissButton = { TextButton(onClick = { showScheduleDialog = false }) { Text(appText("Cancel", LocalAppLanguage.current)) } }
         )
     }
     if (showForwardDialog) {
