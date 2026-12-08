@@ -249,6 +249,27 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!apk) return error("No beta APK has been published.", 404);
     return new Response(request.method === "HEAD" ? null : apk, { headers: { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-beta.apk"', "cache-control": "no-store", ...SECURITY_HEADERS } });
   }
+  // Nativebeta has a separate feed and object keys from the legacy Capacitor beta.
+  // Never let com.hangowler.nativebeta download the legacy com.hangowler.beta APK.
+  if (request.method === "GET" && path === "/api/nativebeta/app-update") {
+    const updateText = env.APP_UPDATES_KV
+      ? await env.APP_UPDATES_KV.get("nativebeta-latest.json", "text")
+      : await env.APP_UPDATES?.get("nativebeta-latest.json").then((object) => object?.text() ?? null);
+    if (!updateText) return error("No nativebeta update has been published.", 404);
+    let metadata: unknown;
+    try { metadata = JSON.parse(updateText.replace(/^\\uFEFF/, "").trim()); }
+    catch { return error("Published nativebeta update metadata is invalid.", 503); }
+    if (!metadata || typeof metadata !== "object" || !Number.isInteger((metadata as any).versionCode) ||
+        typeof (metadata as any).versionName !== "string" || !/^[0-9a-f]{64}$/.test((metadata as any).sha256 ?? "")) {
+      return error("Published nativebeta update metadata is incomplete.", 503);
+    }
+    return json(metadata, 200, { "cache-control": "no-store" });
+  }
+  if ((request.method === "GET" || request.method === "HEAD") && path === "/api/nativebeta/app-update/apk") {
+    const apk = await readUpdateObject(env, "nativebeta-latest.apk");
+    if (!apk) return error("No nativebeta APK has been published.", 404);
+    return new Response(request.method === "HEAD" ? null : apk, { headers: { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-nativebeta.apk"', "cache-control": "no-store", ...SECURITY_HEADERS } });
+  }
   if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
   if (request.method === "GET" && path === "/api/push/public-key") {
     const setting = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'vapid_public_key'").first<{value:string}>();
