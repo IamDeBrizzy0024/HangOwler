@@ -246,7 +246,7 @@ private fun NativePage(
             Destination.Calls -> EmptyPanel("Your call space", "Call history will appear here when native call history is connected and verified.")
             Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true, openConversation)
             Destination.Settings -> SettingsPanel(api, refresh)
-            Destination.Profile -> ProfilePanel(account, refresh, loading)
+            Destination.Profile -> ProfilePanel(account, refresh, loading, api)
         }
     }
 }
@@ -456,34 +456,85 @@ private fun ConversationRow(item: JSONObject, openConversation: (String, String)
 }
 
 @Composable
-private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Boolean) {
+private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Boolean, api: HangOwlerApi) {
     val user = account?.json?.optJSONObject("user")
     if (user == null) {
         if (account == null && loading) LoadingPanel("Loading your profile", "Fetching your account details…")
         else ErrorPanel("Profile unavailable", account?.errorMessage ?: "Sign in to view your profile.", refresh)
         return
     }
+    var displayName by remember(user.toString()) { mutableStateOf(user.optString("displayName")) }
+    var bio by remember(user.toString()) { mutableStateOf(user.optString("bio")) }
+    var status by remember(user.toString()) { mutableStateOf(user.optString("status", "Online").ifBlank { "Online" }) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val statuses = listOf("Online", "Busy", "Idle")
+    val statusColor = when (status.lowercase()) {
+        "busy" -> Color(0xFFD94F52)
+        "idle" -> Color(0xFF92909B)
+        else -> OwlGreen
+    }
+
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color.White, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Box(Modifier.size(82.dp).clip(CircleShape).background(OwlLilac), contentAlignment = Alignment.Center) {
-                    Text(user.optString("displayName", "H").take(1).uppercase(), color = OwlPurple, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                    Text(displayName.ifBlank { "H" }.take(1).uppercase(), color = OwlPurple, fontSize = 32.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.height(12.dp))
-                Text(user.optString("displayName", "HangOwler member"), color = OwlInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text(displayName.ifBlank { "HangOwler member" }, color = OwlInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 Text("@${user.optString("username", "username-pending")}", color = OwlPurple, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                if (user.optString("bio").isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(user.optString("bio"), color = OwlMuted, fontSize = 13.sp)
-                }
+                Text("Your email remains private.", color = OwlMuted, fontSize = 12.sp)
             }
         }
-        Surface(color = Color.White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(9.dp).clip(CircleShape).background(OwlGreen))
-                Spacer(Modifier.width(10.dp))
-                Text("Presence", color = OwlInk, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text(user.optString("status", "Online"), color = OwlMuted, fontSize = 13.sp)
+        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+            Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Edit profile", color = OwlInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = displayName, onValueChange = { displayName = it; notice = null },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Display name") },
+                    shape = RoundedCornerShape(14.dp))
+                OutlinedTextField(value = bio, onValueChange = { bio = it; notice = null },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("About you") }, minLines = 2, maxLines = 4,
+                    shape = RoundedCornerShape(14.dp))
+                Text("Presence", color = OwlInk, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                    statuses.forEach { option ->
+                        val selected = status.equals(option, ignoreCase = true)
+                        val color = when (option) {
+                            "Busy" -> Color(0xFFD94F52)
+                            "Idle" -> Color(0xFF92909B)
+                            else -> OwlGreen
+                        }
+                        Surface(
+                            onClick = { status = option; notice = null },
+                            modifier = Modifier.weight(1f),
+                            color = if (selected) color.copy(alpha = 0.12f) else OwlCanvas,
+                            shape = RoundedCornerShape(14.dp),
+                            border = androidx.compose.foundation.BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) color else OwlLine)
+                        ) {
+                            Row(Modifier.padding(vertical = 11.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(color))
+                                Spacer(Modifier.width(5.dp))
+                                Text(option, color = if (selected) color else OwlMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+                Button(onClick = {
+                    scope.launch {
+                        saving = true; error = null; notice = null
+                        val saved = api.updateProfile(displayName.trim(), bio.trim(), "public", status)
+                        saving = false
+                        if (saved.isSuccess) { notice = "Profile saved."; refresh() }
+                        else error = saved.errorMessage
+                    }
+                }, enabled = !saving && displayName.trim().isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
+                    Text(if (saving) "Saving…" else "Save changes")
+                }
+                error?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
+                notice?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
             }
         }
         TextButton(onClick = refresh, enabled = !loading, modifier = Modifier.align(Alignment.End)) {
