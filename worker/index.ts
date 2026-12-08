@@ -565,7 +565,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const expiresAt = new Date(Date.now()+24*60*60*1000).toISOString();
       await env.DB.prepare("INSERT INTO attachment_uploads (id,conversation_id,sender_id,original_name,mime_type,size_bytes,sha256,object_key,provider_upload_id,chunk_size,total_parts,status,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'uploading',?,?)")
         .bind(uploadId,conversationId,user!.id,filename,mimeType,sizeBytes,sha256,objectKey,multipart.uploadId,plan.chunkSizeBytes,plan.totalParts,createdAt,expiresAt).run();
-      return json({uploadId,chunkSizeBytes:plan.chunkSizeBytes,totalParts:plan.totalParts,expiresAt},201);
+      return json({uploadId,conversationId,filename,mimeType,sizeBytes,sha256,status:"uploading",receivedParts:[],chunkSizeBytes:plan.chunkSizeBytes,totalParts:plan.totalParts,expiresAt},201);
     } catch (cause) {
       try { if (multipart) await multipart.abort(); } catch (abortError) { console.warn("Multipart rollback failed",abortError); }
       await releaseAttachmentReservation(budgetDb,uploadId,sizeBytes).catch(releaseError=>console.warn("Attachment reservation rollback failed",releaseError));
