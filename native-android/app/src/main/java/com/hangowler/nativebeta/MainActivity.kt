@@ -171,7 +171,7 @@ private fun NativePage(
     api: HangOwlerApi
 ) {
     if (destination == Destination.Chats && openedConversation != null) {
-        ConversationDetail(openedConversation.first, openedConversation.second, api, closeConversation)
+        ConversationDetail(openedConversation.first, openedConversation.second, account?.json?.optJSONObject("user")?.optString("id").orEmpty(), api, closeConversation)
         return
     }
     Column(
@@ -382,6 +382,7 @@ private fun StatePanel(title: String, body: String, loading: Boolean = false, er
 private fun ConversationDetail(
     conversationId: String,
     title: String,
+    currentUserId: String,
     api: HangOwlerApi,
     onBack: () -> Unit
 ) {
@@ -416,9 +417,9 @@ private fun ConversationDetail(
                     Text(title, color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
                     Text("HangOwler conversation", color = OwlMuted, fontSize = 11.sp)
                 }
-                IconButton(onClick = { }) { Icon(Icons.Filled.Call, contentDescription = "Audio call", tint = OwlPurple) }
-                IconButton(onClick = { }) { Icon(Icons.Filled.VideoCall, contentDescription = "Video call", tint = OwlPurple) }
-                IconButton(onClick = { }) { Icon(Icons.Filled.MoreVert, contentDescription = "Conversation options", tint = OwlInk) }
+                IconButton(onClick = { }, enabled = false) { Icon(Icons.Filled.Call, contentDescription = "Audio calling not available yet", tint = OwlMuted) }
+                IconButton(onClick = { }, enabled = false) { Icon(Icons.Filled.VideoCall, contentDescription = "Video calling not available yet", tint = OwlMuted) }
+                IconButton(onClick = { }, enabled = false) { Icon(Icons.Filled.MoreVert, contentDescription = "Conversation options not available yet", tint = OwlMuted) }
             }
         }
 
@@ -444,7 +445,7 @@ private fun ConversationDetail(
                 ) {
                     items(rows) { message ->
                         val bubbleText = message.optString("text").ifBlank { message.optString("attachment_name", "Attachment") }
-                        val mine = false
+                        val mine = currentUserId.isNotBlank() && message.optString("sender_id") == currentUserId
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                             Surface(
                                 color = if (mine) OwlLilac else Color.White,
