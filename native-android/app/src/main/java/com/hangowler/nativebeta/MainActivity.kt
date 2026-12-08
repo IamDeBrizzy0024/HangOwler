@@ -72,13 +72,13 @@ private fun HangOwlerNativeApp() {
     var openedConversation by remember { mutableStateOf<Pair<String, String>?>(null) }
     val appContext = LocalContext.current
     val api = remember(appContext) { HangOwlerApi(appContext) }
-    val callEngine = remember(appContext) { NativeCallEngine(appContext, api, scope = rememberCoroutineScope()) }
-    DisposableEffect(callEngine) { callEngine.startInbox(); onDispose { callEngine.destroy() } }
     var account by remember { mutableStateOf<ApiResult?>(null) }
     var chats by remember { mutableStateOf<ApiResult?>(null) }
     var loading by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val callEngine = remember(appContext) { NativeCallEngine(appContext, api, scope) }
+    DisposableEffect(callEngine) { callEngine.startInbox(); onDispose { callEngine.destroy() } }
 
     val refresh: () -> Unit = {
         scope.launch {
