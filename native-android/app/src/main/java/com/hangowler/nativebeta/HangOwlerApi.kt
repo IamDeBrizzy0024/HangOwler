@@ -5,35 +5,63 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 
 /**
- * Thin native client for the existing HangOwler Worker API.
- * Session cookies are held in memory for this preview; durable secure storage is added
- * with the native sign-in flow before a distributable beta.
+ * Native transport for the existing HangOwler Worker API.
+ * The Worker issues an HttpOnly session cookie after Firebase token verification.
+ * This preview keeps that cookie in process memory; encrypted persistence and automatic
+ * Firebase session restoration are required before a public beta release.
  */
 class HangOwlerApi(
     private val baseUrl: String = "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev"
 ) {
     @Volatile private var sessionCookie: String? = null
 
+    suspend fun signInWithFirebaseIdToken(idToken: String): ApiResult =
+        request("/api/auth/firebase", "POST", JSONObject().put("idToken", idToken))
+
     suspend fun currentUser(): ApiResult = request("/api/auth/me")
+    suspend fun setUsername(username: String): ApiResult =
+        request("/api/profile/username", "PATCH", JSONObject().put("username", username))
+
+    suspend fun updateProfile(displayName: String, bio: String, visibility: String, status: String): ApiResult =
+        request("/api/auth/me", "PATCH", JSONObject()
+            .put("displayName", displayName)
+            .put("bio", bio)
+            .put("profileVisibility", visibility)
+            .put("status", status))
 
     suspend fun searchUsers(query: String): ApiResult =
-        request("/api/users/search?q=" + java.net.URLEncoder.encode(query, "UTF-8"))
+        request("/api/users/search?q=" + URLEncoder.encode(query, "UTF-8"))
 
     suspend fun conversations(): ApiResult = request("/api/conversations")
+    suspend fun channels(): ApiResult = request("/api/channels")
 
-    suspend fun calls(): ApiResult = request("/api/calls/live")
+    suspend fun logout(): ApiResult {
+        val result = request("/api/auth/logout", "POST", JSONObject())
+        sessionCookie = null
+        return result
+    }
 
-    suspend fun request(path: String): ApiResult = withContext(Dispatchers.IO) {
+    private suspend fun request(
+        path: String,
+        method: String = "GET",
+        payload: JSONObject? = null
+    ): ApiResult = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
         try {
             connection = (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
+                requestMethod = method
                 connectTimeout = 15_000
                 readTimeout = 15_000
                 setRequestProperty("Accept", "application/json")
+                setRequestProperty("Content-Type", "application/json")
                 sessionCookie?.let { setRequestProperty("Cookie", it) }
+                if (payload != null) {
+                    doOutput = true
+                    outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                }
             }
             val code = connection.responseCode
             connection.getHeaderField("Set-Cookie")?.substringBefore(";")?.let { cookie ->
@@ -53,4 +81,7 @@ class HangOwlerApi(
 data class ApiResult(val status: Int, val raw: String, val json: JSONObject?) {
     val isSuccess: Boolean get() = status in 200..299
     val isUnauthorized: Boolean get() = status == 401
+    val usernameRequired: Boolean get() = json?.optBoolean("usernameRequired", false) == true
+    val errorMessage: String get() = json?.optString("error")?.takeIf { it.isNotBlank() }
+        ?: if (status == 0) raw else "Request failed ($status)"
 }
