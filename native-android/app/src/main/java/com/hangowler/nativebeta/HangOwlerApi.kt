@@ -122,8 +122,8 @@ class HangOwlerApi(
     suspend fun votePoll(pollId: String, optionId: String): ApiResult =
         request("/api/polls/$pollId/vote", "POST", JSONObject().put("optionId", optionId))
     /**
-     * Uploads an arbitrary content URI in bounded 5 MiB chunks. Only one chunk is
-     * buffered at a time; the original file is streamed without Base64 conversion.
+     * Uploads an arbitrary content URI in provider-sized multipart parts using a fixed
+     * 128 KiB memory buffer; the original file is streamed without Base64 conversion.
      * Progress reports bytes acknowledged by the Worker, not a server-verified digest.
      */
     suspend fun uploadCloudAttachment(
