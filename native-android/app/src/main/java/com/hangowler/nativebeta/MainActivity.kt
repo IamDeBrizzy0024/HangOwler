@@ -773,6 +773,7 @@ private fun appText(key: String, language: AppLanguage): String {
         "Retry" to listOf("Retry", "Jaribu tena", "Réessayer", "إعادة المحاولة", "Tentar novamente", "Reintentar", "重试", "重試", "다시 시도", "再試行"),
         "Copy text" to listOf("Copy text", "Nakili maandishi", "Copier le texte", "نسخ النص", "Copiar texto", "Copiar texto", "复制文本", "複製文字", "텍스트 복사", "テキストをコピー"),
         "Share message" to listOf("Share message", "Shiriki ujumbe", "Partager le message", "مشاركة الرسالة", "Partilhar mensagem", "Compartir mensaje", "分享消息", "分享訊息", "메시지 공유", "メッセージを共有"),
+        "Mute for 8 hours" to listOf("Mute for 8 hours", "Zima arifa kwa saa 8", "Mettre en sourdine pendant 8 heures", "كتم الإشعارات لمدة 8 ساعات", "Silenciar por 8 horas", "Silenciar durante 8 horas", "静音 8 小时", "靜音 8 小時", "8시간 동안 알림 끄기", "8時間ミュート"),
         "Reply" to listOf("Reply", "Jibu", "Répondre", "رد", "Responder", "Responder", "回复", "回覆", "답장", "返信"),
         "Edited" to listOf("Edited", "Imehaririwa", "Modifié", "تم التعديل", "Editada", "Editado", "已编辑", "已編輯", "수정됨", "編集済み"),
         "Pinned" to listOf("Pinned", "Imebandikwa", "Épinglé", "مثبّت", "Afixada", "Fijado", "已置顶", "已置頂", "고정됨", "固定済み"),
@@ -2616,14 +2617,6 @@ private fun ConversationDetail(
                     Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
                     Text(appText("HangOwler conversation", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
-                IconButton(enabled = peerId.isNotBlank() && !isGroup, onClick = {
-                    callEngine.prepareOutgoing(false)
-                    callPermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
-                }) { Icon(Icons.Filled.Call, contentDescription = appText("Start audio call", LocalAppLanguage.current), tint = LocalOwlPalette.current.primary) }
-                IconButton(enabled = peerId.isNotBlank() && !isGroup, onClick = {
-                    callEngine.prepareOutgoing(true)
-                    callPermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA))
-                }) { Icon(Icons.Filled.VideoCall, contentDescription = appText("Start video call", LocalAppLanguage.current), tint = LocalOwlPalette.current.primary) }
                 Box {
                     IconButton(onClick = { conversationMenuExpanded = true }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = appText("Conversation options", LocalAppLanguage.current), tint = LocalOwlPalette.current.ink)
@@ -2656,6 +2649,17 @@ private fun ConversationDetail(
                                 scope.launch {
                                     val cleared = api.clearConversationRead(conversationId)
                                     if (!cleared.isSuccess) sendError = localizedApiError(cleared, LocalAppLanguage.current).ifBlank { appText("Clear read status failed. Try again.", LocalAppLanguage.current) }
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(appText("Mute for 8 hours", LocalAppLanguage.current)) },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                scope.launch {
+                                    val until = java.time.Instant.now().plusSeconds(8 * 60 * 60L).toString()
+                                    val changed = api.updateConversationPreferences(conversationId, mutedUntil = until)
+                                    if (!changed.isSuccess) sendError = localizedApiError(changed, LocalAppLanguage.current)
                                 }
                             }
                         )
