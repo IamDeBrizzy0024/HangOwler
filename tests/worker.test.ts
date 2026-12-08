@@ -725,3 +725,23 @@ test("deleting a message redacts quoted reply snapshots", async () => {
   assert.equal(response.status, 200);
   assert.ok(db.writes.some(write => /UPDATE messages SET reply_to_text=/.test(write.sql) && write.args[0] === messageId));
 });
+
+
+test("nativebeta Orion update feed is isolated from the legacy Capacitor APK feed", async () => {
+  const nativeManifest = JSON.stringify({ versionCode: 12, versionName: "1.0.12-nativebeta", sha256: "a".repeat(64), releaseNotes: "Nativebeta release" });
+  const kv = {
+    get: async (key: string, type: "stream" | "text") => {
+      if (type === "text") return key === "nativebeta-latest.json" ? nativeManifest : null;
+      return key === "nativebeta-latest.apk" ? new Response("nativebeta-apk").body : null;
+    }
+  };
+  const { env } = makeEnv(fakeDb(), { APP_UPDATES_KV: kv });
+  const manifest = await call(env, "/api/nativebeta/app-update");
+  assert.equal(manifest.status, 200);
+  assert.deepEqual(await manifest.json(), JSON.parse(nativeManifest));
+  const apk = await call(env, "/api/nativebeta/app-update/apk");
+  assert.equal(apk.status, 200);
+  assert.equal(await apk.text(), "nativebeta-apk");
+  assert.equal((await call(env, "/api/app-update")).status, 404);
+  assert.equal((await call(env, "/api/app-update/apk")).status, 404);
+});
