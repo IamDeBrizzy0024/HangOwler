@@ -2,7 +2,7 @@
 
 **Branch:** `native-android-migration`  
 **Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
-**Current implementation head at this update:** `e2518fa4837aaf3487238e8658856fc803c17810`  
+**Current implementation head at this update:** `6be4da232a4a736e2131cc79d99dd01a96e50e0e`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
