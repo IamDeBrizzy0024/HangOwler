@@ -152,6 +152,11 @@ class NativeCallEngine(
         localStream?.videoTracks?.forEach { pc?.addTrack(it, listOf("hangowler-local")) }
     }
 
+    fun prepareOutgoing(video: Boolean) {
+        currentVideo = video
+        _state.value = _state.value.copy(video = video)
+    }
+
     fun startCall(conversation: String, peer: String, name: String, video: Boolean) {
         if (_state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) return
         conversationId = conversation; remoteId = peer; currentVideo = video; callId = java.util.UUID.randomUUID().toString()
