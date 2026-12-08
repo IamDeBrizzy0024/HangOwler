@@ -766,6 +766,16 @@ private fun appText(key: String, language: AppLanguage): String {
         "Connecting" to listOf("Connecting", "Inaunganisha", "Connexion…", "جارٍ الاتصال", "A ligar…", "Conectando…", "正在连接", "正在連線", "연결 중", "接続中"),
         "Connected" to listOf("Connected", "Imeunganishwa", "Connecté", "متصل", "Ligado", "Conectado", "已连接", "已連線", "연결됨", "接続済み"),
         "Reconnecting" to listOf("Reconnecting", "Inaunganisha tena", "Reconnexion…", "جارٍ إعادة الاتصال", "A restabelecer ligação…", "Reconectando…", "正在重新连接", "正在重新連線", "다시 연결 중", "再接続中"),
+,
+        "Choose your username" to listOf("Choose your username", "Chagua jina lako la mtumiaji", "Choisissez votre nom d’utilisateur", "اختر اسم المستخدم", "Escolhe o teu nome de utilizador", "Elige tu nombre de usuario", "选择你的用户名", "選擇你的使用者名稱", "사용자 이름 선택", "ユーザー名を選択"),
+        "Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private." to listOf("Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private.", "Unahitaji jina la mtumiaji kabla ya kutumia HangOwler. Tumia herufi, nambari au alama ya chini 3–24. Barua pepe yako ni ya faragha.", "Un nom d’utilisateur est obligatoire pour utiliser HangOwler. Utilisez 3 à 24 lettres, chiffres ou traits de soulignement. Votre e-mail reste privé.", "اسم المستخدم مطلوب قبل استخدام HangOwler. استخدم من 3 إلى 24 حرفًا أو رقمًا أو شرطة سفلية. بريدك الإلكتروني خاص.", "É obrigatório escolher um nome de utilizador antes de usar o HangOwler. Usa 3 a 24 letras, números ou underscores. O teu e-mail é privado.", "Debes elegir un nombre de usuario para usar HangOwler. Usa entre 3 y 24 letras, números o guiones bajos. Tu correo es privado.", "使用 HangOwler 前必须设置用户名。请使用 3–24 个字母、数字或下划线。你的邮箱是私密的。", "使用 HangOwler 前必須設定使用者名稱。請使用 3–24 個字母、數字或底線。你的電子郵件是私密的。", "HangOwler를 사용하려면 사용자 이름이 필요합니다. 영문자, 숫자 또는 밑줄을 3~24자로 사용하세요. 이메일은 비공개입니다.", "HangOwlerを利用するにはユーザー名が必要です。英字、数字、アンダースコアを3〜24文字で入力してください。メールアドレスは非公開です。"),
+        "Could not get a current location. Check that Location is enabled and try again." to listOf("Could not get a current location. Check that Location is enabled and try again.", "Haikuweza kupata eneo la sasa. Hakikisha huduma ya Mahali imewashwa kisha ujaribu tena.", "Impossible d’obtenir votre position actuelle. Vérifiez que la localisation est activée et réessayez.", "تعذر تحديد موقعك الحالي. تحقق من تفعيل الموقع وحاول مرة أخرى.", "Não foi possível obter a localização atual. Confirma se a localização está ativada e tenta novamente.", "No se pudo obtener la ubicación actual. Comprueba que la ubicación esté activada e inténtalo de nuevo.", "无法获取当前位置。请检查是否已开启定位服务，然后重试。", "無法取得目前位置。請確認定位功能已開啟，然後再試一次。", "현재 위치를 가져오지 못했습니다. 위치 서비스가 켜져 있는지 확인하고 다시 시도하세요.", "現在地を取得できませんでした。位置情報が有効か確認して、もう一度お試しください。"),
+        "Your location is shared for up to 60 minutes." to listOf("Your location is shared for up to 60 minutes.", "Eneo lako limeshirikiwa kwa hadi dakika 60.", "Votre position est partagée pendant 60 minutes maximum.", "تمت مشاركة موقعك لمدة تصل إلى 60 دقيقة.", "A tua localização é partilhada por até 60 minutos.", "Tu ubicación se comparte durante un máximo de 60 minutos.", "你的位置最多共享 60 分钟。", "你的位置最多分享 60 分鐘。", "현재 위치가 최대 60분 동안 공유됩니다.", "現在地は最大60分間共有されます。"),
+        "Location permission was declined. No location was shared." to listOf("Location permission was declined. No location was shared.", "Ruhusa ya eneo imekataliwa. Hakuna eneo lililoshirikiwa.", "L’autorisation de localisation a été refusée. Aucune position n’a été partagée.", "تم رفض إذن الموقع. لم تتم مشاركة أي موقع.", "A permissão de localização foi recusada. Nenhuma localização foi partilhada.", "Se rechazó el permiso de ubicación. No se compartió ninguna ubicación.", "定位权限已被拒绝。未共享任何位置。", "定位權限遭到拒絕。未分享任何位置。", "위치 권한이 거부되었습니다. 위치가 공유되지 않았습니다.", "位置情報の許可が拒否されました。位置情報は共有されていません。"),
+        "Request sent. Wait for at least one recipient to approve before sharing." to listOf("Request sent. Wait for at least one recipient to approve before sharing.", "Ombi limetumwa. Subiri angalau mpokeaji mmoja aidhinishe kabla ya kushiriki eneo.", "Demande envoyée. Attendez qu’au moins un destinataire l’approuve avant de partager votre position.", "تم إرسال الطلب. انتظر موافقة مستلم واحد على الأقل قبل مشاركة الموقع.", "Pedido enviado. Aguarda que pelo menos um destinatário aprove antes de partilhares a localização.", "Solicitud enviada. Espera a que al menos un destinatario la apruebe antes de compartir la ubicación.", "请求已发送。请等待至少一位接收者批准后再共享位置。", "已送出請求。請至少等待一位接收者核准後再分享位置。", "요청을 보냈습니다. 위치를 공유하기 전에 수신자 한 명 이상이 승인할 때까지 기다리세요.", "リクエストを送信しました。位置情報を共有する前に、少なくとも1人の受信者が承認するまでお待ちください。"),
+        "Request declined." to listOf("Request declined.", "Ombi limekataliwa.", "Demande refusée.", "تم رفض الطلب.", "Pedido recusado.", "Solicitud rechazada.", "请求已拒绝。", "請求已拒絕。", "요청이 거부되었습니다.", "リクエストは拒否されました。"),
+        "Approved. Their location will appear here if they choose to share." to listOf("Approved. Their location will appear here if they choose to share.", "Imeidhinishwa. Eneo lao litaonekana hapa wakichagua kulishiriki.", "Approuvé. Sa position apparaîtra ici si cette personne choisit de la partager.", "تمت الموافقة. سيظهر موقعهم هنا إذا اختاروا مشاركته.", "Aprovado. A localização dessa pessoa aparecerá aqui se ela optar por partilhá-la.", "Aprobado. Su ubicación aparecerá aquí si decide compartirla.", "已批准。如果对方选择共享，位置将显示在这里。", "已核准。如果對方選擇分享，位置就會顯示在這裡。", "승인되었습니다. 상대방이 공유하기로 선택하면 위치가 여기에 표시됩니다.", "承認されました。相手が共有を選択すると、ここに位置情報が表示されます。"),
+        "Location sharing stopped." to listOf("Location sharing stopped.", "Kushiriki eneo kumesimamishwa.", "Le partage de position a été arrêté.", "تم إيقاف مشاركة الموقع.", "A partilha de localização foi interrompida.", "Se detuvo el uso compartido de la ubicación.", "位置共享已停止。", "位置分享已停止。", "위치 공유가 중지되었습니다.", "位置情報の共有を停止しました。"),
 
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
@@ -1975,7 +1985,7 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        StatePanel("Choose your username", "Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private.")
+        StatePanel(appText("Choose your username", LocalAppLanguage.current), appText("Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private.", LocalAppLanguage.current))
         OutlinedTextField(value = username, onValueChange = { username = it.trim().removePrefix("@"); error = null },
             modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(appText("Your username", LocalAppLanguage.current)) },
             leadingIcon = { Text(appText("@", LocalAppLanguage.current), color = OwlPurple, fontWeight = FontWeight.Bold) },
@@ -2121,7 +2131,7 @@ private fun ConversationDetail(
                     kotlinx.coroutines.withTimeoutOrNull(20_000L) { fetchCurrentLocation(context) }
                 }.getOrNull()
                 if (current == null) {
-                    locationMessage = "Could not get a current location. Check that Location is enabled and try again."
+                    locationMessage = appText("Could not get a current location. Check that Location is enabled and try again.", LocalAppLanguage.current)
                 } else {
                     val sent = api.publishLocation(conversationId, current.latitude, current.longitude, current.accuracy.toDouble(), 60)
                     if (sent.isSuccess) {
@@ -2129,12 +2139,12 @@ private fun ConversationDetail(
                         context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
                             .edit().putLong(conversationId, myLocationExpiresAt).apply()
                     }
-                    locationMessage = if (sent.isSuccess) "Your location is shared for up to 60 minutes." else sent.errorMessage
+                    locationMessage = if (sent.isSuccess) appText("Your location is shared for up to 60 minutes.", LocalAppLanguage.current) else sent.errorMessage
                     refreshLocations()
                 }
                 locationBusy = false
             }
-        } else locationMessage = "Location permission was declined. No location was shared."
+        } else locationMessage = appText("Location permission was declined. No location was shared.", LocalAppLanguage.current)
     }
     val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -2561,7 +2571,7 @@ private fun ConversationDetail(
                             locationBusy = true
                             scope.launch {
                                 val requested = api.requestLocationConsent(conversationId)
-                                locationMessage = if (requested.isSuccess) "Request sent. Wait for at least one recipient to approve before sharing." else requested.errorMessage
+                                locationMessage = if (requested.isSuccess) appText("Request sent. Wait for at least one recipient to approve before sharing.", LocalAppLanguage.current) else requested.errorMessage
                                 refreshLocations()
                             }
                         },
@@ -2585,7 +2595,7 @@ private fun ConversationDetail(
                                             onClick = {
                                                 scope.launch {
                                                     val decided = api.decideLocationRequest(conversationId, ownerId, false)
-                                                    locationMessage = if (decided.isSuccess) "Request declined." else decided.errorMessage
+                                                    locationMessage = if (decided.isSuccess) appText("Request declined.", LocalAppLanguage.current) else decided.errorMessage
                                                     refreshLocations()
                                                 }
                                             },
@@ -2596,7 +2606,7 @@ private fun ConversationDetail(
                                             onClick = {
                                                 scope.launch {
                                                     val decided = api.decideLocationRequest(conversationId, ownerId, true)
-                                                    locationMessage = if (decided.isSuccess) "Approved. Their location will appear here if they choose to share." else decided.errorMessage
+                                                    locationMessage = if (decided.isSuccess) appText("Approved. Their location will appear here if they choose to share.", LocalAppLanguage.current) else decided.errorMessage
                                                     refreshLocations()
                                                 }
                                             },
@@ -2630,7 +2640,7 @@ private fun ConversationDetail(
                                         context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
                                             .edit().remove(conversationId).apply()
                                     }
-                                    locationMessage = if (stopped.isSuccess) "Location sharing stopped." else stopped.errorMessage
+                                    locationMessage = if (stopped.isSuccess) appText("Location sharing stopped.", LocalAppLanguage.current) else stopped.errorMessage
                                     refreshLocations()
                                 }
                             },
@@ -2650,7 +2660,7 @@ private fun ConversationDetail(
                             Text(appText("Coordinates: ", LocalAppLanguage.current) + shared.optDouble("latitude") + ", " + shared.optDouble("longitude"), color = OwlMuted, fontSize = 10.sp)
                         }
                     }
-                    locationMessage?.let { Text(it, color = if (it.contains("stopped") || it.contains("shared") || it.contains("Approved")) OwlGreen else Color(0xFFB94B43), fontSize = 11.sp) }
+                    locationMessage?.let { status -> Text(status, color = if (status in listOf(appText("Your location is shared for up to 60 minutes.", LocalAppLanguage.current), appText("Approved. Their location will appear here if they choose to share.", LocalAppLanguage.current), appText("Location sharing stopped.", LocalAppLanguage.current))) OwlGreen else Color(0xFFB94B43), fontSize = 11.sp) }
                 }
             },
             confirmButton = {
