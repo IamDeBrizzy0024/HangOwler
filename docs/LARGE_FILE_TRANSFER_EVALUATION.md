@@ -100,6 +100,20 @@ Decision: use it as an architecture/reference candidate only; do not embed its c
 - Test large transfers on constrained mobile memory and slow/unreliable networks.
 - Confirm no file body is written into D1 and no paid service is activated by default.
 
+## Cloudflare R2 free-tier check (December 9, 2026)
+
+Official Cloudflare documentation currently lists R2 Standard free monthly allowances of 10 GB-month storage, 1 million Class A operations, 10 million Class B operations, and free egress. The free tier does not cover usage beyond those allowances. R2 setup also requires completing the R2 subscription checkout flow; it is usage-billed, so it is not safe to enable automatically for an owner who requires zero charges.
+
+Sources:
+- https://developers.cloudflare.com/r2/pricing/
+- https://developers.cloudflare.com/r2/get-started/
+
+Decision: R2 is a possible low-cost/free-quota backend only if the owner explicitly activates it and a hard quota/monitoring policy is in place. This branch does not create a bucket, bind R2, activate billing, or enable any paid service.
+
+## Schema work started
+
+Migration `0023_cloud_attachments.sql` adds D1 metadata tables for upload sessions, acknowledged multipart parts, and completed attachments. It stores no file bytes. The migration is not yet applied to production or preview databases. Worker endpoints, Android streaming UI, web UI, quota enforcement, and end-to-end tests are not yet implemented.
+
 ## Current outcome
 
 The repository is not yet changed to increase attachment limits. The safe next implementation step is to select and provision a genuinely available no-cost storage backend (or explicitly accept a finite free-tier cap), then implement the storage adapter and native resumable transfer flow. Pentaract is not approved for production integration at this stage.
