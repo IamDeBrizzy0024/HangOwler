@@ -233,7 +233,7 @@ private fun appText(key: String, language: AppLanguage): String {
             "Member username" to "成员用户名",
             "You can also finish now and invite members later." to "你也可以现在完成，稍后再邀请成员。",
             "Done" to "完成",
-            appText("Finish later", LocalAppLanguage.current) to "稍后完成",
+            "Finish later" to "稍后完成",
             "Incoming video call" to "视频来电",
             "Incoming audio call" to "语音来电",
             "Back to channels" to "返回频道",
@@ -352,7 +352,7 @@ private fun appText(key: String, language: AppLanguage): String {
             "Group name" to "群組名稱",
             "Member username" to "成員使用者名稱",
             "Done" to "完成",
-            appText("Finish later", LocalAppLanguage.current) to "稍後完成",
+            "Finish later" to "稍後完成",
             "Incoming video call" to "視訊來電",
             "Incoming audio call" to "語音來電",
             "Back to channels" to "返回頻道",
@@ -471,7 +471,7 @@ private fun appText(key: String, language: AppLanguage): String {
             "Group name" to "그룹 이름",
             "Member username" to "멤버 사용자 이름",
             "Done" to "완료",
-            appText("Finish later", LocalAppLanguage.current) to "나중에 완료",
+            "Finish later" to "나중에 완료",
             "Incoming video call" to "영상 전화 수신",
             "Incoming audio call" to "음성 전화 수신",
             "Back to channels" to "채널로 돌아가기",
@@ -590,7 +590,7 @@ private fun appText(key: String, language: AppLanguage): String {
             "Group name" to "グループ名",
             "Member username" to "メンバーのユーザー名",
             "Done" to "完了",
-            appText("Finish later", LocalAppLanguage.current) to "後で完了",
+            "Finish later" to "後で完了",
             "Incoming video call" to "ビデオ通話の着信",
             "Incoming audio call" to "音声通話の着信",
             "Back to channels" to "チャンネルに戻る",
@@ -715,6 +715,25 @@ private fun appText(key: String, language: AppLanguage): String {
         "Creating…" to listOf("Creating…", "Inaunda…", "Création…", "جارٍ الإنشاء…", "A criar…", "Creando…", "正在创建…", "正在建立…", "만드는 중…", "作成中…"),
         "Create group" to listOf("Create group", "Unda kundi", "Créer un groupe", "إنشاء مجموعة", "Criar grupo", "Crear grupo", "创建群组", "建立群組", "그룹 만들기", "グループを作成"),
         "Inviting…" to listOf("Inviting…", "Inaialika…", "Invitation…", "جارٍ إرسال الدعوة…", "A convidar…", "Invitando…", "正在邀请…", "正在邀請…", "초대 중…", "招待中…"),
+,
+        "Open" to listOf("Open", "Fungua", "Ouvrir", "فتح", "Abrir", "Abrir", "打开", "開啟", "열기", "開く"),
+        "followers" to listOf("followers", "wafuasi", "abonnés", "متابعون", "seguidores", "seguidores", "位关注者", "位追蹤者", "팔로워", "フォロワー"),
+        "Private" to listOf("Private", "Faragha", "Privé", "خاص", "Privado", "Privado", "私密", "私人", "비공개", "非公開"),
+        "Anyone can discover and follow" to listOf("Anyone can discover and follow", "Mtu yeyote anaweza kugundua na kufuata", "Tout le monde peut découvrir et suivre", "يمكن للجميع اكتشاف القناة ومتابعتها", "Qualquer pessoa pode descobrir e seguir", "Cualquiera puede descubrir y seguir", "任何人都可以发现并关注", "任何人都可以探索並追蹤", "누구나 검색하고 팔로우할 수 있습니다", "誰でも見つけてフォローできます"),
+        "Only invited people can join" to listOf("Only invited people can join", "Watu walioalikwa pekee wanaweza kujiunga", "Seules les personnes invitées peuvent rejoindre", "يمكن للأشخاص المدعوين فقط الانضمام", "Só as pessoas convidadas podem participar", "Solo pueden unirse las personas invitadas", "仅受邀者可以加入", "只有受邀者可以加入", "초대받은 사람만 참여할 수 있습니다", "招待された人だけが参加できます"),
+        "Please wait…" to listOf("Please wait…", "Tafadhali subiri…", "Veuillez patienter…", "يرجى الانتظار…", "Aguarda…", "Espera…", "请稍候…", "請稍候…", "잠시 기다려 주세요…", "お待ちください…"),
+        "Create account" to listOf("Create account", "Fungua akaunti", "Créer un compte", "إنشاء حساب", "Criar conta", "Crear cuenta", "创建账户", "建立帳戶", "계정 만들기", "アカウントを作成"),
+        "Sign in" to listOf("Sign in", "Ingia", "Se connecter", "تسجيل الدخول", "Iniciar sessão", "Iniciar sesión", "登录", "登入", "로그인", "ログイン"),
+        "Enter your email address first." to listOf("Enter your email address first.", "Weka anwani yako ya barua pepe kwanza.", "Saisissez d’abord votre adresse e-mail.", "أدخل عنوان بريدك الإلكتروني أولًا.", "Introduz primeiro o teu endereço de e-mail.", "Primero introduce tu correo electrónico.", "请先输入电子邮件地址。", "請先輸入電子郵件地址。", "먼저 이메일 주소를 입력하세요.", "先にメールアドレスを入力してください。"),
+        "Password reset email sent. Check your inbox." to listOf("Password reset email sent. Check your inbox.", "Barua pepe ya kuweka upya nenosiri imetumwa. Angalia kisanduku pokezi.", "E-mail de réinitialisation envoyé. Consultez votre boîte de réception.", "تم إرسال رسالة إعادة تعيين كلمة المرور. تحقق من صندوق الوارد.", "Foi enviado um e-mail para redefinir a palavra-passe. Verifica a caixa de entrada.", "Se envió el correo para restablecer la contraseña. Revisa tu bandeja de entrada.", "密码重置邮件已发送。请检查收件箱。", "密碼重設郵件已寄出。請檢查收件匣。", "비밀번호 재설정 이메일을 보냈습니다. 받은 편지함을 확인하세요.", "パスワード再設定メールを送信しました。受信トレイを確認してください。"),
+        "Password reset couldn't be requested. Try again." to listOf("Password reset couldn't be requested. Try again.", "Ombi la kuweka upya nenosiri halikuweza kutumwa. Jaribu tena.", "Impossible de demander la réinitialisation du mot de passe. Réessayez.", "تعذر طلب إعادة تعيين كلمة المرور. حاول مرة أخرى.", "Não foi possível pedir a reposição da palavra-passe. Tenta novamente.", "No se pudo solicitar el restablecimiento de la contraseña. Inténtalo de nuevo.", "无法请求重置密码。请重试。", "無法提出重設密碼的要求。請再試一次。", "비밀번호 재설정을 요청할 수 없습니다. 다시 시도하세요.", "パスワードの再設定をリクエストできませんでした。もう一度お試しください。"),
+        "Password reset failed. Check your connection and try again." to listOf("Password reset failed. Check your connection and try again.", "Kuweka upya nenosiri kumeshindikana. Angalia muunganisho wako kisha ujaribu tena.", "Échec de la réinitialisation du mot de passe. Vérifiez votre connexion et réessayez.", "فشلت إعادة تعيين كلمة المرور. تحقق من اتصالك وحاول مرة أخرى.", "Falha ao redefinir a palavra-passe. Verifica a ligação e tenta novamente.", "No se pudo restablecer la contraseña. Comprueba la conexión e inténtalo de nuevo.", "密码重置失败。请检查网络连接后重试。", "密碼重設失敗。請檢查網路連線後再試一次。", "비밀번호 재설정에 실패했습니다. 연결을 확인하고 다시 시도하세요.", "パスワードの再設定に失敗しました。接続を確認して、もう一度お試しください。"),
+        "Unmute" to listOf("Unmute", "Washa sauti", "Rétablir le son", "إلغاء كتم الصوت", "Ativar som", "Activar sonido", "取消静音", "取消靜音", "음소거 해제", "ミュート解除"),
+        "Mute" to listOf("Mute", "Zima sauti", "Couper le son", "كتم الصوت", "Silenciar", "Silenciar", "静音", "靜音", "음소거", "ミュート"),
+        "Camera on" to listOf("Camera on", "Washa kamera", "Activer la caméra", "تشغيل الكاميرا", "Ligar câmara", "Encender cámara", "打开摄像头", "開啟相機", "카메라 켜기", "カメラをオン"),
+        "Camera off" to listOf("Camera off", "Zima kamera", "Désactiver la caméra", "إيقاف الكاميرا", "Desligar câmara", "Apagar cámara", "关闭摄像头", "關閉相機", "카메라 끄기", "カメラをオフ"),
+        "The call could not connect." to listOf("The call could not connect.", "Simu haikuweza kuunganishwa.", "L’appel n’a pas pu être connecté.", "تعذر الاتصال بالمكالمة.", "Não foi possível estabelecer a chamada.", "No se pudo conectar la llamada.", "无法连接通话。", "無法連線通話。", "통화를 연결할 수 없습니다.", "通話を接続できませんでした。"),
+        "Call ended" to listOf("Call ended", "Simu imekatika", "Appel terminé", "انتهت المكالمة", "Chamada terminada", "Llamada finalizada", "通话已结束", "通話已結束", "통화 종료", "通話が終了しました"),
 
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
@@ -1107,7 +1126,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                             TextButton(onClick = {
                                                 selectedChannel = channel
                                                 scope.launch { postsResult = api.channelPosts(id) }
-                                            }) { Text(if (role == "owner" || role == "admin") appText("Manage", LocalAppLanguage.current) else "Open", color = OwlPurple) }
+                                            }) { Text(if (role == "owner" || role == "admin") appText("Manage", LocalAppLanguage.current) else appText("Open", LocalAppLanguage.current), color = OwlPurple) }
                                         } else {
                                             TextButton(enabled = !busy, onClick = {
                                                 scope.launch {
@@ -1247,7 +1266,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(appText("Public channel", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.SemiBold)
-                            Text(if (newChannelPublic) "Anyone can discover and follow" else "Only invited people can join", color = OwlMuted, fontSize = 11.sp)
+                            Text(if (newChannelPublic) appText("Anyone can discover and follow", LocalAppLanguage.current) else appText("Only invited people can join", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp)
                         }
                         Switch(checked = newChannelPublic, onCheckedChange = { newChannelPublic = it })
                     }
@@ -1265,7 +1284,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                             reloadChannels()
                         } else actionError = created.errorMessage
                     }
-                }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else "Create", color = OwlPurple) }
+                }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else appText("Create", LocalAppLanguage.current), color = OwlPurple) }
             },
             dismissButton = { TextButton(onClick = { showCreate = false }) { Text(appText("Cancel", LocalAppLanguage.current)) } }
         )
@@ -1327,22 +1346,22 @@ private fun CallsPanel(engine: NativeCallEngine) {
                         }
                     }
                     NativeCallPhase.CALLING, NativeCallPhase.CONNECTING, NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING -> {
-                        Text(state.peerName.ifBlank { "Call in progress" }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text(state.peerName.ifBlank { appText("Call in progress", LocalAppLanguage.current) }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         Text(state.phase.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }, color = Color.White.copy(alpha = 0.8f))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = engine::toggleMute, modifier = Modifier.weight(1f)) { Text(if (state.muted) "Unmute" else "Mute") }
+                            OutlinedButton(onClick = engine::toggleMute, modifier = Modifier.weight(1f)) { Text(if (state.muted) appText("Unmute", LocalAppLanguage.current) else appText("Mute", LocalAppLanguage.current)) }
                             if (state.video) {
-                                OutlinedButton(onClick = engine::toggleCamera, modifier = Modifier.weight(1f)) { Text(if (state.cameraOff) "Camera on" else "Camera off") }
+                                OutlinedButton(onClick = engine::toggleCamera, modifier = Modifier.weight(1f)) { Text(if (state.cameraOff) appText("Camera on", LocalAppLanguage.current) else appText("Camera off", LocalAppLanguage.current)) }
                                 OutlinedButton(onClick = engine::switchCamera, modifier = Modifier.weight(1f)) { Text(appText("Flip", LocalAppLanguage.current)) }
                             }
                         }
                         Button(onClick = engine::endCall, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCE454B))) { Text(appText("End call", LocalAppLanguage.current)) }
                     }
                     NativeCallPhase.FAILED -> {
-                        Text(state.error ?: "The call could not connect.", color = MaterialTheme.colorScheme.error)
+                        Text(state.error ?: appText("The call could not connect.", LocalAppLanguage.current)), color = MaterialTheme.colorScheme.error)
                         TextButton(onClick = engine::endCall) { Text(appText("Dismiss", LocalAppLanguage.current)) }
                     }
-                    NativeCallPhase.ENDED -> Text(state.error ?: "Call ended", color = OwlMuted)
+                    NativeCallPhase.ENDED -> Text(state.error ?: appText("Call ended", LocalAppLanguage.current)), color = OwlMuted)
                     else -> Text(appText("No active calls", LocalAppLanguage.current), color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
                 state.error?.takeIf { state.phase != NativeCallPhase.FAILED }?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
@@ -1539,23 +1558,23 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth(), enabled = !busy
                 ) {
-                    Text(if (busy) "Please wait…" else if (createAccount) "Create account" else "Sign in")
+                    Text(if (busy) appText("Please wait…", LocalAppLanguage.current) else if (createAccount) appText("Create account", LocalAppLanguage.current) else appText("Sign in", LocalAppLanguage.current))
                 }
                 if (!createAccount) {
                     TextButton(
                         onClick = {
                             if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-                                error = "Enter your email address first."
+                                error = appText("Enter your email address first.", LocalAppLanguage.current)
                             } else {
                                 scope.launch {
                                     busy = true; error = null; message = null
                                     try {
                                         val sent = api.sendPasswordResetEmail(email.trim())
-                                        if (sent.isSuccess) message = "Password reset email sent. Check your inbox."
-                                        else error = sent.errorMessage.ifBlank { "Password reset couldn't be requested. Try again." }
+                                        if (sent.isSuccess) message = appText("Password reset email sent. Check your inbox.", LocalAppLanguage.current)
+                                        else error = sent.errorMessage.ifBlank { appText("Password reset couldn't be requested. Try again.", LocalAppLanguage.current) }
                                     } catch (failure: Exception) {
                                         error = failure.message?.takeIf { it.isNotBlank() }
-                                            ?: "Password reset failed. Check your connection and try again."
+                                            ?: appText("Password reset failed. Check your connection and try again.", LocalAppLanguage.current)
                                     } finally { busy = false }
                                 }
                             }
