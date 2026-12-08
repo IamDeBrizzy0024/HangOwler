@@ -211,7 +211,6 @@ class HangOwlerApi(
     }
 
     /** Downloads a cloud attachment to app cache using a streaming copy, never a whole-file byte array. */
-    /** Downloads a cloud attachment to app cache using a streaming copy, never a whole-file byte array. */
     suspend fun downloadCloudAttachment(attachmentId: String): ApiResult = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
         try {
