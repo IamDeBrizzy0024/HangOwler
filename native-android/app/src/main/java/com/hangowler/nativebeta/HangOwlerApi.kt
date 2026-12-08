@@ -1,6 +1,7 @@
 package com.hangowler.nativebeta
 
 import android.content.Context
+import android.net.Uri
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -15,6 +16,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.security.MessageDigest
+import java.io.InputStream
 
 /**
  * Native transport for the existing HangOwler Worker API.
@@ -118,6 +121,95 @@ class HangOwlerApi(
     }
     suspend fun votePoll(pollId: String, optionId: String): ApiResult =
         request("/api/polls/$pollId/vote", "POST", JSONObject().put("optionId", optionId))
+    /**
+     * Uploads an arbitrary content URI in bounded 5 MiB chunks. Only one chunk is
+     * buffered at a time; the original file is streamed without Base64 conversion.
+     * Progress reports bytes acknowledged by the Worker, not a server-verified digest.
+     */
+    suspend fun uploadCloudAttachment(
+        conversationId: String,
+        uri: Uri,
+        messageText: String = "",
+        onProgress: (Long, Long) -> Unit = { _, _ -> }
+    ): ApiResult = withContext(Dispatchers.IO) {
+        try {
+            val resolver = appContext.contentResolver
+            var filename = "attachment"
+            var size = -1L
+            resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    val sizeIndex = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                    if (nameIndex >= 0) filename = cursor.getString(nameIndex) ?: filename
+                    if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) size = cursor.getLong(sizeIndex)
+                }
+            }
+            if (size <= 0L) return@withContext ApiResult(400, "File size is unavailable or invalid.", null)
+            val mimeType = resolver.getType(uri) ?: "application/octet-stream"
+            val digest = MessageDigest.getInstance("SHA-256")
+            resolver.openInputStream(uri)?.use { input ->
+                val buffer = ByteArray(128 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            } ?: return@withContext ApiResult(400, "Cannot open the selected file.", null)
+            val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            val initialized = request("/api/attachments/uploads", "POST",
+                JSONObject().put("conversationId", conversationId).put("filename", filename)
+                    .put("mimeType", mimeType).put("sizeBytes", size).put("sha256", sha256))
+            if (!initialized.isSuccess) return@withContext initialized
+            val init = initialized.json ?: return@withContext ApiResult(502, "Upload initialization response was invalid.", null)
+            val uploadId = init.optString("uploadId")
+            val chunkSize = init.optInt("chunkSizeBytes")
+            val totalParts = init.optInt("totalParts")
+            if (uploadId.isBlank() || chunkSize <= 0 || totalParts <= 0) return@withContext ApiResult(502, "Upload initialization response was incomplete.", init)
+            var sent = 0L
+            resolver.openInputStream(uri)?.use { input ->
+                for (partNumber in 1..totalParts) {
+                    val partLength = minOf(chunkSize.toLong(), size - sent).toInt()
+                    val chunk = ByteArray(partLength)
+                    var offset = 0
+                    while (offset < partLength) {
+                        val count = input.read(chunk, offset, partLength - offset)
+                        if (count < 0) return@withContext ApiResult(400, "The selected file changed or ended during upload.", JSONObject().put("uploadId", uploadId))
+                        offset += count
+                    }
+                    val connection = (URL("$baseUrl/api/attachments/uploads/$uploadId/parts/$partNumber").openConnection() as HttpURLConnection).apply {
+                        requestMethod = "PUT"
+                        connectTimeout = 30_000
+                        readTimeout = 120_000
+                        doOutput = true
+                        setFixedLengthStreamingMode(partLength)
+                        setRequestProperty("Content-Type", "application/octet-stream")
+                        setRequestProperty("Content-Length", partLength.toString())
+                        sessionCookie?.let { setRequestProperty("Cookie", it) }
+                    }
+                    val response = try {
+                        connection.outputStream.use { it.write(chunk) }
+                        val code = connection.responseCode
+                        val text = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
+                    } finally {
+                        connection.disconnect()
+                    }
+                    if (!response.isSuccess) {
+                        val details = JSONObject().put("uploadId", uploadId).put("failedPart", partNumber)
+                            .put("error", response.errorMessage)
+                        return@withContext ApiResult(response.status, response.raw, details)
+                    }
+                    sent += partLength
+                    onProgress(sent, size)
+                }
+            } ?: return@withContext ApiResult(400, "Cannot reopen the selected file.", JSONObject().put("uploadId", uploadId))
+            request("/api/attachments/uploads/$uploadId/complete", "POST", JSONObject().put("text", messageText))
+        } catch (error: Exception) {
+            ApiResult(0, error.message ?: "Cloud attachment upload failed.", null)
+        }
+    }
+
     suspend fun sendMessage(conversationId: String, text: String, attachmentName: String? = null,
                             attachmentDataUrl: String? = null, replyToMessageId: String? = null): ApiResult {
         val payload = JSONObject().put("text", text)
