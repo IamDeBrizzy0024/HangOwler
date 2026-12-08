@@ -952,6 +952,37 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
   }
 
+  const scheduledCollection = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/scheduled-messages$/i);
+  if (scheduledCollection) {
+    const conversationId = scheduledCollection[1];
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(conversationId,user!.id).first();
+    if (!member) return error("Conversation not found.",404);
+    if (request.method === "GET") {
+      const rows = await env.DB.prepare("SELECT id,conversation_id AS conversationId,text,send_at AS sendAt,status,created_at AS createdAt FROM scheduled_messages WHERE conversation_id=? AND sender_id=? AND status IN ('pending','sending') ORDER BY send_at ASC LIMIT 100").bind(conversationId,user!.id).all();
+      return json({ scheduledMessages: rows.results ?? [] });
+    }
+    if (request.method === "POST") {
+      const input = await body(request);
+      const text = typeof input?.text === "string" ? input.text.trim() : "";
+      const sendAt = typeof input?.sendAt === "string" ? input.sendAt : "";
+      const timestamp = Date.parse(sendAt);
+      const minimum = Date.now() + 60_000;
+      const maximum = Date.now() + 30 * 24 * 60 * 60 * 1000;
+      if (!text || text.length > 10000) return error("Write a message of up to 10,000 characters.");
+      if (!Number.isFinite(timestamp) || timestamp < minimum || timestamp > maximum) return error("Choose a send time at least one minute from now and within 30 days.");
+      if (await privateChatBlocked(env,conversationId,user!.id)) return error("You cannot send messages in this chat because one of you has blocked the other.",403);
+      const scheduledId = id();
+      await env.DB.prepare("INSERT INTO scheduled_messages (id,conversation_id,sender_id,text,send_at,status,created_at) VALUES (?,?,?,?,?,'pending',?)").bind(scheduledId,conversationId,user!.id,text,new Date(timestamp).toISOString(),now()).run();
+      return json({ scheduledMessage: { id: scheduledId, conversationId, text, sendAt: new Date(timestamp).toISOString(), status: "pending" } },201);
+    }
+  }
+  const scheduledCancel = path.match(/^\/api\/scheduled-messages\/([a-f0-9-]+)$/i);
+  if (scheduledCancel && request.method === "DELETE") {
+    const cancelled = await env.DB.prepare("UPDATE scheduled_messages SET status='cancelled' WHERE id=? AND sender_id=? AND status='pending'").bind(scheduledCancel[1],user!.id).run();
+    if (!cancelled.meta?.changes) return error("Scheduled message was already sent, is being sent, or is unavailable.",409);
+    return json({ cancelled: true });
+  }
+
   const messagesMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages$/i);
   if (messagesMatch) {
     const conversationId = messagesMatch[1];
@@ -999,6 +1030,38 @@ async function route(request: Request, env: Env): Promise<Response> {
   return env.ASSETS.fetch(request);
 }
 
+async function deliverDueScheduledMessages(env: Env): Promise<void> {
+  const due = await env.DB.prepare("SELECT id,conversation_id,sender_id,text,send_at,sent_message_id FROM scheduled_messages WHERE (status='pending' AND send_at<=?) OR (status='sending' AND created_at<=?) ORDER BY send_at ASC LIMIT 50")
+    .bind(now(),new Date(Date.now()-5*60*1000).toISOString())
+    .all<{id:string;conversation_id:string;sender_id:string;text:string;send_at:string;sent_message_id:string|null}>();
+  for (const item of due.results ?? []) {
+    const messageId = item.sent_message_id || id();
+    const claimed = await env.DB.prepare("UPDATE scheduled_messages SET status='sending',sent_message_id=? WHERE id=? AND ((status='pending' AND send_at<=?) OR (status='sending' AND created_at<=?))")
+      .bind(messageId,item.id,now(),new Date(Date.now()-5*60*1000).toISOString()).run();
+    if (!claimed.meta?.changes) continue;
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(item.conversation_id,item.sender_id).first();
+    if (!member || await privateChatBlocked(env,item.conversation_id,item.sender_id)) {
+      await env.DB.prepare("UPDATE scheduled_messages SET status='failed',last_error=? WHERE id=?").bind("Sender is no longer allowed to send to this conversation.",item.id).run();
+      continue;
+    }
+    const existing = await env.DB.prepare("SELECT id FROM messages WHERE id=?").bind(messageId).first();
+    if (!existing) {
+      const created = now();
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO messages (id,conversation_id,sender_id,text,created_at) VALUES (?,?,?,?,?)").bind(messageId,item.conversation_id,item.sender_id,item.text,created),
+        env.DB.prepare("UPDATE conversations SET last_message=?,updated_at=? WHERE id=?").bind(item.text.slice(0,240),created,item.conversation_id)
+      ]);
+    }
+    await env.DB.prepare("UPDATE scheduled_messages SET status='sent',last_error=NULL WHERE id=?").bind(item.id).run();
+    const createdMessage = await env.DB.prepare("SELECT id,conversation_id,sender_id,text,created_at FROM messages WHERE id=?").bind(messageId).first<{id:string;conversation_id:string;sender_id:string;text:string;created_at:string}>();
+    if (createdMessage) {
+      const payload = {id:createdMessage.id,conversationId:createdMessage.conversation_id,senderId:createdMessage.sender_id,text:createdMessage.text,createdAt:createdMessage.created_at,scheduled:true};
+      await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(item.conversation_id)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+      try { await sendConversationPushes(env,item.conversation_id,item.sender_id,item.text); } catch (cause) { console.warn("Scheduled message push failed",cause); }
+    }
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     try { return await route(request, env); }
@@ -1006,6 +1069,9 @@ export default {
       console.error("HangOwler request failed", cause);
       return error("Something went wrong. Please try again.", 500);
     }
+  },
+  async scheduled(_controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
+    await deliverDueScheduledMessages(env);
   }
 };
 
