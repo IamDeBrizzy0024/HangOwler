@@ -2,7 +2,7 @@
 
 **Branch:** `native-android-migration`  
 **Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
-**Current implementation head at this update:** `4c8473e1d128b19835fe98af16e16f5e8258ae70`  
+**Current implementation head at this update:** `4ac417937c78dd137bf52a4a03f64b778c07081f`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
@@ -23,7 +23,7 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Google sign-in | Not implemented in native UI | Not started | No Google sign-in action or credential flow exists in `NativeAuthPanel`. |
 | Mandatory username | Implemented—not tested | In progress | Username setup is gated by the Worker response and validates 3–24 alphanumeric/underscore characters. Uniqueness, retry, and Google account onboarding cannot be accepted until end-to-end tests pass. |
 | Chats list / account data | Implemented—not tested | In progress | Account and conversations are loaded, but response contracts and real-account data loading are not tested. |
-| Conversation / messaging | Partial; not tested | In progress | Text send, fetch and read receipts exist. The More menu now exposes refresh, mark-as-read and clear-read-status actions. Attachments, emoji, replies, edit/delete, pin, reactions and disappearing messages are still not exposed as complete native flows. |
+| Conversation / messaging | Partial; not tested | In progress | Text send, fetch and read receipts exist. The More menu exposes refresh, mark-as-read and clear-read-status actions. The composer now supports a quick emoji picker and validated file selection (supported image/video/PDF/text MIME types, capped at 1 MB) through the existing Worker API. Attachment preview/open, replies, edit/delete, pin, reactions and disappearing messages are still incomplete. |
 | Calls | Partial; not tested | In progress | WebSocket signaling, WebRTC setup, permission requests, reconnect attempt and ring timeout are present. Remote/local video rendering callbacks are empty; no actual remote video surface is wired. |
 | Global active-call experience | Partial; not tested | In progress | A persistent incoming/active-call banner now remains visible across destinations and opens Calls. Full in-call controls and remote/local video surfaces are still confined to the Calls screen; this is not yet a complete floating call experience. |
 | Call history | Partial; not tested | In progress | History is stored locally on one device. It is not a verified cross-device/server-backed call log and cannot be treated as authoritative. |
@@ -44,6 +44,7 @@ The following changes have been committed to this branch since the initial audit
 - Added a persistent incoming/active-call banner above all five destinations; tapping it opens the Calls screen.
 - Added a shared account/session gate so Calls, Contacts, Settings and Profile do not render as partially authenticated screens.
 - Replaced the disabled conversation overflow control with working refresh, mark-as-read and clear-read-status actions.
+- Added native attachment selection with MIME/size validation against the Worker’s documented 1 MB limit, plus a quick emoji picker in the message composer.
 - Made sign-in, username setup, Settings and Profile content vertically scrollable on smaller screens.
 - Corrected the API transport comment to reflect the existing Android Keystore-backed encrypted session-cookie persistence; Firebase refresh-token restoration is still outstanding.
 - Changed the Android launcher label from “HangOwler Native” to “HangOwler”.
