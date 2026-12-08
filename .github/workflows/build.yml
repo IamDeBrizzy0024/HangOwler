@@ -99,7 +99,7 @@ jobs:
         run: |
           npx wrangler d1 migrations apply DB --local --config wrangler.jsonc
           npx wrangler d1 execute DB --local --config wrangler.jsonc --command "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name;" | tee "$RUNNER_TEMP/tables.txt"
-          for table in users conversations conversation_members messages location_shares app_settings push_subscriptions firebase_identities channels channel_subscribers channel_posts; do
+          for table in users conversations conversation_members messages location_shares app_settings push_subscriptions firebase_identities channels channel_subscribers channel_posts attachment_uploads attachment_upload_parts attachments attachment_storage_budget attachment_budget_events; do
             grep -q "$table" "$RUNNER_TEMP/tables.txt" || { echo "::error::Table $table missing after migrations"; exit 1; }
           done
       - name: Verify the Preview configuration never points at the production database
