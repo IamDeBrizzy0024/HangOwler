@@ -59,7 +59,7 @@ export function UpdateCenter({ onBack }: Props) {
     }
     setStatus("downloading");
     try {
-      const needsPermission = await installNativeApkUpdate(update);
+      const needsPermission = await installNativeApkUpdate(update, network);
       setStatus(needsPermission ? "permission" : "confirm");
     } catch { setStatus("error"); }
   };
@@ -92,7 +92,7 @@ export function UpdateCenter({ onBack }: Props) {
       <div className="settings-option"><div><strong>Automatic update checks</strong><small>Check when the Update Center opens</small></div><label className="settings-switch"><input type="checkbox" checked={autoCheck} onChange={e => savePrefs({ autoCheck: e.target.checked, network, reminder })}/><span/></label></div>
       <div className="settings-option"><div><strong>Download using</strong><small>{network === "wifi" ? "Wi-Fi only preference" : "Wi-Fi or mobile data preference"}</small></div><select aria-label="Download network preference" value={network} onChange={e => savePrefs({ autoCheck, network: e.target.value as "wifi" | "any", reminder })}><option value="wifi">Wi-Fi only</option><option value="any">Wi-Fi + Mobile</option></select></div>
       <div className="settings-option"><div><strong>Update reminders</strong><small>Show available update reminders</small></div><label className="settings-switch"><input type="checkbox" checked={reminder} onChange={e => savePrefs({ autoCheck, network, reminder: e.target.checked })}/><span/></label></div>
-      <p className="settings-footnote">Network preference is saved on this device. Wi-Fi-only enforcement during APK downloads requires the native updater update and is not yet active in this build.</p>
+      <p className="settings-footnote">Wi-Fi-only mode blocks APK downloads unless Android confirms an active Wi-Fi connection. Mobile data is used only when you choose Wi-Fi + Mobile.</p>
     </section>
     <section className="settings-card">
       <div className="settings-card-heading"><span className="settings-card-icon">↻</span><div><h2>Release history</h2><p>Release notes appear here when published with an update.</p></div></div>
