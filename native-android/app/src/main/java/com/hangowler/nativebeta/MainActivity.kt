@@ -253,6 +253,15 @@ private fun appText(key: String, language: AppLanguage): String {
             "HANGOWLER" to "HANGOWLER",
             "participants" to "位成员",
             "3–24 letters, numbers or underscores" to "3–24 个字母、数字或下划线"
+            "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to "通话权限已被拒绝。请在 Android 设置中允许麦克风和摄像头，以进行视频通话。",
+            "The other participant couldn't be identified, so calling is unavailable." to "无法识别另一位参与者，因此无法通话。",
+            "This conversation is no longer available. Refresh your chats and try again." to "此聊天已不可用。请刷新聊天列表后重试。",
+            "Call details couldn't load." to "无法加载通话详情。",
+            "This file type could not be identified." to "无法识别此文件类型。",
+            "Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file." to "请选择 JPG、PNG、GIF、WebP、MP4、WebM、PDF 或文本文件。",
+            "Attachments must be 1 MB or smaller." to "附件大小必须不超过 1 MB。",
+            "Could not open this file." to "无法打开此文件。",
+            "Could not attach this file." to "无法附加此文件。",
         )
         AppLanguage.ChineseTraditionalTaiwan -> mapOf(
             "Chats" to "聊天", "Calls" to "通話", "Contacts" to "聯絡人", "Settings" to "設定", "Profile" to "個人資料",
@@ -372,6 +381,15 @@ private fun appText(key: String, language: AppLanguage): String {
             "HANGOWLER" to "HANGOWLER",
             "participants" to "位成員",
             "3–24 letters, numbers or underscores" to "3–24 個英文字母、數字或底線"
+            "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to "通話權限遭到拒絕。請在 Android 設定中允許麥克風和相機，以進行視訊通話。",
+            "The other participant couldn't be identified, so calling is unavailable." to "無法識別另一位參與者，因此無法通話。",
+            "This conversation is no longer available. Refresh your chats and try again." to "此聊天已無法使用。請重新整理聊天列表後再試一次。",
+            "Call details couldn't load." to "無法載入通話詳細資料。",
+            "This file type could not be identified." to "無法識別此檔案類型。",
+            "Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file." to "請選擇 JPG、PNG、GIF、WebP、MP4、WebM、PDF 或文字檔。",
+            "Attachments must be 1 MB or smaller." to "附件大小必須為 1 MB 或以下。",
+            "Could not open this file." to "無法開啟此檔案。",
+            "Could not attach this file." to "無法附加此檔案。",
         )
         AppLanguage.Korean -> mapOf(
             "Chats" to "채팅", "Calls" to "통화", "Contacts" to "연락처", "Settings" to "설정", "Profile" to "프로필",
@@ -491,6 +509,15 @@ private fun appText(key: String, language: AppLanguage): String {
             "HANGOWLER" to "HANGOWLER",
             "participants" to "명 참여자",
             "3–24 letters, numbers or underscores" to "영문자, 숫자 또는 밑줄 3~24자"
+            "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to "통화 권한이 거부되었습니다. 영상 통화를 하려면 Android 설정에서 마이크와 카메라를 허용하세요.",
+            "The other participant couldn't be identified, so calling is unavailable." to "다른 참가자를 확인할 수 없어 통화를 사용할 수 없습니다.",
+            "This conversation is no longer available. Refresh your chats and try again." to "이 대화를 더 이상 사용할 수 없습니다. 채팅을 새로고침하고 다시 시도하세요.",
+            "Call details couldn't load." to "통화 세부정보를 불러오지 못했습니다.",
+            "This file type could not be identified." to "파일 형식을 확인할 수 없습니다.",
+            "Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file." to "JPG, PNG, GIF, WebP, MP4, WebM, PDF 또는 텍스트 파일을 선택하세요.",
+            "Attachments must be 1 MB or smaller." to "첨부 파일은 1MB 이하여야 합니다.",
+            "Could not open this file." to "이 파일을 열 수 없습니다.",
+            "Could not attach this file." to "이 파일을 첨부할 수 없습니다.",
         )
         AppLanguage.Japanese -> mapOf(
             "Chats" to "チャット", "Calls" to "通話", "Contacts" to "連絡先", "Settings" to "設定", "Profile" to "プロフィール",
@@ -610,6 +637,15 @@ private fun appText(key: String, language: AppLanguage): String {
             "HANGOWLER" to "HANGOWLER",
             "participants" to "人の参加者",
             "3–24 letters, numbers or underscores" to "英字・数字・アンダースコアで3～24文字"
+            "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to "通話の権限が拒否されました。ビデオ通話を行うには、Androidの設定でマイクとカメラを許可してください。",
+            "The other participant couldn't be identified, so calling is unavailable." to "相手の参加者を確認できないため、通話を利用できません。",
+            "This conversation is no longer available. Refresh your chats and try again." to "この会話は利用できなくなりました。チャットを更新して、もう一度お試しください。",
+            "Call details couldn't load." to "通話の詳細を読み込めませんでした。",
+            "This file type could not be identified." to "このファイル形式を識別できませんでした。",
+            "Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file." to "JPG、PNG、GIF、WebP、MP4、WebM、PDF、またはテキストファイルを選択してください。",
+            "Attachments must be 1 MB or smaller." to "添付ファイルは1 MB以下である必要があります。",
+            "Could not open this file." to "このファイルを開けませんでした。",
+            "Could not attach this file." to "このファイルを添付できませんでした。",
         )
         else -> emptyMap()
     }
@@ -811,6 +847,15 @@ private fun appText(key: String, language: AppLanguage): String {
         "Fetching your account details…" to listOf("Fetching your account details…", "Inapata taarifa za akaunti yako…", "Récupération des informations de votre compte…", "جارٍ جلب تفاصيل حسابك…", "A obter os dados da tua conta…", "Obteniendo los datos de tu cuenta…", "正在获取账户资料…", "正在取得帳戶資料…", "계정 정보를 가져오는 중…", "アカウント情報を取得しています…"),
         "Profile unavailable" to listOf("Profile unavailable", "Wasifu haupatikani", "Profil indisponible", "الملف الشخصي غير متاح", "Perfil indisponível", "Perfil no disponible", "个人资料不可用", "個人資料無法使用", "프로필을 사용할 수 없습니다", "プロフィールを利用できません"),
         "Sign in to view your profile." to listOf("Sign in to view your profile.", "Ingia ili kuona wasifu wako.", "Connectez-vous pour voir votre profil.", "سجّل الدخول لعرض ملفك الشخصي.", "Inicia sessão para veres o teu perfil.", "Inicia sesión para ver tu perfil.", "登录以查看个人资料。", "登入以查看你的個人資料。", "프로필을 보려면 로그인하세요.", "プロフィールを表示するにはログインしてください。"),
+        "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to listOf("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", "Ruhusa ya simu imekataliwa. Ruhusu maikrofoni na kamera kwa simu za video kwenye mipangilio ya Android.", "Autorisation d’appel refusée. Autorisez le microphone et la caméra pour les appels vidéo dans les paramètres Android.", "تم رفض إذن الاتصال. اسمح باستخدام الميكروفون والكاميرا لمكالمات الفيديو من إعدادات Android.", "A permissão de chamada foi recusada. Permite o microfone e a câmara para videochamadas nas definições do Android.", "Se rechazó el permiso de llamada. Permite el micrófono y la cámara para videollamadas en los ajustes de Android.", "通话权限已被拒绝。请在 Android 设置中允许麦克风和摄像头，以进行视频通话。", "通話權限遭到拒絕。請在 Android 設定中允許麥克風和相機，以進行視訊通話。", "통화 권한이 거부되었습니다. 영상 통화를 하려면 Android 설정에서 마이크와 카메라를 허용하세요.", "通話の権限が拒否されました。ビデオ通話を行うには、Androidの設定でマイクとカメラを許可してください。"),
+        "The other participant couldn't be identified, so calling is unavailable." to listOf("The other participant couldn’t be identified, so calling is unavailable.", "Haikuwezekana kumtambua mshiriki mwingine, kwa hivyo simu haipatikani.", "Impossible d’identifier l’autre participant ; les appels sont indisponibles.", "تعذر تحديد هوية المشارك الآخر، لذا الاتصال غير متاح.", "Não foi possível identificar o outro participante; as chamadas não estão disponíveis.", "No se pudo identificar al otro participante, por lo que las llamadas no están disponibles.", "无法识别另一位参与者，因此无法通话。", "無法識別另一位參與者，因此無法通話。", "다른 참가자를 확인할 수 없어 통화를 사용할 수 없습니다.", "相手の参加者を確認できないため、通話を利用できません。"),
+        "This conversation is no longer available. Refresh your chats and try again." to listOf("This conversation is no longer available. Refresh your chats and try again.", "Mazungumzo haya hayapatikani tena. Onyesha upya mazungumzo yako kisha ujaribu tena.", "Cette conversation n’est plus disponible. Actualisez vos discussions et réessayez.", "لم تعد هذه المحادثة متاحة. حدّث محادثاتك وحاول مرة أخرى.", "Esta conversa já não está disponível. Atualiza as conversas e tenta novamente.", "Esta conversación ya no está disponible. Actualiza tus chats e inténtalo de nuevo.", "此聊天已不可用。请刷新聊天列表后重试。", "此聊天已無法使用。請重新整理聊天列表後再試一次。", "이 대화를 더 이상 사용할 수 없습니다. 채팅을 새로고침하고 다시 시도하세요.", "この会話は利用できなくなりました。チャットを更新して、もう一度お試しください。"),
+        "Call details couldn't load." to listOf("Call details couldn’t load.", "Maelezo ya simu hayakuweza kupakiwa.", "Impossible de charger les détails de l’appel.", "تعذر تحميل تفاصيل المكالمة.", "Não foi possível carregar os detalhes da chamada.", "No se pudieron cargar los detalles de la llamada.", "无法加载通话详情。", "無法載入通話詳細資料。", "통화 세부정보를 불러오지 못했습니다.", "通話の詳細を読み込めませんでした。"),
+        "This file type could not be identified." to listOf("This file type could not be identified.", "Aina ya faili hii haikuweza kutambuliwa.", "Impossible d’identifier ce type de fichier.", "تعذر تحديد نوع هذا الملف.", "Não foi possível identificar este tipo de ficheiro.", "No se pudo identificar este tipo de archivo.", "无法识别此文件类型。", "無法識別此檔案類型。", "파일 형식을 확인할 수 없습니다.", "このファイル形式を識別できませんでした。"),
+        "Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file." to listOf("Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.", "Chagua faili la JPG, PNG, GIF, WebP, MP4, WebM, PDF au maandishi.", "Choisissez un fichier JPG, PNG, GIF, WebP, MP4, WebM, PDF ou texte.", "اختر ملف JPG أو PNG أو GIF أو WebP أو MP4 أو WebM أو PDF أو ملفًا نصيًا.", "Escolhe um ficheiro JPG, PNG, GIF, WebP, MP4, WebM, PDF ou de texto.", "Elige un archivo JPG, PNG, GIF, WebP, MP4, WebM, PDF o de texto.", "请选择 JPG、PNG、GIF、WebP、MP4、WebM、PDF 或文本文件。", "請選擇 JPG、PNG、GIF、WebP、MP4、WebM、PDF 或文字檔。", "JPG, PNG, GIF, WebP, MP4, WebM, PDF 또는 텍스트 파일을 선택하세요.", "JPG、PNG、GIF、WebP、MP4、WebM、PDF、またはテキストファイルを選択してください。"),
+        "Attachments must be 1 MB or smaller." to listOf("Attachments must be 1 MB or smaller.", "Viambatisho lazima viwe na ukubwa wa MB 1 au chini.", "Les pièces jointes doivent faire 1 Mo maximum.", "يجب ألا يتجاوز حجم المرفقات 1 ميغابايت.", "Os anexos têm de ter 1 MB ou menos.", "Los archivos adjuntos deben ocupar 1 MB o menos.", "附件大小必须不超过 1 MB。", "附件大小必須為 1 MB 或以下。", "첨부 파일은 1MB 이하여야 합니다.", "添付ファイルは1 MB以下である必要があります。"),
+        "Could not open this file." to listOf("Could not open this file.", "Faili hili halikuweza kufunguliwa.", "Impossible d’ouvrir ce fichier.", "تعذر فتح هذا الملف.", "Não foi possível abrir este ficheiro.", "No se pudo abrir este archivo.", "无法打开此文件。", "無法開啟此檔案。", "이 파일을 열 수 없습니다.", "このファイルを開けませんでした。"),
+        "Could not attach this file." to listOf("Could not attach this file.", "Faili hili halikuweza kuambatishwa.", "Impossible de joindre ce fichier.", "تعذر إرفاق هذا الملف.", "Não foi possível anexar este ficheiro.", "No se pudo adjuntar este archivo.", "无法附加此文件。", "無法附加此檔案。", "이 파일을 첨부할 수 없습니다.", "このファイルを添付できませんでした。"),
 
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
@@ -2188,14 +2233,14 @@ private fun ConversationDetail(
                     sendError = null
                     val selectedAttachment = withContext(Dispatchers.IO) {
                         val mime = context.contentResolver.getType(uri)?.lowercase()
-                            ?: throw IllegalArgumentException("This file type could not be identified.")
+                            ?: throw IllegalArgumentException(appText("This file type could not be identified.", LocalAppLanguage.current))
                         val allowed = setOf(
                             "image/png", "image/jpeg", "image/gif", "image/webp",
                             "video/mp4", "video/webm", "video/quicktime",
                             "application/pdf", "text/plain"
                         )
                         if (mime !in allowed) {
-                            throw IllegalArgumentException("Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.")
+                            throw IllegalArgumentException(appText("Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.", LocalAppLanguage.current))
                         }
                         val name = uri.lastPathSegment?.substringAfterLast('/')?.take(180)
                             ?.ifBlank { "attachment" } ?: "attachment"
@@ -2208,18 +2253,18 @@ private fun ConversationDetail(
                                 if (count < 0) break
                                 total += count
                                 if (total > 1_000_000) {
-                                    throw IllegalArgumentException("Attachments must be 1 MB or smaller.")
+                                    throw IllegalArgumentException(appText("Attachments must be 1 MB or smaller.", LocalAppLanguage.current))
                                 }
                                 output.write(buffer, 0, count)
                             }
                             output.toByteArray()
-                        } ?: throw IllegalArgumentException("Could not open this file.")
+                        } ?: throw IllegalArgumentException(appText("Could not open this file.", LocalAppLanguage.current))
                         name to "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
                     }
                     attachmentName = selectedAttachment.first
                     attachmentDataUrl = selectedAttachment.second
                 } catch (error: Exception) {
-                    sendError = error.message ?: "Could not attach this file."
+                    sendError = error.message ?: appText("Could not attach this file.", LocalAppLanguage.current)
                 }
             }
         }
@@ -2231,7 +2276,7 @@ private fun ConversationDetail(
             peerId.isNotBlank() && !isGroup) {
             callEngine.startCall(conversationId, peerId, title, video)
         } else if (!audio || (video && grants[Manifest.permission.CAMERA] != true)) {
-            sendError = "Call permission was declined. Allow microphone and camera for video calls in Android settings to call."
+            sendError = appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", LocalAppLanguage.current)
         }
     }
     LaunchedEffect(conversationId) {
@@ -2252,15 +2297,15 @@ private fun ConversationDetail(
                         isGroup = item.optBoolean("is_group", false)
                         peerId = item.optString("peer_id")
                         if (!isGroup && peerId.isBlank()) {
-                            peerLookupError = "The other participant couldn't be identified, so calling is unavailable."
+                            peerLookupError = appText("The other participant couldn't be identified, so calling is unavailable.", LocalAppLanguage.current)
                         }
                         break
                     }
                 }
-                if (!found) peerLookupError = "This conversation is no longer available. Refresh your chats and try again."
+                if (!found) peerLookupError = appText("This conversation is no longer available. Refresh your chats and try again.", LocalAppLanguage.current)
             }
         } catch (error: Exception) {
-            peerLookupError = error.message ?: "Call details couldn't load. Try again."
+            peerLookupError = error.message ?: appText("Call details couldn't load.", LocalAppLanguage.current) + " " + appText("Try again.", LocalAppLanguage.current)
         }
     }
 
