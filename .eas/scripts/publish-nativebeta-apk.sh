@@ -7,12 +7,15 @@ APK=${1:?usage: publish-nativebeta-apk.sh <nativebeta-release.apk>}
 : "${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN}"
 ACCOUNT=${CLOUDFLARE_ACCOUNT_ID:-316ef76f207f29f188b160485f538f9f}
 NAMESPACE=eb0ad82fee6041099c56a995a934b2b1
+EXPECTED_CERT=1890a40c73fe1aae6ff51644eeef39e1c9a797246c21ffae48d8edbf69ff459c
 API="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/storage/kv/namespaces/$NAMESPACE/values"
 AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 
 test -s "$APK"
 apksigner verify --verbose "$APK" >/dev/null
+CERT=$(apksigner verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | tr -d ':' | tr '[:upper:]' '[:lower:]' | sort -u)
+[ "$CERT" = "$EXPECTED_CERT" ] || { echo "FAIL: nativebeta APK is not signed with the original HangOwler release certificate"; exit 1; }
 BADGING=$(aapt2 dump badging "$APK")
 PACKAGE=$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* name='\([^']*\)'.*/\1/p")
 CODE=$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p")
