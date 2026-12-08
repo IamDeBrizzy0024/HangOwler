@@ -771,6 +771,8 @@ private fun appText(key: String, language: AppLanguage): String {
         "Mark as read" to listOf("Mark as read", "Weka kuwa imesomwa", "Marquer comme lu", "تحديد كمقروء", "Marcar como lida", "Marcar como leído", "标记为已读", "標記為已讀", "읽음으로 표시", "既読にする"),
         "Clear read status" to listOf("Clear read status", "Ondoa hali ya kusomwa", "Effacer le statut de lecture", "مسح حالة القراءة", "Limpar estado de leitura", "Borrar estado de lectura", "清除已读状态", "清除已讀狀態", "읽음 상태 지우기", "既読状態を解除"),
         "Retry" to listOf("Retry", "Jaribu tena", "Réessayer", "إعادة المحاولة", "Tentar novamente", "Reintentar", "重试", "重試", "다시 시도", "再試行"),
+        "Copy text" to listOf("Copy text", "Nakili maandishi", "Copier le texte", "نسخ النص", "Copiar texto", "Copiar texto", "复制文本", "複製文字", "텍스트 복사", "テキストをコピー"),
+        "Share message" to listOf("Share message", "Shiriki ujumbe", "Partager le message", "مشاركة الرسالة", "Partilhar mensagem", "Compartir mensaje", "分享消息", "分享訊息", "메시지 공유", "メッセージを共有"),
         "Reply" to listOf("Reply", "Jibu", "Répondre", "رد", "Responder", "Responder", "回复", "回覆", "답장", "返信"),
         "Edited" to listOf("Edited", "Imehaririwa", "Modifié", "تم التعديل", "Editada", "Editado", "已编辑", "已編輯", "수정됨", "編集済み"),
         "Pinned" to listOf("Pinned", "Imebandikwa", "Épinglé", "مثبّت", "Afixada", "Fijado", "已置顶", "已置頂", "고정됨", "固定済み"),
@@ -2826,7 +2828,7 @@ private fun ConversationDetail(
                                     onDismissRequest = { messageMenuExpanded = false; selectedMessage = null }
                                 ) {
                                     DropdownMenuItem(
-                                        text = { Text("Copy text") },
+                                        text = { Text(appText("Copy text", LocalAppLanguage.current)) },
                                         onClick = {
                                             val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                             clipboard.setPrimaryClip(android.content.ClipData.newPlainText("HangOwler message", bubbleText))
@@ -2835,13 +2837,13 @@ private fun ConversationDetail(
                                         }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Share…") },
+                                        text = { Text(appText("Share message", LocalAppLanguage.current)) },
                                         onClick = {
                                             val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                                                 type = "text/plain"
                                                 putExtra(android.content.Intent.EXTRA_TEXT, bubbleText)
                                             }
-                                            context.startActivity(android.content.Intent.createChooser(shareIntent, "Share message"))
+                                            context.startActivity(android.content.Intent.createChooser(shareIntent, appText("Share message", LocalAppLanguage.current)))
                                             messageMenuExpanded = false
                                             selectedMessage = null
                                         }
