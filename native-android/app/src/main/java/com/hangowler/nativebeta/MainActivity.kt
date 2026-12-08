@@ -49,6 +49,9 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -2636,7 +2639,8 @@ private fun ConversationDetail(
     val startVoiceRecording: () -> Unit = {
         try {
             val file = File(context.cacheDir, "hangowler-voice-" + System.currentTimeMillis() + ".m4a")
-            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()
+            @Suppress("DEPRECATION")
+            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
             recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
             recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -3013,7 +3017,8 @@ private fun ConversationDetail(
                                                 IconButton(onClick = {
                                                     val messageId = message.optString("id")
                                                     if (playingVoiceId == messageId) {
-                                                        runCatching { voicePlayer?.pause() }
+                                                        runCatching { voicePlayer?.stop(); voicePlayer?.release() }
+                                                        voicePlayer = null
                                                         playingVoiceId = null
                                                     } else {
                                                         scope.launch {
