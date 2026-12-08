@@ -5,8 +5,16 @@ import android.util.Base64
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import android.Manifest
 import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.CancellationSignal
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -461,6 +469,49 @@ private fun CallsPanel(engine: NativeCallEngine) {
         }
     }
 }
+
+private suspend fun fetchCurrentLocation(context: android.content.Context): Location? =
+    suspendCancellableCoroutine { continuation ->
+        val manager = context.getSystemService(android.content.Context.LOCATION_SERVICE) as LocationManager
+        val provider = when {
+            manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+            manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+            else -> null
+        }
+        if (provider == null) {
+            continuation.resume(null)
+            return@suspendCancellableCoroutine
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val cancellation = CancellationSignal()
+            continuation.invokeOnCancellation { cancellation.cancel() }
+            manager.getCurrentLocation(provider, cancellation, context.mainExecutor) { location ->
+                if (continuation.isActive) continuation.resume(location)
+            }
+        } else {
+            val listener = object : LocationListener {
+                override fun onLocationChanged(location: Location) {
+                    manager.removeUpdates(this)
+                    if (continuation.isActive) continuation.resume(location)
+                }
+                @Deprecated("Deprecated in Android API")
+                override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+                override fun onProviderEnabled(provider: String) {}
+                override fun onProviderDisabled(provider: String) {
+                    manager.removeUpdates(this)
+                    if (continuation.isActive) continuation.resume(null)
+                }
+            }
+            continuation.invokeOnCancellation { manager.removeUpdates(listener) }
+            try {
+                @Suppress("DEPRECATION")
+                manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+            } catch (_: SecurityException) {
+                if (continuation.isActive) continuation.resume(null)
+            }
+        }
+    }
+
 
 @Composable
 private fun CallVideoTile(track: VideoTrack?, eglContext: EglBase.Context?, label: String, mirror: Boolean) {
@@ -963,10 +1014,45 @@ private fun ConversationDetail(
     var editText by remember { mutableStateOf("") }
     var showEditDialog by remember { mutableStateOf(false) }
     var showDisappearingDialog by remember { mutableStateOf(false) }
+    var showLocationDialog by remember { mutableStateOf(false) }
+    var locationRequests by remember { mutableStateOf<org.json.JSONArray?>(null) }
+    var sharedLocations by remember { mutableStateOf<org.json.JSONArray?>(null) }
+    var locationMessage by remember { mutableStateOf<String?>(null) }
+    var locationBusy by remember { mutableStateOf(false) }
     var conversationMenuExpanded by remember { mutableStateOf(false) }
     var emojiMenuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val refreshLocations: () -> Unit = {
+        scope.launch {
+            locationBusy = true
+            val pending = api.pendingLocationRequests(conversationId)
+            val shared = api.sharedLocations(conversationId)
+            locationRequests = pending.json?.optJSONArray("requests") ?: org.json.JSONArray()
+            sharedLocations = shared.json?.optJSONArray("locations") ?: org.json.JSONArray()
+            if (!pending.isSuccess) locationMessage = pending.errorMessage
+            else if (!shared.isSuccess) locationMessage = shared.errorMessage
+            locationBusy = false
+        }
+    }
+    val locationPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val allowed = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (allowed) {
+            scope.launch {
+                locationBusy = true
+                val current = runCatching { fetchCurrentLocation(context) }.getOrNull()
+                if (current == null) {
+                    locationMessage = "Could not get a current location. Check that Location is enabled and try again."
+                } else {
+                    val sent = api.publishLocation(conversationId, current.latitude, current.longitude, current.accuracy.toDouble(), 60)
+                    locationMessage = if (sent.isSuccess) "Your location is shared for up to 60 minutes." else sent.errorMessage
+                    refreshLocations()
+                }
+                locationBusy = false
+            }
+        } else locationMessage = "Location permission was declined. No location was shared."
+    }
     val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             scope.launch {
@@ -1098,6 +1184,15 @@ private fun ConversationDetail(
                             onClick = {
                                 conversationMenuExpanded = false
                                 showDisappearingDialog = true
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Location sharing") },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                showLocationDialog = true
+                                locationMessage = null
+                                refreshLocations()
                             }
                         )
                     }
@@ -1315,6 +1410,114 @@ private fun ConversationDetail(
                 }
             }
         }
+    }
+    if (showLocationDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!locationBusy) showLocationDialog = false },
+            title = { Text("Location sharing") },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Your location is never shared until you request access, a recipient approves, and you choose to share. You can stop sharing at any time.", color = OwlMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                    OutlinedButton(
+                        onClick = {
+                            locationBusy = true
+                            scope.launch {
+                                val requested = api.requestLocationConsent(conversationId)
+                                locationMessage = if (requested.isSuccess) "Request sent. Wait for at least one recipient to approve before sharing." else requested.errorMessage
+                                refreshLocations()
+                            }
+                        },
+                        enabled = !locationBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Request permission from this chat", color = OwlPurple) }
+                    Text("Requests waiting for your decision", color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    val requests = locationRequests
+                    if (requests == null || requests.length() == 0) {
+                        Text("No pending requests.", color = OwlMuted, fontSize = 12.sp)
+                    } else {
+                        for (index in 0 until requests.length()) {
+                            val request = requests.optJSONObject(index) ?: continue
+                            val ownerId = request.optString("owner_id")
+                            val ownerName = request.optString("display_name").ifBlank { request.optString("public_username", "HangOwler user") }
+                            Surface(color = OwlCanvas, shape = RoundedCornerShape(14.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(ownerName + " wants to share their location.", color = OwlInk, fontSize = 12.sp)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    val decided = api.decideLocationRequest(conversationId, ownerId, false)
+                                                    locationMessage = if (decided.isSuccess) "Request declined." else decided.errorMessage
+                                                    refreshLocations()
+                                                }
+                                            },
+                                            enabled = !locationBusy,
+                                            modifier = Modifier.weight(1f)
+                                        ) { Text("Decline", color = OwlMuted) }
+                                        Button(
+                                            onClick = {
+                                                scope.launch {
+                                                    val decided = api.decideLocationRequest(conversationId, ownerId, true)
+                                                    locationMessage = if (decided.isSuccess) "Approved. Their location will appear here if they choose to share." else decided.errorMessage
+                                                    refreshLocations()
+                                                }
+                                            },
+                                            enabled = !locationBusy,
+                                            modifier = Modifier.weight(1f)
+                                        ) { Text("Approve") }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text("Your sharing", color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Button(
+                        onClick = {
+                            locationPermissions.launch(arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            ))
+                        },
+                        enabled = !locationBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (locationBusy) "Please wait…" else "Share my current location") }
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                locationBusy = true
+                                val stopped = api.stopLocationSharing(conversationId)
+                                locationMessage = if (stopped.isSuccess) "Location sharing stopped." else stopped.errorMessage
+                                refreshLocations()
+                            }
+                        },
+                        enabled = !locationBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Stop sharing my location", color = OwlPurple) }
+                    Text("Locations shared with you", color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    val locations = sharedLocations
+                    if (locations == null || locations.length() == 0) {
+                        Text("No active shared locations.", color = OwlMuted, fontSize = 12.sp)
+                    } else {
+                        for (index in 0 until locations.length()) {
+                            val shared = locations.optJSONObject(index) ?: continue
+                            val name = shared.optString("display_name").ifBlank { shared.optString("public_username", "HangOwler user") }
+                            Text(name + " is sharing a location with you.", color = OwlInk, fontSize = 12.sp)
+                            Text("Coordinates: " + shared.optDouble("latitude") + ", " + shared.optDouble("longitude"), color = OwlMuted, fontSize = 10.sp)
+                        }
+                    }
+                    locationMessage?.let { Text(it, color = if (it.contains("stopped") || it.contains("shared") || it.contains("Approved")) OwlGreen else Color(0xFFB94B43), fontSize = 11.sp) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { refreshLocations() }, enabled = !locationBusy) { Text("Refresh") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLocationDialog = false }, enabled = !locationBusy) { Text("Close") }
+            }
+        )
     }
     if (showDisappearingDialog) {
         AlertDialog(
