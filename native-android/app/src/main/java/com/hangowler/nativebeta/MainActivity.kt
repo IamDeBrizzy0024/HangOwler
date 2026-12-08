@@ -1265,7 +1265,7 @@ private fun ConversationDetail(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Choose how long new messages remain in this conversation.", color = OwlMuted, fontSize = 13.sp)
-                    listOf(0 to "Off", 86400 to "24 hours", 604800 to "7 days", 2592000 to "30 days").forEach { (seconds, label) ->
+                    listOf(0 to "Off", 3600 to "1 hour", 86400 to "1 day", 604800 to "7 days").forEach { (seconds, label) ->
                         OutlinedButton(
                             onClick = {
                                 showDisappearingDialog = false
