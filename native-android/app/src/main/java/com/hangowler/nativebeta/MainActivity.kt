@@ -1337,6 +1337,7 @@ private fun ConversationDetail(
 ) {
     var peerId by remember(conversationId) { mutableStateOf("") }
     var isGroup by remember(conversationId) { mutableStateOf(false) }
+    var peerLookupError by remember(conversationId) { mutableStateOf<String?>(null) }
     var groupMembersResult by remember { mutableStateOf<ApiResult?>(null) }
     var showGroupMembers by remember { mutableStateOf(false) }
     var groupInviteUsername by remember { mutableStateOf("") }
@@ -1459,19 +1460,40 @@ private fun ConversationDetail(
     val callPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val audio = grants[Manifest.permission.RECORD_AUDIO] == true
         val video = callEngine.state.value.video
-        if (audio && (!video || grants[Manifest.permission.CAMERA] == true) && peerId.isNotBlank()) {
+        if (audio && (!video || grants[Manifest.permission.CAMERA] == true) &&
+            peerId.isNotBlank() && !isGroup) {
             callEngine.startCall(conversationId, peerId, title, video)
+        } else if (!audio || (video && grants[Manifest.permission.CAMERA] != true)) {
+            sendError = "Call permission was declined. Allow microphone and camera for video calls in Android settings to call."
         }
     }
     LaunchedEffect(conversationId) {
-        val list = api.conversations().json?.optJSONArray("conversations")
-        for (index in 0 until (list?.length() ?: 0)) {
-            val item = list?.optJSONObject(index) ?: continue
-            if (item.optString("id") == conversationId) {
-                peerId = item.optString("peer_id")
-                isGroup = item.optBoolean("is_group", false)
-                break
+        peerId = ""
+        isGroup = false
+        peerLookupError = null
+        try {
+            val conversationsResult = api.conversations()
+            if (!conversationsResult.isSuccess) {
+                peerLookupError = "Call details couldn't load: ${conversationsResult.errorMessage}"
+            } else {
+                val list = conversationsResult.json?.optJSONArray("conversations")
+                var found = false
+                for (index in 0 until (list?.length() ?: 0)) {
+                    val item = list?.optJSONObject(index) ?: continue
+                    if (item.optString("id") == conversationId) {
+                        found = true
+                        isGroup = item.optBoolean("is_group", false)
+                        peerId = item.optString("peer_id")
+                        if (!isGroup && peerId.isBlank()) {
+                            peerLookupError = "The other participant couldn't be identified, so calling is unavailable."
+                        }
+                        break
+                    }
+                }
+                if (!found) peerLookupError = "This conversation is no longer available. Refresh your chats and try again."
             }
+        } catch (error: Exception) {
+            peerLookupError = error.message ?: "Call details couldn't load. Try again."
         }
     }
 
@@ -1484,6 +1506,13 @@ private fun ConversationDetail(
     LaunchedEffect(conversationId) { loadMessages() }
 
     Column(Modifier.fillMaxSize().background(OwlCanvas)) {
+        if (peerLookupError != null) {
+            Text(peerLookupError!!, color = Color(0xFFB94B43), fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 6.dp))
+        } else if (isGroup) {
+            Text("Voice and video calls are unavailable in group conversations.", color = OwlMuted, fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 6.dp))
+        }
         Surface(color = Color.White, shadowElevation = 1.dp) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1500,11 +1529,11 @@ private fun ConversationDetail(
                     Text(title, color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
                     Text("HangOwler conversation", color = OwlMuted, fontSize = 11.sp)
                 }
-                IconButton(enabled = peerId.isNotBlank(), onClick = {
+                IconButton(enabled = peerId.isNotBlank() && !isGroup, onClick = {
                     callEngine.prepareOutgoing(false)
                     callPermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
                 }) { Icon(Icons.Filled.Call, contentDescription = "Start audio call", tint = OwlPurple) }
-                IconButton(enabled = peerId.isNotBlank(), onClick = {
+                IconButton(enabled = peerId.isNotBlank() && !isGroup, onClick = {
                     callEngine.prepareOutgoing(true)
                     callPermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA))
                 }) { Icon(Icons.Filled.VideoCall, contentDescription = "Start video call", tint = OwlPurple) }
