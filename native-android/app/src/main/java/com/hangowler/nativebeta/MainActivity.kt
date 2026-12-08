@@ -537,7 +537,7 @@ private fun appText(key: String, language: AppLanguage): String {
         )
         else -> emptyMap()
     }
-    return additional[key] ?: t[key]?.get(AppLanguage.entries.indexOf(language)) ?: key
+    return additional[key] ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
 }
 private enum class Destination(val label: String) {
     Chats("Chats"), Calls("Calls"), Contacts("Contacts"), Settings("Settings"), Profile("Profile")
