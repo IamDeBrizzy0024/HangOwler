@@ -410,6 +410,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
     var newTitle by remember { mutableStateOf("") }
     var newUsername by remember { mutableStateOf("") }
     var newDescription by remember { mutableStateOf("") }
+    var newChannelPublic by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
 
     val reloadChannels: () -> Unit = {
@@ -582,17 +583,24 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                     OutlinedTextField(newTitle, { newTitle = it }, label = { Text("Channel name") }, singleLine = true)
                     OutlinedTextField(newUsername, { newUsername = it.trim().removePrefix("@") }, label = { Text("Channel username") }, singleLine = true, leadingIcon = { Text("@") })
                     OutlinedTextField(newDescription, { newDescription = it }, label = { Text("Description") }, minLines = 2, maxLines = 3)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Public channel", color = OwlInk, fontWeight = FontWeight.SemiBold)
+                            Text(if (newChannelPublic) "Anyone can discover and follow" else "Only invited people can join", color = OwlMuted, fontSize = 11.sp)
+                        }
+                        Switch(checked = newChannelPublic, onCheckedChange = { newChannelPublic = it })
+                    }
                 }
             },
             confirmButton = {
                 TextButton(enabled = newTitle.trim().length in 2..60 && newUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
                     scope.launch {
                         busy = true
-                        val created = api.createChannel(newTitle.trim(), newUsername, newDescription.trim(), true)
+                        val created = api.createChannel(newTitle.trim(), newUsername, newDescription.trim(), newChannelPublic)
                         busy = false
                         if (created.isSuccess) {
                             showCreate = false
-                            newTitle = ""; newUsername = ""; newDescription = ""
+                            newTitle = ""; newUsername = ""; newDescription = ""; newChannelPublic = true
                             reloadChannels()
                         } else actionError = created.errorMessage
                     }
