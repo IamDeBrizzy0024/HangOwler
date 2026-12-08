@@ -2,7 +2,7 @@
 
 **Branch:** `native-android-migration`  
 **Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
-**Current implementation head at this update:** `c6991aaa2ca4adec2bf54885a4c75c886eb02bd4`  
+**Current implementation head at this update:** `752fbb3a8b6ad965d8f65bb9679deae0630456a2`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
@@ -83,7 +83,7 @@ No build, automated test, emulator/device run, APK, deployment, merge or release
 
 ## Language UI audit — 8 December 2026
 
-**Result: FAIL — language selection and app-wide localization are not implemented in the native Compose branch.** This is a source inspection, not a runtime language-switch test.
+**Initial result: FAIL — native Compose UI was English-only.** The following partial implementation was subsequently committed. This remains an incomplete, source-only localization effort and has not been built or runtime-tested.
 
 ### Required product languages
 - English
@@ -93,42 +93,44 @@ No build, automated test, emulator/device run, APK, deployment, merge or release
 - Portuguese
 - Spanish
 
-### Findings
-| Check | Result | Evidence / impact |
+### Implementation now present
+- Added a six-option language model with each language displayed in its native name.
+- Added a Settings language picker.
+- Persists the selected language in app-private SharedPreferences and restores it on app startup.
+- Applies an Arabic right-to-left layout direction to the NativePage content.
+- Added translations for the five bottom-navigation labels, language selector copy, primary screen headings/subheadings, and selected Settings labels/copy.
+- The language choice is app-specific; it does not alter the device-wide Android language.
+
+### Remaining failures
+| Check | Status | Remaining work |
 |---|---|---|
-| Language selector in Settings | Missing | No language selector or locale-setting control was found in the native Settings UI. |
-| Language selector during signup/login | Missing | `NativeAuthPanel` contains fixed English copy; no language choice is present. |
-| Saved language preference | Missing | No app language preference or locale persistence was found. A restart would not restore a user-selected app language because no such setting exists. |
-| Shared translation system | Missing | No translation catalog, Android string resources, `stringResource` usage, or equivalent locale-key lookup was found in the inspected native module. |
-| Navigation and tab labels | English-only | Visible labels are authored directly in Compose rather than resolved from a selected locale. |
-| Chats and conversations | English-only | Screen labels, actions, menus, message-state copy and empty/error feedback are hardcoded in the Compose UI. |
-| Calls and call history | English-only | Call controls, phases, permission/error copy and history labels use English literals. |
-| Contacts and groups | English-only | Search, invitations, group creation, validation and empty/error messages use English literals. |
-| Channels | English-only | Discovery, follow/leave, invite and publishing flows use English literals. |
-| Profile and Settings | English-only | Profile fields, privacy controls, blocked-user actions and settings explanations use English literals. |
-| Errors and verification flows | English-only | Firebase/API error mapping in `HangOwlerApi.kt` returns English messages; signup/login/verification/reset copy is also fixed English. |
-| Arabic RTL | Missing | No locale-driven `LayoutDirection.Rtl` or RTL-aware layout behavior was found. Arabic text support alone would not correctly mirror the interface. |
-| Dates, numbers and pluralization | Not localized | Call history date formatting uses device-default formatting, but there is no app-locale formatting policy, localized plural handling or language-aware number/date strategy. |
-| Accessibility / font expansion | Not verified | No six-language text expansion, Arabic shaping, dynamic font-scale or screen-reader pass has been run. |
+| Complete English catalog | Partial | Centralize all user-facing strings and remove literals across every screen and state. |
+| Kiswahili | Partial | Only selected navigation, headings and Settings copy translated. |
+| French | Partial | Only selected navigation, headings and Settings copy translated. |
+| Arabic | Partial | Selected strings translated and NativePage RTL direction applied; bottom navigation, dialogs, nested flows and mixed-direction text need review. |
+| Portuguese | Partial | Only selected navigation, headings and Settings copy translated. |
+| Spanish | Partial | Only selected navigation, headings and Settings copy translated. |
+| Signup / login / username setup | Not localized | Authentication panels and validation/error strings remain English. |
+| Conversation / message actions | Not localized | Message content is user-generated; all UI labels, menus, statuses and errors still need translation. |
+| Calls / call history | Not localized | Call phases, permissions, controls and history copy remain English. |
+| Contacts / groups | Not localized | Search, invitations, validation, group management and empty/error states remain English. |
+| Channels | Partial | Only primary header actions/headings have translations; the channel workflow remains mostly English. |
+| Profile | Not localized | Profile fields, presence, validation and save states remain English. |
+| Settings | Partial | Language, Privacy, Blocked users and Account headings plus selected descriptions/actions are translated; remaining settings and feedback strings are English. |
+| Errors / loading / empty / success / offline states | Not localized | Dynamic API/Firebase errors and most state messages remain English. |
+| Dates, numbers and pluralization | Not localized | Locale-aware formatting and plural rules are not implemented. |
+| Accessibility / font expansion | Not verified | No translated UI accessibility or text-expansion pass has been performed. |
 
-### Required implementation before this area can pass
-1. Introduce one centralized localization system with stable translation keys; remove user-facing hardcoded strings from all Compose screens and API error presentation.
-2. Add the six required complete translation catalogs, including validation, permissions, dialogs, menus, empty/loading/error/success/offline states and call states. Do not silently fall back to English for missing required strings in a release build.
-3. Add a language picker to onboarding and Settings. It must immediately update the entire UI, not only the selector label.
-4. Persist the selected app language independently of the Android system language, restore it at startup, and apply it consistently after process death/relaunch.
-5. Apply true RTL layout direction for Arabic, including navigation order, alignment, icons that imply direction, message layout and dialogs; verify mixed Arabic/Latin usernames, email addresses and numbers.
-6. Localize dates, numbers, plurals, accessibility labels and validation/error messages. Keep usernames, emails, user-generated messages and other user content unchanged.
-7. Add coverage for every screen and state in all six languages, including long translated text, small screens, font scaling, keyboard behavior and screen readers.
+### Required implementation before language acceptance
+1. Move translations into a maintainable resource/catalog system with stable keys and completeness checks.
+2. Translate every screen and interaction, including signup, verification, password reset, conversations, message actions, calls, contacts, groups, channels, profile and all Settings states.
+3. Translate every validation, permission, network, server, loading, empty, success, retry and confirmation message.
+4. Apply Arabic RTL consistently to navigation, all pages, dialogs, menus, message layout and directional icons; verify mixed Arabic/Latin usernames and email addresses.
+5. Localize date/number/plural formatting and accessibility labels.
+6. Verify language persistence after process death and app relaunch.
+7. Build and test all six languages on small screens, with font scaling, keyboard behavior and screen readers.
 
-### Current language acceptance status
-- English: UI text exists, but not through a localization system.
-- Kiswahili: not implemented.
-- French: not implemented.
-- Arabic: not implemented; RTL not implemented.
-- Portuguese: not implemented.
-- Spanish: not implemented.
-
-No localization source changes were made in this audit commit. The next implementation should establish the translation architecture before translating individual screens, so language switching cannot become a partial or label-only feature.
+**Acceptance status: FAIL / PARTIAL IMPLEMENTATION.** A language picker and partial translations now exist, but changing language does not yet translate the entire app. Do not present this feature as complete or passed.
 
 ## Priority defects to address
 
