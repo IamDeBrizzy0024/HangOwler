@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,6 +20,9 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Person
@@ -230,7 +234,7 @@ private fun NativePage(
                 }
             }
             Destination.Calls -> EmptyPanel("Your call space", "Call history will appear here when native call history is connected and verified.")
-            Destination.Contacts -> EmptyPanel("Your people, together", "Contact discovery, HangOwler-user matching and invitations are being integrated with the native contacts experience.")
+            Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true, openConversation)
             Destination.Settings -> EmptyPanel("Your HangOwler settings", "Notification sounds, owl-hoots, privacy, appearance and app-update controls will be added here as their Android integrations are implemented.")
             Destination.Profile -> ProfilePanel(account, refresh, loading)
         }
@@ -509,5 +513,148 @@ private fun ConversationDetail(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun ContactsPanel(
+    api: HangOwlerApi,
+    signedIn: Boolean,
+    openConversation: (String, String) -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf<ApiResult?>(null) }
+    var searching by remember { mutableStateOf(false) }
+    var creatingGroup by remember { mutableStateOf(false) }
+    var groupTitle by remember { mutableStateOf("") }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    val search: () -> Unit = {
+        if (query.trim().length >= 2) {
+            scope.launch {
+                searching = true
+                actionError = null
+                result = api.searchUsers(query.trim())
+                searching = false
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                shape = RoundedCornerShape(18.dp),
+                placeholder = { Text("Search by username", fontSize = 13.sp) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = OwlMuted) }
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = search, enabled = signedIn && query.trim().length >= 2 && !searching,
+                shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+                if (searching) CircularProgressIndicator(Modifier.size(17.dp), color = Color.White, strokeWidth = 2.dp)
+                else Text("Find")
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = { creatingGroup = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Icon(Icons.Filled.GroupAdd, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Create a group")
+        }
+        if (!signedIn) {
+            Spacer(Modifier.height(12.dp))
+            EmptyPanel("Sign in to find people", "Your contacts and HangOwler user search will appear after you sign in.")
+        } else if (result == null) {
+            Spacer(Modifier.height(22.dp))
+            EmptyPanel("Find your people", "Search by a public HangOwler username. Email addresses are never used as public usernames.")
+        } else if (result?.isSuccess != true) {
+            ErrorPanel("Search failed", result?.errorMessage ?: "Try again.", search)
+        } else {
+            val array = result?.json?.optJSONArray("users")
+                ?: result?.json?.optJSONArray("results")
+            if (array == null || array.length() == 0) {
+                Spacer(Modifier.height(20.dp))
+                EmptyPanel("No users found", "Try another username. Only discoverable HangOwler accounts appear here.")
+            } else {
+                val users = remember(result?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
+                Text("HANGOWLER USERS", color = OwlMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+                    modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 9.dp))
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    items(users) { user ->
+                        val username = user.optString("username").ifBlank { user.optString("publicUsername") }
+                        val displayName = user.optString("displayName").ifBlank { username.ifBlank { "HangOwler user" } }
+                        Surface(color = Color.White, shape = RoundedCornerShape(18.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+                            Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(44.dp).clip(CircleShape).background(OwlLilac), contentAlignment = Alignment.Center) {
+                                    Text(displayName.take(1).uppercase(), color = OwlPurple, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.width(11.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(displayName, color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text("@$username", color = OwlMuted, fontSize = 12.sp)
+                                }
+                                IconButton(enabled = !busy && username.isNotBlank(), onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        val created = api.createConversation(username, false)
+                                        busy = false
+                                        if (created.isSuccess) {
+                                            val conversation = created.json?.optJSONObject("conversation")
+                                            val id = conversation?.optString("id").orEmpty()
+                                            if (id.isNotBlank()) openConversation(id, displayName)
+                                            else actionError = "Chat created, but its conversation ID was missing."
+                                        } else actionError = created.errorMessage
+                                    }
+                                }) { Icon(Icons.Filled.Chat, contentDescription = "Message $displayName", tint = OwlPurple) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        actionError?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp)) }
+    }
+
+    if (creatingGroup) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) creatingGroup = false },
+            title = { Text("Create a group", color = OwlInk, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Choose a group name. You can invite members after creating it. Groups support up to 250 participants.", color = OwlMuted, fontSize = 13.sp)
+                    OutlinedTextField(value = groupTitle, onValueChange = { groupTitle = it },
+                        singleLine = true, label = { Text("Group name") }, shape = RoundedCornerShape(14.dp))
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = groupTitle.trim().isNotEmpty() && !busy, onClick = {
+                    scope.launch {
+                        busy = true
+                        val created = api.createConversation(groupTitle.trim(), true)
+                        busy = false
+                        if (created.isSuccess) {
+                            val conversation = created.json?.optJSONObject("conversation")
+                            val id = conversation?.optString("id").orEmpty()
+                            if (id.isNotBlank()) {
+                                creatingGroup = false
+                                openConversation(id, groupTitle.trim())
+                            } else actionError = "Group created, but its ID was missing."
+                        } else actionError = created.errorMessage
+                    }
+                }) { Text(if (busy) "Creating…" else "Create", color = OwlPurple) }
+            },
+            dismissButton = { TextButton(onClick = { creatingGroup = false }) { Text("Cancel", color = OwlMuted) } }
+        )
     }
 }
