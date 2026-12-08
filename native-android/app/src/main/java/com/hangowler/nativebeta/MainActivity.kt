@@ -14,6 +14,12 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Intent
+import androidx.core.content.FileProvider
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -3057,8 +3063,46 @@ private fun ConversationDetail(
                                                     Text(message.optString("attachment_name"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                                                 }
                                             }
-                                        } else if (message.optString("attachment_data_url").isNotBlank()) {
-                                            Text(bubbleText, color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
+                                        } else if (audioData.startsWith("data:image/")) {
+                                            val previewBitmap = remember(audioData) {
+                                                runCatching {
+                                                    val bytes = Base64.decode(audioData.substringAfter(",", ""), Base64.DEFAULT)
+                                                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                                                }.getOrNull()
+                                            }
+                                            if (previewBitmap != null) {
+                                                Image(bitmap = previewBitmap, contentDescription = message.optString("attachment_name"),
+                                                    modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(12.dp)),
+                                                    contentScale = ContentScale.Fit)
+                                                Text(message.optString("attachment_name"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                            } else {
+                                                Text(message.optString("attachment_name").ifBlank { "Attachment" }, color = LocalOwlPalette.current.ink, fontSize = 13.sp)
+                                            }
+                                        } else if (audioData.isNotBlank()) {
+                                            val attachmentMime = audioData.substringAfter("data:", "").substringBefore(";")
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Icon(Icons.Filled.AttachFile, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(message.optString("attachment_name").ifBlank { "Attachment" }, color = LocalOwlPalette.current.ink, fontSize = 12.sp, maxLines = 2)
+                                                    Text(attachmentMime, color = LocalOwlPalette.current.muted, fontSize = 9.sp)
+                                                }
+                                                TextButton(onClick = {
+                                                    scope.launch {
+                                                        try {
+                                                            val bytes = Base64.decode(audioData.substringAfter(",", ""), Base64.DEFAULT)
+                                                            val safeName = message.optString("attachment_name").substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_").take(100).ifBlank { "attachment" }
+                                                            val file = withContext(Dispatchers.IO) {
+                                                                File(context.cacheDir, "shared-" + message.optString("id") + "-" + safeName).apply { writeBytes(bytes) }
+                                                            }
+                                                            val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+                                                            val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, attachmentMime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                            context.startActivity(Intent.createChooser(intent, "Open attachment"))
+                                                        } catch (cause: Exception) {
+                                                            sendError = "Could not open this attachment. Install a compatible app and try again."
+                                                        }
+                                                    }
+                                                }) { Text("Open", color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
+                                            }
                                         } else {
                                             Text(bubbleText, color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
                                         }
