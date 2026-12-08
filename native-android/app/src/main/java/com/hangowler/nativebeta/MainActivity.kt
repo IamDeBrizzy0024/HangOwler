@@ -719,6 +719,15 @@ private fun appText(key: String, language: AppLanguage): String {
         "Something went wrong. Please try again." to listOf("Something went wrong. Please try again.", "Hitilafu imetokea. Tafadhali jaribu tena.", "Une erreur s’est produite. Veuillez réessayer.", "حدث خطأ ما. يُرجى المحاولة مرة أخرى.", "Ocorreu um erro. Tente novamente.", "Algo salió mal. Inténtalo de nuevo.", "发生错误，请重试。", "發生錯誤，請再試一次。", "문제가 발생했습니다. 다시 시도해 주세요.", "問題が発生しました。もう一度お試しください。"),
         "OPEN" to listOf("OPEN", "FUNGUA", "OUVRIR", "فتح", "ABRIR", "ABRIR", "打开", "開啟", "열기", "開く"),
         "Archived" to listOf("Archived", "Yaliyohifadhiwa", "Archivées", "المؤرشفة", "Arquivadas", "Archivados", "已归档", "已封存", "보관됨", "アーカイブ"),
+        "Favorites" to listOf("Favorites", "Vipendwa", "Favoris", "المفضلة", "Favoritos", "Favoritos", "收藏", "收藏", "즐겨찾기", "お気に入り"),
+        "Folder" to listOf("Folder", "Folda", "Dossier", "مجلد", "Pasta", "Carpeta", "文件夹", "資料夾", "폴더", "フォルダー"),
+        "Chat folder" to listOf("Chat folder", "Folda la mazungumzo", "Dossier de discussion", "مجلد المحادثة", "Pasta de conversa", "Carpeta de chat", "聊天文件夹", "聊天資料夾", "채팅 폴더", "チャットフォルダー"),
+        "Folder name" to listOf("Folder name", "Jina la folda", "Nom du dossier", "اسم المجلد", "Nome da pasta", "Nombre de carpeta", "文件夹名称", "資料夾名稱", "폴더 이름", "フォルダー名"),
+        "All folders" to listOf("All folders", "Folda zote", "Tous les dossiers", "كل المجلدات", "Todas as pastas", "Todas las carpetas", "所有文件夹", "所有資料夾", "모든 폴더", "すべてのフォルダー"),
+        "Remove folder" to listOf("Remove folder", "Ondoa folda", "Supprimer le dossier", "إزالة المجلد", "Remover pasta", "Quitar carpeta", "移除文件夹", "移除資料夾", "폴더 삭제", "フォルダーを削除"),
+        "Save" to listOf("Save", "Hifadhi", "Enregistrer", "حفظ", "Guardar", "Guardar", "保存", "儲存", "저장", "保存"),
+        "e.g. Work, Family" to listOf("e.g. Work, Family", "mf. Kazi, Familia", "ex. Travail, Famille", "مثلاً العمل، العائلة", "ex. Trabalho, Família", "ej. Trabajo, Familia", "例如：工作、家庭", "例如：工作、家庭", "예: 직장, 가족", "例：仕事、家族"),
+
         "ARCHIVED" to listOf("ARCHIVED", "YALIYOHIFADHIWA", "ARCHIVÉES", "المؤرشفة", "ARQUIVADAS", "ARCHIVADOS", "已归档", "已封存", "보관됨", "アーカイブ"),
         "Back to chats" to listOf("Back to chats", "Rudi kwenye mazungumzo", "Retour aux discussions", "العودة إلى المحادثات", "Voltar às conversas", "Volver a chats", "返回聊天", "返回聊天", "채팅으로 돌아가기", "チャットに戻る"),
         "Archive" to listOf("Archive", "Hifadhi", "Archiver", "أرشفة", "Arquivar", "Archivar", "归档", "封存", "보관", "アーカイブする"),
@@ -2091,131 +2100,182 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
 private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversation: (String, String) -> Unit) {
     val list = result?.json?.optJSONArray("conversations")
     val scope = rememberCoroutineScope()
-    var preferences by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    var preferences by remember { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
     var showArchived by remember { mutableStateOf(false) }
+    var favoritesOnly by remember { mutableStateOf(false) }
+    var selectedFolder by remember { mutableStateOf<String?>(null) }
+    var folderDialogConversation by remember { mutableStateOf<String?>(null) }
+    var folderDraft by remember { mutableStateOf("") }
     LaunchedEffect(api) {
         val loaded = api.conversationPreferences()
         if (loaded.isSuccess) {
             val prefs = loaded.json?.optJSONArray("prefs")
             preferences = if (prefs == null) emptyMap() else (0 until prefs.length()).mapNotNull { index ->
-                prefs.optJSONObject(index)?.let { it.optString("conversationId") to it.optBoolean("archived") }
+                prefs.optJSONObject(index)?.let { it.optString("conversationId") to it }
             }.toMap()
         }
     }
     val conversations = remember(result?.raw) {
         if (list == null) emptyList() else (0 until list.length()).mapNotNull { index -> list.optJSONObject(index) }
     }
+    val folders = remember(preferences) { preferences.values.mapNotNull { it.optString("folderName").takeIf(String::isNotBlank) }.distinct().sorted() }
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("All") }
-    val visible = remember(conversations, query, filter, preferences, showArchived) {
+    val visible = remember(conversations, query, filter, preferences, showArchived, favoritesOnly, selectedFolder) {
         conversations.filter { item ->
+            val id = item.optString("id")
+            val pref = preferences[id]
             val isGroup = item.optBoolean("is_group", false)
-            val isArchived = preferences[item.optString("id")] == true
-            val matchesFilter = when (filter) {
+            val isArchived = pref?.optBoolean("archived") == true
+            val matchesType = when (filter) {
                 "Private" -> !isGroup
                 "Groups" -> isGroup
                 else -> true
-            } && (isArchived == showArchived)
-            val searchable = listOf(
-                item.optString("title"),
-                item.optString("last_message"),
-                item.optString("username")
-            ).joinToString(" ").lowercase()
-            matchesFilter && (query.isBlank() || searchable.contains(query.trim().lowercase()))
+            }
+            val matchesFolder = selectedFolder == null || pref?.optString("folderName") == selectedFolder
+            val searchable = listOf(item.optString("title"), item.optString("last_message"), item.optString("username")).joinToString(" ").lowercase()
+            matchesType && (isArchived == showArchived) && (!favoritesOnly || pref?.optBoolean("isFavorite") == true) &&
+                matchesFolder && (query.isBlank() || searchable.contains(query.trim().lowercase()))
         }
     }
-
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText("Search chats", LocalAppLanguage.current), tint = LocalOwlPalette.current.muted) },
             placeholder = { Text(appText("Search chats", LocalAppLanguage.current), fontSize = 13.sp) },
-            trailingIcon = {
-                if (query.isNotBlank()) TextButton(onClick = { query = "" }) {
-                    Text(appText("Clear", LocalAppLanguage.current), fontSize = 11.sp)
-                }
-            },
+            trailingIcon = { if (query.isNotBlank()) TextButton(onClick = { query = "" }) { Text(appText("Clear", LocalAppLanguage.current), fontSize = 11.sp) } },
             shape = RoundedCornerShape(18.dp)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (if (showArchived) listOf("Archived") else listOf("All", "Private", "Groups")).forEach { option ->
-                FilterChip(
-                    selected = filter == option,
-                    onClick = { filter = option },
-                    label = { Text(appText(option, LocalAppLanguage.current), fontSize = 12.sp) },
-                    shape = CircleShape
-                )
+            (if (showArchived) listOf("Archived") else listOf("All", "Private", "Groups", "Favorites")).forEach { option ->
+                FilterChip(selected = if (option == "Favorites") favoritesOnly else filter == option,
+                    onClick = { if (option == "Favorites") favoritesOnly = !favoritesOnly else { filter = option; if (option != "Archived") favoritesOnly = false } },
+                    label = { Text(appText(option, LocalAppLanguage.current), fontSize = 12.sp) }, shape = CircleShape)
+            }
+        }
+        if (!showArchived && folders.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = selectedFolder == null, onClick = { selectedFolder = null }, label = { Text(appText("All folders", LocalAppLanguage.current), fontSize = 11.sp) }, shape = CircleShape)
+                folders.forEach { folder ->
+                    FilterChip(selected = selectedFolder == folder, onClick = { selectedFolder = if (selectedFolder == folder) null else folder },
+                        label = { Text(folder, fontSize = 11.sp) }, shape = CircleShape)
+                }
             }
         }
         when {
             conversations.isEmpty() -> EmptyPanel(appText("It’s quiet in here", LocalAppLanguage.current), appText("Your conversations will show up here. Find someone in Contacts to start a chat.", LocalAppLanguage.current))
             visible.isEmpty() -> EmptyPanel(appText(if (showArchived) "No archived chats" else "No chats match your search", LocalAppLanguage.current), appText(if (showArchived) "Archived conversations will appear here." else "Try another name or switch the chat filter.", LocalAppLanguage.current))
-            else -> LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            else -> LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(appText(if (showArchived) "ARCHIVED" else "RECENT", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.weight(1f).padding(start = 4.dp, bottom = 3.dp))
-                        TextButton(onClick = { showArchived = !showArchived; filter = "All" }) {
+                        Text(appText(if (showArchived) "ARCHIVED" else if (favoritesOnly) "FAVORITES" else selectedFolder ?: "RECENT", LocalAppLanguage.current),
+                            color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp,
+                            modifier = Modifier.weight(1f).padding(start = 4.dp, bottom = 3.dp))
+                        TextButton(onClick = { showArchived = !showArchived; filter = "All"; favoritesOnly = false; selectedFolder = null }) {
                             Text(appText(if (showArchived) "Back to chats" else "Archived", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
                         }
                     }
                 }
                 items(visible, key = { it.optString("id") }) { item ->
                     val id = item.optString("id")
-                    val archived = preferences[id] == true
-                    ConversationRow(item, openConversation, archived) {
-                        scope.launch {
-                            val saved = api.updateConversationPreferences(id, archived = !archived)
-                            if (saved.isSuccess) preferences = preferences + (id to !archived)
-                        }
-                    }
+                    val pref = preferences[id]
+                    val archived = pref?.optBoolean("archived") == true
+                    val favorite = pref?.optBoolean("isFavorite") == true
+                    val folder = pref?.optString("folderName")?.takeIf(String::isNotBlank)
+                    ConversationRow(item, openConversation, archived, favorite, folder,
+                        onArchive = {
+                            scope.launch {
+                                val saved = api.updateConversationPreferences(id, archived = !archived)
+                                if (saved.isSuccess) preferences = preferences + (id to ((preferences[id] ?: JSONObject()).put("conversationId", id).put("archived", !archived)))
+                            }
+                        },
+                        onFavorite = {
+                            scope.launch {
+                                val saved = api.updateConversationPreferences(id, isFavorite = !favorite)
+                                if (saved.isSuccess) preferences = preferences + (id to ((preferences[id] ?: JSONObject()).put("conversationId", id).put("isFavorite", !favorite)))
+                            }
+                        },
+                        onFolder = { folderDialogConversation = id; folderDraft = folder.orEmpty() }
+                    )
                 }
             }
         }
     }
+    if (folderDialogConversation != null) {
+        val id = folderDialogConversation!!
+        AlertDialog(
+            onDismissRequest = { folderDialogConversation = null },
+            title = { Text(appText("Chat folder", LocalAppLanguage.current)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = folderDraft, onValueChange = { folderDraft = it.take(32) }, singleLine = true,
+                        label = { Text(appText("Folder name", LocalAppLanguage.current)) },
+                        placeholder = { Text(appText("e.g. Work, Family", LocalAppLanguage.current)) })
+                    if (preferences[id]?.optString("folderName").isNullOrBlank().not()) {
+                        TextButton(onClick = { folderDraft = "" }) { Text(appText("Remove folder", LocalAppLanguage.current)) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        val name = folderDraft.trim()
+                        val saved = api.updateConversationPreferences(id, folderName = name.ifBlank { null }, clearFolder = name.isBlank())
+                        if (saved.isSuccess) {
+                            val updated = (preferences[id] ?: JSONObject()).put("conversationId", id)
+                            if (name.isBlank()) updated.put("folderName", JSONObject.NULL) else updated.put("folderName", name)
+                            preferences = preferences + (id to updated)
+                        }
+                        folderDialogConversation = null
+                    }
+                }) { Text(appText("Save", LocalAppLanguage.current)) }
+            },
+            dismissButton = { TextButton(onClick = { folderDialogConversation = null }) { Text(appText("Cancel", LocalAppLanguage.current)) } }
+        )
+    }
 }
 
 @Composable
-private fun ConversationRow(item: JSONObject, openConversation: (String, String) -> Unit, archived: Boolean, onArchive: () -> Unit) {
+private fun ConversationRow(
+    item: JSONObject,
+    openConversation: (String, String) -> Unit,
+    archived: Boolean,
+    favorite: Boolean,
+    folder: String?,
+    onArchive: () -> Unit,
+    onFavorite: () -> Unit,
+    onFolder: () -> Unit
+) {
     val title = item.optString("title").ifBlank { "Conversation" }
     val preview = item.optString("last_message").ifBlank { "No messages yet" }
     val isGroup = item.optBoolean("is_group", false)
-    Surface(
-        color = LocalOwlPalette.current.surface,
-        shape = RoundedCornerShape(23.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
-        shadowElevation = 1.dp
-    ) {
-        Row(
-            Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 15.dp, vertical = 15.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(LocalOwlPalette.current.lilac),
-                contentAlignment = Alignment.Center
-            ) {
+    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(23.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line), shadowElevation = 1.dp) {
+        Row(Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 12.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(17.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
                 Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, color = LocalOwlPalette.current.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-                    if (isGroup) {
-                        Spacer(Modifier.width(6.dp))
-                        Text(appText("GROUP", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                    Text(title, color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                    if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 13.sp)
+                    if (isGroup) Text(appText("GROUP", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(folder ?: preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onFavorite, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
+                        Text(if (favorite) "★" else "☆", color = LocalOwlPalette.current.primary, fontSize = 15.sp)
+                    }
+                    TextButton(onClick = onFolder, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
+                        Text(appText("Folder", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp)
+                    }
+                    TextButton(onClick = onArchive, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
+                        Text(appText(if (archived) "Unarchive" else "Archive", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp)
                     }
                 }
-                Spacer(Modifier.height(4.dp))
-                Text(preview, color = LocalOwlPalette.current.muted, fontSize = 12.sp, maxLines = 1)
-            }
-            TextButton(onClick = onArchive) {
-                Text(appText(if (archived) "Unarchive" else "Archive", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 10.sp)
             }
         }
     }
