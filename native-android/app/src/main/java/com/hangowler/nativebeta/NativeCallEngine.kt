@@ -37,6 +37,10 @@ class NativeCallEngine(
     private val app = context.applicationContext
     private val _state = MutableStateFlow(NativeCallState())
     val state: StateFlow<NativeCallState> = _state
+    private val _remoteVideoTrack = MutableStateFlow<VideoTrack?>(null)
+    val remoteVideoTrack: StateFlow<VideoTrack?> = _remoteVideoTrack
+    val localVideoTrack: VideoTrack? get() = localVideo
+    val eglContext: EglBase.Context? get() = egl?.eglBaseContext
     private val http = OkHttpClient.Builder()
         .pingInterval(25, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
@@ -210,12 +214,20 @@ class NativeCallEngine(
                 sendSignal(signal)
             }
             override fun onIceCandidatesRemoved(candidates: Array<IceCandidate>) {}
-            override fun onAddStream(stream: MediaStream) {}
-            override fun onRemoveStream(stream: MediaStream) {}
+            override fun onAddStream(stream: MediaStream) {
+                _remoteVideoTrack.value = stream.videoTracks.firstOrNull()
+            }
+            override fun onRemoveStream(stream: MediaStream) {
+                _remoteVideoTrack.value = null
+            }
             override fun onDataChannel(channel: DataChannel) {}
             override fun onRenegotiationNeeded() {}
-            override fun onAddTrack(receiver: RtpReceiver, streams: Array<MediaStream>) {}
-            override fun onTrack(transceiver: RtpTransceiver) {}
+            override fun onAddTrack(receiver: RtpReceiver, streams: Array<MediaStream>) {
+                (receiver.track() as? VideoTrack)?.let { _remoteVideoTrack.value = it }
+            }
+            override fun onTrack(transceiver: RtpTransceiver) {
+                (transceiver.receiver.track() as? VideoTrack)?.let { _remoteVideoTrack.value = it }
+            }
         })
         localStream?.audioTracks?.forEach { pc?.addTrack(it, listOf("hangowler-local")) }
         localStream?.videoTracks?.forEach { pc?.addTrack(it, listOf("hangowler-local")) }
@@ -412,6 +424,7 @@ class NativeCallEngine(
         pc?.close(); pc?.dispose(); pc = null
         localVideoSource?.dispose(); localVideoSource = null
         cameraHelper?.dispose(); cameraHelper = null
+        _remoteVideoTrack.value = null
         localStream = null; localAudio = null; localVideo = null; capturer = null
         cameraEnumerator = null; activeCameraName = null
         pendingCandidates.clear(); pendingOffer = null
