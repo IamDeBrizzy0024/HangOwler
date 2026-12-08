@@ -54,6 +54,8 @@ The following changes have been committed to this branch since the initial audit
 - WebRTC engine now exposes remote/local video tracks and the Calls screen renders both with native SurfaceViewRenderer tiles; this remains unbuilt and untested.
 - Added consent-first location-sharing UI: request permission, approve/decline incoming requests, explicitly publish current location after Android runtime permission, inspect active shares, and stop sharing. Worker-side recipient approval remains the final enforcement.
 - Added Channels discovery/create/follow/leave screens, channel posts and publishing, and username-based channel invitations using the existing API.
+- Made the Calls screen and local call history vertically scrollable as one page so controls are not clipped below the fold.
+- Masked password input by default with a show/hide control and configured email/password-specific keyboards.
 - Made sign-in, username setup, Settings and Profile content vertically scrollable on smaller screens.
 - Improved email/password entry with email/password keyboard types and a show/hide password control.
 - Corrected the API transport comment to reflect the existing Android Keystore-backed encrypted session-cookie persistence; Firebase refresh-token restoration is still outstanding.
