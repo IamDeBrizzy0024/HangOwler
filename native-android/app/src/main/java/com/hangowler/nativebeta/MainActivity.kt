@@ -244,12 +244,23 @@ private fun NativePage(
     api: HangOwlerApi,
     callEngine: NativeCallEngine
 ) {
-    if (account?.isSuccess == true && account?.usernameRequired == true) {
+    if (account?.isSuccess == true && account.usernameRequired) {
         UsernameSetupPanel(api, refresh)
         return
     }
-    if (account?.isUnauthorized == true && destination != Destination.Chats) {
+    // Keep every destination behind the same account/session gate. This prevents
+    // Contacts, Calls, Profile and Settings from rendering half-authenticated states.
+    if (account == null) {
+        if (loading) LoadingPanel("Getting things ready", "Connecting securely to your account…")
+        else ErrorPanel("Couldn’t load your account", loadError ?: "Check your connection and try again.", refresh)
+        return
+    }
+    if (account.isUnauthorized) {
         NativeAuthPanel(api, refresh)
+        return
+    }
+    if (!account.isSuccess) {
+        ErrorPanel("Account unavailable", account.errorMessage, refresh)
         return
     }
     if (destination == Destination.Chats && openedConversation != null) {
