@@ -240,18 +240,30 @@ class NativeCallEngine(
             try {
                 currentVideo = offer.optString("media") == "video"
                 buildMedia(currentVideo); buildPeer()
-                pc?.setRemoteDescription(observer(), SessionDescription(SessionDescription.Type.OFFER, offer.optString("sdp")))
-                flushCandidates()
-                pc?.createAnswer(object : SdpObserver {
-                    override fun onCreateSuccess(desc: SessionDescription) {
-                        pc?.setLocalDescription(observer(), desc)
-                        sendSignal(JSONObject().put("type", "answer").put("callId", callId).put("sdp", desc.description))
-                        _state.value = _state.value.copy(phase = NativeCallPhase.CONNECTING)
+                pc?.setRemoteDescription(object : SdpObserver {
+                    override fun onSetSuccess() {
+                        flushCandidates()
+                        pc?.createAnswer(object : SdpObserver {
+                            override fun onCreateSuccess(desc: SessionDescription) {
+                                pc?.setLocalDescription(object : SdpObserver {
+                                    override fun onSetSuccess() {
+                                        sendSignal(JSONObject().put("type", "answer").put("callId", callId).put("sdp", desc.description))
+                                        _state.value = _state.value.copy(phase = NativeCallPhase.CONNECTING)
+                                    }
+                                    override fun onSetFailure(error: String) { fail(error) }
+                                    override fun onCreateSuccess(desc: SessionDescription) {}
+                                    override fun onCreateFailure(error: String) {}
+                                }, desc)
+                            }
+                            override fun onSetSuccess() {}
+                            override fun onCreateFailure(error: String) { fail(error) }
+                            override fun onSetFailure(error: String) { fail(error) }
+                        }, MediaConstraints())
                     }
-                    override fun onSetSuccess() {}
-                    override fun onCreateFailure(error: String) { fail(error) }
-                    override fun onSetFailure(error: String) { fail(error) }
-                }, MediaConstraints())
+                    override fun onSetFailure(error: String) { fail("Could not apply the incoming offer: $error") }
+                    override fun onCreateSuccess(desc: SessionDescription) {}
+                    override fun onCreateFailure(error: String) {}
+                }, SessionDescription(SessionDescription.Type.OFFER, offer.optString("sdp")))
                 pendingOffer = null
             } catch (e: Exception) { fail(e.message ?: "Unable to accept call.") }
         }
@@ -274,9 +286,15 @@ class NativeCallEngine(
         if (packet.optString("conversationId") != conversationId || packet.optString("senderId") != remoteId) return
         when (type) {
             "answer" -> {
-                pc?.setRemoteDescription(observer(), SessionDescription(SessionDescription.Type.ANSWER, signal.optString("sdp")))
-                flushCandidates()
-                _state.value = _state.value.copy(phase = NativeCallPhase.CONNECTING)
+                pc?.setRemoteDescription(object : SdpObserver {
+                    override fun onSetSuccess() {
+                        flushCandidates()
+                        _state.value = _state.value.copy(phase = NativeCallPhase.CONNECTING)
+                    }
+                    override fun onSetFailure(error: String) { fail("Could not apply the remote answer: $error") }
+                    override fun onCreateSuccess(desc: SessionDescription) {}
+                    override fun onCreateFailure(error: String) {}
+                }, SessionDescription(SessionDescription.Type.ANSWER, signal.optString("sdp")))
             }
             "ice-candidate" -> {
                 val item = signal.optJSONObject("candidate") ?: return
