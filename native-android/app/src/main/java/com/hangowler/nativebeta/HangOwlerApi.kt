@@ -72,6 +72,22 @@ class HangOwlerApi(
             .put("maxParticipants", 250))
 
     suspend fun channels(): ApiResult = request("/api/channels")
+    suspend fun createChannel(title: String, username: String, description: String = "", isPublic: Boolean = true): ApiResult =
+        request("/api/channels", "POST", JSONObject().put("title", title).put("username", username)
+            .put("description", description).put("isPublic", isPublic))
+    suspend fun subscribeChannel(channelId: String): ApiResult =
+        request("/api/channels/$channelId/subscribe", "POST", JSONObject())
+    suspend fun unsubscribeChannel(channelId: String): ApiResult =
+        request("/api/channels/$channelId/subscribe", "DELETE")
+    suspend fun inviteToChannel(channelId: String, username: String): ApiResult =
+        request("/api/channels/$channelId/invites", "POST", JSONObject().put("username", username))
+    suspend fun groupMembers(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/members")
+    suspend fun inviteToGroup(conversationId: String, username: String): ApiResult =
+        request("/api/conversations/$conversationId/members", "POST", JSONObject().put("username", username))
+    suspend fun reportGroup(conversationId: String, reason: String): ApiResult =
+        request("/api/conversations/$conversationId/report", "POST", JSONObject().put("reason", reason))
+
     suspend fun groupInvites(): ApiResult = request("/api/group-invites")
     suspend fun matchContacts(emails: List<String>): ApiResult =
         request("/api/contacts/match", "POST", JSONObject().put("emails", org.json.JSONArray(emails.take(100))))
