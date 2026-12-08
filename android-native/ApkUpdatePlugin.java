@@ -2,6 +2,9 @@ package com.hangowler.beta;
 
 import android.content.Intent;
 import android.net.Uri;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.provider.Settings;
 import android.content.pm.PackageManager;
@@ -42,6 +45,7 @@ public class ApkUpdatePlugin extends Plugin {
   public void installUpdate(PluginCall call) {
     String url = call.getString("url");
     String expected = call.getString("sha256");
+    String networkPolicy = call.getString("networkPolicy", "wifi");
     if (url == null || !url.startsWith("https://") || expected == null || !expected.matches("(?i)[a-f0-9]{64}")) {
       call.reject("Invalid update URL or checksum"); return;
     }
@@ -50,6 +54,14 @@ public class ApkUpdatePlugin extends Plugin {
       settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
       getContext().startActivity(settings);
       JSObject result = new JSObject(); result.put("needsPermission", true); call.resolve(result); return;
+    }
+    if ("wifi".equals(networkPolicy)) {
+      ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+      Network active = cm == null ? null : cm.getActiveNetwork();
+      NetworkCapabilities caps = cm == null || active == null ? null : cm.getNetworkCapabilities(active);
+      if (caps == null || !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+        call.reject("Wi-Fi only is enabled. Connect to Wi-Fi before downloading this update."); return;
+      }
     }
     new Thread(() -> {
       File apk = new File(getContext().getCacheDir(), "hangowler-update.apk");
