@@ -854,23 +854,25 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                 busy = true; error = null; message = null
                                 try {
                                     if (createAccount) {
-                                        val created = api.firebaseSignUp(email, password)
+                                        val created = api.firebaseSignUp(email.trim(), password)
                                         val token = created.json?.optString("idToken").orEmpty()
                                         if (!created.isSuccess || token.isBlank()) {
-                                            error = created.errorMessage
+                                            error = created.errorMessage.ifBlank { "Account creation failed. Check your details and try again." }
                                         } else {
                                             val sent = api.sendVerificationEmail(token)
-                                            message = if (sent.isSuccess) "Verification email sent. Verify your email, then return here and sign in." else sent.errorMessage
+                                            if (sent.isSuccess) message = "Verification email sent. Verify your email, then return here and sign in."
+                                            else error = sent.errorMessage.ifBlank { "Your account was created, but the verification email couldn't be sent. Try signing in to resend it." }
                                             createAccount = false
                                         }
                                     } else {
-                                        val signed = api.firebaseSignIn(email, password)
+                                        val signed = api.firebaseSignIn(email.trim(), password)
                                         val token = signed.json?.optString("idToken").orEmpty()
                                         if (!signed.isSuccess || token.isBlank()) {
-                                            error = signed.errorMessage
+                                            error = signed.errorMessage.ifBlank { "Sign-in failed. Check your email and password." }
                                         } else if (signed.json?.optBoolean("emailVerified", false) != true) {
                                             val sent = api.sendVerificationEmail(token)
-                                            message = if (sent.isSuccess) "Your email is not verified yet. We sent another verification email. Verify it, then sign in again." else sent.errorMessage
+                                            if (sent.isSuccess) message = "Your email is not verified yet. We sent another verification email. Verify it, then sign in again."
+                                            else error = sent.errorMessage.ifBlank { "Your email is not verified and another verification email couldn't be sent." }
                                         } else {
                                             val linked = api.signInWithFirebaseIdToken(token)
                                             if (linked.isSuccess) refresh() else error = linked.errorMessage
