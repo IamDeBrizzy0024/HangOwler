@@ -29,6 +29,7 @@ from pathlib import Path
 p=Path("android/app/src/main/AndroidManifest.xml")
 s=p.read_text()
 permissions = """<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
