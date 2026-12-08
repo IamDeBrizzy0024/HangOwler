@@ -2626,7 +2626,7 @@ private fun ConversationDetail(
     }
     var attachmentDataUrl by remember { mutableStateOf<String?>(null) }
     var attachmentUri by remember(conversationId) {
-        mutableStateOf(draftPreferences.getString("attachment_upload_uri_$conversationId", null)?.let(Uri::parse))
+        mutableStateOf(draftPreferences.getString("attachment_upload_uri_$conversationId", null)?.let { Uri.parse(it) })
     }
     var attachmentProgress by remember { mutableFloatStateOf(0f) }
     var pendingAttachmentSave by remember { mutableStateOf<Pair<String, String>?>(null) }
