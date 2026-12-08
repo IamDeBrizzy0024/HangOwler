@@ -368,7 +368,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       available: false,
       provider: "cloudflare-r2",
       configured: false,
-      maxAppStorageBytes: 8 * 1024 * 1024 * 1024,
+      proposedAppStorageCapBytes: 8 * 1024 * 1024 * 1024,
       message: "Cloud file storage is not configured yet. Existing chat attachments remain unchanged."
     });
   }
