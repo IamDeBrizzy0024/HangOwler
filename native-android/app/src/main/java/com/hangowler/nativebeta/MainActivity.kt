@@ -19,6 +19,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -835,6 +836,7 @@ private fun StatePanel(title: String, body: String, loading: Boolean = false, er
 }
 
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ConversationDetail(
     conversationId: String,
@@ -851,6 +853,13 @@ private fun ConversationDetail(
     var sendError by remember { mutableStateOf<String?>(null) }
     var attachmentName by remember { mutableStateOf<String?>(null) }
     var attachmentDataUrl by remember { mutableStateOf<String?>(null) }
+    var replyToMessageId by remember { mutableStateOf<String?>(null) }
+    var replyToText by remember { mutableStateOf<String?>(null) }
+    var selectedMessage by remember { mutableStateOf<JSONObject?>(null) }
+    var messageMenuExpanded by remember { mutableStateOf(false) }
+    var editingMessageId by remember { mutableStateOf<String?>(null) }
+    var editText by remember { mutableStateOf("") }
+    var showEditDialog by remember { mutableStateOf(false) }
     var conversationMenuExpanded by remember { mutableStateOf(false) }
     var emojiMenuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -1010,16 +1019,90 @@ private fun ConversationDetail(
                         val bubbleText = message.optString("text").ifBlank { message.optString("attachment_name", "Attachment") }
                         val mine = currentUserId.isNotBlank() && message.optString("sender_id") == currentUserId
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
-                            Surface(
-                                color = if (mine) OwlLilac else Color.White,
-                                shape = RoundedCornerShape(18.dp),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine),
-                                modifier = Modifier.widthIn(max = 300.dp)
-                            ) {
-                                Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
-                                    Text(bubbleText, color = OwlInk, fontSize = 14.sp, lineHeight = 20.sp)
-                                    if (message.optString("edited_at").isNotBlank()) {
-                                        Text("Edited", color = OwlMuted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                            Box {
+                                Surface(
+                                    color = if (mine) OwlLilac else Color.White,
+                                    shape = RoundedCornerShape(18.dp),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine),
+                                    modifier = Modifier.widthIn(max = 300.dp).combinedClickable(
+                                        onClick = { },
+                                        onLongClick = {
+                                            selectedMessage = message
+                                            messageMenuExpanded = true
+                                        }
+                                    )
+                                ) {
+                                    Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
+                                        if (message.optString("reply_to_text").isNotBlank()) {
+                                            Text("Replying to: " + message.optString("reply_to_text").take(90),
+                                                color = OwlPurple, fontSize = 10.sp, maxLines = 1)
+                                        }
+                                        Text(bubbleText, color = OwlInk, fontSize = 14.sp, lineHeight = 20.sp)
+                                        if (message.optString("edited_at").isNotBlank()) {
+                                            Text("Edited", color = OwlMuted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                                        }
+                                        if (message.optString("pinned_at").isNotBlank()) {
+                                            Text("Pinned", color = OwlPurple, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                                        }
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = messageMenuExpanded && selectedMessage?.optString("id") == message.optString("id"),
+                                    onDismissRequest = { messageMenuExpanded = false; selectedMessage = null }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Reply") },
+                                        onClick = {
+                                            replyToMessageId = message.optString("id")
+                                            replyToText = bubbleText.take(100)
+                                            messageMenuExpanded = false
+                                            selectedMessage = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("React 👍") },
+                                        onClick = {
+                                            messageMenuExpanded = false
+                                            scope.launch {
+                                                val changed = api.reactToMessage(conversationId, message.optString("id"), "👍")
+                                                if (changed.isSuccess) loadMessages() else sendError = changed.errorMessage
+                                            }
+                                            selectedMessage = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (message.optString("pinned_at").isBlank()) "Pin message" else "Unpin message") },
+                                        onClick = {
+                                            messageMenuExpanded = false
+                                            scope.launch {
+                                                val changed = api.pinMessage(conversationId, message.optString("id"), message.optString("pinned_at").isBlank())
+                                                if (changed.isSuccess) loadMessages() else sendError = changed.errorMessage
+                                            }
+                                            selectedMessage = null
+                                        }
+                                    )
+                                    if (mine) {
+                                        DropdownMenuItem(
+                                            text = { Text("Edit message") },
+                                            onClick = {
+                                                editText = message.optString("text")
+                                                editingMessageId = message.optString("id")
+                                                showEditDialog = true
+                                                messageMenuExpanded = false
+                                                selectedMessage = null
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Delete message", color = MaterialTheme.colorScheme.error) },
+                                            onClick = {
+                                                messageMenuExpanded = false
+                                                scope.launch {
+                                                    val changed = api.deleteMessage(conversationId, message.optString("id"))
+                                                    if (changed.isSuccess) loadMessages() else sendError = changed.errorMessage
+                                                }
+                                                selectedMessage = null
+                                            }
+                                        )
                                     }
                                 }
                             }
@@ -1034,6 +1117,17 @@ private fun ConversationDetail(
         }
         Surface(color = Color.White, tonalElevation = 2.dp) {
             Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 10.dp, vertical = 8.dp)) {
+                if (replyToMessageId != null) {
+                    Row(Modifier.fillMaxWidth().padding(start = 6.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Replying to", color = OwlPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(replyToText.orEmpty(), color = OwlMuted, fontSize = 11.sp, maxLines = 1)
+                        }
+                        TextButton(onClick = { replyToMessageId = null; replyToText = null }) {
+                            Text("Cancel", color = OwlPurple, fontSize = 11.sp)
+                        }
+                    }
+                }
                 if (attachmentName != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp),
@@ -1085,11 +1179,13 @@ private fun ConversationDetail(
                             scope.launch {
                                 sending = true
                                 sendError = null
-                                val sent = api.sendMessage(conversationId, message, attachmentName, attachmentDataUrl)
+                                val sent = api.sendMessage(conversationId, message, attachmentName, attachmentDataUrl, replyToMessageId)
                                 if (sent.isSuccess) {
                                     draft = ""
                                     attachmentName = null
                                     attachmentDataUrl = null
+                                    replyToMessageId = null
+                                    replyToText = null
                                     loadMessages()
                                 } else sendError = sent.errorMessage
                                 sending = false
@@ -1109,6 +1205,40 @@ private fun ConversationDetail(
                 }
             }
         }
+    }
+    if (showEditDialog && editingMessageId != null) {
+        AlertDialog(
+            onDismissRequest = { showEditDialog = false; editingMessageId = null },
+            title = { Text("Edit message") },
+            text = {
+                OutlinedTextField(
+                    value = editText,
+                    onValueChange = { editText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 5
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = editText.isNotBlank(),
+                    onClick = {
+                        val id = editingMessageId!!
+                        scope.launch {
+                            val changed = api.editMessage(conversationId, id, editText.trim())
+                            if (changed.isSuccess) {
+                                showEditDialog = false
+                                editingMessageId = null
+                                loadMessages()
+                            } else sendError = changed.errorMessage
+                        }
+                    }
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDialog = false; editingMessageId = null }) { Text("Cancel") }
+            }
+        )
     }
 }
 
