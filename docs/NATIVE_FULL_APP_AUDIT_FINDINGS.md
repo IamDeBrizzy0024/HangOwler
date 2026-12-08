@@ -2,7 +2,7 @@
 
 **Branch:** `native-android-migration`  
 **Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
-**Current implementation head at this update:** `2d16bf2c99e54b549acadb9669f5686c502b0927`  
+**Current implementation head at this update:** `b5416246276f3e6838ff564b72d9234fbb732b69`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
@@ -73,6 +73,7 @@ The following changes have been committed to this branch since the initial audit
 - Corrected email-verification feedback: failed verification-email sends are now shown as errors rather than green success notices, and blank Firebase error messages receive actionable fallbacks. Email is trimmed before Firebase sign-up/sign-in. Source-only; not runtime-tested.
 - Improved native API/Firebase error parsing to extract nested Firebase `error.message` values and translate common authentication codes (duplicate email, invalid credentials, weak password, disabled account, throttling, and disabled email/password provider) into actionable UI messages. Source-only; not runtime-tested.
 - Hardened conversation call setup: it now checks the conversations API response, reports missing/stale participant data instead of silently leaving call actions disabled, and explicitly disables unsupported group calling. Permission-denial feedback is surfaced to the user. Source-only; not runtime-tested.
+- Hardened group-member invitations: username input is capped at 24 characters and validated against the documented username pattern, duplicate submissions are disabled while an invite is in flight, and a failed member-list refresh is surfaced after a successful invitation. Source-only; not runtime-tested.
 - Added subtle slide-and-fade transitions between bottom-tab screens and made the initial app frame show loading while the first account check runs.
 - Preserved the encrypted local session after a transient logout network/server failure; it is cleared only after confirmed logout or an unauthorized response.
 
