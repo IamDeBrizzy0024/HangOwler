@@ -719,7 +719,7 @@ private fun HangOwlerNativeApp() {
                         NavigationBarItem(
                             selected = selected == destination,
                             onClick = { selected = destination },
-                            icon = { Icon(icon, contentDescription = destination.label) },
+                            icon = { Icon(icon, contentDescription = appText(destination.label, appLanguage)) },
                             label = { Text(appText(destination.label, appLanguage), fontSize = 11.sp, fontWeight = if (selected == destination) FontWeight.SemiBold else FontWeight.Medium) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = OwlPurple,
