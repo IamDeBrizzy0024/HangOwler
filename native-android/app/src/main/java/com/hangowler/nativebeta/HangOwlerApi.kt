@@ -44,6 +44,11 @@ class HangOwlerApi(
     suspend fun sendVerificationEmail(idToken: String): ApiResult =
         firebaseAuthRequest("accounts:sendOobCode", JSONObject().put("requestType", "VERIFY_EMAIL").put("idToken", idToken))
 
+    suspend fun sendPasswordResetEmail(email: String): ApiResult =
+        firebaseAuthRequest("accounts:sendOobCode", JSONObject()
+            .put("requestType", "PASSWORD_RESET")
+            .put("email", email.trim()))
+
     private suspend fun firebaseAuthRequest(endpoint: String, payload: JSONObject): ApiResult = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
         try {
