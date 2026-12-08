@@ -48,6 +48,8 @@ class NativeCallEngine(
     private var localAudio: AudioTrack? = null
     private var localVideo: VideoTrack? = null
     private var capturer: CameraVideoCapturer? = null
+    private var cameraHelper: SurfaceTextureHelper? = null
+    private var localVideoSource: VideoSource? = null
     private var localStream: MediaStream? = null
     private var pendingOffer: JSONObject? = null
     private var pendingCandidates = mutableListOf<IceCandidate>()
@@ -134,8 +136,9 @@ class NativeCallEngine(
             if (chosen != null) {
                 capturer = enumerator.createCapturer(chosen, null)
                 val source = factory!!.createVideoSource(false)
-                val helper = SurfaceTextureHelper.create("HangOwlerCamera", egl!!.eglBaseContext)
-                capturer!!.initialize(helper, app, source.capturerObserver)
+                localVideoSource = source
+                cameraHelper = SurfaceTextureHelper.create("HangOwlerCamera", egl!!.eglBaseContext)
+                capturer!!.initialize(cameraHelper, app, source.capturerObserver)
                 capturer!!.startCapture(960, 540, 24)
                 localVideo = factory!!.createVideoTrack("hangowler-video", source)
                 localStream!!.addTrack(localVideo)
@@ -307,6 +310,8 @@ class NativeCallEngine(
         runCatching { capturer?.stopCapture() }; runCatching { capturer?.dispose() }
         localAudio?.dispose(); localVideo?.dispose()
         pc?.close(); pc?.dispose(); pc = null
+        localVideoSource?.dispose(); localVideoSource = null
+        cameraHelper?.dispose(); cameraHelper = null
         localStream = null; localAudio = null; localVideo = null; capturer = null
         pendingCandidates.clear(); pendingOffer = null
         (app.getSystemService(Context.AUDIO_SERVICE) as AudioManager).apply {
