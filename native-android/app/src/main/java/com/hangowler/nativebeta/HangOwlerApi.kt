@@ -47,6 +47,39 @@ class HangOwlerApi(
     suspend fun matchContacts(emails: List<String>): ApiResult =
         request("/api/contacts/match", "POST", JSONObject().put("emails", org.json.JSONArray(emails.take(100))))
 
+    suspend fun requestLocationConsent(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/locations/requests", "POST", JSONObject())
+    suspend fun pendingLocationRequests(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/locations/requests")
+    suspend fun decideLocationRequest(conversationId: String, ownerId: String, approve: Boolean): ApiResult =
+        request("/api/conversations/$conversationId/locations/requests/$ownerId", "POST",
+            JSONObject().put("decision", if (approve) "approve" else "decline"))
+    suspend fun sharedLocations(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/locations")
+    suspend fun publishLocation(conversationId: String, latitude: Double, longitude: Double,
+                                accuracy: Double? = null, durationMinutes: Int = 60): ApiResult =
+        request("/api/conversations/$conversationId/locations", "POST", JSONObject()
+            .put("latitude", latitude).put("longitude", longitude)
+            .put("accuracy", accuracy ?: JSONObject.NULL).put("durationMinutes", durationMinutes))
+    suspend fun stopLocationSharing(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/locations", "DELETE")
+
+    suspend fun blockedUsers(): ApiResult = request("/api/blocks")
+    suspend fun blockUser(userId: String): ApiResult =
+        request("/api/blocks", "POST", JSONObject().put("userId", userId))
+    suspend fun unblockUser(userId: String): ApiResult = request("/api/blocks/$userId", "DELETE")
+    suspend fun privacySettings(): ApiResult = request("/api/privacy")
+    suspend fun setLastSeenVisibility(visible: Boolean): ApiResult =
+        request("/api/privacy", "PUT", JSONObject().put("lastSeen", if (visible) "everyone" else "nobody"))
+    suspend fun conversationPreferences(): ApiResult = request("/api/conversation-prefs")
+    suspend fun updateConversationPreferences(conversationId: String, mutedUntil: String? = null,
+                                              archived: Boolean? = null): ApiResult {
+        val body = JSONObject().put("conversationId", conversationId)
+        if (mutedUntil != null) body.put("mutedUntil", mutedUntil)
+        if (archived != null) body.put("archived", archived)
+        return request("/api/conversation-prefs", "PUT", body)
+    }
+
     suspend fun logout(): ApiResult {
         val result = request("/api/auth/logout", "POST", JSONObject())
         sessionCookie = null
