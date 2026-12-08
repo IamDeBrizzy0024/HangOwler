@@ -613,19 +613,38 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(color = Color.White, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Box(Modifier.size(82.dp).clip(CircleShape).background(OwlLilac), contentAlignment = Alignment.Center) {
-                    Text(displayName.ifBlank { "H" }.take(1).uppercase(), color = OwlPurple, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = OwlDeepPurple,
+            shape = RoundedCornerShape(28.dp),
+            shadowElevation = 3.dp
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    Modifier.size(88.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(displayName.ifBlank { "H" }.take(1).uppercase(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(displayName.ifBlank { "HangOwler member" }, color = OwlInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text("@${user.optString("username", "username-pending")}", color = OwlPurple, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                Text("Your email remains private.", color = OwlMuted, fontSize = 12.sp)
+                Text(displayName.ifBlank { "HangOwler member" }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Surface(color = Color.White.copy(alpha = 0.14f), shape = CircleShape) {
+                    Text("@${user.optString("username", "username-pending")}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(statusColor))
+                    Text("Your email remains private", color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
+                }
             }
         }
-        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
-            Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Edit profile", color = OwlInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Surface(color = Color.White, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+            Column(Modifier.fillMaxWidth().padding(19.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Your details", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("Keep your public profile up to date.", color = OwlMuted, fontSize = 12.sp)
                 OutlinedTextField(value = displayName, onValueChange = { displayName = it; notice = null },
                     modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Display name") },
                     shape = RoundedCornerShape(14.dp))
