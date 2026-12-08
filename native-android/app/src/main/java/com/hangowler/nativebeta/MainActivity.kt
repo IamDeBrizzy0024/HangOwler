@@ -117,6 +117,13 @@ private fun HangOwlerNativeApp() {
             surface = Color.White,
             onSurface = OwlInk,
             outline = OwlLine
+        ),
+        shapes = Shapes(
+            extraSmall = RoundedCornerShape(10.dp),
+            small = RoundedCornerShape(14.dp),
+            medium = RoundedCornerShape(20.dp),
+            large = RoundedCornerShape(26.dp),
+            extraLarge = RoundedCornerShape(32.dp)
         )
     ) {
         Scaffold(
@@ -207,40 +214,56 @@ private fun NativePage(
             .fillMaxSize()
             .background(OwlCanvas)
     ) {
-        Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(34.dp).clip(RoundedCornerShape(12.dp)).background(OwlDeepPurple),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    modifier = Modifier.size(42.dp),
+                    shape = RoundedCornerShape(15.dp),
+                    color = OwlDeepPurple,
+                    shadowElevation = 4.dp
                 ) {
-                    Text("H", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("H", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                    }
                 }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("HANGOWLER", color = OwlDeepPurple, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text("HANGOWLER", color = OwlDeepPurple, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.7.sp)
                     Text("Stay close. Hang together.", color = OwlMuted, fontSize = 11.sp)
                 }
                 if (destination == Destination.Chats) {
-                    Surface(shape = CircleShape, color = Color.White, border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
-                        TextButton(onClick = refresh, enabled = !loading, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)) {
-                            Text(if (loading) "Syncing…" else "Refresh", color = OwlPurple, fontSize = 12.sp)
-                        }
+                    FilledTonalButton(
+                        onClick = refresh,
+                        enabled = !loading,
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(if (loading) "Syncing…" else "Refresh", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
-            Spacer(Modifier.height(23.dp))
-            Text(destination.label, color = OwlInk, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.7).sp)
-            Text(
-                when (destination) {
-                    Destination.Chats -> "Your conversations, all in one place"
-                    Destination.Calls -> "Your calls and recent activity"
-                    Destination.Contacts -> "Find people and start connecting"
-                    Destination.Settings -> "Make HangOwler feel like yours"
-                    Destination.Profile -> "Your identity on HangOwler"
-                },
-                color = OwlMuted,
-                fontSize = 13.sp
-            )
+            Spacer(Modifier.height(19.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = Color.White,
+                shape = RoundedCornerShape(23.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)
+            ) {
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(destination.label, color = OwlInk, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
+                    Text(
+                        when (destination) {
+                            Destination.Chats -> "Your conversations, all in one place"
+                            Destination.Calls -> "Your calls and recent activity"
+                            Destination.Contacts -> "Find people and start connecting"
+                            Destination.Settings -> "Make HangOwler feel like yours"
+                            Destination.Profile -> "Your identity on HangOwler"
+                        },
+                        color = OwlMuted,
+                        fontSize = 12.sp
+                    )
+                }
+            }
         }
 
         when (destination) {
