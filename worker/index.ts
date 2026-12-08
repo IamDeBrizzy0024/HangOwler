@@ -770,8 +770,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ blocked: false });
   }
   if (path === "/api/conversation-prefs" && request.method === "GET") {
-    const rows = await env.DB.prepare("SELECT conversation_id AS conversationId, muted_until AS mutedUntil, archived FROM conversation_prefs WHERE user_id = ?").bind(user!.id).all<{conversationId:string;mutedUntil:string|null;archived:number}>();
-    return json({ prefs: (rows.results ?? []).map(row => ({ conversationId: row.conversationId, mutedUntil: row.mutedUntil, archived: row.archived === 1 })) });
+    const rows = await env.DB.prepare("SELECT conversation_id AS conversationId, muted_until AS mutedUntil, archived, is_favorite AS isFavorite, folder_name AS folderName FROM conversation_prefs WHERE user_id = ?").bind(user!.id).all<{conversationId:string;mutedUntil:string|null;archived:number}>();
+    return json({ prefs: (rows.results ?? []).map(row => ({ conversationId: row.conversationId, mutedUntil: row.mutedUntil, archived: row.archived === 1, isFavorite: row.isFavorite === 1, folderName: row.folderName })) });
   }
   const prefsMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/prefs$/i);
   if (prefsMatch && request.method === "PUT") {
@@ -779,9 +779,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     const input = await body(request);
-    const current = await env.DB.prepare("SELECT muted_until AS mutedUntil, archived FROM conversation_prefs WHERE user_id = ? AND conversation_id = ?").bind(user!.id, conversationId).first<{mutedUntil:string|null;archived:number}>();
+    const current = await env.DB.prepare("SELECT muted_until AS mutedUntil, archived, is_favorite AS isFavorite, folder_name AS folderName FROM conversation_prefs WHERE user_id = ? AND conversation_id = ?").bind(user!.id, conversationId).first<{mutedUntil:string|null;archived:number}>();
     let mutedUntil = current?.mutedUntil ?? null;
     let archived = current?.archived === 1;
+    let isFavorite = current?.isFavorite === 1;
+    let folderName = current?.folderName ?? null;
     if (input && "mutedUntil" in input) {
       if (input.mutedUntil === null) mutedUntil = null;
       else if (typeof input.mutedUntil === "string" && Number.isFinite(Date.parse(input.mutedUntil))) mutedUntil = new Date(Date.parse(input.mutedUntil)).toISOString();
@@ -791,8 +793,16 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (typeof input.archived !== "boolean") return error("Archived must be true or false.");
       archived = input.archived;
     }
-    await env.DB.prepare("INSERT INTO conversation_prefs (user_id, conversation_id, muted_until, archived, updated_at) VALUES (?,?,?,?,?) ON CONFLICT(user_id, conversation_id) DO UPDATE SET muted_until = excluded.muted_until, archived = excluded.archived, updated_at = excluded.updated_at").bind(user!.id, conversationId, mutedUntil, archived ? 1 : 0, now()).run();
-    return json({ conversationId, mutedUntil, archived });
+    if (input && "isFavorite" in input) {
+      if (typeof input.isFavorite !== "boolean") return error("Favorite must be true or false.");
+      isFavorite = input.isFavorite;
+    }
+    if (input && "folderName" in input) {
+      if (input.folderName !== null && (typeof input.folderName !== "string" || input.folderName.trim().length > 32)) return error("Folder name must be 32 characters or fewer.");
+      folderName = typeof input.folderName === "string" && input.folderName.trim() ? input.folderName.trim() : null;
+    }
+    await env.DB.prepare("INSERT INTO conversation_prefs (user_id, conversation_id, muted_until, archived, is_favorite, folder_name, updated_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id, conversation_id) DO UPDATE SET muted_until = excluded.muted_until, archived = excluded.archived, is_favorite = excluded.is_favorite, folder_name = excluded.folder_name, updated_at = excluded.updated_at").bind(user!.id, conversationId, mutedUntil, archived ? 1 : 0, isFavorite ? 1 : 0, folderName, now()).run();
+    return json({ conversationId, mutedUntil, archived, isFavorite, folderName });
   }
 
   const presenceMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/presence$/i);
