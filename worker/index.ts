@@ -96,8 +96,11 @@ async function cloudAttachmentSchemaReady(db: D1Database): Promise<boolean> {
     if (!["attachment_uploads","attachment_upload_parts","attachments","attachment_storage_budget","attachment_budget_events"].every(name=>present.has(name))) return false;
     const messageColumns = await db.prepare("PRAGMA table_info(messages)").all<{name:string}>();
     const attachmentColumns = await db.prepare("PRAGMA table_info(attachments)").all<{name:string}>();
+    const uploadColumns = await db.prepare("PRAGMA table_info(attachment_uploads)").all<{name:string}>();
+    const uploadColumnNames = new Set((uploadColumns.results ?? []).map(column=>column.name));
     return (messageColumns.results ?? []).some(column=>column.name==="attachment_id")
-      && (attachmentColumns.results ?? []).some(column=>column.name==="message_id");
+      && (attachmentColumns.results ?? []).some(column=>column.name==="message_id")
+      && ["final_attachment_id","final_message_id","final_message_text","final_created_at"].every(name=>uploadColumnNames.has(name));
   } catch {
     return false;
   }
@@ -500,34 +503,40 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!await consumeAttachmentClassAOperation(budgetDb,uploadId+":complete-op")) return error("The free cloud operation allowance is full. Upload cannot be finalized yet.",507);
     const changed = await env.DB.prepare("UPDATE attachment_uploads SET status='finalizing' WHERE id=? AND sender_id=? AND status='uploading'").bind(uploadId,user!.id).run();
     if (!changed.meta?.changes) return error("Upload is already being finalized.",409);
-    const attachmentId = id();
-    const messageId = id();
-    const createdAt = now();
-    const previewText = messageText || "Attachment: "+upload.original_name;
+    const finalization = await env.DB.prepare(
+      "UPDATE attachment_uploads SET status='finalizing',final_attachment_id=COALESCE(final_attachment_id,?),final_message_id=COALESCE(final_message_id,?),final_message_text=?,final_created_at=COALESCE(final_created_at,?) WHERE id=? AND sender_id=? AND status='uploading' RETURNING final_attachment_id,final_message_id,final_message_text,final_created_at"
+    ).bind(id(),id(),messageText,now(),uploadId,user!.id).first<{final_attachment_id:string;final_message_id:string;final_message_text:string;final_created_at:string}>();
+    if (!finalization) return error("Upload is already being finalized.",409);
+    const attachmentId = finalization.final_attachment_id;
+    const messageId = finalization.final_message_id;
+    const createdAt = finalization.final_created_at;
+    const persistedText = finalization.final_message_text;
+    const previewText = persistedText || "Attachment: "+upload.original_name;
     let providerCompleted = false;
     try {
       const multipart = requireAttachmentBucket(env.CHAT_ATTACHMENTS).resumeMultipartUpload(upload.object_key,upload.provider_upload_id);
       const completedObject = await multipart.complete(listed.map(part=>({partNumber:part.part_number,etag:part.etag})));
       providerCompleted = true;
       if (completedObject.size !== upload.size_bytes) throw new Error("Completed cloud object size does not match the declared upload size.");
-      if (!await commitAttachmentReservation(budgetDb,uploadId,upload.size_bytes)) {
+      const committed = await env.DB.prepare("SELECT 1 AS ok FROM attachment_budget_events WHERE reference_id=?").bind(uploadId+":complete").first();
+      if (!committed && !await commitAttachmentReservation(budgetDb,uploadId,upload.size_bytes)) {
         console.error("R2 object completed but quota reservation could not be committed",uploadId);
-        return error("The file was uploaded but storage accounting needs recovery. It has not been added to the chat.",503);
+        return error("The file was uploaded but storage accounting needs recovery.",503);
       }
       await env.DB.batch([
-        env.DB.prepare("INSERT INTO attachments (id,conversation_id,sender_id,original_name,mime_type,size_bytes,sha256,object_key,created_at,message_id) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(attachmentId,upload.conversation_id,user!.id,upload.original_name,upload.mime_type,upload.size_bytes,upload.sha256,upload.object_key,createdAt,messageId),
-        env.DB.prepare("INSERT INTO messages (id,conversation_id,sender_id,text,created_at,attachment_name,attachment_data_url,attachment_id) VALUES (?,?,?,?,?,?,NULL,?)").bind(messageId,upload.conversation_id,user!.id,messageText,createdAt,upload.original_name,attachmentId),
+        env.DB.prepare("INSERT OR IGNORE INTO attachments (id,conversation_id,sender_id,original_name,mime_type,size_bytes,sha256,object_key,created_at,message_id) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(attachmentId,upload.conversation_id,user!.id,upload.original_name,upload.mime_type,upload.size_bytes,upload.sha256,upload.object_key,createdAt,messageId),
+        env.DB.prepare("INSERT OR IGNORE INTO messages (id,conversation_id,sender_id,text,created_at,attachment_name,attachment_data_url,attachment_id) VALUES (?,?,?,?,?,?,NULL,?)").bind(messageId,upload.conversation_id,user!.id,persistedText,createdAt,upload.original_name,attachmentId),
         env.DB.prepare("UPDATE conversations SET last_message=?,updated_at=? WHERE id=?").bind(previewText.slice(0,240),createdAt,upload.conversation_id),
         env.DB.prepare("UPDATE attachment_uploads SET status='completed' WHERE id=? AND status='finalizing'").bind(uploadId)
       ]);
-      const message = {id:messageId,conversationId:upload.conversation_id,senderId:user!.id,text:messageText,createdAt,attachmentName:upload.original_name,attachmentId,attachmentSize:upload.size_bytes,attachmentMimeType:upload.mime_type,attachmentSha256:upload.sha256};
+      const message = {id:messageId,conversationId:upload.conversation_id,senderId:user!.id,text:persistedText,createdAt,attachmentName:upload.original_name,attachmentId,attachmentSize:upload.size_bytes,attachmentMimeType:upload.mime_type,attachmentSha256:upload.sha256};
       await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(upload.conversation_id)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(message)});
       try { await sendConversationPushes(env,upload.conversation_id,user!.id,previewText); } catch (cause) { console.warn("Cloud attachment push notification failed",cause); }
       return json({message},201);
     } catch (cause) {
       console.warn("Attachment finalization failed",cause);
       if (!providerCompleted) await env.DB.prepare("UPDATE attachment_uploads SET status='uploading' WHERE id=? AND status='finalizing'").bind(uploadId).run().catch(()=>undefined);
-      else console.error("Provider upload completed; metadata reconciliation is required",uploadId);
+      else console.error("Provider upload completed; scheduled metadata recovery will retry",uploadId);
       return error("The upload could not be finalized. Retry when the connection is stable.",502);
     }
   }
@@ -1389,6 +1398,38 @@ async function cleanupExpiredAttachmentUploads(env: Env): Promise<void> {
   }
 }
 
+async function recoverFinalizingAttachments(env: Env): Promise<void> {
+  if (!env.CHAT_ATTACHMENTS || !await cloudAttachmentSchemaReady(env.DB)) return;
+  const rows = await env.DB.prepare(
+    "SELECT id,conversation_id,sender_id,original_name,mime_type,size_bytes,sha256,object_key,final_attachment_id,final_message_id,final_message_text,final_created_at FROM attachment_uploads WHERE status='finalizing' AND final_attachment_id IS NOT NULL AND final_message_id IS NOT NULL AND final_created_at IS NOT NULL ORDER BY created_at ASC LIMIT 20"
+  ).all<{id:string;conversation_id:string;sender_id:string;original_name:string;mime_type:string;size_bytes:number;sha256:string;object_key:string;final_attachment_id:string;final_message_id:string;final_message_text:string;final_created_at:string}>();
+  const budgetDb = env.DB as unknown as AttachmentBudgetDatabase;
+  for (const upload of rows.results ?? []) {
+    try {
+      const object = await requireAttachmentBucket(env.CHAT_ATTACHMENTS).get(upload.object_key);
+      if (!object || object.size !== upload.size_bytes) continue;
+      const committed = await env.DB.prepare("SELECT 1 AS ok FROM attachment_budget_events WHERE reference_id=?").bind(upload.id+":complete").first();
+      if (!committed && !await commitAttachmentReservation(budgetDb,upload.id,upload.size_bytes)) {
+        console.error("Completed R2 object awaits quota reconciliation",upload.id);
+        continue;
+      }
+      const createdAt = upload.final_created_at;
+      const preview = upload.final_message_text || "Attachment: "+upload.original_name;
+      await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO attachments (id,conversation_id,sender_id,original_name,mime_type,size_bytes,sha256,object_key,created_at,message_id) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(upload.final_attachment_id,upload.conversation_id,upload.sender_id,upload.original_name,upload.mime_type,upload.size_bytes,upload.sha256,upload.object_key,createdAt,upload.final_message_id),
+        env.DB.prepare("INSERT OR IGNORE INTO messages (id,conversation_id,sender_id,text,created_at,attachment_name,attachment_data_url,attachment_id) VALUES (?,?,?,?,?,?,NULL,?)").bind(upload.final_message_id,upload.conversation_id,upload.sender_id,upload.final_message_text,createdAt,upload.original_name,upload.final_attachment_id),
+        env.DB.prepare("UPDATE conversations SET last_message=?,updated_at=? WHERE id=?").bind(preview.slice(0,240),createdAt,upload.conversation_id),
+        env.DB.prepare("UPDATE attachment_uploads SET status='completed' WHERE id=? AND status='finalizing'").bind(upload.id)
+      ]);
+      const payload = {id:upload.final_message_id,conversationId:upload.conversation_id,senderId:upload.sender_id,text:upload.final_message_text,createdAt,attachmentName:upload.original_name,attachmentId:upload.final_attachment_id,attachmentSize:upload.size_bytes,attachmentMimeType:upload.mime_type,attachmentSha256:upload.sha256};
+      await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(upload.conversation_id)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+      try { await sendConversationPushes(env,upload.conversation_id,upload.sender_id,preview); } catch (cause) { console.warn("Recovered cloud attachment push failed",cause); }
+    } catch (cause) {
+      console.warn("Finalizing attachment recovery deferred",upload.id,cause);
+    }
+  }
+}
+
 async function deliverDueScheduledMessages(env: Env): Promise<void> {
   const due = await env.DB.prepare("SELECT id,conversation_id,sender_id,text,send_at,sent_message_id FROM scheduled_messages WHERE (status='pending' AND send_at<=?) OR (status='sending' AND claimed_at<=?) ORDER BY send_at ASC LIMIT 50")
     .bind(now(),new Date(Date.now()-5*60*1000).toISOString())
@@ -1435,6 +1476,7 @@ export default {
     _ctx: { waitUntil(promise: Promise<unknown>): void; passThroughOnException(): void }
   ): Promise<void> {
     await cleanupExpiredAttachmentUploads(env);
+    await recoverFinalizingAttachments(env);
     await deliverDueScheduledMessages(env);
   }
 };
