@@ -52,6 +52,7 @@ The following changes have been committed to this branch since the initial audit
 - Added block-user action to contact search results and unblock management in Settings.
 - Group creation now continues into a username-based member-invite step, with a finish-later option.
 - Added group member listing, owner-only member invitations from conversation options, and group reporting through existing Worker endpoints.
+- Added ringtone and repeating vibration for incoming calls received while the app is active; they stop on answer, decline, timeout or teardown. Background delivery/ringing still depends on the unintegrated FCM notification flow.
 - WebRTC engine now exposes remote/local video tracks and the Calls screen renders both with native SurfaceViewRenderer tiles; this remains unbuilt and untested.
 - Added consent-first location-sharing UI: request permission, approve/decline incoming requests, explicitly publish current location after Android runtime permission, inspect active shares, and stop sharing. The Stop action is now hidden unless this device has a locally tracked, unexpired share; location acquisition also times out instead of waiting indefinitely. Worker-side recipient approval remains the final enforcement.
 - Added Channels discovery/create/follow/leave screens, channel posts and publishing, and username-based channel invitations using the existing API; channel creation supports public/private visibility and private invitees see an Accept invite action.
