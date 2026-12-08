@@ -718,6 +718,13 @@ private fun appText(key: String, language: AppLanguage): String {
         "Tap to open call controls" to listOf("Tap to open call controls", "Gusa kufungua vidhibiti vya simu", "Touchez pour ouvrir les commandes d’appel", "اضغط لفتح عناصر التحكم بالمكالمة", "Toque para abrir os controlos da chamada", "Toca para abrir los controles de llamada", "点按以打开通话控制", "點選以開啟通話控制", "눌러 통화 제어 열기", "タップして通話コントロールを開く"),
         "Something went wrong. Please try again." to listOf("Something went wrong. Please try again.", "Hitilafu imetokea. Tafadhali jaribu tena.", "Une erreur s’est produite. Veuillez réessayer.", "حدث خطأ ما. يُرجى المحاولة مرة أخرى.", "Ocorreu um erro. Tente novamente.", "Algo salió mal. Inténtalo de nuevo.", "发生错误，请重试。", "發生錯誤，請再試一次。", "문제가 발생했습니다. 다시 시도해 주세요.", "問題が発生しました。もう一度お試しください。"),
         "OPEN" to listOf("OPEN", "FUNGUA", "OUVRIR", "فتح", "ABRIR", "ABRIR", "打开", "開啟", "열기", "開く"),
+        "Archived" to listOf("Archived", "Yaliyohifadhiwa", "Archivées", "المؤرشفة", "Arquivadas", "Archivados", "已归档", "已封存", "보관됨", "アーカイブ"),
+        "ARCHIVED" to listOf("ARCHIVED", "YALIYOHIFADHIWA", "ARCHIVÉES", "المؤرشفة", "ARQUIVADAS", "ARCHIVADOS", "已归档", "已封存", "보관됨", "アーカイブ"),
+        "Back to chats" to listOf("Back to chats", "Rudi kwenye mazungumzo", "Retour aux discussions", "العودة إلى المحادثات", "Voltar às conversas", "Volver a chats", "返回聊天", "返回聊天", "채팅으로 돌아가기", "チャットに戻る"),
+        "Archive" to listOf("Archive", "Hifadhi", "Archiver", "أرشفة", "Arquivar", "Archivar", "归档", "封存", "보관", "アーカイブする"),
+        "Unarchive" to listOf("Unarchive", "Ondoa kwenye yaliyohifadhiwa", "Désarchiver", "إلغاء الأرشفة", "Desarquivar", "Desarchivar", "取消归档", "取消封存", "보관 해제", "アーカイブ解除"),
+        "No archived chats" to listOf("No archived chats", "Hakuna mazungumzo yaliyohifadhiwa", "Aucune discussion archivée", "لا توجد محادثات مؤرشفة", "Não há conversas arquivadas", "No hay chats archivados", "没有已归档聊天", "沒有已封存聊天", "보관된 채팅이 없습니다", "アーカイブされたチャットはありません"),
+        "Archived conversations will appear here." to listOf("Archived conversations will appear here.", "Mazungumzo yaliyohifadhiwa yataonekana hapa.", "Les discussions archivées apparaîtront ici.", "ستظهر المحادثات المؤرشفة هنا.", "As conversas arquivadas aparecerão aqui.", "Los chats archivados aparecerán aquí.", "已归档的聊天会显示在这里。", "已封存的聊天會顯示在這裡。", "보관된 대화가 여기에 표시됩니다.", "アーカイブした会話がここに表示されます。"),
         "RECENT" to listOf("RECENT", "HIVI KARIBUNI", "RÉCENT", "الأخيرة", "RECENTES", "RECIENTES", "最近", "最近", "최근", "最近"),
         "GROUP" to listOf("GROUP", "KUNDI", "GROUPE", "مجموعة", "GRUPO", "GRUPO", "群组", "群組", "그룹", "グループ"),
         "participants" to listOf("participants", "washiriki", "participants", "مشاركون", "participantes", "participantes", "位参与者", "位參與者", "명 참여자", "人の参加者"),
@@ -1338,7 +1345,7 @@ private fun NativePage(
                     chats == null && loading -> LoadingPanel(appText("Loading conversations", LocalAppLanguage.current), appText("Your account is connected. Getting your chats…", LocalAppLanguage.current))
                     chats == null -> ErrorPanel(appText("Chats aren’t ready", LocalAppLanguage.current), loadError ?: appText("We couldn’t retrieve your conversations.", LocalAppLanguage.current), refresh)
                     !chats.isSuccess -> ErrorPanel(appText("Chats unavailable", LocalAppLanguage.current), localizedApiError(chats, LocalAppLanguage.current), refresh)
-                    else -> ConversationList(chats, openConversation)
+                    else -> ConversationList(chats, api, openConversation)
                 }
             }
             Destination.Calls -> CallsPanel(callEngine, appLanguage)
@@ -2075,8 +2082,20 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
 }
 
 @Composable
-private fun ConversationList(result: ApiResult?, openConversation: (String, String) -> Unit) {
+private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversation: (String, String) -> Unit) {
     val list = result?.json?.optJSONArray("conversations")
+    val scope = rememberCoroutineScope()
+    var preferences by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    var showArchived by remember { mutableStateOf(false) }
+    LaunchedEffect(api) {
+        val loaded = api.conversationPreferences()
+        if (loaded.isSuccess) {
+            val prefs = loaded.json?.optJSONArray("prefs")
+            preferences = if (prefs == null) emptyMap() else (0 until prefs.length()).mapNotNull { index ->
+                prefs.optJSONObject(index)?.let { it.optString("conversationId") to it.optBoolean("archived") }
+            }.toMap()
+        }
+    }
     val conversations = remember(result?.raw) {
         if (list == null) emptyList() else (0 until list.length()).mapNotNull { index -> list.optJSONObject(index) }
     }
@@ -2085,11 +2104,12 @@ private fun ConversationList(result: ApiResult?, openConversation: (String, Stri
     val visible = remember(conversations, query, filter) {
         conversations.filter { item ->
             val isGroup = item.optBoolean("is_group", false)
+            val isArchived = preferences[item.optString("id")] == true
             val matchesFilter = when (filter) {
                 "Private" -> !isGroup
                 "Groups" -> isGroup
                 else -> true
-            }
+            } && (isArchived == showArchived)
             val searchable = listOf(
                 item.optString("title"),
                 item.optString("last_message"),
@@ -2115,7 +2135,7 @@ private fun ConversationList(result: ApiResult?, openConversation: (String, Stri
             shape = RoundedCornerShape(18.dp)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("All", "Private", "Groups").forEach { option ->
+            (if (showArchived) listOf("Archived") else listOf("All", "Private", "Groups")).forEach { option ->
                 FilterChip(
                     selected = filter == option,
                     onClick = { filter = option },
@@ -2126,23 +2146,37 @@ private fun ConversationList(result: ApiResult?, openConversation: (String, Stri
         }
         when {
             conversations.isEmpty() -> EmptyPanel(appText("It’s quiet in here", LocalAppLanguage.current), appText("Your conversations will show up here. Find someone in Contacts to start a chat.", LocalAppLanguage.current))
-            visible.isEmpty() -> EmptyPanel(appText("No chats match your search", LocalAppLanguage.current), appText("Try another name or switch the chat filter.", LocalAppLanguage.current))
+            visible.isEmpty() -> EmptyPanel(appText(if (showArchived) "No archived chats" else "No chats match your search", LocalAppLanguage.current), appText(if (showArchived) "Archived conversations will appear here." else "Try another name or switch the chat filter.", LocalAppLanguage.current))
             else -> LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item {
-                    Text(appText("RECENT", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(appText(if (showArchived) "ARCHIVED" else "RECENT", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.weight(1f).padding(start = 4.dp, bottom = 3.dp))
+                        TextButton(onClick = { showArchived = !showArchived; filter = "All" }) {
+                            Text(appText(if (showArchived) "Back to chats" else "Archived", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                        }
+                    }
                 }
-                items(visible, key = { it.optString("id") }) { item -> ConversationRow(item, openConversation) }
+                items(visible, key = { it.optString("id") }) { item ->
+                    val id = item.optString("id")
+                    val archived = preferences[id] == true
+                    ConversationRow(item, openConversation, archived) {
+                        scope.launch {
+                            val saved = api.updateConversationPreferences(id, archived = !archived)
+                            if (saved.isSuccess) preferences = preferences + (id to !archived)
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ConversationRow(item: JSONObject, openConversation: (String, String) -> Unit) {
+private fun ConversationRow(item: JSONObject, openConversation: (String, String) -> Unit, archived: Boolean, onArchive: () -> Unit) {
     val title = item.optString("title").ifBlank { "Conversation" }
     val preview = item.optString("last_message").ifBlank { "No messages yet" }
     val isGroup = item.optBoolean("is_group", false)
@@ -2163,7 +2197,7 @@ private fun ConversationRow(item: JSONObject, openConversation: (String, String)
                 Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).clickable { openConversation(item.optString("id"), title) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, color = LocalOwlPalette.current.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
                     if (isGroup) {
@@ -2173,6 +2207,9 @@ private fun ConversationRow(item: JSONObject, openConversation: (String, String)
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(preview, color = LocalOwlPalette.current.muted, fontSize = 12.sp, maxLines = 1)
+            }
+            TextButton(onClick = onArchive) {
+                Text(appText(if (archived) "Unarchive" else "Archive", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 10.sp)
             }
         }
     }
