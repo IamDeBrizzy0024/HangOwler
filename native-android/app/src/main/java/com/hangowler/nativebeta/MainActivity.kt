@@ -95,7 +95,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 private val OwlGreen = Color(0xFF299B70)
-private data class OwlPalette(
+data class OwlPalette(
     val primary: Color, val deepPurple: Color, val canvas: Color, val ink: Color,
     val muted: Color, val line: Color, val lilac: Color, val surface: Color,
     val surfaceAlt: Color, val danger: Color
