@@ -2090,7 +2090,7 @@ private fun ContactsPanel(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = query,
-                        onValueChange = { query = it },
+                        onValueChange = { query = it; result = null; actionError = null },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         shape = RoundedCornerShape(17.dp),
@@ -2111,7 +2111,8 @@ private fun ContactsPanel(
             }
         }
         Button(
-            onClick = { creatingGroup = true; createdGroupId = null; inviteUsername = ""; groupTitle = "" },
+            onClick = { creatingGroup = true; createdGroupId = null; inviteUsername = ""; groupTitle = ""; actionError = null },
+            enabled = signedIn && !busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             shape = RoundedCornerShape(18.dp),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 13.dp)
@@ -2136,9 +2137,15 @@ private fun ContactsPanel(
                 EmptyPanel("No users found", "Try another username. Only discoverable HangOwler accounts appear here.")
             } else {
                 val users = remember(result?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
-                Text("HANGOWLER USERS", color = OwlMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
-                    modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 9.dp))
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    item {
+                        Text("HANGOWLER USERS", color = OwlMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+                            modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+                    }
                     items(users) { user ->
                         val username = user.optString("username")
                         val displayName = user.optString("displayName").ifBlank { username.ifBlank { "HangOwler user" } }
