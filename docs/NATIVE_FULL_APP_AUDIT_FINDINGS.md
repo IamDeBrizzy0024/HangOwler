@@ -19,7 +19,7 @@ A screen that merely renders is not complete. An API method without a user-facin
 |---|---|---|---|
 | Native app shell / navigation | In progress | In progress | Compose shell has five bottom destinations and fade transitions, but no full navigation graph, back-stack/deep-link coverage, or complete route/state inventory is evident in the inspected activity. |
 | Startup / session restoration | Partial; not tested | In progress | `currentUser()` is requested on launch and the session cookie is encrypted in Android Keystore-backed storage. Native transport base URL is hardcoded to the test Firebase auth verification Worker. Firebase refresh-token restoration and lifecycle/network recovery are not demonstrated. |
-| Email signup / sign-in | Implemented—not tested | In progress | Email/password and verification/reset flows exist. Exception paths and real Firebase/Worker integration remain untested. |
+| Email signup / sign-in | Implemented—not tested | In progress | Email/password and verification/reset flows exist; email/password keyboards and password visibility control are now wired. Exception paths and real Firebase/Worker integration remain untested. |
 | Google sign-in | Not implemented in native UI | Not started | No Google sign-in action or credential flow exists in `NativeAuthPanel`. |
 | Mandatory username | Implemented—not tested | In progress | Username setup is gated by the Worker response and validates 3–24 alphanumeric/underscore characters. Uniqueness, retry, and Google account onboarding cannot be accepted until end-to-end tests pass. |
 | Chats list / account data | Implemented—not tested | In progress | Account and conversations are loaded, but response contracts and real-account data loading are not tested. |
@@ -54,6 +54,7 @@ The following changes have been committed to this branch since the initial audit
 - WebRTC engine now exposes remote/local video tracks and the Calls screen renders both with native SurfaceViewRenderer tiles; this remains unbuilt and untested.
 - Added consent-first location-sharing UI: request permission, approve/decline incoming requests, explicitly publish current location after Android runtime permission, inspect active shares, and stop sharing. Worker-side recipient approval remains the final enforcement.
 - Made sign-in, username setup, Settings and Profile content vertically scrollable on smaller screens.
+- Improved email/password entry with email/password keyboard types and a show/hide password control.
 - Corrected the API transport comment to reflect the existing Android Keystore-backed encrypted session-cookie persistence; Firebase refresh-token restoration is still outstanding.
 - Changed the Android launcher label from “HangOwler Native” to “HangOwler”.
 
