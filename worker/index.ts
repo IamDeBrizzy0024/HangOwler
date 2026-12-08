@@ -1,7 +1,7 @@
 import type { PushSubscription, VapidKeys } from "@block65/webcrypto-web-push";
-import type { AttachmentR2Bucket } from "./attachments/r2.ts";
+import type { AttachmentR2Bucket, AttachmentR2MultipartUpload } from "./attachments/r2.ts";
 import { reserveAttachmentUpload, releaseAttachmentReservation, type AttachmentBudgetDatabase } from "./attachments/budget.ts";
-import { planMultipartUpload, APP_STORAGE_CAP_BYTES } from "./attachments/quota.ts";
+import { planMultipartUpload } from "./attachments/quota.ts";
 import { attachmentObjectKey, requireAttachmentBucket, safeAttachmentFilename } from "./attachments/r2.ts";
 import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, validUsername, verifyToken } from "./auth.ts";
 interface Env {
@@ -394,7 +394,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const objectKey = attachmentObjectKey(uploadId);
     const budgetDb = env.DB as unknown as AttachmentBudgetDatabase;
     if (!await reserveAttachmentUpload(budgetDb,uploadId,sizeBytes)) return error("HangOwler's free cloud storage or operation allowance is full. Try again after capacity is available.",507);
-    let multipart: ReturnType<ReturnType<typeof requireAttachmentBucket>["createMultipartUpload"]> extends Promise<infer T> ? T : never;
+    let multipart: AttachmentR2MultipartUpload | null = null;
     try {
       multipart = await requireAttachmentBucket(env.CHAT_ATTACHMENTS).createMultipartUpload(objectKey,{httpMetadata:{contentType:mimeType}});
       const createdAt = now();
@@ -403,7 +403,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         .bind(uploadId,conversationId,user!.id,filename,mimeType,sizeBytes,sha256,objectKey,multipart.uploadId,plan.chunkSizeBytes,plan.totalParts,createdAt,expiresAt).run();
       return json({uploadId,chunkSizeBytes:plan.chunkSizeBytes,totalParts:plan.totalParts,expiresAt},201);
     } catch (cause) {
-      try { if (multipart!) await multipart.abort(); } catch (abortError) { console.warn("Multipart rollback failed",abortError); }
+      try { if (multipart) await multipart.abort(); } catch (abortError) { console.warn("Multipart rollback failed",abortError); }
       await releaseAttachmentReservation(budgetDb,uploadId,sizeBytes).catch(releaseError=>console.warn("Attachment reservation rollback failed",releaseError));
       console.warn("Attachment upload initialization failed",cause);
       return error("Could not start the cloud upload. No file was sent.",503);
