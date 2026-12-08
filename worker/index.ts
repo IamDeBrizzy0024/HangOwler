@@ -504,7 +504,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const changed = await env.DB.prepare("UPDATE attachment_uploads SET status='finalizing' WHERE id=? AND sender_id=? AND status='uploading'").bind(uploadId,user!.id).run();
     if (!changed.meta?.changes) return error("Upload is already being finalized.",409);
     const finalization = await env.DB.prepare(
-      "UPDATE attachment_uploads SET status='finalizing',final_attachment_id=COALESCE(final_attachment_id,?),final_message_id=COALESCE(final_message_id,?),final_message_text=?,final_created_at=COALESCE(final_created_at,?) WHERE id=? AND sender_id=? AND status='uploading' RETURNING final_attachment_id,final_message_id,final_message_text,final_created_at"
+      "UPDATE attachment_uploads SET status='finalizing',final_attachment_id=COALESCE(final_attachment_id,?),final_message_id=COALESCE(final_message_id,?),final_message_text=?,final_created_at=COALESCE(final_created_at,?) WHERE id=? AND sender_id=? AND status='finalizing' RETURNING final_attachment_id,final_message_id,final_message_text,final_created_at"
     ).bind(id(),id(),messageText,now(),uploadId,user!.id).first<{final_attachment_id:string;final_message_id:string;final_message_text:string;final_created_at:string}>();
     if (!finalization) return error("Upload is already being finalized.",409);
     const attachmentId = finalization.final_attachment_id;
