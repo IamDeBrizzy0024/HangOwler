@@ -750,6 +750,22 @@ private fun appText(key: String, language: AppLanguage): String {
         "Share my current location" to listOf("Share my current location", "Shiriki eneo langu la sasa", "Partager ma position actuelle", "مشاركة موقعي الحالي", "Partilhar a minha localização atual", "Compartir mi ubicación actual", "分享我的当前位置", "分享我的目前位置", "현재 위치 공유", "現在地を共有"),
         "Members could not load." to listOf("Members could not load.", "Wanachama hawakuweza kupakiwa.", "Impossible de charger les membres.", "تعذر تحميل الأعضاء.", "Não foi possível carregar os membros.", "No se pudieron cargar los miembros.", "无法加载成员。", "無法載入成員。", "멤버를 불러오지 못했습니다.", "メンバーを読み込めませんでした。"),
         "Invite group members" to listOf("Invite group members", "Alika wanachama wa kundi", "Inviter des membres au groupe", "دعوة أعضاء المجموعة", "Convidar membros para o grupo", "Invitar miembros al grupo", "邀请群组成员", "邀請群組成員", "그룹 멤버 초대", "グループメンバーを招待"),
+,
+        "Account creation failed. Check your details and try again." to listOf("Account creation failed. Check your details and try again.", "Kufungua akaunti kumeshindikana. Angalia taarifa zako kisha ujaribu tena.", "Échec de la création du compte. Vérifiez vos informations et réessayez.", "تعذر إنشاء الحساب. تحقق من بياناتك وحاول مرة أخرى.", "Não foi possível criar a conta. Verifica os teus dados e tenta novamente.", "No se pudo crear la cuenta. Comprueba tus datos e inténtalo de nuevo.", "账户创建失败。请检查填写的信息后重试。", "建立帳戶失敗。請檢查資料後再試一次。", "계정을 만들지 못했습니다. 정보를 확인하고 다시 시도하세요.", "アカウントを作成できませんでした。入力内容を確認して、もう一度お試しください。"),
+        "Your account was created, but the verification email couldn't be sent. Try signing in to resend it." to listOf("Your account was created, but the verification email couldn't be sent. Try signing in to resend it.", "Akaunti yako imeundwa, lakini barua pepe ya uthibitishaji haikutumwa. Jaribu kuingia ili kuituma tena.", "Votre compte a été créé, mais l’e-mail de vérification n’a pas pu être envoyé. Connectez-vous pour le renvoyer.", "تم إنشاء حسابك، لكن تعذر إرسال رسالة التحقق. حاول تسجيل الدخول لإعادة إرسالها.", "A tua conta foi criada, mas não foi possível enviar o e-mail de verificação. Inicia sessão para o reenviar.", "Tu cuenta se creó, pero no se pudo enviar el correo de verificación. Inicia sesión para volver a enviarlo.", "账户已创建，但验证邮件发送失败。请尝试登录以重新发送。", "帳戶已建立，但驗證郵件未能寄出。請嘗試登入以重新寄送。", "계정이 생성되었지만 인증 이메일을 보내지 못했습니다. 다시 보내려면 로그인을 시도하세요.", "アカウントは作成されましたが、確認メールを送信できませんでした。再送するにはログインしてください。"),
+        "Your email is not verified and another verification email couldn't be sent." to listOf("Your email is not verified and another verification email couldn't be sent.", "Barua pepe yako haijathibitishwa na barua pepe nyingine ya uthibitishaji haikuweza kutumwa.", "Votre adresse e-mail n’est pas vérifiée et un nouvel e-mail de vérification n’a pas pu être envoyé.", "لم يتم التحقق من بريدك الإلكتروني وتعذر إرسال رسالة تحقق أخرى.", "O teu e-mail não foi verificado e não foi possível enviar outro e-mail de verificação.", "Tu correo no está verificado y no se pudo enviar otro correo de verificación.", "你的邮箱尚未验证，且无法再次发送验证邮件。", "你的電子郵件尚未驗證，而且無法再次寄送驗證郵件。", "이메일이 인증되지 않았으며 인증 이메일을 다시 보내지 못했습니다.", "メールアドレスが未確認で、確認メールを再送信できませんでした。"),
+        "Something went wrong. Check your connection and try again." to listOf("Something went wrong. Check your connection and try again.", "Hitilafu imetokea. Angalia muunganisho wako kisha ujaribu tena.", "Une erreur s’est produite. Vérifiez votre connexion et réessayez.", "حدث خطأ ما. تحقق من اتصالك وحاول مرة أخرى.", "Ocorreu um erro. Verifica a ligação e tenta novamente.", "Algo salió mal. Comprueba tu conexión e inténtalo de nuevo.", "发生错误。请检查网络连接后重试。", "發生錯誤。請檢查網路連線後再試一次。", "문제가 발생했습니다. 연결을 확인하고 다시 시도하세요.", "問題が発生しました。接続を確認して、もう一度お試しください。"),
+        "Privacy settings couldn't load." to listOf("Privacy settings couldn't load.", "Mipangilio ya faragha haikuweza kupakiwa.", "Impossible de charger les paramètres de confidentialité.", "تعذر تحميل إعدادات الخصوصية.", "Não foi possível carregar as definições de privacidade.", "No se pudo cargar la configuración de privacidad.", "无法加载隐私设置。", "無法載入隱私設定。", "개인정보 설정을 불러오지 못했습니다.", "プライバシー設定を読み込めませんでした。"),
+        "Privacy setting saved." to listOf("Privacy setting saved.", "Mpangilio wa faragha umehifadhiwa.", "Paramètre de confidentialité enregistré.", "تم حفظ إعداد الخصوصية.", "Definição de privacidade guardada.", "Se guardó la configuración de privacidad.", "隐私设置已保存。", "隱私設定已儲存。", "개인정보 설정을 저장했습니다.", "プライバシー設定を保存しました。"),
+        "Your privacy setting couldn't be saved." to listOf("Your privacy setting couldn't be saved.", "Mpangilio wako wa faragha haukuweza kuhifadhiwa.", "Impossible d’enregistrer votre paramètre de confidentialité.", "تعذر حفظ إعداد الخصوصية.", "Não foi possível guardar a tua definição de privacidade.", "No se pudo guardar tu configuración de privacidad.", "无法保存隐私设置。", "無法儲存隱私設定。", "개인정보 설정을 저장하지 못했습니다.", "プライバシー設定を保存できませんでした。"),
+        "Sign out failed. Please try again." to listOf("Sign out failed. Please try again.", "Kuondoka kumeshindikana. Tafadhali jaribu tena.", "Échec de la déconnexion. Veuillez réessayer.", "فشل تسجيل الخروج. يرجى المحاولة مرة أخرى.", "Falha ao terminar sessão. Tenta novamente.", "No se pudo cerrar sesión. Inténtalo de nuevo.", "退出登录失败。请重试。", "登出失敗。請再試一次。", "로그아웃에 실패했습니다. 다시 시도하세요.", "ログアウトできませんでした。もう一度お試しください。"),
+        "Profile saved." to listOf("Profile saved.", "Wasifu umehifadhiwa.", "Profil enregistré.", "تم حفظ الملف الشخصي.", "Perfil guardado.", "Perfil guardado.", "个人资料已保存。", "個人檔案已儲存。", "프로필을 저장했습니다.", "プロフィールを保存しました。"),
+        "That username couldn't be saved. Try another one." to listOf("That username couldn't be saved. Try another one.", "Jina hilo la mtumiaji halikuweza kuhifadhiwa. Jaribu jingine.", "Impossible d’enregistrer ce nom d’utilisateur. Essayez-en un autre.", "تعذر حفظ اسم المستخدم هذا. جرّب اسمًا آخر.", "Não foi possível guardar esse nome de utilizador. Tenta outro.", "No se pudo guardar ese nombre de usuario. Prueba con otro.", "无法保存该用户名。请尝试其他用户名。", "無法儲存此使用者名稱。請嘗試其他名稱。", "해당 사용자 이름을 저장할 수 없습니다. 다른 이름을 시도하세요.", "そのユーザー名を保存できませんでした。別の名前をお試しください。"),
+        "Username setup failed. Check your connection and try again." to listOf("Username setup failed. Check your connection and try again.", "Kuweka jina la mtumiaji kumeshindikana. Angalia muunganisho kisha ujaribu tena.", "Échec de la configuration du nom d’utilisateur. Vérifiez votre connexion et réessayez.", "تعذر إعداد اسم المستخدم. تحقق من اتصالك وحاول مرة أخرى.", "Falha ao definir o nome de utilizador. Verifica a ligação e tenta novamente.", "No se pudo configurar el nombre de usuario. Comprueba la conexión e inténtalo de nuevo.", "用户名设置失败。请检查网络连接后重试。", "使用者名稱設定失敗。請檢查網路連線後再試一次。", "사용자 이름 설정에 실패했습니다. 연결을 확인하고 다시 시도하세요.", "ユーザー名を設定できませんでした。接続を確認して、もう一度お試しください。"),
+        "Calling" to listOf("Calling", "Inapiga", "Appel en cours", "جارٍ الاتصال", "A chamar", "Llamando", "正在呼叫", "正在撥打", "전화 거는 중", "発信中"),
+        "Connecting" to listOf("Connecting", "Inaunganisha", "Connexion…", "جارٍ الاتصال", "A ligar…", "Conectando…", "正在连接", "正在連線", "연결 중", "接続中"),
+        "Connected" to listOf("Connected", "Imeunganishwa", "Connecté", "متصل", "Ligado", "Conectado", "已连接", "已連線", "연결됨", "接続済み"),
+        "Reconnecting" to listOf("Reconnecting", "Inaunganisha tena", "Reconnexion…", "جارٍ إعادة الاتصال", "A restabelecer ligação…", "Reconectando…", "正在重新连接", "正在重新連線", "다시 연결 중", "再接続中"),
 
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
@@ -1363,7 +1379,7 @@ private fun CallsPanel(engine: NativeCallEngine) {
                     }
                     NativeCallPhase.CALLING, NativeCallPhase.CONNECTING, NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING -> {
                         Text(state.peerName.ifBlank { appText("Call in progress", LocalAppLanguage.current) }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        Text(state.phase.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }, color = Color.White.copy(alpha = 0.8f))
+                        Text(appText(when (state.phase) { NativeCallPhase.CALLING -> "Calling"; NativeCallPhase.CONNECTING -> "Connecting"; NativeCallPhase.CONNECTED -> "Connected"; NativeCallPhase.RECONNECTING -> "Reconnecting"; else -> "Call in progress" }, LocalAppLanguage.current), color = Color.White.copy(alpha = 0.8f))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = engine::toggleMute, modifier = Modifier.weight(1f)) { Text(if (state.muted) appText("Unmute", LocalAppLanguage.current) else appText("Mute", LocalAppLanguage.current)) }
                             if (state.video) {
@@ -1544,11 +1560,11 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         val created = api.firebaseSignUp(email.trim(), password)
                                         val token = created.json?.optString("idToken").orEmpty()
                                         if (!created.isSuccess || token.isBlank()) {
-                                            error = created.errorMessage.ifBlank { "Account creation failed. Check your details and try again." }
+                                            error = created.errorMessage.ifBlank { appText("Account creation failed. Check your details and try again.", LocalAppLanguage.current) }
                                         } else {
                                             val sent = api.sendVerificationEmail(token)
                                             if (sent.isSuccess) message = appText("Verification email sent. Verify your email, then return here and sign in.", LocalAppLanguage.current)
-                                            else error = sent.errorMessage.ifBlank { "Your account was created, but the verification email couldn't be sent. Try signing in to resend it." }
+                                            else error = sent.errorMessage.ifBlank { appText("Your account was created, but the verification email couldn't be sent. Try signing in to resend it.", LocalAppLanguage.current) }
                                             createAccount = false
                                         }
                                     } else {
@@ -1559,7 +1575,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         } else if (signed.json?.optBoolean("emailVerified", false) != true) {
                                             val sent = api.sendVerificationEmail(token)
                                             if (sent.isSuccess) message = appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", LocalAppLanguage.current)
-                                            else error = sent.errorMessage.ifBlank { "Your email is not verified and another verification email couldn't be sent." }
+                                            else error = sent.errorMessage.ifBlank { appText("Your email is not verified and another verification email couldn't be sent.", LocalAppLanguage.current) }
                                         } else {
                                             val linked = api.signInWithFirebaseIdToken(token)
                                             if (linked.isSuccess) refresh() else error = linked.errorMessage
@@ -1567,7 +1583,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                     }
                                 } catch (failure: Exception) {
                                     error = failure.message?.takeIf { it.isNotBlank() }
-                                        ?: "Something went wrong. Check your connection and try again."
+                                        ?: appText("Something went wrong. Check your connection and try again.", LocalAppLanguage.current)
                                 } finally { busy = false }
                             }
                         }
@@ -1629,7 +1645,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
             if (result.isSuccess) {
                 lastSeenVisible = result.json?.optString("lastSeen") != "nobody"
             } else {
-                error = result.errorMessage.ifBlank { "Privacy settings couldn't load." }
+                error = result.errorMessage.ifBlank { appText("Privacy settings couldn't load.", LocalAppLanguage.current) }
             }
             privacyLoading = false
         }
@@ -1694,9 +1710,9 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                 val saved = api.setLastSeenVisibility(next)
                                 if (saved.isSuccess) {
                                     lastSeenVisible = next
-                                    info = "Privacy setting saved."
+                                    info = appText("Privacy setting saved.", LocalAppLanguage.current)
                                 } else {
-                                    error = saved.errorMessage.ifBlank { "Your privacy setting couldn't be saved." }
+                                    error = saved.errorMessage.ifBlank { appText("Your privacy setting couldn't be saved.", LocalAppLanguage.current) }
                                 }
                                 busy = false
                             }
@@ -1767,7 +1783,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         val signedOut = api.logout()
                         busy = false
                         if (signedOut.isSuccess) onSignedOut()
-                        else error = signedOut.errorMessage.ifBlank { "Sign out failed. Please try again." }
+                        else error = signedOut.errorMessage.ifBlank { appText("Sign out failed. Please try again.", LocalAppLanguage.current) }
                     }
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
                     Text(if (busy) appText("Please wait…", appLanguage) else appText("Sign out", appLanguage), color = OwlPurple)
@@ -1935,7 +1951,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                         saving = true; error = null; notice = null
                         val saved = api.updateProfile(displayName.trim(), bio.trim(), "public", status)
                         saving = false
-                        if (saved.isSuccess) { notice = "Profile saved."; refresh() }
+                        if (saved.isSuccess) { notice = appText("Profile saved.", LocalAppLanguage.current); refresh() }
                         else error = saved.errorMessage
                     }
                 }, enabled = !saving && displayName.trim().isNotEmpty() && displayName.trim().length <= 40,
@@ -1972,10 +1988,10 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 try {
                     val result = api.setUsername(username.trim())
                     if (result.isSuccess) refresh()
-                    else error = result.errorMessage.ifBlank { "That username couldn't be saved. Try another one." }
+                    else error = result.errorMessage.ifBlank { appText("That username couldn't be saved. Try another one.", LocalAppLanguage.current) }
                 } catch (failure: Exception) {
                     error = failure.message?.takeIf { it.isNotBlank() }
-                        ?: "Username setup failed. Check your connection and try again."
+                        ?: appText("Username setup failed. Check your connection and try again.", LocalAppLanguage.current)
                 } finally { saving = false }
             }
         }, enabled = !saving && username.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
