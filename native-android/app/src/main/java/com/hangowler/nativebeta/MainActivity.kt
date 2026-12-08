@@ -97,7 +97,9 @@ class MainActivity : ComponentActivity() {
 
 private enum class AppLanguage(val code: String, val nativeName: String) {
     English("en", "English"), Kiswahili("sw", "Kiswahili"), French("fr", "Français"),
-    Arabic("ar", "العربية"), Portuguese("pt", "Português"), Spanish("es", "Español");
+    Arabic("ar", "العربية"), Portuguese("pt", "Português"), Spanish("es", "Español"),
+    ChineseSimplified("zh-CN", "简体中文（中国大陆）"),
+    ChineseTraditionalTaiwan("zh-TW", "繁體中文（台灣）"), Korean("ko", "한국어"), Japanese("ja", "日本語");
     companion object { fun fromCode(code: String) = entries.firstOrNull { it.code == code } ?: English }
 }
 private fun appText(key: String, language: AppLanguage): String {
@@ -126,7 +128,54 @@ private fun appText(key: String, language: AppLanguage): String {
         "Refresh" to listOf("Refresh","Onyesha upya","Actualiser","تحديث","Atualizar","Actualizar"),
         "Syncing…" to listOf("Syncing…","Inasawazisha…","Synchronisation…","جارٍ المزامنة…","A sincronizar…","Sincronizando…")
     )
-    return t[key]?.get(AppLanguage.entries.indexOf(language)) ?: key
+    val additional = when (language) {
+        AppLanguage.ChineseSimplified -> mapOf(
+            "Chats" to "聊天", "Calls" to "通话", "Contacts" to "联系人", "Settings" to "设置", "Profile" to "个人资料",
+            "Language" to "语言", "Choose the language used throughout HangOwler." to "选择 HangOwler 全应用使用的语言。",
+            "Privacy" to "隐私", "Control the activity information other people can see." to "管理其他人可以看到的活动信息。",
+            "Blocked users" to "已屏蔽用户", "People you block cannot contact you through HangOwler." to "你屏蔽的人无法通过 HangOwler 联系你。",
+            "Account" to "账户", "Sign out" to "退出登录", "Your conversations, all in one place" to "在一个地方查看所有聊天",
+            "Your calls and recent activity" to "你的通话和最近活动", "Find people and start connecting" to "寻找好友并开始联系",
+            "Make HangOwler feel like yours" to "自定义你的 HangOwler", "Your identity on HangOwler" to "你在 HangOwler 上的身份",
+            "Discover and follow HangOwler channels" to "发现并关注 HangOwler 频道", "Back to chats" to "返回聊天",
+            "Channels" to "频道", "Refresh" to "刷新", "Syncing…" to "正在同步…"
+        )
+        AppLanguage.ChineseTraditionalTaiwan -> mapOf(
+            "Chats" to "聊天", "Calls" to "通話", "Contacts" to "聯絡人", "Settings" to "設定", "Profile" to "個人資料",
+            "Language" to "語言", "Choose the language used throughout HangOwler." to "選擇 HangOwler 全應用程式使用的語言。",
+            "Privacy" to "隱私", "Control the activity information other people can see." to "管理其他人可以看到的活動資訊。",
+            "Blocked users" to "已封鎖的使用者", "People you block cannot contact you through HangOwler." to "你封鎖的人無法透過 HangOwler 聯絡你。",
+            "Account" to "帳戶", "Sign out" to "登出", "Your conversations, all in one place" to "在同一處查看所有聊天",
+            "Your calls and recent activity" to "你的通話和最近活動", "Find people and start connecting" to "尋找好友並開始聯絡",
+            "Make HangOwler feel like yours" to "自訂你的 HangOwler", "Your identity on HangOwler" to "你在 HangOwler 上的身分",
+            "Discover and follow HangOwler channels" to "探索並追蹤 HangOwler 頻道", "Back to chats" to "返回聊天",
+            "Channels" to "頻道", "Refresh" to "重新整理", "Syncing…" to "正在同步…"
+        )
+        AppLanguage.Korean -> mapOf(
+            "Chats" to "채팅", "Calls" to "통화", "Contacts" to "연락처", "Settings" to "설정", "Profile" to "프로필",
+            "Language" to "언어", "Choose the language used throughout HangOwler." to "HangOwler 전체에서 사용할 언어를 선택하세요.",
+            "Privacy" to "개인정보 보호", "Control the activity information other people can see." to "다른 사람에게 표시되는 활동 정보를 관리하세요.",
+            "Blocked users" to "차단된 사용자", "People you block cannot contact you through HangOwler." to "차단한 사용자는 HangOwler에서 연락할 수 없습니다.",
+            "Account" to "계정", "Sign out" to "로그아웃", "Your conversations, all in one place" to "모든 대화를 한곳에서",
+            "Your calls and recent activity" to "통화 및 최근 활동", "Find people and start connecting" to "사람을 찾아 대화를 시작하세요",
+            "Make HangOwler feel like yours" to "나만의 HangOwler로 꾸며보세요", "Your identity on HangOwler" to "HangOwler에서의 내 프로필",
+            "Discover and follow HangOwler channels" to "HangOwler 채널을 찾아 팔로우하세요", "Back to chats" to "채팅으로 돌아가기",
+            "Channels" to "채널", "Refresh" to "새로고침", "Syncing…" to "동기화 중…"
+        )
+        AppLanguage.Japanese -> mapOf(
+            "Chats" to "チャット", "Calls" to "通話", "Contacts" to "連絡先", "Settings" to "設定", "Profile" to "プロフィール",
+            "Language" to "言語", "Choose the language used throughout HangOwler." to "HangOwler 全体で使用する言語を選択してください。",
+            "Privacy" to "プライバシー", "Control the activity information other people can see." to "他のユーザーに表示するアクティビティ情報を管理します。",
+            "Blocked users" to "ブロックしたユーザー", "People you block cannot contact you through HangOwler." to "ブロックしたユーザーは HangOwler で連絡できません。",
+            "Account" to "アカウント", "Sign out" to "ログアウト", "Your conversations, all in one place" to "すべての会話を一か所で確認",
+            "Your calls and recent activity" to "通話と最近のアクティビティ", "Find people and start connecting" to "ユーザーを探してつながりましょう",
+            "Make HangOwler feel like yours" to "HangOwler を自分好みに", "Your identity on HangOwler" to "HangOwler のプロフィール",
+            "Discover and follow HangOwler channels" to "HangOwler のチャンネルを見つけてフォロー", "Back to chats" to "チャットに戻る",
+            "Channels" to "チャンネル", "Refresh" to "更新", "Syncing…" to "同期中…"
+        )
+        else -> emptyMap()
+    }
+    return additional[key] ?: t[key]?.get(AppLanguage.entries.indexOf(language)) ?: key
 }
 private enum class Destination(val label: String) {
     Chats("Chats"), Calls("Calls"), Contacts("Contacts"), Settings("Settings"), Profile("Profile")
