@@ -71,3 +71,26 @@ that workflow and `.eas/scripts/prepare-android.sh`.
 
 An unfinished WebView shell, not used for releases. Do not build it with EAS: it shares this
 project, package name, signing key and version counter, and lacks the native features.
+
+
+## Orion Store for nativebeta
+
+The native Android package `com.hangowler.nativebeta` uses a separate update feed from the legacy
+Capacitor package `com.hangowler.beta`. The Worker routes are:
+
+- `GET /api/nativebeta/app-update` — nativebeta version metadata.
+- `GET /api/nativebeta/app-update/apk` — nativebeta APK bytes.
+
+The nativebeta objects use the isolated KV keys `nativebeta-latest.json` and
+`nativebeta-latest.apk`. The legacy updater continues to use `latest.json` and
+`latest.apk`; never publish a nativebeta APK to those legacy keys.
+
+After a **signed release** nativebeta APK has been built and verified, publish it explicitly with:
+
+```bash
+CLOUDFLARE_API_TOKEN=... bash .eas/scripts/publish-nativebeta-apk.sh app-release.apk
+```
+
+The publisher checks the APK signature, package ID, versionCode progression and SHA-256 round-trip,
+then asks for confirmation before publishing. Keep the same signing key for every nativebeta release.
+Do not publish debug APKs or an APK whose signing identity has not been confirmed.
