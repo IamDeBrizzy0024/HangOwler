@@ -1,6 +1,6 @@
 import type { PushSubscription, VapidKeys } from "@block65/webcrypto-web-push";
 import type { AttachmentR2Bucket, AttachmentR2MultipartUpload } from "./attachments/r2.ts";
-import { reserveAttachmentUpload, releaseAttachmentReservation, type AttachmentBudgetDatabase } from "./attachments/budget.ts";
+import { reserveAttachmentUpload, releaseAttachmentReservation, consumeAttachmentClassAOperation, type AttachmentBudgetDatabase } from "./attachments/budget.ts";
 import { planMultipartUpload } from "./attachments/quota.ts";
 import { attachmentObjectKey, requireAttachmentBucket, safeAttachmentFilename } from "./attachments/r2.ts";
 import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, validUsername, verifyToken } from "./auth.ts";
@@ -365,6 +365,36 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path.startsWith("/api/") && !user) return error("Please sign in to continue.", 401);
   if (user && !validUsername(user.public_username) && !(request.method === "GET" && path === "/api/auth/me") && !(request.method === "PATCH" && path === "/api/profile/username")) {
     return error("Create your HangOwler username before using the app.", 428);
+  }
+
+  // Stream one bounded multipart part directly to R2; never buffer a whole file in Worker memory.
+  const uploadPartMatch = path.match(/^\/api\/attachments\/uploads\/([a-f0-9-]{36})\/parts\/(\d+)$/i);
+  if (request.method === "PUT" && uploadPartMatch) {
+    if (!env.CHAT_ATTACHMENTS) return error("Cloud file storage is not configured.",503);
+    const uploadId = uploadPartMatch[1];
+    const partNumber = Number(uploadPartMatch[2]);
+    const upload = await env.DB.prepare("SELECT id,conversation_id,sender_id,object_key,provider_upload_id,size_bytes,chunk_size,total_parts,status,expires_at FROM attachment_uploads WHERE id=? AND sender_id=?").bind(uploadId,user!.id).first<{id:string;conversation_id:string;sender_id:string;object_key:string;provider_upload_id:string|null;size_bytes:number;chunk_size:number;total_parts:number;status:string;expires_at:string}>();
+    if (!upload) return error("Upload not found.",404);
+    if (upload.status !== "uploading" || !upload.provider_upload_id || Date.parse(upload.expires_at) <= Date.now()) return error("This upload session is no longer active.",409);
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(upload.conversation_id,user!.id).first();
+    if (!member) return error("Conversation not found.",404);
+    if (await privateChatBlocked(env,upload.conversation_id,user!.id)) return error("File uploads are blocked in this chat.",403);
+    if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > upload.total_parts) return error("Invalid upload part number.");
+    const expectedBytes = Math.min(upload.chunk_size,upload.size_bytes-(partNumber-1)*upload.chunk_size);
+    const contentLength = Number(request.headers.get("content-length"));
+    if (!request.body || !Number.isSafeInteger(contentLength) || contentLength !== expectedBytes) return error("Upload part size does not match the expected chunk size.",413);
+    const budgetDb = env.DB as unknown as AttachmentBudgetDatabase;
+    if (!await consumeAttachmentClassAOperation(budgetDb,uploadId+":part:"+partNumber+":"+id())) return error("The free cloud operation allowance is full. Upload paused safely.",507);
+    try {
+      const multipart = requireAttachmentBucket(env.CHAT_ATTACHMENTS).resumeMultipartUpload(upload.object_key,upload.provider_upload_id);
+      const saved = await multipart.uploadPart(partNumber,request.body);
+      await env.DB.prepare("INSERT INTO attachment_upload_parts (upload_id,part_number,etag,size_bytes,created_at) VALUES (?,?,?,?,?) ON CONFLICT(upload_id,part_number) DO UPDATE SET etag=excluded.etag,size_bytes=excluded.size_bytes,created_at=excluded.created_at")
+        .bind(uploadId,partNumber,saved.etag,expectedBytes,now()).run();
+      return json({uploadId,partNumber,receivedBytes:expectedBytes,etag:saved.etag});
+    } catch (cause) {
+      console.warn("Attachment part upload failed",cause);
+      return error("This part could not be uploaded. Retry this part.",502);
+    }
   }
 
   // Start a resumable cloud upload. Quota is reserved before R2 allocates multipart state.
