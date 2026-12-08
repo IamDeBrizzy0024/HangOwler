@@ -2,7 +2,7 @@
 
 **Branch:** `native-android-migration`  
 **Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
-**Current implementation head at this update:** `a96d5418f555f66b1003f4a3c56552b299294dd5`  
+**Current implementation head at this update:** `2add29ece4c26f0b733cc78f94752b251b937801`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
@@ -23,15 +23,15 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Google sign-in | Not implemented in native UI | Not started | No Google sign-in action or credential flow exists in `NativeAuthPanel`. |
 | Mandatory username | Implemented—not tested | In progress | Username setup is gated by the Worker response and validates 3–24 alphanumeric/underscore characters. Uniqueness, retry, and Google account onboarding cannot be accepted until end-to-end tests pass. |
 | Chats list / account data | Implemented—not tested | In progress | Account and conversations are loaded, but response contracts and real-account data loading are not tested. |
-| Conversation / messaging | Partial; not tested | In progress | Text send, fetch and read receipts exist. The More menu exposes refresh, mark-as-read and clear-read-status actions. The composer supports a quick emoji picker, validated file selection (supported image/video/PDF/text MIME types, capped at 1 MB), and replies. Long-press message actions support reaction, pin/unpin, edit and delete. Attachment preview/open and disappearing-message controls remain incomplete. |
+| Conversation / messaging | Partial; not tested | In progress | Text send, fetch and read receipts exist. The More menu exposes refresh, mark-as-read and clear-read-status actions. The composer supports a quick emoji picker, validated file selection (supported image/video/PDF/text MIME types, capped at 1 MB), and replies. Long-press message actions support reaction, pin/unpin, edit and delete. Attachment preview/open remains incomplete. Disappearing-message choices now match the Worker contract exactly: off, 1 hour, 1 day or 7 days. |
 | Calls | Partial; not tested | In progress | WebSocket signaling, WebRTC setup, permission requests, reconnect attempt and ring timeout are present. Remote/local video rendering callbacks are empty; no actual remote video surface is wired. |
 | Global active-call experience | Partial; not tested | In progress | A persistent incoming/active-call banner now remains visible across destinations and opens Calls. Full in-call controls and remote/local video surfaces are still confined to the Calls screen; this is not yet a complete floating call experience. |
 | Call history | Partial; not tested | In progress | History is stored locally on one device. It is not a verified cross-device/server-backed call log and cannot be treated as authoritative. |
-| Contacts | Partial; not tested | In progress | Username search and start-chat exist. Device-contact matching/invite flow, consent explanation, result refresh and full contacts experience are absent from the inspected UI. |
+| Contacts | Partial; not tested | In progress | Username search, start-chat and block-user actions exist. Device-contact matching/invite flow, consent explanation and full contacts experience remain absent. |
 | Groups | Partial; not tested | In progress | Group creation still sends the 250-member cap and now continues to a username-based member-invite step. Member management, leave/report flows and group-specific settings remain incomplete. |
 | Channels | Not implemented in UI | Not started | API methods exist, but no Channels destination or native channel screens are present in the inspected app shell. |
 | Profile | Partial; not tested | In progress | Display name, bio and Online/Busy/Idle editing exist. Avatar/photo, complete account details, field validation and persistence behavior remain unverified. |
-| Settings / privacy | Partial; not tested | In progress | Last-seen visibility, sign-out and blocked-user list/unblock actions now exist. Block creation from user profiles, notification controls, ringtone/owl-hoots, appearance and full privacy controls remain incomplete. |
+| Settings / privacy | Partial; not tested | In progress | Last-seen visibility, sign-out, blocked-user list/unblock and block-from-search actions now exist. Notification controls, ringtone/owl-hoots, appearance and full privacy controls remain incomplete. |
 | Location sharing | Not implemented in UI | Not started | Consent and location API methods exist, but no native permission + request + approve/decline + publish + stop-sharing flow is surfaced. |
 | Notifications | Not implemented in Compose app | Not started | A FirebaseMessagingService exists under the legacy `android-native` package, but is not integrated into `native-android` Compose. Its `google-services.json` targets `com.hangowler.beta`, while the Compose module applicationId is `com.hangowler.nativebeta`; package/signing configuration must be reconciled before native Google/Firebase/FCM can work. |
 | In-app native APK updates | Not implemented in native Compose app | Not started | APK installer and updater exist only as legacy Capacitor plugin/source. They are not integrated with Compose. Update endpoints currently point to the test Worker; native signed update requires package/signing continuity, verified APK metadata and install permission handling. |
@@ -46,6 +46,8 @@ The following changes have been committed to this branch since the initial audit
 - Replaced the disabled conversation overflow control with refresh, mark-as-read, clear-read-status and disappearing-message duration choices.
 - Added native message actions for reply, reaction, pin/unpin, edit and delete; reply metadata is sent with the message.
 - Added a supported-file attachment picker with MIME allowlist and a 1 MB size limit matching the Worker contract, plus an emoji quick picker.
+- Added disappearing-message settings with only the durations accepted by the Worker (off, 1 hour, 1 day, 7 days); removed an unsupported 30-day choice.
+- Added block-user action to contact search results and unblock management in Settings.
 - Group creation now continues into a username-based member-invite step, with a finish-later option.
 - Made sign-in, username setup, Settings and Profile content vertically scrollable on smaller screens.
 - Corrected the API transport comment to reflect the existing Android Keystore-backed encrypted session-cookie persistence; Firebase refresh-token restoration is still outstanding.
