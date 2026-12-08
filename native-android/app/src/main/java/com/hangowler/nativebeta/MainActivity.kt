@@ -841,6 +841,10 @@ private fun appText(key: String, language: AppLanguage): String {
         "Refreshing…" to listOf("Refreshing…", "Inasasisha…", "Actualisation…", "جارٍ التحديث…", "A atualizar…", "Actualizando…", "正在刷新…", "正在重新整理…", "새로고침 중…", "更新中…"),
         "Refresh profile" to listOf("Refresh profile", "Onyesha upya wasifu", "Actualiser le profil", "تحديث الملف الشخصي", "Atualizar perfil", "Actualizar perfil", "刷新个人资料", "重新整理個人檔案", "프로필 새로고침", "プロフィールを更新"),
         "Continue" to listOf("Continue", "Endelea", "Continuer", "متابعة", "Continuar", "Continuar", "继续", "繼續", "계속", "続行"),
+        "Search messages" to listOf("Search messages", "Tafuta ujumbe", "Rechercher des messages", "البحث في الرسائل", "Pesquisar mensagens", "Buscar mensajes", "搜索消息", "搜尋訊息", "메시지 검색", "メッセージを検索"),
+        "All messages" to listOf("All messages", "Ujumbe wote", "Tous les messages", "كل الرسائل", "Todas as mensagens", "Todos los mensajes", "全部消息", "所有訊息", "모든 메시지", "すべてのメッセージ"),
+        "No pinned messages" to listOf("No pinned messages", "Hakuna ujumbe uliobandikwa", "Aucun message épinglé", "لا توجد رسائل مثبتة", "Não há mensagens fixadas", "No hay mensajes fijados", "没有置顶消息", "沒有置頂訊息", "고정된 메시지가 없습니다", "固定されたメッセージはありません"),
+        "No messages match your search" to listOf("No messages match your search", "Hakuna ujumbe unaolingana na utafutaji wako", "Aucun message ne correspond à votre recherche", "لا توجد رسائل تطابق بحثك", "Nenhuma mensagem corresponde à tua pesquisa", "Ningún mensaje coincide con tu búsqueda", "没有符合搜索条件的消息", "沒有符合搜尋條件的訊息", "검색과 일치하는 메시지가 없습니다", "検索に一致するメッセージはありません"),
         "Pin message" to listOf("Pin message", "Bandika ujumbe", "Épingler le message", "تثبيت الرسالة", "Fixar mensagem", "Fijar mensaje", "置顶消息", "釘選訊息", "메시지 고정", "メッセージを固定"),
         "Unpin message" to listOf("Unpin message", "Ondoa ujumbe uliobandikwa", "Désépingler le message", "إلغاء تثبيت الرسالة", "Desafixar mensagem", "Desfijar mensaje", "取消置顶消息", "取消釘選訊息", "메시지 고정 해제", "メッセージの固定を解除"),
         "Share my current location" to listOf("Share my current location", "Shiriki eneo langu la sasa", "Partager ma position actuelle", "مشاركة موقعي الحالي", "Partilhar a minha localização atual", "Compartir mi ubicación actual", "分享我的当前位置", "分享我的目前位置", "현재 위치 공유", "現在地を共有"),
@@ -2381,6 +2385,8 @@ private fun ConversationDetail(
     var showGroupReport by remember { mutableStateOf(false) }
     var groupReportReason by remember { mutableStateOf("") }
     var result by remember(conversationId) { mutableStateOf<ApiResult?>(null) }
+    var messageSearch by remember(conversationId) { mutableStateOf("") }
+    var showPinnedOnly by remember(conversationId) { mutableStateOf(false) }
     val context = LocalContext.current
     val draftPreferences = remember(context) {
         context.getSharedPreferences("hangowler_message_drafts", android.content.Context.MODE_PRIVATE)
@@ -2656,6 +2662,16 @@ private fun ConversationDetail(
         }
 
         val messages = result?.json?.optJSONArray("messages")
+        val messageRows = remember(result?.raw) {
+            if (messages == null) emptyList() else (0 until messages.length()).mapNotNull { messages.optJSONObject(it) }
+        }
+        val visibleMessages = remember(messageRows, messageSearch, showPinnedOnly) {
+            messageRows.filter { message ->
+                val text = message.optString("text").ifBlank { message.optString("attachment_name", "Attachment") }
+                (!showPinnedOnly || message.optString("pinned_at").isNotBlank()) &&
+                    (messageSearch.isBlank() || text.contains(messageSearch.trim(), ignoreCase = true))
+            }
+        }
         when {
             result == null -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = LocalOwlPalette.current.primary)
@@ -2669,13 +2685,44 @@ private fun ConversationDetail(
                 Text(appText("Say hello and start the conversation", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
             }
             else -> {
-                val rows = remember(result?.raw) { (0 until messages.length()).mapNotNull { messages.optJSONObject(it) } }
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    items(rows) { message ->
+                Column(Modifier.weight(1f).fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = messageSearch,
+                        onValueChange = { messageSearch = it },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText("Search messages", LocalAppLanguage.current), tint = LocalOwlPalette.current.muted) },
+                        placeholder = { Text(appText("Search messages", LocalAppLanguage.current), fontSize = 12.sp) },
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = !showPinnedOnly,
+                            onClick = { showPinnedOnly = false },
+                            label = { Text(appText("All messages", LocalAppLanguage.current), fontSize = 11.sp) },
+                            shape = CircleShape
+                        )
+                        FilterChip(
+                            selected = showPinnedOnly,
+                            onClick = { showPinnedOnly = true },
+                            label = { Text(appText("Pinned", LocalAppLanguage.current), fontSize = 11.sp) },
+                            shape = CircleShape
+                        )
+                    }
+                    if (visibleMessages.isEmpty()) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text(
+                                appText(if (showPinnedOnly) "No pinned messages" else "No messages match your search", LocalAppLanguage.current),
+                                color = LocalOwlPalette.current.muted,
+                                fontSize = 13.sp
+                            )
+                        }
+                    } else LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                    items(visibleMessages, key = { it.optString("id") }) { message ->
                         val bubbleText = message.optString("text").ifBlank { message.optString("attachment_name", "Attachment") }
                         val mine = currentUserId.isNotBlank() && message.optString("sender_id") == currentUserId
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
@@ -2767,6 +2814,7 @@ private fun ConversationDetail(
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
