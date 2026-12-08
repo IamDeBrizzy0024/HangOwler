@@ -1064,7 +1064,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (!messageText && !attachmentDataUrl) return error("Write a message or attach a file.");
       if (messageText.length > 10000) return error("Message must be no more than 10,000 characters.");
       if (attachmentDataUrl && (!attachmentName || attachmentDataUrl.length > 1400000 || !/^data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/]+=*$/.test(attachmentDataUrl))) return error("Attachment is invalid or exceeds the 1 MB limit.");
-      if (attachmentDataUrl && !["image/png","image/jpeg","image/gif","image/webp","video/mp4","video/webm","video/quicktime","application/pdf","text/plain"].includes(attachmentDataUrl.slice(5, attachmentDataUrl.indexOf(";")))) return error("This file type is not supported. Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.");
+      if (attachmentDataUrl && !["image/png","image/jpeg","image/gif","image/webp","video/mp4","video/webm","video/quicktime","audio/mp4","application/pdf","text/plain"].includes(attachmentDataUrl.slice(5, attachmentDataUrl.indexOf(";")))) return error("This file type is not supported. Choose a JPG, PNG, GIF, WebP, MP4, WebM, M4A audio, PDF or text file.");
       if (await privateChatBlocked(env, conversationId, user!.id)) return error("You cannot send messages in this chat because one of you has blocked the other.", 403);
       const previewText = messageText || `Attachment: ${attachmentName}`;
       const messageId = id(); const created = now();
