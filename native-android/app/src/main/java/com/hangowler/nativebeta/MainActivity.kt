@@ -226,7 +226,7 @@ private fun NativePage(
                 when {
                     account == null && loading -> LoadingPanel("Getting things ready", "Connecting securely to your account…")
                     account == null -> ErrorPanel("Couldn’t load your account", loadError ?: "Check your connection and try again.", refresh)
-                    account.isUnauthorized -> EmptyPanel("You’re signed out", "Sign-in needs to be connected in this native beta before your conversations can appear.")
+                    account.isUnauthorized -> NativeAuthPanel(api, refresh)
                     !account.isSuccess -> ErrorPanel("Account unavailable", account.errorMessage, refresh)
                     account.usernameRequired -> UsernameSetupPanel(api, refresh)
                     chats == null && loading -> LoadingPanel("Loading conversations", "Your account is connected. Getting your chats…")
@@ -239,6 +239,89 @@ private fun NativePage(
             Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true, openConversation)
             Destination.Settings -> EmptyPanel("Your HangOwler settings", "Notification sounds, owl-hoots, privacy, appearance and app-update controls will be added here as their Android integrations are implemented.")
             Destination.Profile -> ProfilePanel(account, refresh, loading)
+        }
+    }
+}
+
+
+@Composable
+private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
+    var createAccount by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(color = Color.White, shape = RoundedCornerShape(24.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (createAccount) "Create your HangOwler account" else "Welcome back",
+                    color = OwlInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text("Sign in securely with your email. Your email is private and is never your public username.",
+                    color = OwlMuted, fontSize = 13.sp)
+                OutlinedTextField(
+                    value = email, onValueChange = { email = it; error = null },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("Email address") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = password, onValueChange = { password = it; error = null },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("Password") },
+                    singleLine = true
+                )
+                if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                if (message != null) Text(message!!, color = OwlGreen, fontSize = 13.sp)
+                Button(
+                    onClick = {
+                        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+                            error = "Enter a valid email address."
+                        } else if (password.length < 6) {
+                            error = "Password must be at least 6 characters."
+                        } else {
+                            scope.launch {
+                                busy = true; error = null; message = null
+                                try {
+                                    if (createAccount) {
+                                        val created = api.firebaseSignUp(email, password)
+                                        val token = created.json?.optString("idToken").orEmpty()
+                                        if (!created.isSuccess || token.isBlank()) {
+                                            error = created.errorMessage
+                                        } else {
+                                            val sent = api.sendVerificationEmail(token)
+                                            message = if (sent.isSuccess) "Verification email sent. Verify your email, then return here and sign in." else sent.errorMessage
+                                            createAccount = false
+                                        }
+                                    } else {
+                                        val signed = api.firebaseSignIn(email, password)
+                                        val token = signed.json?.optString("idToken").orEmpty()
+                                        if (!signed.isSuccess || token.isBlank()) {
+                                            error = signed.errorMessage
+                                        } else if (signed.json?.optBoolean("emailVerified", false) != true) {
+                                            val sent = api.sendVerificationEmail(token)
+                                            message = if (sent.isSuccess) "Your email is not verified yet. We sent another verification email. Verify it, then sign in again." else sent.errorMessage
+                                        } else {
+                                            val linked = api.signInWithFirebaseIdToken(token)
+                                            if (linked.isSuccess) refresh() else error = linked.errorMessage
+                                        }
+                                    }
+                                } finally { busy = false }
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(), enabled = !busy
+                ) {
+                    Text(if (busy) "Please wait…" else if (createAccount) "Create account" else "Sign in")
+                }
+                TextButton(onClick = { createAccount = !createAccount; error = null; message = null }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(if (createAccount) "Already have an account? Sign in" else "New to HangOwler? Create account")
+                }
+            }
         }
     }
 }
