@@ -84,6 +84,13 @@ class HangOwlerApi(
     suspend fun searchUsers(query: String): ApiResult =
         request("/api/users/search?q=" + URLEncoder.encode(query, "UTF-8"))
 
+    suspend fun sendCallSignal(conversationId: String, targetId: String, signal: JSONObject): ApiResult =
+        request("/api/conversations/$conversationId/call-signal", "POST",
+            JSONObject().put("targetId", targetId).put("signal", signal))
+
+    fun callInboxUrl(): String = baseUrl.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") + "/api/calls/live"
+    fun sessionCookieHeader(): String? = sessionCookie
+
     suspend fun conversations(): ApiResult = request("/api/conversations")
     suspend fun conversationMessages(conversationId: String): ApiResult =
         request("/api/conversations/$conversationId/messages")
