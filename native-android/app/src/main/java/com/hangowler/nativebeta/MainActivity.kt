@@ -1,6 +1,10 @@
 package com.hangowler.nativebeta
 
 import android.os.Bundle
+import android.util.Base64
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -28,6 +32,8 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.PersonAdd
@@ -843,8 +849,55 @@ private fun ConversationDetail(
     var draft by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var sendError by remember { mutableStateOf<String?>(null) }
+    var attachmentName by remember { mutableStateOf<String?>(null) }
+    var attachmentDataUrl by remember { mutableStateOf<String?>(null) }
     var conversationMenuExpanded by remember { mutableStateOf(false) }
+    var emojiMenuExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    sendError = null
+                    val selectedAttachment = withContext(Dispatchers.IO) {
+                        val mime = context.contentResolver.getType(uri)?.lowercase()
+                            ?: throw IllegalArgumentException("This file type could not be identified.")
+                        val allowed = setOf(
+                            "image/png", "image/jpeg", "image/gif", "image/webp",
+                            "video/mp4", "video/webm", "video/quicktime",
+                            "application/pdf", "text/plain"
+                        )
+                        if (mime !in allowed) {
+                            throw IllegalArgumentException("Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.")
+                        }
+                        val name = uri.lastPathSegment?.substringAfterLast('/')?.take(180)
+                            ?.ifBlank { "attachment" } ?: "attachment"
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                            val output = ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                if (total > 1_000_000) {
+                                    throw IllegalArgumentException("Attachments must be 1 MB or smaller.")
+                                }
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray()
+                        } ?: throw IllegalArgumentException("Could not open this file.")
+                        name to "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+                    }
+                    attachmentName = selectedAttachment.first
+                    attachmentDataUrl = selectedAttachment.second
+                } catch (error: Exception) {
+                    sendError = error.message ?: "Could not attach this file."
+                }
+            }
+        }
+    }
     val callPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val audio = grants[Manifest.permission.RECORD_AUDIO] == true
         val video = callEngine.state.value.video
@@ -980,42 +1033,79 @@ private fun ConversationDetail(
             Text(sendError!!, color = Color(0xFFB94B43), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp))
         }
         Surface(color = Color.White, tonalElevation = 2.dp) {
-            Row(
-                Modifier.fillMaxWidth().imePadding().padding(horizontal = 12.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it; sendError = null },
-                    modifier = Modifier.weight(1f),
-                    placeholder = { Text("Write a message…", fontSize = 13.sp) },
-                    shape = RoundedCornerShape(22.dp),
-                    maxLines = 4,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = OwlPurple,
-                        unfocusedBorderColor = OwlLine
-                    )
-                )
-                Spacer(Modifier.width(8.dp))
-                IconButton(
-                    enabled = draft.isNotBlank() && !sending,
-                    onClick = {
-                        val message = draft.trim()
-                        scope.launch {
-                            sending = true
-                            sendError = null
-                            val sent = api.sendMessage(conversationId, message)
-                            if (sent.isSuccess) {
-                                draft = ""
-                                loadMessages()
-                            } else sendError = sent.errorMessage
-                            sending = false
+            Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 10.dp, vertical = 8.dp)) {
+                if (attachmentName != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Filled.AttachFile, contentDescription = null, tint = OwlPurple)
+                        Text(attachmentName!!, color = OwlInk, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { attachmentName = null; attachmentDataUrl = null }) {
+                            Text("Remove", color = OwlPurple, fontSize = 11.sp)
                         }
-                    },
-                    modifier = Modifier.size(46.dp).clip(CircleShape).background(if (draft.isNotBlank() && !sending) OwlPurple else OwlLilac)
-                ) {
-                    if (sending) CircularProgressIndicator(Modifier.size(18.dp), color = OwlPurple, strokeWidth = 2.dp)
-                    else Icon(Icons.Filled.Send, contentDescription = "Send message", tint = if (draft.isNotBlank()) Color.White else OwlMuted)
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { attachmentPicker.launch("*/*") }, enabled = !sending) {
+                        Icon(Icons.Filled.AttachFile, contentDescription = "Attach file", tint = OwlPurple)
+                    }
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it; sendError = null },
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text("Write a message…", fontSize = 13.sp) },
+                        shape = RoundedCornerShape(22.dp),
+                        maxLines = 4,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = OwlPurple,
+                            unfocusedBorderColor = OwlLine
+                        )
+                    )
+                    Box {
+                        IconButton(onClick = { emojiMenuExpanded = true }) {
+                            Icon(Icons.Filled.EmojiEmotions, contentDescription = "Insert emoji", tint = OwlPurple)
+                        }
+                        DropdownMenu(
+                            expanded = emojiMenuExpanded,
+                            onDismissRequest = { emojiMenuExpanded = false }
+                        ) {
+                            listOf("😀", "😂", "🥰", "❤️", "👍", "🎉", "🙏", "👋").forEach { emoji ->
+                                DropdownMenuItem(
+                                    text = { Text(emoji, fontSize = 20.sp) },
+                                    onClick = { draft += emoji; emojiMenuExpanded = false }
+                                )
+                            }
+                        }
+                    }
+                    IconButton(
+                        enabled = (draft.isNotBlank() || attachmentDataUrl != null) && !sending,
+                        onClick = {
+                            val message = draft.trim()
+                            scope.launch {
+                                sending = true
+                                sendError = null
+                                val sent = api.sendMessage(conversationId, message, attachmentName, attachmentDataUrl)
+                                if (sent.isSuccess) {
+                                    draft = ""
+                                    attachmentName = null
+                                    attachmentDataUrl = null
+                                    loadMessages()
+                                } else sendError = sent.errorMessage
+                                sending = false
+                            }
+                        },
+                        modifier = Modifier.size(46.dp).clip(CircleShape).background(
+                            if ((draft.isNotBlank() || attachmentDataUrl != null) && !sending) OwlPurple else OwlLilac
+                        )
+                    ) {
+                        if (sending) CircularProgressIndicator(Modifier.size(18.dp), color = OwlPurple, strokeWidth = 2.dp)
+                        else Icon(
+                            Icons.Filled.Send,
+                            contentDescription = "Send message",
+                            tint = if (draft.isNotBlank() || attachmentDataUrl != null) Color.White else OwlMuted
+                        )
+                    }
                 }
             }
         }
