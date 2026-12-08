@@ -124,6 +124,13 @@ private enum class AppLanguage(val code: String, val nativeName: String) {
 private fun appText(key: String, language: AppLanguage): String {
     val t = mapOf(
         "Chats" to listOf("Chats","Mazungumzo","Discussions","المحادثات","Conversas","Chats"),
+        "Search chats" to listOf("Search chats","Tafuta mazungumzo","Rechercher des discussions","البحث في المحادثات","Pesquisar conversas","Buscar chats","搜索聊天","搜尋聊天","채팅 검색","チャットを検索"),
+        "Clear" to listOf("Clear","Futa","Effacer","مسح","Limpar","Borrar","清除","清除","지우기","クリア"),
+        "All" to listOf("All","Yote","Tout","الكل","Todas","Todos","全部","全部","전체","すべて"),
+        "Private" to listOf("Private","Binafsi","Privées","خاصة","Privadas","Privados","私聊","私人","개인","プライベート"),
+        "Groups" to listOf("Groups","Vikundi","Groupes","المجموعات","Grupos","Grupos","群组","群組","그룹","グループ"),
+        "No chats match your search" to listOf("No chats match your search","Hakuna mazungumzo yanayolingana na utafutaji wako","Aucune discussion ne correspond à votre recherche","لا توجد محادثات تطابق بحثك","Nenhuma conversa corresponde à tua pesquisa","Ningún chat coincide con tu búsqueda","没有符合搜索条件的聊天","沒有符合搜尋條件的聊天","검색과 일치하는 채팅이 없습니다","検索に一致するチャットはありません"),
+        "Try another name or switch the chat filter." to listOf("Try another name or switch the chat filter.","Jaribu jina lingine au badilisha kichujio cha mazungumzo.","Essayez un autre nom ou changez le filtre des discussions.","جرّب اسمًا آخر أو غيّر عامل تصفية المحادثات.","Experimenta outro nome ou muda o filtro de conversas.","Prueba otro nombre o cambia el filtro de chats.","试试其他名称或切换聊天筛选条件。","試試其他名稱或切換聊天篩選條件。","다른 이름을 입력하거나 채팅 필터를 변경하세요.","別の名前を試すか、チャットフィルターを変更してください。"),
         "Calls" to listOf("Calls","Simu","Appels","المكالمات","Chamadas","Llamadas"),
         "Contacts" to listOf("Contacts","Mawasiliano","Contacts","جهات الاتصال","Contactos","Contactos"),
         "Settings" to listOf("Settings","Mipangilio","Paramètres","الإعدادات","Definições","Ajustes"),
@@ -2066,22 +2073,67 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
 @Composable
 private fun ConversationList(result: ApiResult?, openConversation: (String, String) -> Unit) {
     val list = result?.json?.optJSONArray("conversations")
-    if (list == null || list.length() == 0) {
-        EmptyPanel(appText("It’s quiet in here", LocalAppLanguage.current), appText("Your conversations will show up here. Find someone in Contacts to start a chat.", LocalAppLanguage.current))
-        return
-    }
     val conversations = remember(result?.raw) {
-        (0 until list.length()).mapNotNull { index -> list.optJSONObject(index) }
+        if (list == null) emptyList() else (0 until list.length()).mapNotNull { index -> list.optJSONObject(index) }
     }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item {
-            Text(appText("RECENT", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("All") }
+    val visible = remember(conversations, query, filter) {
+        conversations.filter { item ->
+            val isGroup = item.optBoolean("is_group", false)
+            val matchesFilter = when (filter) {
+                "Private" -> !isGroup
+                "Groups" -> isGroup
+                else -> true
+            }
+            val searchable = listOf(
+                item.optString("title"),
+                item.optString("last_message"),
+                item.optString("username")
+            ).joinToString(" ").lowercase()
+            matchesFilter && (query.isBlank() || searchable.contains(query.trim().lowercase()))
         }
-        items(conversations) { item -> ConversationRow(item, openConversation) }
+    }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText("Search chats", LocalAppLanguage.current), tint = LocalOwlPalette.current.muted) },
+            placeholder = { Text(appText("Search chats", LocalAppLanguage.current), fontSize = 13.sp) },
+            trailingIcon = {
+                if (query.isNotBlank()) TextButton(onClick = { query = "" }) {
+                    Text(appText("Clear", LocalAppLanguage.current), fontSize = 11.sp)
+                }
+            },
+            shape = RoundedCornerShape(18.dp)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("All", "Private", "Groups").forEach { option ->
+                FilterChip(
+                    selected = filter == option,
+                    onClick = { filter = option },
+                    label = { Text(appText(option, LocalAppLanguage.current), fontSize = 12.sp) },
+                    shape = CircleShape
+                )
+            }
+        }
+        when {
+            conversations.isEmpty() -> EmptyPanel(appText("It’s quiet in here", LocalAppLanguage.current), appText("Your conversations will show up here. Find someone in Contacts to start a chat.", LocalAppLanguage.current))
+            visible.isEmpty() -> EmptyPanel(appText("No chats match your search", LocalAppLanguage.current), appText("Try another name or switch the chat filter.", LocalAppLanguage.current))
+            else -> LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                item {
+                    Text(appText("RECENT", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
+                }
+                items(visible, key = { it.optString("id") }) { item -> ConversationRow(item, openConversation) }
+            }
+        }
     }
 }
 
