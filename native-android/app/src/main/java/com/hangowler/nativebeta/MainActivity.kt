@@ -15,6 +15,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.VideoCall
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Person
@@ -56,6 +60,7 @@ private enum class Destination(val label: String) {
 @Composable
 private fun HangOwlerNativeApp() {
     var selected by remember { mutableStateOf(Destination.Chats) }
+    var openedConversation by remember { mutableStateOf<Pair<String, String>?>(null) }
     val api = remember { HangOwlerApi() }
     var account by remember { mutableStateOf<ApiResult?>(null) }
     var chats by remember { mutableStateOf<ApiResult?>(null) }
@@ -141,7 +146,11 @@ private fun HangOwlerNativeApp() {
                     chats = chats,
                     loading = loading,
                     loadError = loadError,
-                    refresh = refresh
+                    refresh = refresh,
+                    openedConversation = openedConversation,
+                    openConversation = { id, title -> openedConversation = id to title },
+                    closeConversation = { openedConversation = null },
+                    api = api
                 )
             }
         }
@@ -155,8 +164,16 @@ private fun NativePage(
     chats: ApiResult?,
     loading: Boolean,
     loadError: String?,
-    refresh: () -> Unit
+    refresh: () -> Unit,
+    openedConversation: Pair<String, String>?,
+    openConversation: (String, String) -> Unit,
+    closeConversation: () -> Unit,
+    api: HangOwlerApi
 ) {
+    if (destination == Destination.Chats && openedConversation != null) {
+        ConversationDetail(openedConversation.first, openedConversation.second, api, closeConversation)
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -209,7 +226,7 @@ private fun NativePage(
                     chats == null && loading -> LoadingPanel("Loading conversations", "Your account is connected. Getting your chats…")
                     chats == null -> ErrorPanel("Chats aren’t ready", loadError ?: "We couldn’t retrieve your conversations.", refresh)
                     !chats.isSuccess -> ErrorPanel("Chats unavailable", chats.errorMessage, refresh)
-                    else -> ConversationList(chats)
+                    else -> ConversationList(chats, openConversation)
                 }
             }
             Destination.Calls -> EmptyPanel("Your call space", "Call history will appear here when native call history is connected and verified.")
@@ -221,7 +238,7 @@ private fun NativePage(
 }
 
 @Composable
-private fun ConversationList(result: ApiResult?) {
+private fun ConversationList(result: ApiResult?, openConversation: (String, String) -> Unit) {
     val list = result?.json?.optJSONArray("conversations")
     if (list == null || list.length() == 0) {
         EmptyPanel("It’s quiet in here", "Your conversations will show up here. Find someone in Contacts to start a chat.")
@@ -238,12 +255,12 @@ private fun ConversationList(result: ApiResult?) {
         item {
             Text("RECENT", color = OwlMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
         }
-        items(conversations) { item -> ConversationRow(item) }
+        items(conversations) { item -> ConversationRow(item, openConversation) }
     }
 }
 
 @Composable
-private fun ConversationRow(item: JSONObject) {
+private fun ConversationRow(item: JSONObject, openConversation: (String, String) -> Unit) {
     val title = item.optString("title").ifBlank { "Conversation" }
     val preview = item.optString("last_message").ifBlank { "No messages yet" }
     val isGroup = item.optBoolean("is_group", false)
@@ -254,7 +271,7 @@ private fun ConversationRow(item: JSONObject) {
         tonalElevation = 0.dp
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+            Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 14.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -356,6 +373,140 @@ private fun StatePanel(title: String, body: String, loading: Boolean = false, er
             Text(title, color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(7.dp))
             Text(body, color = OwlMuted, fontSize = 13.sp, lineHeight = 20.sp)
+        }
+    }
+}
+
+
+@Composable
+private fun ConversationDetail(
+    conversationId: String,
+    title: String,
+    api: HangOwlerApi,
+    onBack: () -> Unit
+) {
+    var result by remember(conversationId) { mutableStateOf<ApiResult?>(null) }
+    var draft by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var sendError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    val loadMessages: () -> Unit = {
+        scope.launch {
+            result = api.conversationMessages(conversationId)
+            if (result?.isSuccess == true) api.markConversationRead(conversationId)
+        }
+    }
+    LaunchedEffect(conversationId) { loadMessages() }
+
+    Column(Modifier.fillMaxSize().background(OwlCanvas)) {
+        Surface(color = Color.White, shadowElevation = 1.dp) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = OwlInk)
+                }
+                Box(Modifier.size(38.dp).clip(CircleShape).background(OwlLilac), contentAlignment = Alignment.Center) {
+                    Text(title.take(1).uppercase(), color = OwlPurple, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+                    Text("HangOwler conversation", color = OwlMuted, fontSize = 11.sp)
+                }
+                IconButton(onClick = { }) { Icon(Icons.Filled.Call, contentDescription = "Audio call", tint = OwlPurple) }
+                IconButton(onClick = { }) { Icon(Icons.Filled.VideoCall, contentDescription = "Video call", tint = OwlPurple) }
+                IconButton(onClick = { }) { Icon(Icons.Filled.MoreVert, contentDescription = "Conversation options", tint = OwlInk) }
+            }
+        }
+
+        val messages = result?.json?.optJSONArray("messages")
+        when {
+            result == null -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = OwlPurple)
+            }
+            result?.isSuccess != true -> Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text("Messages couldn't load", color = OwlInk, fontWeight = FontWeight.Bold)
+                Text(result?.errorMessage ?: "Try again", color = OwlMuted, fontSize = 13.sp)
+                TextButton(onClick = loadMessages) { Text("Retry", color = OwlPurple) }
+            }
+            messages == null || messages.length() == 0 -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text("Say hello and start the conversation", color = OwlMuted, fontSize = 13.sp)
+            }
+            else -> {
+                val rows = remember(result?.raw) { (0 until messages.length()).mapNotNull { messages.optJSONObject(it) } }
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    items(rows) { message ->
+                        val bubbleText = message.optString("text").ifBlank { message.optString("attachment_name", "Attachment") }
+                        val mine = false
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                            Surface(
+                                color = if (mine) OwlLilac else Color.White,
+                                shape = RoundedCornerShape(18.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine),
+                                modifier = Modifier.widthIn(max = 300.dp)
+                            ) {
+                                Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
+                                    Text(bubbleText, color = OwlInk, fontSize = 14.sp, lineHeight = 20.sp)
+                                    if (message.optString("edited_at").isNotBlank()) {
+                                        Text("Edited", color = OwlMuted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (sendError != null) {
+            Text(sendError!!, color = Color(0xFFB94B43), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp))
+        }
+        Surface(color = Color.White, tonalElevation = 2.dp) {
+            Row(
+                Modifier.fillMaxWidth().imePadding().padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it; sendError = null },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("Write a message…", fontSize = 13.sp) },
+                    shape = RoundedCornerShape(22.dp),
+                    maxLines = 4,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = OwlPurple,
+                        unfocusedBorderColor = OwlLine
+                    )
+                )
+                Spacer(Modifier.width(8.dp))
+                IconButton(
+                    enabled = draft.isNotBlank() && !sending,
+                    onClick = {
+                        val message = draft.trim()
+                        scope.launch {
+                            sending = true
+                            sendError = null
+                            val sent = api.sendMessage(conversationId, message)
+                            if (sent.isSuccess) {
+                                draft = ""
+                                loadMessages()
+                            } else sendError = sent.errorMessage
+                            sending = false
+                        }
+                    },
+                    modifier = Modifier.size(46.dp).clip(CircleShape).background(if (draft.isNotBlank() && !sending) OwlPurple else OwlLilac)
+                ) {
+                    if (sending) CircularProgressIndicator(Modifier.size(18.dp), color = OwlPurple, strokeWidth = 2.dp)
+                    else Icon(Icons.Filled.Send, contentDescription = "Send message", tint = if (draft.isNotBlank()) Color.White else OwlMuted)
+                }
+            }
         }
     }
 }
