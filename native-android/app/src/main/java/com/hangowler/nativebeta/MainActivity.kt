@@ -2654,7 +2654,7 @@ private fun ConversationDetail(
             recordingVoice = true
             sendError = null
         } catch (cause: Exception) {
-            voiceRecorder?.runCatching { reset(); release() }
+            runCatching { voiceRecorder?.reset(); voiceRecorder?.release() }
             voiceRecorder = null
             recordingVoice = false
             sendError = appText("Could not start voice recording. Check microphone permission.", LocalAppLanguage.current)
