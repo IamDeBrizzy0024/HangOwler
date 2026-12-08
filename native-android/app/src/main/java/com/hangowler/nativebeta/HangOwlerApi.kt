@@ -99,6 +99,13 @@ class HangOwlerApi(
     suspend fun conversations(): ApiResult = request("/api/conversations")
     suspend fun conversationMessages(conversationId: String): ApiResult =
         request("/api/conversations/$conversationId/messages")
+    suspend fun scheduledMessages(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/scheduled-messages")
+    suspend fun scheduleMessage(conversationId: String, text: String, sendAt: String): ApiResult =
+        request("/api/conversations/$conversationId/scheduled-messages", "POST",
+            JSONObject().put("text", text).put("sendAt", sendAt))
+    suspend fun cancelScheduledMessage(messageId: String): ApiResult =
+        request("/api/scheduled-messages/$messageId", "DELETE")
     suspend fun sendMessage(conversationId: String, text: String, attachmentName: String? = null,
                             attachmentDataUrl: String? = null, replyToMessageId: String? = null): ApiResult {
         val payload = JSONObject().put("text", text)
