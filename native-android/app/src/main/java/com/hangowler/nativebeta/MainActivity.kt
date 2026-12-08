@@ -2790,6 +2790,37 @@ private fun ConversationDetail(
                                         }
                                     }
                                 }
+                                val reactionRows = remember(message.optString("reactions")) {
+                                    runCatching { org.json.JSONArray(message.optString("reactions")) }.getOrNull()
+                                }
+                                if (reactionRows != null && reactionRows.length() > 0) {
+                                    Row(
+                                        modifier = Modifier.padding(start = 6.dp, top = 3.dp).widthIn(max = 300.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        for (reactionIndex in 0 until reactionRows.length()) {
+                                            val reaction = reactionRows.optJSONObject(reactionIndex) ?: continue
+                                            val emoji = reaction.optString("emoji")
+                                            val count = reaction.optInt("count")
+                                            if (emoji.isNotBlank() && count > 0) {
+                                                Surface(
+                                                    color = LocalOwlPalette.current.surfaceAlt,
+                                                    shape = RoundedCornerShape(50),
+                                                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
+                                                    modifier = Modifier.clickable {
+                                                        scope.launch {
+                                                            val changed = api.reactToMessage(conversationId, message.optString("id"), emoji)
+                                                            if (changed.isSuccess) loadMessages()
+                                                            else sendError = localizedApiError(changed, LocalAppLanguage.current)
+                                                        }
+                                                    }
+                                                ) {
+                                                    Text("$emoji $count", modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp), fontSize = 11.sp, color = LocalOwlPalette.current.ink)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                                 DropdownMenu(
                                     expanded = messageMenuExpanded && selectedMessage?.optString("id") == message.optString("id"),
                                     onDismissRequest = { messageMenuExpanded = false; selectedMessage = null }
@@ -2803,17 +2834,20 @@ private fun ConversationDetail(
                                             selectedMessage = null
                                         }
                                     )
-                                    DropdownMenuItem(
-                                        text = { Text(appText("React 👍", LocalAppLanguage.current)) },
-                                        onClick = {
-                                            messageMenuExpanded = false
-                                            scope.launch {
-                                                val changed = api.reactToMessage(conversationId, message.optString("id"), "👍")
-                                                if (changed.isSuccess) loadMessages() else sendError = localizedApiError(changed, LocalAppLanguage.current).ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
+                                    listOf("👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "🎉").forEach { emoji ->
+                                        DropdownMenuItem(
+                                            text = { Text(emoji) },
+                                            onClick = {
+                                                messageMenuExpanded = false
+                                                scope.launch {
+                                                    val changed = api.reactToMessage(conversationId, message.optString("id"), emoji)
+                                                    if (changed.isSuccess) loadMessages()
+                                                    else sendError = localizedApiError(changed, LocalAppLanguage.current).ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
+                                                }
+                                                selectedMessage = null
                                             }
-                                            selectedMessage = null
-                                        }
-                                    )
+                                        )
+                                    }
                                     DropdownMenuItem(
                                         text = { Text(if (message.optString("pinned_at").isBlank()) appText("Pin message", LocalAppLanguage.current) else appText("Unpin message", LocalAppLanguage.current)) },
                                         onClick = {
