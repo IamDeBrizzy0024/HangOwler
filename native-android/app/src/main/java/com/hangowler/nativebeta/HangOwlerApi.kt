@@ -211,10 +211,11 @@ class HangOwlerApi(
     }
 
     /** Downloads a cloud attachment to app cache using a streaming copy, never a whole-file byte array. */
+    /** Downloads a cloud attachment to app cache using a streaming copy, never a whole-file byte array. */
     suspend fun downloadCloudAttachment(attachmentId: String): ApiResult = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
         try {
-            val activeConnection = (URL("$baseUrl/api/attachments/$attachmentId/download").openConnection() as HttpURLConnection)
+            val activeConnection = URL("$baseUrl/api/attachments/$attachmentId/download").openConnection() as HttpURLConnection
             connection = activeConnection
             activeConnection.apply {
                 requestMethod = "GET"
@@ -225,12 +226,9 @@ class HangOwlerApi(
             val code = activeConnection.responseCode
             if (code !in 200..299) {
                 val text = activeConnection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            val code = connection.responseCode
-            if (code !in 200..299) {
-                val text = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
                 return@withContext ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
             }
-            val mimeType = connection.contentType?.substringBefore(";") ?: "application/octet-stream"
+            val mimeType = activeConnection.contentType?.substringBefore(";") ?: "application/octet-stream"
             val safeId = attachmentId.replace(Regex("[^A-Za-z0-9_-]"), "").take(48)
             val file = java.io.File(appContext.cacheDir, "hangowler-cloud-$safeId").apply {
                 outputStream().use { output ->
