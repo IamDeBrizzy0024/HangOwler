@@ -470,7 +470,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === "POST" && completeUploadMatch) {
     if (!env.CHAT_ATTACHMENTS) return error("Cloud file storage is not configured.",503);
     const uploadId = completeUploadMatch[1];
-    const upload = await env.DB.prepare("SELECT id,conversation_id,sender_id,original_name,mime_type,size_bytes,sha256,object_key,provider_upload_id,total_parts,status,expires_at FROM attachment_uploads WHERE id=? AND sender_id=?").bind(uploadId,user!.id).first<{id:string;conversation_id:string;sender_id:string;original_name:string;mime_type:string;size_bytes:number;sha256:string;object_key:string;provider_upload_id:string|null;total_parts:number;status:string;expires_at:string}>();
+    const upload = await env.DB.prepare("SELECT id,conversation_id,sender_id,original_name,mime_type,size_bytes,sha256,object_key,provider_upload_id,chunk_size,total_parts,status,expires_at FROM attachment_uploads WHERE id=? AND sender_id=?").bind(uploadId,user!.id).first<{id:string;conversation_id:string;sender_id:string;original_name:string;mime_type:string;size_bytes:number;sha256:string;object_key:string;provider_upload_id:string|null;chunk_size:number;total_parts:number;status:string;expires_at:string}>();
     if (!upload) return error("Upload not found.",404);
     if (upload.status !== "uploading" || !upload.provider_upload_id || Date.parse(upload.expires_at) <= Date.now()) return error("This upload session is no longer active.",409);
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(upload.conversation_id,user!.id).first();
@@ -478,7 +478,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (await privateChatBlocked(env,upload.conversation_id,user!.id)) return error("File uploads are blocked in this chat.",403);
     const parts = await env.DB.prepare("SELECT part_number,etag,size_bytes FROM attachment_upload_parts WHERE upload_id=? ORDER BY part_number ASC").bind(uploadId).all<{part_number:number;etag:string;size_bytes:number}>();
     const listed = parts.results ?? [];
-    if (listed.length !== upload.total_parts || listed.some((part,index)=>part.part_number!==index+1 || !part.etag || part.size_bytes<=0)) return error("Some file parts are still missing. Resume the upload before finishing it.",409);
+    if (listed.length !== upload.total_parts || listed.some((part,index)=>part.part_number!==index+1 || !part.etag || part.size_bytes!==Math.min(upload.chunk_size,upload.size_bytes-index*upload.chunk_size))) return error("Some file parts are still missing. Resume the upload before finishing it.",409);
     const input = await body(request);
     const messageText = typeof input?.text === "string" ? input.text.trim() : "";
     if (messageText.length > 10000) return error("Message must be no more than 10,000 characters.");
@@ -534,6 +534,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(conversationId,user!.id).first();
     if (!member) return error("Conversation not found.",404);
     if (await privateChatBlocked(env,conversationId,user!.id)) return error("You cannot send files in this chat because one of you has blocked the other.",403);
+    const retention = await env.DB.prepare("SELECT disappear_after_seconds AS seconds FROM conversations WHERE id=?").bind(conversationId).first<{seconds:number|null}>();
+    if (retention?.seconds && retention.seconds > 0) return error("Cloud attachments are not enabled in disappearing-message chats until automatic file cleanup is available.",409);
     const schema = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('attachment_uploads','attachment_upload_parts','attachments','attachment_storage_budget','attachment_budget_events')").all<{name:string}>();
     const required = ["attachment_uploads","attachment_upload_parts","attachments","attachment_storage_budget","attachment_budget_events"];
     const present = new Set((schema.results ?? []).map(row=>row.name));
