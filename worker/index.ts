@@ -361,6 +361,18 @@ async function route(request: Request, env: Env): Promise<Response> {
     return error("Create your HangOwler username before using the app.", 428);
   }
 
+  // Cloud attachment storage is deliberately fail-closed until a dedicated R2 bucket is
+  // configured. Never reuse APP_UPDATES: APK releases and private chat files must be isolated.
+  if (request.method === "GET" && path === "/api/attachments/storage-status") {
+    return json({
+      available: false,
+      provider: "cloudflare-r2",
+      configured: false,
+      maxAppStorageBytes: 8 * 1024 * 1024 * 1024,
+      message: "Cloud file storage is not configured yet. Existing chat attachments remain unchanged."
+    });
+  }
+
   if (request.method === "POST" && path === "/api/push/fcm/register") {
     const input = await body(request);
     const token = typeof input?.token === "string" ? input.token.trim() : "";
