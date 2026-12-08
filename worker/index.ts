@@ -1371,6 +1371,22 @@ async function cleanupExpiredAttachmentUploads(env: Env): Promise<void> {
       console.warn("Expired attachment multipart cleanup failed",upload.id,cause);
     }
   }
+
+  // Recover the narrow crash window where the provider abort and the DB status
+  // update succeeded but the reservation release did not. The release ledger is
+  // idempotent, so repeated cron executions cannot decrement reserved bytes twice.
+  const pendingReleases = await env.DB.prepare(
+    "SELECT u.id,u.size_bytes FROM attachment_uploads u WHERE u.status='aborted' AND u.expires_at<=? AND NOT EXISTS (SELECT 1 FROM attachment_budget_events e WHERE e.reference_id=u.id || ':release') ORDER BY u.expires_at ASC LIMIT 25"
+  ).bind(now()).all<{id:string;size_bytes:number}>();
+  for (const upload of pendingReleases.results ?? []) {
+    try {
+      if (!await releaseAttachmentReservation(budgetDb,upload.id,upload.size_bytes)) {
+        console.error("Aborted attachment reservation release remains pending",upload.id);
+      }
+    } catch (cause) {
+      console.warn("Aborted attachment reservation recovery failed",upload.id,cause);
+    }
+  }
 }
 
 async function deliverDueScheduledMessages(env: Env): Promise<void> {
