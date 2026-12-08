@@ -1,0 +1,284 @@
+package com.hangowler.nativebeta
+
+import android.content.Context
+import android.media.AudioManager
+import org.json.JSONObject
+import org.webrtc.*
+import okhttp3.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.util.concurrent.TimeUnit
+
+enum class NativeCallPhase { IDLE, INCOMING, CALLING, CONNECTING, CONNECTED, RECONNECTING, ENDED, FAILED }
+
+data class NativeCallState(
+    val phase: NativeCallPhase = NativeCallPhase.IDLE,
+    val conversationId: String? = null,
+    val peerId: String? = null,
+    val peerName: String = "",
+    val video: Boolean = false,
+    val muted: Boolean = false,
+    val cameraOff: Boolean = false,
+    val error: String? = null
+)
+
+/**
+ * Android WebRTC call engine. Signalling remains on the authenticated HangOwler Worker.
+ * UI must request RECORD_AUDIO and CAMERA (video only) before start/accept.
+ */
+class NativeCallEngine(
+    context: Context,
+    private val api: HangOwlerApi,
+    private val scope: CoroutineScope
+) {
+    private val app = context.applicationContext
+    private val _state = MutableStateFlow(NativeCallState())
+    val state: StateFlow<NativeCallState> = _state
+    private val http = OkHttpClient.Builder()
+        .pingInterval(25, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
+    private var inbox: WebSocket? = null
+    private var pc: PeerConnection? = null
+    private var factory: PeerConnectionFactory? = null
+    private var egl: EglBase? = null
+    private var localAudio: AudioTrack? = null
+    private var localVideo: VideoTrack? = null
+    private var capturer: CameraVideoCapturer? = null
+    private var localStream: MediaStream? = null
+    private var pendingOffer: JSONObject? = null
+    private var pendingCandidates = mutableListOf<IceCandidate>()
+    private var remoteId: String? = null
+    private var conversationId: String? = null
+    private var callId: String? = null
+    private var currentVideo = false
+    private var ringTimeout: Job? = null
+
+    fun startInbox() {
+        if (inbox != null || api.sessionCookieHeader().isNullOrBlank()) return
+        val request = Request.Builder().url(api.callInboxUrl())
+            .header("Cookie", api.sessionCookieHeader()!!)
+            .header("Sec-WebSocket-Protocol", "hangowler").build()
+        inbox = http.newWebSocket(request, object : WebSocketListener() {
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                runCatching {
+                    val packet = JSONObject(text)
+                    if (packet.optString("kind") == "call-signal") handleSignal(packet)
+                }
+            }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { inbox = null }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                inbox = null
+                if (_state.value.phase != NativeCallPhase.IDLE) _state.value = _state.value.copy(error = "Call connection interrupted. Reconnecting…")
+            }
+        })
+    }
+
+    private fun initializeFactory() {
+        if (factory != null) return
+        PeerConnectionFactory.initialize(
+            PeerConnectionFactory.InitializationOptions.builder(app).createInitializationOptions()
+        )
+        egl = EglBase.create()
+        factory = PeerConnectionFactory.builder()
+            .setVideoEncoderFactory(DefaultVideoEncoderFactory(egl!!.eglBaseContext, true, true))
+            .setVideoDecoderFactory(DefaultVideoDecoderFactory(egl!!.eglBaseContext))
+            .createPeerConnectionFactory()
+    }
+
+    private fun buildMedia(video: Boolean) {
+        initializeFactory()
+        val audioSource = factory!!.createAudioSource(MediaConstraints())
+        localAudio = factory!!.createAudioTrack("hangowler-audio", audioSource)
+        localStream = factory!!.createLocalMediaStream("hangowler-local")
+        localStream!!.addTrack(localAudio)
+        if (video) {
+            val enumerator: CameraEnumerator = if (Camera2Enumerator.isSupported(app)) Camera2Enumerator(app) else Camera1Enumerator(true)
+            val names = enumerator.deviceNames
+            val front = names.firstOrNull { enumerator.isFrontFacing(it) }
+            val chosen = front ?: names.firstOrNull()
+            if (chosen != null) {
+                capturer = enumerator.createCapturer(chosen, null)
+                val source = factory!!.createVideoSource(false)
+                val helper = SurfaceTextureHelper.create("HangOwlerCamera", egl!!.eglBaseContext)
+                capturer!!.initialize(helper, app, source.capturerObserver)
+                capturer!!.startCapture(960, 540, 24)
+                localVideo = factory!!.createVideoTrack("hangowler-video", source)
+                localStream!!.addTrack(localVideo)
+            }
+        }
+        val audioManager = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        audioManager.isSpeakerphoneOn = video
+    }
+
+    private fun buildPeer() {
+        initializeFactory()
+        val config = PeerConnection.RTCConfiguration(listOf(
+            PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
+            PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer()
+        )).apply { sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN }
+        pc = factory!!.createPeerConnection(config, object : PeerConnection.Observer {
+            override fun onSignalingChange(state: PeerConnection.SignalingState) {}
+            override fun onIceConnectionChange(state: PeerConnection.IceConnectionState) {
+                when (state) {
+                    PeerConnection.IceConnectionState.CONNECTED, PeerConnection.IceConnectionState.COMPLETED ->
+                        _state.value = _state.value.copy(phase = NativeCallPhase.CONNECTED, error = null)
+                    PeerConnection.IceConnectionState.DISCONNECTED ->
+                        _state.value = _state.value.copy(phase = NativeCallPhase.RECONNECTING)
+                    PeerConnection.IceConnectionState.FAILED ->
+                        _state.value = _state.value.copy(phase = NativeCallPhase.FAILED, error = "Call connection failed. Please try again.")
+                    else -> Unit
+                }
+            }
+            override fun onIceConnectionReceivingChange(receiving: Boolean) {}
+            override fun onIceGatheringChange(state: PeerConnection.IceGatheringState) {}
+            override fun onIceCandidate(candidate: IceCandidate) {
+                val signal = JSONObject().put("type", "candidate").put("callId", callId)
+                    .put("candidate", JSONObject().put("candidate", candidate.sdp)
+                        .put("sdpMid", candidate.sdpMid).put("sdpMLineIndex", candidate.sdpMLineIndex))
+                sendSignal(signal)
+            }
+            override fun onIceCandidatesRemoved(candidates: Array<IceCandidate>) {}
+            override fun onAddStream(stream: MediaStream) {}
+            override fun onRemoveStream(stream: MediaStream) {}
+            override fun onDataChannel(channel: DataChannel) {}
+            override fun onRenegotiationNeeded() {}
+            override fun onAddTrack(receiver: RtpReceiver, streams: Array<MediaStream>) {}
+            override fun onTrack(transceiver: RtpTransceiver) {}
+        })
+        localStream?.audioTracks?.forEach { pc?.addTrack(it, listOf("hangowler-local")) }
+        localStream?.videoTracks?.forEach { pc?.addTrack(it, listOf("hangowler-local")) }
+    }
+
+    fun startCall(conversation: String, peer: String, name: String, video: Boolean) {
+        if (_state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) return
+        conversationId = conversation; remoteId = peer; currentVideo = video; callId = java.util.UUID.randomUUID().toString()
+        _state.value = NativeCallState(NativeCallPhase.CALLING, conversation, peer, name, video)
+        scope.launch {
+            try {
+                buildMedia(video); buildPeer()
+                pc?.createOffer(object : SdpObserver {
+                    override fun onCreateSuccess(desc: SessionDescription) {
+                        pc?.setLocalDescription(observer(), desc)
+                        sendSignal(JSONObject().put("type", "offer").put("callId", callId)
+                            .put("sdp", desc.description).put("media", if (video) "video" else "audio"))
+                        ringTimeout = scope.launch { delay(45_000); if (_state.value.phase == NativeCallPhase.CALLING) endCall() }
+                    }
+                    override fun onSetSuccess() {}
+                    override fun onCreateFailure(error: String) { fail(error) }
+                    override fun onSetFailure(error: String) { fail(error) }
+                }, MediaConstraints())
+            } catch (e: Exception) { fail(e.message ?: "Unable to access call media.") }
+        }
+    }
+
+    fun accept() {
+        val offer = pendingOffer ?: return
+        scope.launch {
+            try {
+                currentVideo = offer.optString("media") == "video"
+                buildMedia(currentVideo); buildPeer()
+                pc?.setRemoteDescription(observer(), SessionDescription(SessionDescription.Type.OFFER, offer.optString("sdp")))
+                flushCandidates()
+                pc?.createAnswer(object : SdpObserver {
+                    override fun onCreateSuccess(desc: SessionDescription) {
+                        pc?.setLocalDescription(observer(), desc)
+                        sendSignal(JSONObject().put("type", "answer").put("callId", callId).put("sdp", desc.description))
+                        _state.value = _state.value.copy(phase = NativeCallPhase.CONNECTING)
+                    }
+                    override fun onSetSuccess() {}
+                    override fun onCreateFailure(error: String) { fail(error) }
+                    override fun onSetFailure(error: String) { fail(error) }
+                }, MediaConstraints())
+                pendingOffer = null
+            } catch (e: Exception) { fail(e.message ?: "Unable to accept call.") }
+        }
+    }
+
+    private fun handleSignal(packet: JSONObject) {
+        val signal = packet.optJSONObject("signal") ?: return
+        val type = signal.optString("type")
+        if (type == "offer" && _state.value.phase == NativeCallPhase.IDLE) {
+            conversationId = packet.optString("conversationId")
+            remoteId = packet.optString("senderId")
+            callId = signal.optString("callId")
+            pendingOffer = signal
+            currentVideo = signal.optString("media") == "video"
+            _state.value = NativeCallState(NativeCallPhase.INCOMING, conversationId, remoteId,
+                packet.optString("senderName", "HangOwler user"), currentVideo)
+            return
+        }
+        if (packet.optString("conversationId") != conversationId || packet.optString("senderId") != remoteId) return
+        when (type) {
+            "answer" -> {
+                pc?.setRemoteDescription(observer(), SessionDescription(SessionDescription.Type.ANSWER, signal.optString("sdp")))
+                flushCandidates()
+                _state.value = _state.value.copy(phase = NativeCallPhase.CONNECTING)
+            }
+            "candidate" -> {
+                val item = signal.optJSONObject("candidate") ?: return
+                val candidate = IceCandidate(item.optString("sdpMid"), item.optInt("sdpMLineIndex"), item.optString("candidate"))
+                if (pc?.remoteDescription != null) pc?.addIceCandidate(candidate) else pendingCandidates.add(candidate)
+            }
+            "reject", "hangup", "busy" -> finish(NativeCallPhase.ENDED, if (type == "busy") "The person is busy." else null)
+        }
+    }
+
+    private fun flushCandidates() { pendingCandidates.forEach { pc?.addIceCandidate(it) }; pendingCandidates.clear() }
+    private fun observer() = object : SdpObserver {
+        override fun onCreateSuccess(desc: SessionDescription) {}
+        override fun onSetSuccess() {}
+        override fun onCreateFailure(error: String) { fail(error) }
+        override fun onSetFailure(error: String) { fail(error) }
+    }
+
+    private fun sendSignal(signal: JSONObject) {
+        val conversation = conversationId ?: return
+        val target = remoteId ?: return
+        scope.launch { val result = api.sendCallSignal(conversation, target, signal); if (!result.isSuccess) fail(result.errorMessage) }
+    }
+
+    fun toggleMute() {
+        val next = !_state.value.muted
+        localAudio?.setEnabled(!next)
+        _state.value = _state.value.copy(muted = next)
+    }
+    fun toggleCamera() {
+        val next = !_state.value.cameraOff
+        localVideo?.setEnabled(!next)
+        _state.value = _state.value.copy(cameraOff = next)
+    }
+    fun switchCamera() {
+        val camera = capturer ?: return
+        camera.switchCamera(object : CameraVideoCapturer.CameraSwitchHandler {
+            override fun onCameraSwitchDone(isFrontCamera: Boolean) {}
+            override fun onCameraSwitchError(errorDescription: String) {
+                _state.value = _state.value.copy(error = "Could not switch camera: $errorDescription")
+            }
+        })
+    }
+    fun reject() { sendSignal(JSONObject().put("type", "reject").put("callId", callId)); finish(NativeCallPhase.ENDED, null) }
+    fun endCall() { sendSignal(JSONObject().put("type", "hangup").put("callId", callId)); finish(NativeCallPhase.ENDED, null) }
+    private fun fail(message: String) { finish(NativeCallPhase.FAILED, message) }
+    private fun finish(phase: NativeCallPhase, message: String?) {
+        ringTimeout?.cancel(); ringTimeout = null
+        runCatching { capturer?.stopCapture() }; runCatching { capturer?.dispose() }
+        localAudio?.dispose(); localVideo?.dispose()
+        pc?.close(); pc?.dispose(); pc = null
+        localStream = null; localAudio = null; localVideo = null; capturer = null
+        pendingCandidates.clear(); pendingOffer = null
+        (app.getSystemService(Context.AUDIO_SERVICE) as AudioManager).apply {
+            isSpeakerphoneOn = false; mode = AudioManager.MODE_NORMAL
+        }
+        _state.value = NativeCallState(phase = phase, error = message)
+        if (phase == NativeCallPhase.ENDED) scope.launch { delay(1500); if (_state.value.phase == NativeCallPhase.ENDED) _state.value = NativeCallState() }
+    }
+    fun destroy() {
+        inbox?.close(1000, "App closed"); inbox = null
+        finish(NativeCallPhase.IDLE, null)
+        factory?.dispose(); factory = null; egl?.release(); egl = null
+        http.dispatcher.executorService.shutdown()
+    }
+}
