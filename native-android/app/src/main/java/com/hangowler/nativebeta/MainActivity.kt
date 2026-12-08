@@ -49,6 +49,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import org.webrtc.EglBase
+import org.webrtc.SurfaceViewRenderer
+import org.webrtc.VideoTrack
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -360,6 +364,7 @@ private fun NativePage(
 private fun CallsPanel(engine: NativeCallEngine) {
     val state by engine.state.collectAsState()
     val history by engine.history.collectAsState()
+    val remoteVideoTrack by engine.remoteVideoTrack.collectAsState()
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val audio = grants[Manifest.permission.RECORD_AUDIO] == true
         val camera = !state.video || grants[Manifest.permission.CAMERA] == true
@@ -373,6 +378,28 @@ private fun CallsPanel(engine: NativeCallEngine) {
                 }
                 Text("Your call space", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text("Your conversations are where calls begin. Incoming calls appear here while you're using HangOwler.", color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 19.sp)
+                if (state.video && state.phase in listOf(
+                    NativeCallPhase.CALLING, NativeCallPhase.CONNECTING,
+                    NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING
+                )) {
+                    Text("Video", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    if (remoteVideoTrack != null) {
+                        CallVideoTile(remoteVideoTrack, engine.eglContext, "Other participant", mirror = false)
+                    } else {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().height(150.dp),
+                            color = Color.White.copy(alpha = 0.10f),
+                            shape = RoundedCornerShape(18.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("Waiting for the other participant’s video…", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                            }
+                        }
+                    }
+                    if (engine.localVideoTrack != null) {
+                        CallVideoTile(engine.localVideoTrack, engine.eglContext, "You", mirror = true)
+                    }
+                }
                 when (state.phase) {
                     NativeCallPhase.INCOMING -> {
                         Text("Incoming ${if (state.video) "video" else "audio"} call", color = Color.White, fontWeight = FontWeight.Bold)
@@ -434,6 +461,37 @@ private fun CallsPanel(engine: NativeCallEngine) {
         }
     }
 }
+
+@Composable
+private fun CallVideoTile(track: VideoTrack?, eglContext: EglBase.Context?, label: String, mirror: Boolean) {
+    if (eglContext == null || track == null) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, color = Color.White.copy(alpha = 0.82f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        AndroidView(
+            factory = { context ->
+                SurfaceViewRenderer(context).apply {
+                    init(eglContext, null)
+                    setEnableHardwareScaler(true)
+                    setMirror(mirror)
+                }
+            },
+            update = { renderer ->
+                val previous = renderer.tag as? VideoTrack
+                if (previous !== track) {
+                    previous?.removeSink(renderer)
+                    track.addSink(renderer)
+                    renderer.tag = track
+                }
+            },
+            modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(18.dp)),
+            onRelease = { renderer ->
+                (renderer.tag as? VideoTrack)?.removeSink(renderer)
+                renderer.release()
+            }
+        )
+    }
+}
+
 
 @Composable
 private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
