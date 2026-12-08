@@ -983,6 +983,63 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ cancelled: true });
   }
 
+  const pollsCollection = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/polls$/i);
+  if (pollsCollection) {
+    const conversationId = pollsCollection[1];
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(conversationId,user!.id).first();
+    if (!member) return error("Conversation not found.",404);
+    if (request.method === "GET") {
+      const polls = await env.DB.prepare("SELECT id,question,creator_id AS creatorId,created_at AS createdAt,is_quiz AS isQuiz,correct_option_id AS correctOptionId,explanation,closed_at AS closedAt FROM polls WHERE conversation_id=? ORDER BY created_at DESC LIMIT 50").bind(conversationId).all<{id:string;question:string;creatorId:string;createdAt:string;isQuiz:number;correctOptionId:string|null;explanation:string|null;closedAt:string|null}>();
+      const items = [];
+      for (const poll of polls.results ?? []) {
+        const options = await env.DB.prepare("SELECT o.id,o.option_text AS text,o.position,COUNT(v.user_id) AS votes FROM poll_options o LEFT JOIN poll_votes v ON v.option_id=o.id WHERE o.poll_id=? GROUP BY o.id ORDER BY o.position").bind(poll.id).all<{id:string;text:string;position:number;votes:number}>();
+        const myVote = await env.DB.prepare("SELECT option_id AS optionId FROM poll_votes WHERE poll_id=? AND user_id=?").bind(poll.id,user!.id).first<{optionId:string}>();
+        const totalVotes = (options.results ?? []).reduce((sum,option)=>sum+Number(option.votes||0),0);
+        items.push({...poll,isQuiz:poll.isQuiz===1,correctOptionId:poll.isQuiz===1 && myVote ? poll.correctOptionId : null,explanation:poll.isQuiz===1 && myVote ? poll.explanation : null,options:options.results ?? [],totalVotes,myVote:myVote?.optionId ?? null});
+      }
+      return json({polls:items});
+    }
+    if (request.method === "POST") {
+      const input = await body(request);
+      const question = typeof input?.question === "string" ? input.question.trim() : "";
+      const rawOptions = Array.isArray(input?.options) ? input.options : [];
+      const options = rawOptions.map((value: unknown)=>typeof value==="string"?value.trim():"").filter((value: string)=>value.length>0);
+      const isQuiz = input?.isQuiz === true;
+      const correctIndex = Number.isInteger(input?.correctIndex) ? Number(input.correctIndex) : -1;
+      const explanation = typeof input?.explanation === "string" ? input.explanation.trim().slice(0,500) : "";
+      if (!question || question.length>300) return error("Enter a question of up to 300 characters.");
+      if (options.length<2 || options.length>10 || options.some((option: string)=>option.length>120)) return error("Add between 2 and 10 options, each up to 120 characters.");
+      if (new Set(options.map((option: string)=>option.toLowerCase())).size!==options.length) return error("Poll options must be unique.");
+      if (isQuiz && (correctIndex<0 || correctIndex>=options.length)) return error("Choose the correct quiz answer.");
+      if (await privateChatBlocked(env,conversationId,user!.id)) return error("You cannot create a poll in this chat.",403);
+      const pollId=id(), created=now(), optionIds=options.map(()=>id());
+      const statements: D1PreparedStatement[] = [
+        env.DB.prepare("INSERT INTO polls (id,conversation_id,creator_id,question,created_at,is_quiz,correct_option_id,explanation) VALUES (?,?,?,?,?,?,?,?)")
+          .bind(pollId,conversationId,user!.id,question,created,isQuiz?1:0,isQuiz?optionIds[correctIndex]:null,isQuiz?explanation:null),
+        ...options.map((option: string,index: number)=>env.DB.prepare("INSERT INTO poll_options (id,poll_id,option_text,position) VALUES (?,?,?,?)").bind(optionIds[index],pollId,option,index))
+      ];
+      await env.DB.batch(statements);
+      const payload={id:pollId,conversationId,question,creatorId:user!.id,createdAt:created,isQuiz,options:options.map((text: string,index: number)=>({id:optionIds[index],text,position:index,votes:0})),totalVotes:0,myVote:null,correctOptionId:null,explanation:null};
+      await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({type:"poll_created",poll:payload})});
+      return json({poll:payload},201);
+    }
+  }
+  const pollVote = path.match(/^\/api\/polls\/([a-f0-9-]+)\/vote$/i);
+  if (pollVote && request.method === "POST") {
+    const input=await body(request);
+    const optionId=typeof input?.optionId==="string"?input.optionId:"";
+    const poll=await env.DB.prepare("SELECT p.id,p.conversation_id AS conversationId,p.closed_at AS closedAt FROM polls p JOIN conversation_members m ON m.conversation_id=p.conversation_id AND m.user_id=? WHERE p.id=?").bind(user!.id,pollVote[1]).first<{id:string;conversationId:string;closedAt:string|null}>();
+    if (!poll) return error("Poll not found.",404);
+    if (poll.closedAt) return error("This poll is closed.",409);
+    const option=await env.DB.prepare("SELECT id FROM poll_options WHERE id=? AND poll_id=?").bind(optionId,poll.id).first();
+    if (!option) return error("Choose a valid poll option.");
+    await env.DB.prepare("INSERT INTO poll_votes (poll_id,option_id,user_id,created_at) VALUES (?,?,?,?) ON CONFLICT(poll_id,user_id) DO UPDATE SET option_id=excluded.option_id,created_at=excluded.created_at").bind(poll.id,optionId,user!.id,now()).run();
+    const totals=await env.DB.prepare("SELECT option_id AS optionId,COUNT(*) AS votes FROM poll_votes WHERE poll_id=? GROUP BY option_id").bind(poll.id).all<{optionId:string;votes:number}>();
+    const result={pollId:poll.id,conversationId:poll.conversationId,optionId,totals:totals.results??[]};
+    await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(poll.conversationId)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({type:"poll_vote",...result})});
+    return json({vote:result});
+  }
+
   const messagesMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/messages$/i);
   if (messagesMatch) {
     const conversationId = messagesMatch[1];
