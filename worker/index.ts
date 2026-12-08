@@ -89,6 +89,20 @@ export function cleanCallSignal(value: unknown): Record<string, unknown> | null 
   return out;
 }
 
+async function cloudAttachmentSchemaReady(db: D1Database): Promise<boolean> {
+  try {
+    const tables = await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('attachment_uploads','attachment_upload_parts','attachments','attachment_storage_budget','attachment_budget_events')").all<{name:string}>();
+    const present = new Set((tables.results ?? []).map(row=>row.name));
+    if (!["attachment_uploads","attachment_upload_parts","attachments","attachment_storage_budget","attachment_budget_events"].every(name=>present.has(name))) return false;
+    const messageColumns = await db.prepare("PRAGMA table_info(messages)").all<{name:string}>();
+    const attachmentColumns = await db.prepare("PRAGMA table_info(attachments)").all<{name:string}>();
+    return (messageColumns.results ?? []).some(column=>column.name==="attachment_id")
+      && (attachmentColumns.results ?? []).some(column=>column.name==="message_id");
+  } catch {
+    return false;
+  }
+}
+
 async function authUser(request: Request, env: Env): Promise<UserRow | null> {
   const token = cookieValue(request, SESSION_COOKIE);
   if (!token) return null;
@@ -537,10 +551,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (await privateChatBlocked(env,conversationId,user!.id)) return error("You cannot send files in this chat because one of you has blocked the other.",403);
     const retention = await env.DB.prepare("SELECT disappear_after_seconds AS seconds FROM conversations WHERE id=?").bind(conversationId).first<{seconds:number|null}>();
     if (retention?.seconds && retention.seconds > 0) return error("Cloud attachments are not enabled in disappearing-message chats until automatic file cleanup is available.",409);
-    const schema = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('attachment_uploads','attachment_upload_parts','attachments','attachment_storage_budget','attachment_budget_events')").all<{name:string}>();
-    const required = ["attachment_uploads","attachment_upload_parts","attachments","attachment_storage_budget","attachment_budget_events"];
-    const present = new Set((schema.results ?? []).map(row=>row.name));
-    if (!required.every(name=>present.has(name))) return error("Cloud attachment database migrations are incomplete.",503);
+    if (!await cloudAttachmentSchemaReady(env.DB)) return error("Cloud attachment database migrations are incomplete.",503);
     let plan;
     try { plan = planMultipartUpload(sizeBytes); } catch { return error("File exceeds the supported cloud upload size.",413); }
     const uploadId = id();
@@ -572,7 +583,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     ).all<{ name: string }>();
     const requiredTables = ["attachment_uploads", "attachment_upload_parts", "attachments", "attachment_storage_budget", "attachment_budget_events"];
     const presentTables = new Set((schema.results ?? []).map(row => row.name));
-    const migrationReady = requiredTables.every(name => presentTables.has(name));
+    const migrationReady = await cloudAttachmentSchemaReady(env.DB);
     return json({
       available: false,
       provider: "cloudflare-r2",
@@ -1294,9 +1305,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     if (request.method === "GET") {
-      const attachmentSchema = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('attachment_uploads','attachment_upload_parts','attachments','attachment_storage_budget','attachment_budget_events')").all<{name:string}>();
-      const attachmentTables = new Set((attachmentSchema.results ?? []).map(row=>row.name));
-      const cloudAttachmentsReady = ["attachment_uploads","attachment_upload_parts","attachments","attachment_storage_budget","attachment_budget_events"].every(name=>attachmentTables.has(name));
+      const cloudAttachmentsReady = await cloudAttachmentSchemaReady(env.DB);
       const outerAttachmentFields = cloudAttachmentsReady
         ? "m.attachment_id, (SELECT a.size_bytes FROM attachments a WHERE a.id=m.attachment_id) AS attachment_size, (SELECT a.mime_type FROM attachments a WHERE a.id=m.attachment_id) AS attachment_mime_type"
         : "NULL AS attachment_id, NULL AS attachment_size, NULL AS attachment_mime_type";
