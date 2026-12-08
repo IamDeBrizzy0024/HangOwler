@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.launch
 
-private enum class OrionUiState { CHECKING, CURRENT, AVAILABLE, NOT_PUBLISHED, DOWNLOADING, PERMISSION, ERROR }
+private enum class OrionUiState { CHECKING, CURRENT, AVAILABLE, NOT_PUBLISHED, DOWNLOADING, PERMISSION, INSTALLER_OPENED, ERROR }
 
 @Composable
 fun OrionStorePanel() {
@@ -108,6 +108,7 @@ fun OrionStorePanel() {
                             OrionUiState.NOT_PUBLISHED -> "Waiting for a release"
                             OrionUiState.DOWNLOADING -> "Downloading update"
                             OrionUiState.PERMISSION -> "Installation permission needed"
+                            OrionUiState.INSTALLER_OPENED -> "Android installer opened"
                             OrionUiState.ERROR -> "Update check failed"
                         }, Modifier.weight(1f), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         if (state == OrionUiState.CHECKING || state == OrionUiState.DOWNLOADING) {
@@ -140,12 +141,12 @@ fun OrionStorePanel() {
                                         progress = 0
                                         message = "Downloading and verifying the signed APK…"
                                         try {
-                                            OrionStore.downloadAndInstall(context, next, wifiOnly) { progress = it }
+                                            OrionStore.downloadAndInstall(context, next, wifiOnly) { value -> android.os.Handler(android.os.Looper.getMainLooper()).post { progress = value } }
                                             val previous = history.lines().filter { it.isNotBlank() }
-                                            history = (listOf("v${next.versionName} · Ready to install") + previous).take(8).joinToString("\n")
+                                            history = (listOf("v${next.versionName} · APK verified; installer opened") + previous).take(8).joinToString("\n")
                                             prefs.edit().putString("history", history).apply()
-                                            message = "APK verified. Android's installer has been opened."
-                                            state = OrionUiState.CURRENT
+                                            message = "APK verified. Finish the update in Android's installer."
+                                            state = OrionUiState.INSTALLER_OPENED
                                         } catch (failure: Exception) {
                                             state = OrionUiState.ERROR
                                             message = failure.message ?: "The update could not be installed."
@@ -171,7 +172,7 @@ fun OrionStorePanel() {
                 remindLater = it; prefs.edit().putBoolean("remind_later", it).apply()
             }
             Spacer(Modifier.height(2.dp))
-            Text("Update history", color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("Recent update activity", color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Text(if (history.isBlank()) "No update installations recorded on this device yet." else history,
                 color = LocalOwlPalette.current.muted, fontSize = 11.sp)
             Text("APK integrity is checked with SHA-256 before Android receives the installer request. Android verifies package identity and signing compatibility during installation.",
