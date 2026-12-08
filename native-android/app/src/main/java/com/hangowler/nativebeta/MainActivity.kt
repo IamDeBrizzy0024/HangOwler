@@ -233,7 +233,7 @@ private fun appText(key: String, language: AppLanguage): String {
             "Member username" to "成员用户名",
             "You can also finish now and invite members later." to "你也可以现在完成，稍后再邀请成员。",
             "Done" to "完成",
-            "Finish later" to "稍后完成",
+            appText("Finish later", LocalAppLanguage.current) to "稍后完成",
             "Incoming video call" to "视频来电",
             "Incoming audio call" to "语音来电",
             "Back to channels" to "返回频道",
@@ -352,7 +352,7 @@ private fun appText(key: String, language: AppLanguage): String {
             "Group name" to "群組名稱",
             "Member username" to "成員使用者名稱",
             "Done" to "完成",
-            "Finish later" to "稍後完成",
+            appText("Finish later", LocalAppLanguage.current) to "稍後完成",
             "Incoming video call" to "視訊來電",
             "Incoming audio call" to "語音來電",
             "Back to channels" to "返回頻道",
@@ -471,7 +471,7 @@ private fun appText(key: String, language: AppLanguage): String {
             "Group name" to "그룹 이름",
             "Member username" to "멤버 사용자 이름",
             "Done" to "완료",
-            "Finish later" to "나중에 완료",
+            appText("Finish later", LocalAppLanguage.current) to "나중에 완료",
             "Incoming video call" to "영상 전화 수신",
             "Incoming audio call" to "음성 전화 수신",
             "Back to channels" to "채널로 돌아가기",
@@ -590,7 +590,7 @@ private fun appText(key: String, language: AppLanguage): String {
             "Group name" to "グループ名",
             "Member username" to "メンバーのユーザー名",
             "Done" to "完了",
-            "Finish later" to "後で完了",
+            appText("Finish later", LocalAppLanguage.current) to "後で完了",
             "Incoming video call" to "ビデオ通話の着信",
             "Incoming audio call" to "音声通話の着信",
             "Back to channels" to "チャンネルに戻る",
@@ -696,6 +696,25 @@ private fun appText(key: String, language: AppLanguage): String {
         "Choose a group name. You can invite members next. Groups support up to 250 participants." to listOf("Choose a group name. You can invite members next. Groups support up to 250 participants.", "Chagua jina la kundi. Unaweza kuwaalika wanachama baadaye. Makundi yanaruhusu washiriki hadi 250.", "Choisissez un nom de groupe. Vous pourrez ensuite inviter des membres. Les groupes acceptent jusqu’à 250 participants.", "اختر اسمًا للمجموعة. يمكنك دعوة الأعضاء لاحقًا. تدعم المجموعات ما يصل إلى 250 مشاركًا.", "Escolhe um nome para o grupo. Depois podes convidar membros. Os grupos suportam até 250 participantes.", "Elige un nombre para el grupo. Después podrás invitar miembros. Los grupos admiten hasta 250 participantes.", "选择群组名称。接下来可以邀请成员。群组最多支持 250 人。", "選擇群組名稱。接著可以邀請成員。群組最多支援 250 人。", "그룹 이름을 선택하세요. 다음에 멤버를 초대할 수 있습니다. 그룹은 최대 250명까지 지원합니다.", "グループ名を選択してください。次にメンバーを招待できます。グループは最大250人まで参加できます。"),
         "Member username" to listOf("Member username", "Jina la mtumiaji la mwanachama", "Nom d’utilisateur du membre", "اسم مستخدم العضو", "Nome de utilizador do membro", "Nombre de usuario del miembro", "成员用户名", "成員使用者名稱", "멤버 사용자 이름", "メンバーのユーザー名"),
         "Done" to listOf("Done", "Imekamilika", "Terminé", "تم", "Concluído", "Listo", "完成", "完成", "완료", "完了"),
+,
+        "Hide password" to listOf("Hide password", "Ficha nenosiri", "Masquer le mot de passe", "إخفاء كلمة المرور", "Ocultar palavra-passe", "Ocultar contraseña", "隐藏密码", "隱藏密碼", "비밀번호 숨기기", "パスワードを隠す"),
+        "Show password" to listOf("Show password", "Onyesha nenosiri", "Afficher le mot de passe", "إظهار كلمة المرور", "Mostrar palavra-passe", "Mostrar contraseña", "显示密码", "顯示密碼", "비밀번호 표시", "パスワードを表示"),
+        "Enter a valid email address." to listOf("Enter a valid email address.", "Weka anwani sahihi ya barua pepe.", "Saisissez une adresse e-mail valide.", "أدخل عنوان بريد إلكتروني صالحًا.", "Introduz um endereço de e-mail válido.", "Introduce una dirección de correo válida.", "请输入有效的电子邮件地址。", "請輸入有效的電子郵件地址。", "올바른 이메일 주소를 입력하세요.", "有効なメールアドレスを入力してください。"),
+        "Password must be at least 6 characters." to listOf("Password must be at least 6 characters.", "Nenosiri lazima liwe na angalau herufi 6.", "Le mot de passe doit contenir au moins 6 caractères.", "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.", "A palavra-passe deve ter pelo menos 6 caracteres.", "La contraseña debe tener al menos 6 caracteres.", "密码至少需要 6 个字符。", "密碼至少需要 6 個字元。", "비밀번호는 6자 이상이어야 합니다.", "パスワードは6文字以上である必要があります。"),
+        "Verification email sent. Verify your email, then return here and sign in." to listOf("Verification email sent. Verify your email, then return here and sign in.", "Barua pepe ya uthibitishaji imetumwa. Thibitisha barua pepe yako, kisha urudi hapa uingie.", "E-mail de vérification envoyé. Vérifiez votre adresse, puis revenez vous connecter.", "تم إرسال رسالة التحقق. تحقق من بريدك الإلكتروني، ثم عُد إلى هنا وسجّل الدخول.", "E-mail de verificação enviado. Verifica o teu endereço e volta para iniciar sessão.", "Se envió el correo de verificación. Verifica tu correo y vuelve para iniciar sesión.", "验证邮件已发送。请验证邮箱，然后返回此处登录。", "驗證郵件已寄出。請驗證電子郵件，然後返回此處登入。", "인증 이메일을 보냈습니다. 이메일을 인증한 후 돌아와 로그인하세요.", "確認メールを送信しました。メールを確認してから、ここに戻ってログインしてください。"),
+        "Sign-in failed. Check your email and password." to listOf("Sign-in failed. Check your email and password.", "Kuingia kumeshindikana. Angalia barua pepe na nenosiri lako.", "Échec de la connexion. Vérifiez votre e-mail et votre mot de passe.", "فشل تسجيل الدخول. تحقق من بريدك الإلكتروني وكلمة المرور.", "Falha ao iniciar sessão. Verifica o e-mail e a palavra-passe.", "No se pudo iniciar sesión. Comprueba tu correo y contraseña.", "登录失败。请检查邮箱和密码。", "登入失敗。請檢查電子郵件和密碼。", "로그인에 실패했습니다. 이메일과 비밀번호를 확인하세요.", "ログインできませんでした。メールアドレスとパスワードを確認してください。"),
+        "Your email is not verified yet. We sent another verification email. Verify it, then sign in again." to listOf("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", "Barua pepe yako bado haijathibitishwa. Tumetuma barua pepe nyingine ya uthibitishaji. Ithibitishe, kisha ingia tena.", "Votre adresse e-mail n’est pas encore vérifiée. Nous avons renvoyé un e-mail de vérification. Vérifiez-le, puis reconnectez-vous.", "لم يتم التحقق من بريدك الإلكتروني بعد. أرسلنا رسالة تحقق أخرى. تحقق منها ثم سجّل الدخول مجددًا.", "O teu e-mail ainda não foi verificado. Enviámos outro e-mail de verificação. Verifica-o e inicia sessão novamente.", "Tu correo aún no está verificado. Enviamos otro correo de verificación. Verifícalo y vuelve a iniciar sesión.", "你的邮箱尚未验证。我们已重新发送验证邮件。请验证后再次登录。", "你的電子郵件尚未驗證。我們已重新寄送驗證郵件。請驗證後再次登入。", "이메일이 아직 인증되지 않았습니다. 인증 이메일을 다시 보냈습니다. 인증한 후 다시 로그인하세요.", "メールアドレスがまだ確認されていません。確認メールを再送しました。確認後、もう一度ログインしてください。"),
+        "Create your HangOwler account" to listOf("Create your HangOwler account", "Fungua akaunti yako ya HangOwler", "Créer votre compte HangOwler", "أنشئ حساب HangOwler الخاص بك", "Cria a tua conta HangOwler", "Crea tu cuenta de HangOwler", "创建你的 HangOwler 账户", "建立你的 HangOwler 帳戶", "HangOwler 계정 만들기", "HangOwlerアカウントを作成"),
+        "Welcome back" to listOf("Welcome back", "Karibu tena", "Bon retour", "مرحبًا بعودتك", "Bem-vindo de volta", "Te damos la bienvenida", "欢迎回来", "歡迎回來", "다시 오신 것을 환영합니다", "おかえりなさい"),
+        "Publishing…" to listOf("Publishing…", "Inachapisha…", "Publication…", "جارٍ النشر…", "A publicar…", "Publicando…", "正在发布…", "正在發布…", "게시 중…", "公開中…"),
+        "Publish post" to listOf("Publish post", "Chapisha", "Publier", "نشر المنشور", "Publicar", "Publicar publicación", "发布帖子", "發布貼文", "게시물 게시", "投稿を公開"),
+        "Manage" to listOf("Manage", "Dhibiti", "Gérer", "إدارة", "Gerir", "Administrar", "管理", "管理", "관리", "管理"),
+        "Accept invite" to listOf("Accept invite", "Kubali mwaliko", "Accepter l’invitation", "قبول الدعوة", "Aceitar convite", "Aceptar invitación", "接受邀请", "接受邀請", "초대 수락", "招待を承諾"),
+        "Follow" to listOf("Follow", "Fuata", "Suivre", "متابعة", "Seguir", "Seguir", "关注", "追蹤", "팔로우", "フォロー"),
+        "Finish later" to listOf("Finish later", "Maliza baadaye", "Terminer plus tard", "إنهاء لاحقًا", "Terminar mais tarde", "Terminar más tarde", "稍后完成", "稍後完成", "나중에 완료", "後で完了"),
+        "Creating…" to listOf("Creating…", "Inaunda…", "Création…", "جارٍ الإنشاء…", "A criar…", "Creando…", "正在创建…", "正在建立…", "만드는 중…", "作成中…"),
+        "Create group" to listOf("Create group", "Unda kundi", "Créer un groupe", "إنشاء مجموعة", "Criar grupo", "Crear grupo", "创建群组", "建立群組", "그룹 만들기", "グループを作成"),
+        "Inviting…" to listOf("Inviting…", "Inaialika…", "Invitation…", "جارٍ إرسال الدعوة…", "A convidar…", "Invitando…", "正在邀请…", "正在邀請…", "초대 중…", "招待中…"),
 
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
@@ -1088,7 +1107,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                             TextButton(onClick = {
                                                 selectedChannel = channel
                                                 scope.launch { postsResult = api.channelPosts(id) }
-                                            }) { Text(if (role == "owner" || role == "admin") "Manage" else "Open", color = OwlPurple) }
+                                            }) { Text(if (role == "owner" || role == "admin") appText("Manage", LocalAppLanguage.current) else "Open", color = OwlPurple) }
                                         } else {
                                             TextButton(enabled = !busy, onClick = {
                                                 scope.launch {
@@ -1100,7 +1119,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                                          actionError = failure.message ?: "Couldn't follow this channel. Check your connection and try again."
                                                      } finally { busy = false }
                                                 }
-                                            }) { Text(if (invited) "Accept invite" else "Follow", color = OwlPurple) }
+                                            }) { Text(if (invited) appText("Accept invite", LocalAppLanguage.current) else appText("Follow", LocalAppLanguage.current), color = OwlPurple) }
                                         }
                                     }
                                 }
@@ -1185,7 +1204,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                              actionError = failure.message ?: "Couldn't publish the post. Check your connection and try again."
                          } finally { busy = false }
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Publishing…" else "Publish post") }
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) appText("Publishing…", LocalAppLanguage.current) else appText("Publish post", LocalAppLanguage.current)) }
             }
             Text(appText("Recent posts", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             when {
@@ -1246,7 +1265,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                             reloadChannels()
                         } else actionError = created.errorMessage
                     }
-                }) { Text(if (busy) "Creating…" else "Create", color = OwlPurple) }
+                }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else "Create", color = OwlPurple) }
             },
             dismissButton = { TextButton(onClick = { showCreate = false }) { Text(appText("Cancel", LocalAppLanguage.current)) } }
         )
@@ -1448,7 +1467,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
         Surface(color = Color.White, shape = RoundedCornerShape(24.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(if (createAccount) "Create your HangOwler account" else "Welcome back",
+                Text(if (createAccount) appText("Create your HangOwler account", LocalAppLanguage.current) else appText("Welcome back", LocalAppLanguage.current),
                     color = OwlInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 Text(appText("Sign in securely with your email. Your email is private and is never your public username.", LocalAppLanguage.current),
                     color = OwlMuted, fontSize = 13.sp)
@@ -1467,7 +1486,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
                                 if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                contentDescription = if (passwordVisible) "Hide password" else "Show password",
+                                contentDescription = if (passwordVisible) appText("Hide password", LocalAppLanguage.current) else appText("Show password", LocalAppLanguage.current),
                                 tint = OwlMuted
                             )
                         }
@@ -1479,9 +1498,9 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 Button(
                     onClick = {
                         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-                            error = "Enter a valid email address."
+                            error = appText("Enter a valid email address.", LocalAppLanguage.current)
                         } else if (password.length < 6) {
-                            error = "Password must be at least 6 characters."
+                            error = appText("Password must be at least 6 characters.", LocalAppLanguage.current)
                         } else {
                             scope.launch {
                                 busy = true; error = null; message = null
@@ -1493,7 +1512,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                             error = created.errorMessage.ifBlank { "Account creation failed. Check your details and try again." }
                                         } else {
                                             val sent = api.sendVerificationEmail(token)
-                                            if (sent.isSuccess) message = "Verification email sent. Verify your email, then return here and sign in."
+                                            if (sent.isSuccess) message = appText("Verification email sent. Verify your email, then return here and sign in.", LocalAppLanguage.current)
                                             else error = sent.errorMessage.ifBlank { "Your account was created, but the verification email couldn't be sent. Try signing in to resend it." }
                                             createAccount = false
                                         }
@@ -1501,10 +1520,10 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         val signed = api.firebaseSignIn(email.trim(), password)
                                         val token = signed.json?.optString("idToken").orEmpty()
                                         if (!signed.isSuccess || token.isBlank()) {
-                                            error = signed.errorMessage.ifBlank { "Sign-in failed. Check your email and password." }
+                                            error = signed.errorMessage.ifBlank { appText("Sign-in failed. Check your email and password.", LocalAppLanguage.current) }
                                         } else if (signed.json?.optBoolean("emailVerified", false) != true) {
                                             val sent = api.sendVerificationEmail(token)
-                                            if (sent.isSuccess) message = "Your email is not verified yet. We sent another verification email. Verify it, then sign in again."
+                                            if (sent.isSuccess) message = appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", LocalAppLanguage.current)
                                             else error = sent.errorMessage.ifBlank { "Your email is not verified and another verification email couldn't be sent." }
                                         } else {
                                             val linked = api.signInWithFirebaseIdToken(token)
@@ -2974,7 +2993,7 @@ private fun ContactsPanel(
                                  actionError = failure.message ?: "Couldn't create the group. Check your connection and try again."
                              } finally { busy = false }
                         }
-                    }) { Text(if (busy) "Creating…" else "Create group", color = OwlPurple) }
+                    }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else appText("Create group", LocalAppLanguage.current), color = OwlPurple) }
                 } else {
                     TextButton(enabled = inviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
                         scope.launch {
@@ -2988,7 +3007,7 @@ private fun ContactsPanel(
                                  actionError = failure.message ?: "Couldn't invite this member. Try again."
                              } finally { busy = false }
                         }
-                    }) { Text(if (busy) "Inviting…" else "Invite", color = OwlPurple) }
+                    }) { Text(if (busy) appText("Inviting…", LocalAppLanguage.current) else "Invite", color = OwlPurple) }
                     TextButton(enabled = !busy, onClick = {
                         val id = createdGroupId!!
                         creatingGroup = false
@@ -3002,7 +3021,7 @@ private fun ContactsPanel(
                     creatingGroup = false
                     openConversation(id, groupTitle.trim())
                 } else creatingGroup = false
-            }) { Text(if (createdGroupId == null) "Cancel" else "Finish later", color = OwlMuted) } }
+            }) { Text(if (createdGroupId == null) "Cancel" else appText("Finish later", LocalAppLanguage.current), color = OwlMuted) } }
         )
     }
 }
