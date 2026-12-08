@@ -176,6 +176,14 @@ private fun NativePage(
     closeConversation: () -> Unit,
     api: HangOwlerApi
 ) {
+    if (account?.isSuccess == true && account?.usernameRequired == true) {
+        UsernameSetupPanel(api, refresh)
+        return
+    }
+    if (account?.isUnauthorized == true && destination != Destination.Chats) {
+        NativeAuthPanel(api, refresh)
+        return
+    }
     if (destination == Destination.Chats && openedConversation != null) {
         ConversationDetail(openedConversation.first, openedConversation.second, account?.json?.optJSONObject("user")?.optString("id").orEmpty(), api, closeConversation)
         return
@@ -237,7 +245,7 @@ private fun NativePage(
             }
             Destination.Calls -> EmptyPanel("Your call space", "Call history will appear here when native call history is connected and verified.")
             Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true, openConversation)
-            Destination.Settings -> EmptyPanel("Your HangOwler settings", "Notification sounds, owl-hoots, privacy, appearance and app-update controls will be added here as their Android integrations are implemented.")
+            Destination.Settings -> SettingsPanel(api, refresh)
             Destination.Profile -> ProfilePanel(account, refresh, loading)
         }
     }
@@ -323,6 +331,68 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
+    var lastSeenVisible by remember { mutableStateOf(true) }
+    var loaded by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        val result = api.privacySettings()
+        if (result.isSuccess) {
+            lastSeenVisible = result.json?.optString("lastSeen") != "nobody"
+            loaded = true
+        } else error = result.errorMessage
+    }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Privacy", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("Choose who can see your last-seen activity.", color = OwlMuted, fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Show last seen", color = OwlInk, fontWeight = FontWeight.SemiBold)
+                        Text(if (lastSeenVisible) "Visible to everyone" else "Hidden from everyone", color = OwlMuted, fontSize = 12.sp)
+                    }
+                    Switch(checked = lastSeenVisible, enabled = loaded && !busy, onCheckedChange = { next ->
+                        scope.launch {
+                            busy = true; error = null; info = null
+                            val saved = api.setLastSeenVisibility(next)
+                            if (saved.isSuccess) { lastSeenVisible = next; info = "Privacy setting saved." }
+                            else error = saved.errorMessage
+                            busy = false
+                        }
+                    })
+                }
+            }
+        }
+        error?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
+        info?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
+        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Account", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("Sign out of this device. Your HangOwler account will not be deleted.", color = OwlMuted, fontSize = 13.sp)
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        busy = true
+                        val signedOut = api.logout()
+                        busy = false
+                        if (signedOut.isSuccess) onSignedOut() else error = signedOut.errorMessage
+                    }
+                }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
+                    Text(if (busy) "Please wait…" else "Sign out", color = OwlPurple)
+                }
+            }
+        }
+        Text("Notification sounds, owl-hoots, appearance and app-update controls still need their Android integrations.", color = OwlMuted, fontSize = 12.sp, lineHeight = 18.sp)
     }
 }
 
