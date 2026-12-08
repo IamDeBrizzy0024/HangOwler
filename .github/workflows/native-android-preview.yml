@@ -18,12 +18,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+      - name: Verify native APK package identity
+        run: |
+          grep -F 'applicationId = "com.hangowler.nativebeta"' native-android/app/build.gradle.kts
+          grep -F 'package com.hangowler.nativebeta' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
       - name: Assemble native debug APK
         working-directory: native-android
         run: gradle --no-daemon :app:assembleDebug
       - name: Upload native debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: hangowler-native-debug
+          name: hangowler-nativebeta-debug
           path: native-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
