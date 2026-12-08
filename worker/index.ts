@@ -1139,7 +1139,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     const conversationId = messageAction[1]; const messageId = messageAction[2]; const action = messageAction[3] ?? "";
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(conversationId,user!.id).first();
     if (!member) return error("Conversation not found.",404);
-    const message = await env.DB.prepare("SELECT id,sender_id,text,deleted_at,attachment_id FROM messages WHERE id=? AND conversation_id=?").bind(messageId,conversationId).first<{id:string;sender_id:string;text:string;deleted_at:string|null;attachment_id:string|null}>();
+    const cloudAttachmentsReady = await cloudAttachmentSchemaReady(env.DB);
+    const attachmentField = cloudAttachmentsReady ? "attachment_id" : "NULL AS attachment_id";
+    const message = await env.DB.prepare(`SELECT id,sender_id,text,deleted_at,${attachmentField} FROM messages WHERE id=? AND conversation_id=?`).bind(messageId,conversationId).first<{id:string;sender_id:string;text:string;deleted_at:string|null;attachment_id:string|null}>();
     if (!message) return error("Message not found.",404);
     if (action === "forward" && request.method === "POST") {
       if (message.deleted_at) return error("Deleted messages cannot be forwarded.",409);
