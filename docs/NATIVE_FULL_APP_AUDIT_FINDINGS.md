@@ -29,7 +29,7 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Call history | Partial; not tested | In progress | History is stored locally on one device. It is not a verified cross-device/server-backed call log and cannot be treated as authoritative. |
 | Contacts | Partial; not tested | In progress | Username search, start-chat and block-user actions exist. Device-contact matching/invite flow, consent explanation and full contacts experience remain absent. |
 | Groups | Partial; not tested | In progress | Group creation still sends the 250-member cap and now continues to a username-based member-invite step. Member management, leave/report flows and group-specific settings remain incomplete. |
-| Channels | Not implemented in UI | Not started | API methods exist, but no Channels destination or native channel screens are present in the inspected app shell. |
+| Channels | Partial; not tested | In progress | Added a Channels entry from Chats with discovery, create, follow/leave, posts, publishing and username invitation UI wired to existing endpoints. Private-invite, role/authorization and full lifecycle behavior remain untested. |
 | Profile | Partial; not tested | In progress | Display name, bio and Online/Busy/Idle editing exist. Avatar/photo, complete account details, field validation and persistence behavior remain unverified. |
 | Settings / privacy | Partial; not tested | In progress | Last-seen visibility, sign-out, blocked-user list/unblock and block-from-search actions now exist. Notification controls, ringtone/owl-hoots, appearance and full privacy controls remain incomplete. |
 | Location sharing | Not implemented in UI | Not started | Coarse/fine runtime location permissions are now declared in the manifest, but there is still no native permission launcher or request + approve/decline + publish + stop-sharing UI flow. |
@@ -53,6 +53,7 @@ The following changes have been committed to this branch since the initial audit
 - Group creation now continues into a username-based member-invite step, with a finish-later option.
 - WebRTC engine now exposes remote/local video tracks and the Calls screen renders both with native SurfaceViewRenderer tiles; this remains unbuilt and untested.
 - Added consent-first location-sharing UI: request permission, approve/decline incoming requests, explicitly publish current location after Android runtime permission, inspect active shares, and stop sharing. Worker-side recipient approval remains the final enforcement.
+- Added Channels discovery/create/follow/leave screens, channel posts and publishing, and username-based channel invitations using the existing API.
 - Made sign-in, username setup, Settings and Profile content vertically scrollable on smaller screens.
 - Improved email/password entry with email/password keyboard types and a show/hide password control.
 - Corrected the API transport comment to reflect the existing Android Keystore-backed encrypted session-cookie persistence; Firebase refresh-token restoration is still outstanding.
@@ -72,7 +73,7 @@ No build, automated test, emulator/device run, APK, deployment, merge or release
 ### P1 — Core product completeness
 1. Complete conversation composer and message actions: attachments, emoji, replies, edit/delete, pin, reactions, disappearing messages and contextual menu.
 2. Complete Contacts and Groups: device contacts with explicit consent, invite flow, group member management and 250-person enforcement.
-3. Add Channels navigation and full native channel lifecycle.
+3. Build and test Channels discovery, private invitations, subscriptions, roles, posts and authorization on real accounts.
 4. Complete Profile and Settings, including blocks, notification preferences, owl-hoots, ringtone, privacy and account controls.
 5. Build and test the new consent-first location sharing flow, including multiple recipients, declined requests, no approval, permission denial, expired shares and stop-sharing.
 6. Implement native notification registration, delivery, sound/vibration and permission states.
