@@ -118,6 +118,19 @@ The Worker now exposes authenticated `GET /api/attachments/storage-status`. It d
 
 Migration `0023_cloud_attachments.sql` adds D1 metadata tables for upload sessions, acknowledged multipart parts, and completed attachments. It stores no file bytes. The migration is not yet applied to production or preview databases. Multipart upload/download endpoints, Android streaming UI, web UI, actual quota enforcement, cleanup, and end-to-end tests are not yet implemented. The status endpoint is informational only.
 
+## Quota and multipart policy primitives
+
+Added `worker/attachments/quota.ts` with pure, unit-testable policy helpers:
+- A proposed 8 GiB app storage cap, below the 10 GiB R2 Standard free storage allowance.
+- Separate conservative monthly operation caps (800,000 Class A and 8,000,000 Class B) to leave headroom below the published free allowances.
+- Atomic-reservation decision helper for stored bytes plus in-flight reservations.
+- Multipart planner that respects the provider's maximum object size, minimum part size, and 10,000-part ceiling.
+- Fail-closed behavior for malformed sizes and exhausted quotas.
+
+Added `tests/attachment-quota.test.ts` for multipart planning, invalid inputs, storage reservations, and operation-budget exhaustion.
+
+Important: these helpers are not yet wired into Worker endpoints or D1 transactions. They do not enforce a live quota, provision R2, or make uploads available. A later implementation must reserve bytes and operation budgets atomically in D1 before any storage operation, and account for all relevant operations before permitting upload/download traffic.
+
 ## Current outcome
 
 The repository is not yet changed to increase attachment limits. The safe next implementation step is to provision a dedicated R2 bucket through Cloudflare's account dashboard, then bind it as `CHAT_ATTACHMENTS` only after checkout is completed without enabling paid usage. I cannot operate the Cloudflare dashboard or complete checkout through the connected GitHub tools in this session. Once the binding exists, implement the storage adapter and native resumable transfer flow. Until then, storage remains unavailable and the existing 1 MB path is unchanged. Pentaract is not approved for production integration at this stage.
