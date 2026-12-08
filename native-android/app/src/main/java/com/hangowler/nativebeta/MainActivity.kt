@@ -2218,19 +2218,24 @@ private fun ContactsPanel(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (createdGroupId == null) {
                         Text("Choose a group name. You can invite members next. Groups support up to 250 participants.", color = OwlMuted, fontSize = 13.sp)
-                        OutlinedTextField(value = groupTitle, onValueChange = { groupTitle = it },
-                            singleLine = true, label = { Text("Group name") }, shape = RoundedCornerShape(14.dp))
+                        OutlinedTextField(value = groupTitle, onValueChange = { groupTitle = it.take(60); actionError = null },
+                            singleLine = true, label = { Text("Group name") },
+                            supportingText = { Text("${groupTitle.length}/60", color = OwlMuted) },
+                            shape = RoundedCornerShape(14.dp))
                     } else {
                         Text("Invite people by their public HangOwler username. You can add more members later, up to 250 participants.", color = OwlMuted, fontSize = 13.sp)
                         OutlinedTextField(
                             value = inviteUsername,
-                            onValueChange = { inviteUsername = it.trim().removePrefix("@") },
+                            onValueChange = { inviteUsername = it.trim().removePrefix("@").take(24); actionError = null },
                             singleLine = true,
                             label = { Text("Member username") },
                             leadingIcon = { Text("@", color = OwlPurple, fontWeight = FontWeight.Bold) },
                             shape = RoundedCornerShape(14.dp)
                         )
                         Text("You can also finish now and invite members later.", color = OwlMuted, fontSize = 11.sp)
+                    }
+                    actionError?.let {
+                        Text(it, color = Color(0xFFB94B43), fontSize = 12.sp, lineHeight = 17.sp)
                     }
                 }
             },
