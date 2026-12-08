@@ -2381,7 +2381,13 @@ private fun ConversationDetail(
     var showGroupReport by remember { mutableStateOf(false) }
     var groupReportReason by remember { mutableStateOf("") }
     var result by remember(conversationId) { mutableStateOf<ApiResult?>(null) }
-    var draft by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val draftPreferences = remember(context) {
+        context.getSharedPreferences("hangowler_message_drafts", android.content.Context.MODE_PRIVATE)
+    }
+    var draft by remember(conversationId) {
+        mutableStateOf(draftPreferences.getString(conversationId, "").orEmpty())
+    }
     var sending by remember { mutableStateOf(false) }
     var sendError by remember { mutableStateOf<String?>(null) }
     var attachmentName by remember { mutableStateOf<String?>(null) }
@@ -2401,7 +2407,6 @@ private fun ConversationDetail(
     var locationBusy by remember { mutableStateOf(false) }
     var conversationMenuExpanded by remember { mutableStateOf(false) }
     var emojiMenuExpanded by remember { mutableStateOf(false) }
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var myLocationExpiresAt by remember(conversationId) {
         mutableLongStateOf(
@@ -2801,7 +2806,11 @@ private fun ConversationDetail(
                     }
                     OutlinedTextField(
                         value = draft,
-                        onValueChange = { draft = it; sendError = null },
+                        onValueChange = {
+                            draft = it
+                            draftPreferences.edit().putString(conversationId, it).apply()
+                            sendError = null
+                        },
                         modifier = Modifier.weight(1f),
                         placeholder = { Text(appText("Write a message…", LocalAppLanguage.current), fontSize = 13.sp) },
                         shape = RoundedCornerShape(22.dp),
@@ -2837,6 +2846,7 @@ private fun ConversationDetail(
                                 val sent = api.sendMessage(conversationId, message, attachmentName, attachmentDataUrl, replyToMessageId)
                                 if (sent.isSuccess) {
                                     draft = ""
+                                    draftPreferences.edit().remove(conversationId).apply()
                                     attachmentName = null
                                     attachmentDataUrl = null
                                     replyToMessageId = null
