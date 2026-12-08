@@ -1,7 +1,8 @@
 # HangOwler Native — Initial Full-App Audit Findings
 
 **Branch:** `native-android-migration`  
-**Audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
+**Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
+**Current implementation head at this update:** `4c8473e1d128b19835fe98af16e16f5e8258ae70`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
@@ -22,9 +23,9 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Google sign-in | Not implemented in native UI | Not started | No Google sign-in action or credential flow exists in `NativeAuthPanel`. |
 | Mandatory username | Implemented—not tested | In progress | Username setup is gated by the Worker response and validates 3–24 alphanumeric/underscore characters. Uniqueness, retry, and Google account onboarding cannot be accepted until end-to-end tests pass. |
 | Chats list / account data | Implemented—not tested | In progress | Account and conversations are loaded, but response contracts and real-account data loading are not tested. |
-| Conversation / messaging | Partial; not tested | In progress | Text send, fetch, read receipt, and call entry points exist. Attachments, emoji, replies, edit/delete, pin, reactions, disappearing messages and conversation options are not exposed as complete native flows; the More control is explicitly disabled. |
+| Conversation / messaging | Partial; not tested | In progress | Text send, fetch and read receipts exist. The More menu now exposes refresh, mark-as-read and clear-read-status actions. Attachments, emoji, replies, edit/delete, pin, reactions and disappearing messages are still not exposed as complete native flows. |
 | Calls | Partial; not tested | In progress | WebSocket signaling, WebRTC setup, permission requests, reconnect attempt and ring timeout are present. Remote/local video rendering callbacks are empty; no actual remote video surface is wired. |
-| Global active-call experience | Not implemented | Not started | Call state UI is inside the Calls destination; switching to another tab removes the call controls from view. |
+| Global active-call experience | Partial; not tested | In progress | A persistent incoming/active-call banner now remains visible across destinations and opens Calls. Full in-call controls and remote/local video surfaces are still confined to the Calls screen; this is not yet a complete floating call experience. |
 | Call history | Partial; not tested | In progress | History is stored locally on one device. It is not a verified cross-device/server-backed call log and cannot be treated as authoritative. |
 | Contacts | Partial; not tested | In progress | Username search and start-chat exist. Device-contact matching/invite flow, consent explanation, result refresh and full contacts experience are absent from the inspected UI. |
 | Groups | Partial; not tested | In progress | Group creation exists and sends a 250-member cap. Member invitations, management, leave/report flows and group-specific settings are not surfaced as complete UI. |
@@ -36,6 +37,19 @@ A screen that merely renders is not complete. An API method without a user-facin
 | In-app native APK updates | Not implemented in native Compose app | Not started | The inspected native app does not expose a verified signed-update/install/rollback flow. Existing Capacitor update code is not proof of native APK update support. |
 | Offline / recovery / accessibility | Not tested | Not started | No systematic offline, process-death, permission-denied, screen-reader, font-scale, or network-recovery tests have been performed. |
 
+## Changes made after the initial source inspection
+
+The following changes have been committed to this branch since the initial audit. They are **source changes only and remain unbuilt/untested**:
+
+- Added a persistent incoming/active-call banner above all five destinations; tapping it opens the Calls screen.
+- Added a shared account/session gate so Calls, Contacts, Settings and Profile do not render as partially authenticated screens.
+- Replaced the disabled conversation overflow control with working refresh, mark-as-read and clear-read-status actions.
+- Made sign-in, username setup, Settings and Profile content vertically scrollable on smaller screens.
+- Corrected the API transport comment to reflect the existing Android Keystore-backed encrypted session-cookie persistence; Firebase refresh-token restoration is still outstanding.
+- Changed the Android launcher label from “HangOwler Native” to “HangOwler”.
+
+No build, automated test, emulator/device run, APK, deployment, merge or release has been performed.
+
 ## Priority defects to address
 
 ### P0 — Native app cannot be accepted
@@ -43,7 +57,7 @@ A screen that merely renders is not complete. An API method without a user-facin
 2. Add remote and local video rendering to the call UI; current WebRTC track callbacks are empty.
 3. Keep active-call controls visible across the app, not only while the Calls tab is selected.
 4. Implement and verify reliable Firebase session restoration and authenticated API continuity.
-5. Replace placeholder/incomplete feature surfaces with real native flows or clearly disabled states until implemented.
+5. Replace placeholder/incomplete feature surfaces with real native flows or clearly disabled states until implemented. A persistent cross-tab call banner and basic conversation overflow actions have now been added, but neither has been built or device-tested.
 
 ### P1 — Core product completeness
 1. Complete conversation composer and message actions: attachments, emoji, replies, edit/delete, pin, reactions, disappearing messages and contextual menu.
