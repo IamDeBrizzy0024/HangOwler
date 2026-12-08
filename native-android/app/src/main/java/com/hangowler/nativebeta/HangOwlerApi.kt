@@ -106,6 +106,18 @@ class HangOwlerApi(
             JSONObject().put("text", text).put("sendAt", sendAt))
     suspend fun cancelScheduledMessage(messageId: String): ApiResult =
         request("/api/scheduled-messages/$messageId", "DELETE")
+    suspend fun conversationPolls(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/polls")
+    suspend fun createPoll(conversationId: String, question: String, options: List<String>,
+                           isQuiz: Boolean = false, correctIndex: Int = -1, explanation: String = ""): ApiResult {
+        val values = org.json.JSONArray()
+        options.forEach { values.put(it) }
+        val body = JSONObject().put("question", question).put("options", values).put("isQuiz", isQuiz)
+        if (isQuiz) body.put("correctIndex", correctIndex).put("explanation", explanation)
+        return request("/api/conversations/$conversationId/polls", "POST", body)
+    }
+    suspend fun votePoll(pollId: String, optionId: String): ApiResult =
+        request("/api/polls/$pollId/vote", "POST", JSONObject().put("optionId", optionId))
     suspend fun sendMessage(conversationId: String, text: String, attachmentName: String? = null,
                             attachmentDataUrl: String? = null, replyToMessageId: String? = null): ApiResult {
         val payload = JSONObject().put("text", text)
