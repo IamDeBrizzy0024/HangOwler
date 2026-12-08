@@ -115,7 +115,11 @@ private fun HangOwlerNativeApp() {
         NativeCallPhase.INCOMING, NativeCallPhase.CALLING, NativeCallPhase.CONNECTING,
         NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING
     )
-    DisposableEffect(callEngine) { callEngine.startInbox(); onDispose { callEngine.destroy() } }
+    val sessionReady = account?.isSuccess == true && account?.usernameRequired != true
+    LaunchedEffect(sessionReady) {
+        if (sessionReady) callEngine.startInbox() else callEngine.stopInbox()
+    }
+    DisposableEffect(callEngine) { onDispose { callEngine.destroy() } }
 
     val refresh: () -> Unit = {
         scope.launch {
@@ -124,8 +128,6 @@ private fun HangOwlerNativeApp() {
             try {
                 account = api.currentUser()
                 if (account?.isSuccess == true && account?.usernameRequired != true) {
-                    // Session cookie is established by currentUser; start/restart the incoming-call inbox now.
-                    callEngine.startInbox()
                     chats = api.conversations()
                 } else {
                     chats = null
