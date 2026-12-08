@@ -35,8 +35,8 @@ jobs:
           import re
           gradle = Path("native-android/app/build.gradle.kts").read_text()
           source = Path("native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt").read_text()
-          assert re.search(r'namespace\\s*=\\s*"com\\.hangowler\\.nativebeta"', gradle), "Native namespace must be com.hangowler.nativebeta"
-          assert re.search(r'applicationId\\s*=\\s*"com\\.hangowler\\.nativebeta"', gradle), "Native APK applicationId must be com.hangowler.nativebeta"
+          assert re.search(r'namespace\s*=\s*"com\.hangowler\.nativebeta"', gradle), "Native namespace must be com.hangowler.nativebeta"
+          assert re.search(r'applicationId\s*=\s*"com\.hangowler\.nativebeta"', gradle), "Native APK applicationId must be com.hangowler.nativebeta"
           assert source.startswith("package com.hangowler.nativebeta"), "MainActivity package mismatch"
           print("Verified native Android package: com.hangowler.nativebeta")
           PY
@@ -96,7 +96,6 @@ jobs:
           npx wrangler deploy --dry-run --config wrangler.jsonc
           test -f dist/index.html
       - name: Apply every D1 migration to a throwaway LOCAL database
-        # --local uses a temporary on-disk SQLite file on this runner. No Cloudflare credentials are used.
         run: |
           npx wrangler d1 migrations apply DB --local --config wrangler.jsonc
           npx wrangler d1 execute DB --local --config wrangler.jsonc --command "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name;" | tee "$RUNNER_TEMP/tables.txt"
