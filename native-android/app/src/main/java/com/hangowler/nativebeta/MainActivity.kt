@@ -106,7 +106,7 @@ private fun HangOwlerNativeApp() {
     val api = remember(appContext) { HangOwlerApi(appContext) }
     var account by remember { mutableStateOf<ApiResult?>(null) }
     var chats by remember { mutableStateOf<ApiResult?>(null) }
-    var loading by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val callEngine = remember(appContext) { NativeCallEngine(appContext, api, scope) }
