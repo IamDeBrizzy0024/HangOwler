@@ -52,6 +52,7 @@ class NativeCallEngine(
         .retryOnConnectionFailure(true)
         .build()
     private var inbox: WebSocket? = null
+    @Volatile private var inboxEnabled = false
     private var ringtone: Ringtone? = null
     private var vibrator: Vibrator? = null
     private var inboxRetry: Job? = null
@@ -141,7 +142,8 @@ class NativeCallEngine(
     }
 
     fun startInbox() {
-        if (destroyed || inbox != null || api.sessionCookieHeader().isNullOrBlank()) return
+        inboxEnabled = true
+        if (destroyed || !inboxEnabled || inbox != null || api.sessionCookieHeader().isNullOrBlank()) return
         inboxRetry?.cancel(); inboxRetry = null
         val request = Request.Builder().url(api.callInboxUrl())
             .header("Cookie", api.sessionCookieHeader()!!)
@@ -166,8 +168,17 @@ class NativeCallEngine(
         })
     }
 
+    fun stopInbox() {
+        inboxEnabled = false
+        inboxRetry?.cancel()
+        inboxRetry = null
+        val socket = inbox
+        inbox = null
+        socket?.close(1000, "Session inactive")
+    }
+
     private fun scheduleInboxReconnect() {
-        if (destroyed || api.sessionCookieHeader().isNullOrBlank() || inboxRetry?.isActive == true) return
+        if (destroyed || !inboxEnabled || api.sessionCookieHeader().isNullOrBlank() || inboxRetry?.isActive == true) return
         inboxRetry = scope.launch {
             delay(inboxRetryDelay)
             inboxRetryDelay = (inboxRetryDelay * 2).coerceAtMost(30_000L)
@@ -479,6 +490,7 @@ class NativeCallEngine(
     }
     fun destroy() {
         destroyed = true
+        inboxEnabled = false
         inboxRetry?.cancel(); inboxRetry = null
         inbox?.close(1000, "App closed"); inbox = null
         finish(NativeCallPhase.IDLE, null)
