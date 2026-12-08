@@ -24,4 +24,7 @@ test("filename metadata strips header injection and path separators", () => {
   assert.equal(safeAttachmentFilename('report"\r\nsecret.pdf'), "report___secret.pdf");
   assert.equal(safeAttachmentFilename("folder\\secret.pdf"), "folder_secret.pdf");
   assert.equal(safeAttachmentFilename(""), "attachment");
+  assert.equal(safeAttachmentFilename("normal filename.pdf"), "normal filename.pdf");
+  assert.equal(safeAttachmentFilename("report0-final.pdf"), "report0-final.pdf");
+  assert.equal(safeAttachmentFilename("line\0break.txt"), "line_break.txt");
 });
