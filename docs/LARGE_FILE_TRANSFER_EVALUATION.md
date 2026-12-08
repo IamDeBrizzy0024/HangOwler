@@ -137,7 +137,8 @@ Migration `0024_cloud_attachment_quota.sql` adds a singleton budget row and an i
 - Reserve file bytes plus one Class A operation before multipart creation.
 - Consume Class A / Class B operation allowances before provider operations.
 - Move a reservation into stored bytes after provider completion.
-- Release abandoned reservations after the upload is marked aborted.
+ - Release abandoned reservations after the upload is marked aborted. 
+- Account for completed-object deletion exactly once, decrementing stored bytes only after provider deletion succeeds and charging the corresponding Class A operation.
 - Reset monthly operation counters on the first operation in a new UTC month, while storage accounting remains cumulative.
 
 The ledger is deliberately conservative: failed provider operations still consume the app's operation allowance, and every mutation uses a conditional update plus a same-batch audit insert. These helpers are not yet connected to HTTP routes or R2 calls, and no bucket is configured. They are not a claim that live quota enforcement is active.
