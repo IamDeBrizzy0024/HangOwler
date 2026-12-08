@@ -493,8 +493,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     let providerCompleted = false;
     try {
       const multipart = requireAttachmentBucket(env.CHAT_ATTACHMENTS).resumeMultipartUpload(upload.object_key,upload.provider_upload_id);
-      await multipart.complete(listed.map(part=>({partNumber:part.part_number,etag:part.etag})));
+      const completedObject = await multipart.complete(listed.map(part=>({partNumber:part.part_number,etag:part.etag})));
       providerCompleted = true;
+      if (completedObject.size !== upload.size_bytes) throw new Error("Completed cloud object size does not match the declared upload size.");
       if (!await commitAttachmentReservation(budgetDb,uploadId,upload.size_bytes)) {
         console.error("R2 object completed but quota reservation could not be committed",uploadId);
         return error("The file was uploaded but storage accounting needs recovery. It has not been added to the chat.",503);
