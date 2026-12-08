@@ -2,6 +2,8 @@ package com.hangowler.nativebeta
 
 import android.os.Bundle
 import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.DisposableEffect
@@ -193,7 +195,7 @@ private fun NativePage(
         return
     }
     if (destination == Destination.Chats && openedConversation != null) {
-        ConversationDetail(openedConversation.first, openedConversation.second, account?.json?.optJSONObject("user")?.optString("id").orEmpty(), api, closeConversation)
+        ConversationDetail(openedConversation.first, openedConversation.second, account?.json?.optJSONObject("user")?.optString("id").orEmpty(), api, callEngine, closeConversation)
         return
     }
     Column(
@@ -686,13 +688,29 @@ private fun ConversationDetail(
     title: String,
     currentUserId: String,
     api: HangOwlerApi,
+    callEngine: NativeCallEngine,
     onBack: () -> Unit
 ) {
+    var peerId by remember(conversationId) { mutableStateOf("") }
     var result by remember(conversationId) { mutableStateOf<ApiResult?>(null) }
     var draft by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var sendError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val callPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val audio = grants[Manifest.permission.RECORD_AUDIO] == true
+        val video = callEngine.state.value.video
+        if (audio && (!video || grants[Manifest.permission.CAMERA] == true) && peerId.isNotBlank()) {
+            callEngine.startCall(conversationId, peerId, title, video)
+        }
+    }
+    LaunchedEffect(conversationId) {
+        val list = api.conversations().json?.optJSONArray("conversations")
+        for (index in 0 until (list?.length() ?: 0)) {
+            val item = list?.optJSONObject(index) ?: continue
+            if (item.optString("id") == conversationId) { peerId = item.optString("peer_id"); break }
+        }
+    }
 
     val loadMessages: () -> Unit = {
         scope.launch {
@@ -719,8 +737,14 @@ private fun ConversationDetail(
                     Text(title, color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
                     Text("HangOwler conversation", color = OwlMuted, fontSize = 11.sp)
                 }
-                IconButton(onClick = { }, enabled = false) { Icon(Icons.Filled.Call, contentDescription = "Audio calling not available yet", tint = OwlMuted) }
-                IconButton(onClick = { }, enabled = false) { Icon(Icons.Filled.VideoCall, contentDescription = "Video calling not available yet", tint = OwlMuted) }
+                IconButton(enabled = peerId.isNotBlank(), onClick = {
+                    callEngine.prepareOutgoing(false)
+                    callPermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+                }) { Icon(Icons.Filled.Call, contentDescription = "Start audio call", tint = OwlPurple) }
+                IconButton(enabled = peerId.isNotBlank(), onClick = {
+                    callEngine.prepareOutgoing(true)
+                    callPermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA))
+                }) { Icon(Icons.Filled.VideoCall, contentDescription = "Start video call", tint = OwlPurple) }
                 IconButton(onClick = { }, enabled = false) { Icon(Icons.Filled.MoreVert, contentDescription = "Conversation options not available yet", tint = OwlMuted) }
             }
         }
