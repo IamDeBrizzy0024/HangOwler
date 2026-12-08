@@ -36,6 +36,24 @@ class HangOwlerApi(
         request("/api/users/search?q=" + URLEncoder.encode(query, "UTF-8"))
 
     suspend fun conversations(): ApiResult = request("/api/conversations")
+    suspend fun conversationMessages(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/messages")
+    suspend fun sendMessage(conversationId: String, text: String, attachmentName: String? = null,
+                            attachmentDataUrl: String? = null, replyToMessageId: String? = null): ApiResult {
+        val payload = JSONObject().put("text", text)
+        attachmentName?.let { payload.put("attachmentName", it) }
+        attachmentDataUrl?.let { payload.put("attachmentDataUrl", it) }
+        replyToMessageId?.let { payload.put("replyToMessageId", it) }
+        return request("/api/conversations/$conversationId/messages", "POST", payload)
+    }
+    suspend fun markConversationRead(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/read", "POST", JSONObject())
+    suspend fun clearConversationRead(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/read", "DELETE")
+    suspend fun setDisappearingMessages(conversationId: String, seconds: Int): ApiResult =
+        request("/api/conversations/$conversationId/disappearing", "PUT", JSONObject().put("seconds", seconds))
+    suspend fun disappearingMessages(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId/disappearing")
     suspend fun createConversation(title: String, isGroup: Boolean): ApiResult =
         request("/api/conversations", "POST", JSONObject()
             .put("title", title)
