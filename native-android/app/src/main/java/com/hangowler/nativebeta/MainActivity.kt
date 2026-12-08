@@ -473,9 +473,12 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                             TextButton(enabled = !busy, onClick = {
                                                 scope.launch {
                                                     busy = true
-                                                    val followed = api.subscribeChannel(id)
-                                                    busy = false
-                                                    if (followed.isSuccess) reloadChannels() else actionError = followed.errorMessage
+                                                     try {
+                                                         val followed = api.subscribeChannel(id)
+                                                         if (followed.isSuccess) reloadChannels() else actionError = followed.errorMessage
+                                                     } catch (failure: Exception) {
+                                                         actionError = failure.message ?: "Couldn't follow this channel. Check your connection and try again."
+                                                     } finally { busy = false }
                                                 }
                                             }) { Text(if (invited) "Accept invite" else "Follow", color = OwlPurple) }
                                         }
@@ -506,9 +509,12 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                     TextButton(enabled = !busy, onClick = {
                         scope.launch {
                             busy = true
-                            val left = api.unsubscribeChannel(channelId)
-                            busy = false
-                            if (left.isSuccess) { selectedChannel = null; reloadChannels() } else actionError = left.errorMessage
+                             try {
+                                 val left = api.unsubscribeChannel(channelId)
+                                 if (left.isSuccess) { selectedChannel = null; reloadChannels() } else actionError = left.errorMessage
+                             } catch (failure: Exception) {
+                                 actionError = failure.message ?: "Couldn't leave this channel. Check your connection and try again."
+                             } finally { busy = false }
                         }
                     }) { Text("Leave", color = OwlPurple) }
                 }
@@ -526,9 +532,12 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                         TextButton(enabled = inviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
                             scope.launch {
                                 busy = true
-                                val invited = api.inviteToChannel(channelId, inviteUsername)
-                                busy = false
-                                if (invited.isSuccess) inviteUsername = "" else actionError = invited.errorMessage
+                                 try {
+                                     val invited = api.inviteToChannel(channelId, inviteUsername.trim())
+                                     if (invited.isSuccess) inviteUsername = "" else actionError = invited.errorMessage
+                                 } catch (failure: Exception) {
+                                     actionError = failure.message ?: "Couldn't send the channel invitation. Try again."
+                                 } finally { busy = false }
                             }
                         }) { Text("Invite", color = OwlPurple) }
                     }
@@ -545,12 +554,16 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                 Button(enabled = postDraft.isNotBlank() && !busy, onClick = {
                     scope.launch {
                         busy = true
-                        val posted = api.createChannelPost(channelId, postDraft.trim())
-                        busy = false
-                        if (posted.isSuccess) {
-                            postDraft = ""
-                            postsResult = api.channelPosts(channelId)
-                        } else actionError = posted.errorMessage
+                         try {
+                             val posted = api.createChannelPost(channelId, postDraft.trim())
+                             if (posted.isSuccess) {
+                                 postDraft = ""
+                                 postsResult = api.channelPosts(channelId)
+                                 if (postsResult?.isSuccess != true) actionError = postsResult?.errorMessage ?: "Post was published, but the feed couldn't refresh."
+                             } else actionError = posted.errorMessage
+                         } catch (failure: Exception) {
+                             actionError = failure.message ?: "Couldn't publish the post. Check your connection and try again."
+                         } finally { busy = false }
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Publishing…" else "Publish post") }
             }
@@ -2310,26 +2323,32 @@ private fun ContactsPanel(
                     TextButton(enabled = groupTitle.trim().isNotEmpty() && !busy, onClick = {
                         scope.launch {
                             busy = true
-                            actionError = null
-                            val created = api.createConversation(groupTitle.trim(), true)
-                            busy = false
-                            if (created.isSuccess) {
-                                val conversation = created.json?.optJSONObject("conversation")
-                                val id = conversation?.optString("id").orEmpty()
-                                if (id.isNotBlank()) createdGroupId = id
-                                else actionError = "Group created, but its ID was missing."
-                            } else actionError = created.errorMessage
+                             actionError = null
+                             try {
+                                 val created = api.createConversation(groupTitle.trim(), true)
+                                 if (created.isSuccess) {
+                                     val conversation = created.json?.optJSONObject("conversation")
+                                     val id = conversation?.optString("id").orEmpty()
+                                     if (id.isNotBlank()) createdGroupId = id
+                                     else actionError = "Group created, but its ID was missing."
+                                 } else actionError = created.errorMessage
+                             } catch (failure: Exception) {
+                                 actionError = failure.message ?: "Couldn't create the group. Check your connection and try again."
+                             } finally { busy = false }
                         }
                     }) { Text(if (busy) "Creating…" else "Create group", color = OwlPurple) }
                 } else {
                     TextButton(enabled = inviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
                         scope.launch {
                             busy = true
-                            actionError = null
-                            val invited = api.inviteToGroup(createdGroupId!!, inviteUsername)
-                            busy = false
-                            if (invited.isSuccess) inviteUsername = ""
-                            else actionError = invited.errorMessage
+                             actionError = null
+                             try {
+                                 val invited = api.inviteToGroup(createdGroupId!!, inviteUsername.trim())
+                                 if (invited.isSuccess) inviteUsername = ""
+                                 else actionError = invited.errorMessage
+                             } catch (failure: Exception) {
+                                 actionError = failure.message ?: "Couldn't invite this member. Try again."
+                             } finally { busy = false }
                         }
                     }) { Text(if (busy) "Inviting…" else "Invite", color = OwlPurple) }
                     TextButton(enabled = !busy, onClick = {
