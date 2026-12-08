@@ -80,6 +80,11 @@ private fun HangOwlerNativeApp() {
     var loadError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val callEngine = remember(appContext) { NativeCallEngine(appContext, api, scope) }
+    val callState by callEngine.state.collectAsState()
+    val hasActiveCall = callState.phase in listOf(
+        NativeCallPhase.INCOMING, NativeCallPhase.CALLING, NativeCallPhase.CONNECTING,
+        NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING
+    )
     DisposableEffect(callEngine) { callEngine.startInbox(); onDispose { callEngine.destroy() } }
 
     val refresh: () -> Unit = {
@@ -159,25 +164,67 @@ private fun HangOwlerNativeApp() {
                 }
             }
         ) { padding ->
-            AnimatedContent(
-                targetState = selected,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "hangowler-page-transition",
-                modifier = Modifier.padding(padding)
-            ) { page ->
-                NativePage(
-                    destination = page,
-                    account = account,
-                    chats = chats,
-                    loading = loading,
-                    loadError = loadError,
-                    refresh = refresh,
-                    openedConversation = openedConversation,
-                    openConversation = { id, title -> openedConversation = id to title },
-                    closeConversation = { openedConversation = null },
-                    api = api,
-                    callEngine = callEngine
-                )
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding)
+            ) {
+                if (hasActiveCall) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .clickable { selected = Destination.Calls },
+                        color = OwlDeepPurple,
+                        shape = RoundedCornerShape(18.dp),
+                        shadowElevation = 2.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                if (callState.video) Icons.Filled.VideoCall else Icons.Filled.Call,
+                                contentDescription = null,
+                                tint = Color.White
+                            )
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    if (callState.phase == NativeCallPhase.INCOMING) "Incoming call"
+                                    else "Call in progress",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    callState.peerName.ifBlank { "Tap to open call controls" },
+                                    color = Color.White.copy(alpha = 0.78f),
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Text("OPEN", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        }
+                    }
+                }
+                AnimatedContent(
+                    targetState = selected,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    label = "hangowler-page-transition",
+                    modifier = Modifier.weight(1f)
+                ) { page ->
+                    NativePage(
+                        destination = page,
+                        account = account,
+                        chats = chats,
+                        loading = loading,
+                        loadError = loadError,
+                        refresh = refresh,
+                        openedConversation = openedConversation,
+                        openConversation = { id, title -> openedConversation = id to title },
+                        closeConversation = { openedConversation = null },
+                        api = api,
+                        callEngine = callEngine
+                    )
+                }
             }
         }
     }
