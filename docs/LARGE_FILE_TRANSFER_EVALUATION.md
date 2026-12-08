@@ -112,7 +112,7 @@ Decision: R2 is a possible low-cost/free-quota backend only if the owner explici
 
 ## Storage status endpoint
 
-The Worker now exposes authenticated `GET /api/attachments/storage-status`. It deliberately returns `available: false` and `configured: false` until a dedicated `CHAT_ATTACHMENTS` R2 bucket is provisioned and the multipart adapter, quota accounting and cleanup jobs are implemented. The response labels the 8 GiB application cap as proposed only; it is not an active enforcement mechanism. The endpoint does not create a bucket, perform checkout, or enable billing.
+The Worker exposes authenticated `GET /api/attachments/storage-status`. It always returns `available: false` until transfer routes are implemented; `configured` reflects whether the dedicated `CHAT_ATTACHMENTS` binding exists. The response labels the 8 GiB application cap as proposed only; it is not an active enforcement mechanism. The endpoint does not create a bucket, perform checkout, or enable billing.
 
 ## Schema work started
 
@@ -146,6 +146,7 @@ The ledger is deliberately conservative: failed provider operations still consum
 ## Storage adapter and message linkage groundwork
 
 - Added `worker/attachments/r2.ts` as a dedicated-bucket-only adapter contract for multipart operations, object reads and deletes. It fails closed when `CHAT_ATTACHMENTS` is absent and has no fallback to `APP_UPDATES`.
+- Added the optional `CHAT_ATTACHMENTS` Worker binding and made the authenticated storage-status endpoint report whether that dedicated binding exists. `available` remains false until the HTTP transfer routes are implemented.
 - Added filename sanitization and opaque object-key helpers.
 - Migration `0025_cloud_attachment_messages.sql` links completed attachment metadata to a chat message without putting file bytes in D1.
 - Added focused tests for missing-bucket failure, opaque object keys and filename sanitization.
