@@ -2,7 +2,7 @@
 
 **Branch:** `native-android-migration`  
 **Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
-**Current implementation head at this update:** `752fbb3a8b6ad965d8f65bb9679deae0630456a2`  
+**Current implementation head at this update:** `e2518fa4837aaf3487238e8658856fc803c17810`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
@@ -92,14 +92,28 @@ No build, automated test, emulator/device run, APK, deployment, merge or release
 - Arabic (including right-to-left layout)
 - Portuguese
 - Spanish
+- Simplified Chinese (Mainland China / zh-CN)
+- Traditional Chinese (Taiwan / zh-TW)
+- Korean (ko)
+- Japanese (ja)
 
 ### Implementation now present
-- Added a six-option language model with each language displayed in its native name.
+- Expanded the language model and Settings picker from six to ten options, with each language displayed in its native name.
 - Added a Settings language picker.
 - Persists the selected language in app-private SharedPreferences and restores it on app startup.
 - Applies an Arabic right-to-left layout direction to the NativePage content.
-- Added translations for the five bottom-navigation labels, language selector copy, primary screen headings/subheadings, and selected Settings labels/copy.
+- Added selected translations for the five bottom-navigation labels, language selector copy, primary screen headings/subheadings, and selected Settings labels/copy in all ten languages. Coverage remains limited to those keys; most screens and interactions remain English.
 - The language choice is app-specific; it does not alter the device-wide Android language.
+
+### Additional languages added — 8 December 2026
+
+The Settings language picker now includes four additional options:
+- Simplified Chinese for Mainland China (zh-CN).
+- Traditional Chinese for Taiwan (zh-TW), kept separate from Mainland Simplified Chinese.
+- Korean (ko).
+- Japanese (ja).
+
+The current translation helper contains selected translations for navigation labels, language/selected Settings copy, and primary headings in these four languages. This is **not** full-app localization. Authentication, conversation actions, call controls, Contacts/Groups, most Channels/Profile/Settings copy, dynamic errors and state messages still require a complete translation pass. Arabic RTL currently wraps page content only; navigation, dialogs and nested flows remain unverified.
 
 ### Remaining failures
 | Check | Status | Remaining work |
@@ -122,13 +136,13 @@ No build, automated test, emulator/device run, APK, deployment, merge or release
 | Accessibility / font expansion | Not verified | No translated UI accessibility or text-expansion pass has been performed. |
 
 ### Required implementation before language acceptance
-1. Move translations into a maintainable resource/catalog system with stable keys and completeness checks.
+1. Move translations into a maintainable resource/catalog system with stable keys and completeness checks for all ten languages.
 2. Translate every screen and interaction, including signup, verification, password reset, conversations, message actions, calls, contacts, groups, channels, profile and all Settings states.
 3. Translate every validation, permission, network, server, loading, empty, success, retry and confirmation message.
 4. Apply Arabic RTL consistently to navigation, all pages, dialogs, menus, message layout and directional icons; verify mixed Arabic/Latin usernames and email addresses.
 5. Localize date/number/plural formatting and accessibility labels.
-6. Verify language persistence after process death and app relaunch.
-7. Build and test all six languages on small screens, with font scaling, keyboard behavior and screen readers.
+6. Verify language persistence after process death and app relaunch for all ten language options.
+7. Build and test all ten languages on small screens, with font scaling, keyboard behavior and screen readers.
 
 **Acceptance status: FAIL / PARTIAL IMPLEMENTATION.** A language picker and partial translations now exist, but changing language does not yet translate the entire app. Do not present this feature as complete or passed.
 
