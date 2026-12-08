@@ -110,7 +110,7 @@ private val OwlDarkPalette = OwlPalette(
     Color(0xFFB2ABBF), Color(0xFF34303F), Color(0xFF2A2438), Color(0xFF1C1926),
     Color(0xFF24202F), Color(0xFFFF8B83)
 )
-private val LocalOwlPalette = staticCompositionLocalOf { OwlLightPalette }
+val LocalOwlPalette = staticCompositionLocalOf { OwlLightPalette }
 private enum class AppearanceMode(val key: String) {
     System("System default"), Light("Light mode"), Dark("Dark mode");
     companion object { fun fromKey(key: String) = entries.firstOrNull { it.key == key } ?: System }
