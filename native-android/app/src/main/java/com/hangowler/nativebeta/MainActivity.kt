@@ -2554,6 +2554,7 @@ private fun ConversationDetail(
     var sendError by remember { mutableStateOf<String?>(null) }
     var attachmentName by remember { mutableStateOf<String?>(null) }
     var attachmentDataUrl by remember { mutableStateOf<String?>(null) }
+    var pendingAttachmentSave by remember { mutableStateOf<Pair<String, String>?>(null) }
     var recordingVoice by remember { mutableStateOf(false) }
     var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var voiceRecordingFile by remember { mutableStateOf<File?>(null) }
@@ -2705,6 +2706,23 @@ private fun ConversationDetail(
             runCatching { voicePlayer?.stop() }
             runCatching { voicePlayer?.release() }
             voiceRecordingFile?.delete()
+        }
+    }
+    val attachmentSaveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val pending = pendingAttachmentSave
+        pendingAttachmentSave = null
+        if (uri != null && pending != null) {
+            scope.launch {
+                try {
+                    val bytes = Base64.decode(pending.second.substringAfter(",", ""), Base64.DEFAULT)
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { output -> output.write(bytes) }
+                            ?: throw IllegalStateException("Could not write the selected destination.")
+                    }
+                } catch (cause: Exception) {
+                    sendError = "Could not save this attachment."
+                }
+            }
         }
     }
     val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -3108,6 +3126,11 @@ private fun ConversationDetail(
                                                         }
                                                     }
                                                 }) { Text("Open", color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
+                                                TextButton(onClick = {
+                                                    val suggestedName = message.optString("attachment_name").substringAfterLast("/").take(100).ifBlank { "attachment" }
+                                                    pendingAttachmentSave = suggestedName to audioData
+                                                    attachmentSaveLauncher.launch(suggestedName)
+                                                }) { Text("Save", color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
                                             }
                                         } else {
                                             Text(bubbleText, color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
