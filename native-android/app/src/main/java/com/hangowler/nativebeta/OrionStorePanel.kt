@@ -173,7 +173,7 @@ fun OrionStorePanel() {
             }
             Spacer(Modifier.height(2.dp))
             Text("Recent update activity", color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text(if (history.isBlank()) "No update installations recorded on this device yet." else history,
+            Text(if (history.isBlank()) "No update activity recorded on this device yet." else history,
                 color = LocalOwlPalette.current.muted, fontSize = 11.sp)
             Text("APK integrity is checked with SHA-256 before Android receives the installer request. Android verifies package identity and signing compatibility during installation.",
                 color = LocalOwlPalette.current.muted, fontSize = 10.sp)
