@@ -1351,6 +1351,28 @@ async function route(request: Request, env: Env): Promise<Response> {
   return env.ASSETS.fetch(request);
 }
 
+async function cleanupExpiredAttachmentUploads(env: Env): Promise<void> {
+  if (!env.CHAT_ATTACHMENTS || !await cloudAttachmentSchemaReady(env.DB)) return;
+  const expired = await env.DB.prepare(
+    "SELECT id,object_key,provider_upload_id,size_bytes FROM attachment_uploads WHERE status='uploading' AND expires_at<=? ORDER BY expires_at ASC LIMIT 25"
+  ).bind(now()).all<{id:string;object_key:string;provider_upload_id:string|null;size_bytes:number}>();
+  const budgetDb = env.DB as unknown as AttachmentBudgetDatabase;
+  for (const upload of expired.results ?? []) {
+    if (!upload.provider_upload_id) continue;
+    if (!await consumeAttachmentClassAOperation(budgetDb,upload.id+":expire-abort")) continue;
+    try {
+      await requireAttachmentBucket(env.CHAT_ATTACHMENTS).resumeMultipartUpload(upload.object_key,upload.provider_upload_id).abort();
+      const marked = await env.DB.prepare("UPDATE attachment_uploads SET status='aborted' WHERE id=? AND status='uploading' AND expires_at<=?")
+        .bind(upload.id,now()).run();
+      if (marked.meta?.changes && !await releaseAttachmentReservation(budgetDb,upload.id,upload.size_bytes)) {
+        console.error("Expired upload aborted but reservation release needs recovery",upload.id);
+      }
+    } catch (cause) {
+      console.warn("Expired attachment multipart cleanup failed",upload.id,cause);
+    }
+  }
+}
+
 async function deliverDueScheduledMessages(env: Env): Promise<void> {
   const due = await env.DB.prepare("SELECT id,conversation_id,sender_id,text,send_at,sent_message_id FROM scheduled_messages WHERE (status='pending' AND send_at<=?) OR (status='sending' AND claimed_at<=?) ORDER BY send_at ASC LIMIT 50")
     .bind(now(),new Date(Date.now()-5*60*1000).toISOString())
@@ -1396,6 +1418,7 @@ export default {
     env: Env,
     _ctx: { waitUntil(promise: Promise<unknown>): void; passThroughOnException(): void }
   ): Promise<void> {
+    await cleanupExpiredAttachmentUploads(env);
     await deliverDueScheduledMessages(env);
   }
 };
