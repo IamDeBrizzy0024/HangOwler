@@ -287,6 +287,15 @@ class NativeCallEngine(
             currentVideo = signal.optString("media") == "video"
             _state.value = NativeCallState(NativeCallPhase.INCOMING, conversationId, remoteId,
                 packet.optString("senderName", "HangOwler user"), currentVideo)
+            ringTimeout?.cancel()
+            ringTimeout = scope.launch {
+                delay(45_000)
+                if (_state.value.phase == NativeCallPhase.INCOMING && pendingOffer != null) {
+                    sendSignal(JSONObject().put("type", "reject").put("callId", callId))
+                    saveHistory("No answer")
+                    finish(NativeCallPhase.ENDED, "Missed call")
+                }
+            }
             return
         }
         if (packet.optString("conversationId") != conversationId || packet.optString("senderId") != remoteId) return
@@ -303,6 +312,7 @@ class NativeCallEngine(
                 }, SessionDescription(SessionDescription.Type.ANSWER, signal.optString("sdp")))
             }
             "ice-candidate" -> {
+                if (signal.optString("callId") != callId) return
                 val item = signal.optJSONObject("candidate") ?: return
                 val candidate = IceCandidate(item.optString("sdpMid"), item.optInt("sdpMLineIndex"), item.optString("candidate"))
                 if (pc?.remoteDescription != null) pc?.addIceCandidate(candidate) else pendingCandidates.add(candidate)
