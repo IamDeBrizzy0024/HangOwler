@@ -1,5 +1,14 @@
 package com.hangowler.nativebeta
 
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -14,9 +23,11 @@ import java.net.URLEncoder
  * Firebase session restoration are required before a public beta release.
  */
 class HangOwlerApi(
+    context: Context,
     private val baseUrl: String = "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev"
 ) {
-    @Volatile private var sessionCookie: String? = null
+    private val appContext = context.applicationContext
+    @Volatile private var sessionCookie: String? = SessionVault.read(appContext)
 
     suspend fun signInWithFirebaseIdToken(idToken: String): ApiResult =
         request("/api/auth/firebase", "POST", JSONObject().put("idToken", idToken))
@@ -128,6 +139,7 @@ class HangOwlerApi(
     suspend fun logout(): ApiResult {
         val result = request("/api/auth/logout", "POST", JSONObject())
         sessionCookie = null
+        SessionVault.clear(appContext)
         return result
     }
 
@@ -152,7 +164,7 @@ class HangOwlerApi(
             }
             val code = connection.responseCode
             connection.getHeaderField("Set-Cookie")?.substringBefore(";")?.let { cookie ->
-                if (cookie.startsWith("__Host-hangowler_session=")) sessionCookie = cookie
+                if (cookie.startsWith("__Host-hangowler_session=")) { sessionCookie = cookie; SessionVault.write(appContext, cookie) }
             }
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
@@ -171,4 +183,55 @@ data class ApiResult(val status: Int, val raw: String, val json: JSONObject?) {
     val usernameRequired: Boolean get() = json?.optBoolean("usernameRequired", false) == true
     val errorMessage: String get() = json?.optString("error")?.takeIf { it.isNotBlank() }
         ?: if (status == 0) raw else "Request failed ($status)"
+}
+
+
+private object SessionVault {
+    private const val PREFS = "hangowler_secure_session"
+    private const val VALUE = "cookie"
+    private const val KEY_ALIAS = "hangowler_session_aes_v1"
+
+    private fun key(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val existing = store.getKey(KEY_ALIAS, null) as? SecretKey
+        if (existing != null) return existing
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        val spec = KeyGenParameterSpec.Builder(
+            KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true)
+            .build()
+        generator.init(spec)
+        return generator.generateKey()
+    }
+
+    fun write(context: Context, value: String) {
+        runCatching {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key())
+            val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+            val packed = cipher.iv + encrypted
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(VALUE, Base64.encodeToString(packed, Base64.NO_WRAP)).apply()
+        }
+    }
+
+    fun read(context: Context): String? = runCatching {
+        val encoded = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(VALUE, null)
+            ?: return null
+        val packed = Base64.decode(encoded, Base64.NO_WRAP)
+        require(packed.size > 12)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, packed.copyOfRange(0, 12)))
+        String(cipher.doFinal(packed.copyOfRange(12, packed.size)), Charsets.UTF_8)
+    }.getOrElse {
+        clear(context)
+        null
+    }
+
+    fun clear(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(VALUE).apply()
+    }
 }
