@@ -1312,6 +1312,12 @@ private fun ConversationDetail(
     onBack: () -> Unit
 ) {
     var peerId by remember(conversationId) { mutableStateOf("") }
+    var isGroup by remember(conversationId) { mutableStateOf(false) }
+    var groupMembersResult by remember { mutableStateOf<ApiResult?>(null) }
+    var showGroupMembers by remember { mutableStateOf(false) }
+    var groupInviteUsername by remember { mutableStateOf("") }
+    var showGroupReport by remember { mutableStateOf(false) }
+    var groupReportReason by remember { mutableStateOf("") }
     var result by remember(conversationId) { mutableStateOf<ApiResult?>(null) }
     var draft by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
@@ -1437,7 +1443,11 @@ private fun ConversationDetail(
         val list = api.conversations().json?.optJSONArray("conversations")
         for (index in 0 until (list?.length() ?: 0)) {
             val item = list?.optJSONObject(index) ?: continue
-            if (item.optString("id") == conversationId) { peerId = item.optString("peer_id"); break }
+            if (item.optString("id") == conversationId) {
+                peerId = item.optString("peer_id")
+                isGroup = item.optBoolean("is_group", false)
+                break
+            }
         }
     }
 
@@ -1516,6 +1526,26 @@ private fun ConversationDetail(
                                 showDisappearingDialog = true
                             }
                         )
+                        if (isGroup) {
+                            DropdownMenuItem(
+                                text = { Text("Group members") },
+                                onClick = {
+                                    conversationMenuExpanded = false
+                                    scope.launch {
+                                        groupMembersResult = api.groupMembers(conversationId)
+                                        showGroupMembers = true
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Report group", color = MaterialTheme.colorScheme.error) },
+                                onClick = {
+                                    conversationMenuExpanded = false
+                                    groupReportReason = ""
+                                    showGroupReport = true
+                                }
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text("Location sharing") },
                             onClick = {
@@ -1882,6 +1912,104 @@ private fun ConversationDetail(
             confirmButton = {
                 TextButton(onClick = { showDisappearingDialog = false }) { Text("Close") }
             }
+        )
+    }
+    if (showGroupMembers) {
+        val members = groupMembersResult?.json?.optJSONArray("members")
+        val canInvite = groupMembersResult?.json?.optBoolean("canInvite") == true
+        AlertDialog(
+            onDismissRequest = { showGroupMembers = false },
+            title = { Text("Group members") },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    when {
+                        groupMembersResult == null -> CircularProgressIndicator(color = OwlPurple)
+                        groupMembersResult?.isSuccess != true -> Text(groupMembersResult?.errorMessage ?: "Members could not load.", color = Color(0xFFB94B43), fontSize = 12.sp)
+                        else -> {
+                            Text("${members?.length() ?: 0} of 250 participants", color = OwlMuted, fontSize = 11.sp)
+                            for (index in 0 until (members?.length() ?: 0)) {
+                                val member = members?.optJSONObject(index) ?: continue
+                                val name = member.optString("displayName").ifBlank { member.optString("username", "HangOwler user") }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.size(34.dp).clip(CircleShape).background(OwlLilac), contentAlignment = Alignment.Center) {
+                                        Text(name.take(1).uppercase(), color = OwlPurple, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
+                                    Spacer(Modifier.width(9.dp))
+                                    Column {
+                                        Text(name, color = OwlInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("@${member.optString("username")}", color = OwlMuted, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                            if (canInvite) {
+                                Divider(color = OwlLine)
+                                OutlinedTextField(
+                                    value = groupInviteUsername,
+                                    onValueChange = { groupInviteUsername = it.trim().removePrefix("@") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                    label = { Text("Invite username") },
+                                    leadingIcon = { Text("@", color = OwlPurple) }
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (canInvite) {
+                    TextButton(
+                        enabled = groupInviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
+                        onClick = {
+                            scope.launch {
+                                val invited = api.inviteToGroup(conversationId, groupInviteUsername)
+                                if (invited.isSuccess) {
+                                    groupInviteUsername = ""
+                                    groupMembersResult = api.groupMembers(conversationId)
+                                } else sendError = invited.errorMessage
+                            }
+                        }
+                    ) { Text("Invite", color = OwlPurple) }
+                }
+            },
+            dismissButton = { TextButton(onClick = { showGroupMembers = false }) { Text("Close", color = OwlMuted) } }
+        )
+    }
+    if (showGroupReport) {
+        AlertDialog(
+            onDismissRequest = { showGroupReport = false },
+            title = { Text("Report group") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Tell us why this group should be reviewed.", color = OwlMuted, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = groupReportReason,
+                        onValueChange = { groupReportReason = it.take(1000) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        maxLines = 5,
+                        label = { Text("Reason") }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = groupReportReason.trim().length in 5..1000,
+                    onClick = {
+                        scope.launch {
+                            val reported = api.reportGroup(conversationId, groupReportReason.trim())
+                            if (reported.isSuccess) {
+                                showGroupReport = false
+                                sendError = "Group report submitted."
+                            } else sendError = reported.errorMessage
+                        }
+                    }
+                ) { Text("Submit report", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { showGroupReport = false }) { Text("Cancel", color = OwlMuted) } }
         )
     }
     if (showEditDialog && editingMessageId != null) {
