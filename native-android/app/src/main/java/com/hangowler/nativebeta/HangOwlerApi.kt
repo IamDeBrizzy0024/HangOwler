@@ -142,6 +142,10 @@ class HangOwlerApi(
         request("/api/channels/$channelId/subscribe", "DELETE")
     suspend fun inviteToChannel(channelId: String, username: String): ApiResult =
         request("/api/channels/$channelId/invites", "POST", JSONObject().put("username", username))
+    suspend fun channelPosts(channelId: String): ApiResult =
+        request("/api/channels/$channelId/posts")
+    suspend fun createChannelPost(channelId: String, text: String): ApiResult =
+        request("/api/channels/$channelId/posts", "POST", JSONObject().put("text", text))
     suspend fun groupMembers(conversationId: String): ApiResult =
         request("/api/conversations/$conversationId/members")
     suspend fun inviteToGroup(conversationId: String, username: String): ApiResult =
