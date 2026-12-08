@@ -3432,6 +3432,14 @@ private fun ConversationDetail(
                             Text(appText("Remove", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
                         }
                     }
+                    if (sending && attachmentUri != null) {
+                        Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
+                            Text("Uploading ${(attachmentProgress * 100).toInt()}%", color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(LocalOwlPalette.current.line)) {
+                                Box(Modifier.fillMaxWidth(attachmentProgress.coerceIn(0f, 1f)).fillMaxHeight().background(LocalOwlPalette.current.primary))
+                            }
+                        }
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { attachmentPicker.launch(arrayOf("*/*")) }, enabled = !sending) {
