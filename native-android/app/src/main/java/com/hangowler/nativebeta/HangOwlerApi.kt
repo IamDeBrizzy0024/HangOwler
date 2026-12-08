@@ -213,37 +213,50 @@ class HangOwlerApi(
             }
             var sent = 0L
             onProgress(sent, size)
-            resolver.openInputStream(uri)?.use { input ->
+            var source: java.io.InputStream? = resolver.openInputStream(uri)
+                ?: return@withContext ApiResult(400, "Cannot open the selected file.", JSONObject().put("uploadId", uploadId))
+            try {
                 for (partNumber in 1..totalParts) {
                     val partLength = minOf(chunkSize.toLong(), size - (partNumber - 1L) * chunkSize).toInt()
-                    val chunk = ByteArray(partLength)
-                    var offset = 0
-                    while (offset < partLength) {
-                        val count = input.read(chunk, offset, partLength - offset)
-                        if (count < 0) return@withContext ApiResult(400, "The selected file changed or ended during upload.", JSONObject().put("uploadId", uploadId))
-                        if (count == 0) {
-                            val single = input.read()
-                            if (single < 0) return@withContext ApiResult(400, "The selected file changed or ended during upload.", JSONObject().put("uploadId", uploadId))
-                            chunk[offset] = single.toByte()
-                            offset += 1
-                        } else {
-                            offset += count
-                        }
-                    }
+                    val partOffset = (partNumber - 1L) * chunkSize
                     if (receivedParts[partNumber] == partLength) {
-                        // Consume the bytes locally to keep the source stream aligned, but do
-                        // not upload a part the server has already acknowledged.
+                        var remaining = partLength
+                        val discard = ByteArray(128 * 1024)
+                        while (remaining > 0) {
+                            val count = source!!.read(discard, 0, minOf(discard.size, remaining))
+                            if (count < 0) return@withContext ApiResult(400, "The selected file changed or ended during upload.", JSONObject().put("uploadId", uploadId))
+                            if (count == 0) continue
+                            remaining -= count
+                        }
                         sent += partLength
                         onProgress(sent, size)
                         continue
                     }
                     var response: ApiResult? = null
                     var lastFailure: Exception? = null
-                    // Retry the same bounded chunk in the same multipart session. R2 replaces
-                    // an existing part number, so a retry is safe if the first response was lost.
+                    // Stream directly from the content URI with a fixed 128 KiB buffer.
+                    // If a request fails, reopen the URI and seek forward to this part for retry;
+                    // large parts are never materialized as a single in-memory byte array.
                     for (attempt in 1..3) {
                         var connection: HttpURLConnection? = null
+                        var attemptInput: java.io.InputStream? = null
                         try {
+                            if (attempt == 1) {
+                                attemptInput = source
+                            } else {
+                                source?.close()
+                                source = null
+                                attemptInput = resolver.openInputStream(uri)
+                                    ?: throw java.io.IOException("Cannot reopen the selected file.")
+                                var skipRemaining = partOffset
+                                val skipBuffer = ByteArray(128 * 1024)
+                                while (skipRemaining > 0) {
+                                    val count = attemptInput.read(skipBuffer, 0, minOf(skipBuffer.size.toLong(), skipRemaining).toInt())
+                                    if (count < 0) throw java.io.EOFException("The selected file changed or ended during retry.")
+                                    if (count == 0) continue
+                                    skipRemaining -= count
+                                }
+                            }
                             connection = (URL("$baseUrl/api/attachments/uploads/$uploadId/parts/$partNumber").openConnection() as HttpURLConnection).apply {
                                 requestMethod = "PUT"
                                 connectTimeout = 30_000
@@ -254,17 +267,34 @@ class HangOwlerApi(
                                 setRequestProperty("Content-Length", partLength.toString())
                                 sessionCookie?.let { setRequestProperty("Cookie", it) }
                             }
-                            connection.outputStream.use { it.write(chunk) }
+                            connection.outputStream.use { output ->
+                                val buffer = ByteArray(128 * 1024)
+                                var remaining = partLength
+                                while (remaining > 0) {
+                                    val count = attemptInput!!.read(buffer, 0, minOf(buffer.size, remaining))
+                                    if (count < 0) throw java.io.EOFException("The selected file changed or ended during upload.")
+                                    if (count == 0) continue
+                                    output.write(buffer, 0, count)
+                                    remaining -= count
+                                }
+                            }
                             val code = connection.responseCode
                             val text = (if (code in 200..299) connection.inputStream else connection.errorStream)
                                 ?.bufferedReader()?.use { it.readText() }.orEmpty()
                             val result = ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
                             response = result
-                            if (result.isSuccess || code in 400..499) break
+                            if (result.isSuccess) {
+                                source = attemptInput
+                                attemptInput = null
+                                break
+                            }
+                            if (code in 400..499) break
                         } catch (failure: Exception) {
                             lastFailure = failure
                         } finally {
                             connection?.disconnect()
+                            attemptInput?.close()
+                            if (attemptInput === source) source = null
                         }
                         if (attempt < 3) Thread.sleep(500L * attempt)
                     }
@@ -277,7 +307,9 @@ class HangOwlerApi(
                     sent += partLength
                     onProgress(sent, size)
                 }
-            } ?: return@withContext ApiResult(400, "Cannot reopen the selected file.", JSONObject().put("uploadId", uploadId))
+            } finally {
+                source?.close()
+            }
             request("/api/attachments/uploads/$uploadId/complete", "POST", JSONObject().put("text", messageText))
         } catch (error: Exception) {
             ApiResult(0, error.message ?: "Cloud attachment upload failed.", null)
