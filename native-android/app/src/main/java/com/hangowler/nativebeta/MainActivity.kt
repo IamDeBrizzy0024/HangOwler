@@ -613,7 +613,17 @@ private fun appText(key: String, language: AppLanguage): String {
         )
         else -> emptyMap()
     }
-    return additional[key] ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
+    val common = mapOf(
+        "Incoming call" to listOf("Incoming call", "Simu inayoingia", "Appel entrant", "مكالمة واردة", "Chamada recebida", "Llamada entrante", "来电", "來電", "수신 전화", "着信"),
+        "Call in progress" to listOf("Call in progress", "Simu inaendelea", "Appel en cours", "المكالمة جارية", "Chamada em curso", "Llamada en curso", "通话进行中", "通話進行中", "통화 중", "通話中"),
+        "Tap to open call controls" to listOf("Tap to open call controls", "Gusa kufungua vidhibiti vya simu", "Touchez pour ouvrir les commandes d’appel", "اضغط لفتح عناصر التحكم بالمكالمة", "Toque para abrir os controlos da chamada", "Toca para abrir los controles de llamada", "点按以打开通话控制", "點選以開啟通話控制", "눌러 통화 제어 열기", "タップして通話コントロールを開く"),
+        "Something went wrong. Please try again." to listOf("Something went wrong. Please try again.", "Hitilafu imetokea. Tafadhali jaribu tena.", "Une erreur s’est produite. Veuillez réessayer.", "حدث خطأ ما. يُرجى المحاولة مرة أخرى.", "Ocorreu um erro. Tente novamente.", "Algo salió mal. Inténtalo de nuevo.", "发生错误，请重试。", "發生錯誤，請再試一次。", "문제가 발생했습니다. 다시 시도해 주세요.", "問題が発生しました。もう一度お試しください。"),
+        "OPEN" to listOf("OPEN", "FUNGUA", "OUVRIR", "فتح", "ABRIR", "ABRIR", "打开", "開啟", "열기", "開く"),
+        "RECENT" to listOf("RECENT", "HIVI KARIBUNI", "RÉCENT", "الأخيرة", "RECENTES", "RECIENTES", "最近", "最近", "최근", "最近"),
+        "GROUP" to listOf("GROUP", "KUNDI", "GROUPE", "مجموعة", "GRUPO", "GRUPO", "群组", "群組", "그룹", "グループ"),
+        "participants" to listOf("participants", "washiriki", "participants", "مشاركون", "participantes", "participantes", "位参与者", "位參與者", "명 참여자", "人の参加者")
+    )
+    return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
 }
 private enum class Destination(val label: String) {
     Chats("Chats"), Calls("Calls"), Contacts("Contacts"), Settings("Settings"), Profile("Profile")
@@ -659,7 +669,7 @@ private fun HangOwlerNativeApp() {
                     loadError = chats?.errorMessage
                 }
             } catch (error: Exception) {
-                loadError = error.message ?: "Something went wrong. Please try again."
+                loadError = error.message ?: appText("Something went wrong. Please try again.", appLanguage)
             } finally {
                 loading = false
             }
@@ -748,14 +758,14 @@ private fun HangOwlerNativeApp() {
                             )
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    if (callState.phase == NativeCallPhase.INCOMING) "Incoming call"
-                                    else "Call in progress",
+                                    if (callState.phase == NativeCallPhase.INCOMING) appText("Incoming call", appLanguage)
+                                    else appText("Call in progress", appLanguage),
                                     color = Color.White,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 )
                                 Text(
-                                    callState.peerName.ifBlank { "Tap to open call controls" },
+                                    callState.peerName.ifBlank { appText("Tap to open call controls", appLanguage) },
                                     color = Color.White.copy(alpha = 0.78f),
                                     fontSize = 11.sp
                                 )
