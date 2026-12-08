@@ -1070,7 +1070,11 @@ export default {
       return error("Something went wrong. Please try again.", 500);
     }
   },
-  async scheduled(_controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
+  async scheduled(
+    _controller: { scheduledTime: number; cron: string; noRetry(): void },
+    env: Env,
+    _ctx: { waitUntil(promise: Promise<unknown>): void; passThroughOnException(): void }
+  ): Promise<void> {
     await deliverDueScheduledMessages(env);
   }
 };
