@@ -1,6 +1,9 @@
 package com.hangowler.nativebeta
 
 import android.os.Bundle
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import java.io.File
 import android.app.Activity
 import android.view.View
 import android.util.Base64
@@ -819,6 +822,17 @@ private fun appText(key: String, language: AppLanguage): String {
         "Edited" to listOf("Edited", "Imehaririwa", "Modifié", "تم التعديل", "Editada", "Editado", "已编辑", "已編輯", "수정됨", "編集済み"),
         "Pinned" to listOf("Pinned", "Imebandikwa", "Épinglé", "مثبّت", "Afixada", "Fijado", "已置顶", "已置頂", "고정됨", "固定済み"),
         "Attach file" to listOf("Attach file", "Ambatisha faili", "Joindre un fichier", "إرفاق ملف", "Anexar ficheiro", "Adjuntar archivo", "添加文件", "附加檔案", "파일 첨부", "ファイルを添付"),
+        "Record voice message" to listOf("Record voice message", "Rekodi ujumbe wa sauti", "Enregistrer un message vocal", "تسجيل رسالة صوتية", "Gravar mensagem de voz", "Grabar mensaje de voz", "录制语音消息", "錄製語音訊息", "음성 메시지 녹음", "音声メッセージを録音"),
+        "Stop recording" to listOf("Stop recording", "Simamisha kurekodi", "Arrêter l’enregistrement", "إيقاف التسجيل", "Parar gravação", "Detener grabación", "停止录音", "停止錄音", "녹음 중지", "録音を停止"),
+        "Recording voice message… Tap the microphone to finish." to listOf("Recording voice message… Tap the microphone to finish.", "Inarekodi ujumbe wa sauti… Gusa maikrofoni kumaliza.", "Enregistrement… Touchez le micro pour terminer.", "جارٍ تسجيل الرسالة الصوتية… اضغط على الميكروفون للإنهاء.", "A gravar… Toque no microfone para terminar.", "Grabando… Toca el micrófono para terminar.", "正在录制语音消息… 点击麦克风结束。", "正在錄製語音訊息… 點擊麥克風結束。", "正在錄製語音訊息… 點擊麥克風結束。", "音声メッセージを録音中… マイクをタップして終了。"),
+        "Voice message" to listOf("Voice message", "Ujumbe wa sauti", "Message vocal", "رسالة صوتية", "Mensagem de voz", "Mensaje de voz", "语音消息", "語音訊息", "음성 메시지", "音声メッセージ"),
+        "Play voice message" to listOf("Play voice message", "Cheza ujumbe wa sauti", "Lire le message vocal", "تشغيل الرسالة الصوتية", "Reproduzir mensagem de voz", "Reproducir mensaje de voz", "播放语音消息", "播放語音訊息", "음성 메시지 재생", "音声メッセージを再生"),
+        "Microphone permission was declined. No recording was made." to listOf("Microphone permission was declined. No recording was made.", "Ruhusa ya maikrofoni imekataliwa. Hakuna rekodi iliyofanywa.", "Permission du micro refusée. Aucun enregistrement effectué.", "تم رفض إذن الميكروفون. لم يتم التسجيل.", "A permissão do microfone foi recusada. Nada foi gravado.", "Se rechazó el permiso del micrófono. No se grabó nada.", "麦克风权限被拒绝，未进行录音。", "麥克風權限遭拒，未進行錄音。", "마이크 권한이 거부되어 녹음하지 않았습니다.", "マイクの許可が拒否されたため録音していません。"),
+        "Could not start voice recording. Check microphone permission." to listOf("Could not start voice recording. Check microphone permission.", "Imeshindikana kuanza kurekodi. Angalia ruhusa ya maikrofoni.", "Impossible de démarrer l’enregistrement. Vérifiez l’autorisation du micro.", "تعذر بدء التسجيل. تحقق من إذن الميكروفون.", "Não foi possível iniciar a gravação. Verifique a permissão do microfone.", "No se pudo iniciar la grabación. Comprueba el permiso del micrófono.", "无法开始录音，请检查麦克风权限。", "無法開始錄音，請檢查麥克風權限。", "녹음을 시작할 수 없습니다. 마이크 권한을 확인하세요.", "録音を開始できません。マイクの許可を確認してください。"),
+        "Voice messages must be shorter than 1 MB. Please record a shorter message." to listOf("Voice messages must be shorter than 1 MB. Please record a shorter message.", "Ujumbe wa sauti lazima uwe chini ya MB 1. Rekodi ujumbe mfupi zaidi.", "Les messages vocaux doivent faire moins de 1 Mo. Enregistrez un message plus court.", "يجب أن يكون حجم الرسالة الصوتية أقل من 1 ميغابايت. سجّل رسالة أقصر.", "As mensagens de voz devem ter menos de 1 MB. Grave uma mensagem mais curta.", "Los mensajes de voz deben ocupar menos de 1 MB. Graba uno más corto.", "语音消息必须小于 1 MB，请录制更短的消息。", "語音訊息必須小於 1 MB，請錄製較短的訊息。", "음성 메시지는 1MB 미만이어야 합니다. 더 짧게 녹음하세요.", "音声メッセージは1 MB未満にしてください。短く録音してください。"),
+        "Could not prepare this voice message." to listOf("Could not prepare this voice message.", "Imeshindikana kuandaa ujumbe huu wa sauti.", "Impossible de préparer ce message vocal.", "تعذر تجهيز هذه الرسالة الصوتية.", "Não foi possível preparar esta mensagem de voz.", "No se pudo preparar este mensaje de voz.", "无法准备此语音消息。", "無法準備此語音訊息。", "음성 메시지를 준비할 수 없습니다.", "この音声メッセージを準備できませんでした。"),
+        "Could not play this voice message." to listOf("Could not play this voice message.", "Imeshindikana kucheza ujumbe huu wa sauti.", "Impossible de lire ce message vocal.", "تعذر تشغيل هذه الرسالة الصوتية.", "Não foi possível reproduzir esta mensagem de voz.", "No se pudo reproducir este mensaje de voz.", "无法播放此语音消息。", "無法播放此語音訊息。", "이 음성 메시지를 재생할 수 없습니다.", "この音声メッセージを再生できませんでした。"),
+
         "Write a message…" to listOf("Write a message…", "Andika ujumbe…", "Écrire un message…", "اكتب رسالة…", "Escrever uma mensagem…", "Escribe un mensaje…", "输入消息…", "輸入訊息…", "메시지 입력…", "メッセージを入力…"),
         "Insert emoji" to listOf("Insert emoji", "Weka emoji", "Insérer un emoji", "إدراج رمز تعبيري", "Inserir emoji", "Insertar emoji", "插入表情", "插入表情符號", "이모지 삽입", "絵文字を挿入"),
         "Send message" to listOf("Send message", "Tuma ujumbe", "Envoyer le message", "إرسال الرسالة", "Enviar mensagem", "Enviar mensaje", "发送消息", "傳送訊息", "메시지 보내기", "メッセージを送信"),
@@ -2530,6 +2544,11 @@ private fun ConversationDetail(
     var sendError by remember { mutableStateOf<String?>(null) }
     var attachmentName by remember { mutableStateOf<String?>(null) }
     var attachmentDataUrl by remember { mutableStateOf<String?>(null) }
+    var recordingVoice by remember { mutableStateOf(false) }
+    var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var voiceRecordingFile by remember { mutableStateOf<File?>(null) }
+    var playingVoiceId by remember { mutableStateOf<String?>(null) }
+    var voicePlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var replyToMessageId by remember { mutableStateOf<String?>(null) }
     var replyToText by remember { mutableStateOf<String?>(null) }
     var selectedMessage by remember { mutableStateOf<JSONObject?>(null) }
@@ -2614,6 +2633,69 @@ private fun ConversationDetail(
             }
         } else locationMessage = appText("Location permission was declined. No location was shared.", LocalAppLanguage.current)
     }
+    val startVoiceRecording: () -> Unit = {
+        try {
+            val file = File(context.cacheDir, "hangowler-voice-" + System.currentTimeMillis() + ".m4a")
+            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            recorder.setAudioEncodingBitRate(64000)
+            recorder.setAudioSamplingRate(44100)
+            recorder.setOutputFile(file.absolutePath)
+            recorder.prepare()
+            recorder.start()
+            voiceRecorder = recorder
+            voiceRecordingFile = file
+            recordingVoice = true
+            sendError = null
+        } catch (cause: Exception) {
+            voiceRecorder?.runCatching { reset(); release() }
+            voiceRecorder = null
+            recordingVoice = false
+            sendError = appText("Could not start voice recording. Check microphone permission.", LocalAppLanguage.current)
+        }
+    }
+    val voicePermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startVoiceRecording()
+        else sendError = appText("Microphone permission was declined. No recording was made.", LocalAppLanguage.current)
+    }
+    val stopVoiceRecording: () -> Unit = {
+        val recorder = voiceRecorder
+        val file = voiceRecordingFile
+        voiceRecorder = null
+        recordingVoice = false
+        runCatching { recorder?.stop() }
+        runCatching { recorder?.release() }
+        if (file != null && file.exists()) {
+            scope.launch {
+                try {
+                    val bytes = withContext(Dispatchers.IO) { file.readBytes() }
+                    if (bytes.isEmpty() || bytes.size > 1_000_000) {
+                        sendError = appText("Voice messages must be shorter than 1 MB. Please record a shorter message.", LocalAppLanguage.current)
+                    } else {
+                        attachmentName = "Voice message.m4a"
+                        attachmentDataUrl = "data:audio/mp4;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+                        draft = ""
+                        draftPreferences.edit().remove(conversationId).apply()
+                    }
+                } catch (cause: Exception) {
+                    sendError = appText("Could not prepare this voice message.", LocalAppLanguage.current)
+                } finally {
+                    file.delete()
+                }
+            }
+        }
+    }
+    DisposableEffect(conversationId) {
+        onDispose {
+            runCatching { voiceRecorder?.stop() }
+            runCatching { voiceRecorder?.release() }
+            runCatching { voicePlayer?.stop() }
+            runCatching { voicePlayer?.release() }
+            voiceRecordingFile?.delete()
+        }
+    }
     val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             scope.launch {
@@ -2625,7 +2707,7 @@ private fun ConversationDetail(
                         val allowed = setOf(
                             "image/png", "image/jpeg", "image/gif", "image/webp",
                             "video/mp4", "video/webm", "video/quicktime",
-                            "application/pdf", "text/plain"
+                            "audio/mp4", "application/pdf", "text/plain"
                         )
                         if (mime !in allowed) {
                             throw IllegalArgumentException(appText("Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.", LocalAppLanguage.current))
@@ -2925,7 +3007,56 @@ private fun ConversationDetail(
                                             Text(appText("Replying to: ", LocalAppLanguage.current) + message.optString("reply_to_text").take(90),
                                                 color = LocalOwlPalette.current.primary, fontSize = 10.sp, maxLines = 1)
                                         }
-                                        Text(bubbleText, color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
+                                        val audioData = message.optString("attachment_data_url")
+                                        if (audioData.startsWith("data:audio/")) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                IconButton(onClick = {
+                                                    val messageId = message.optString("id")
+                                                    if (playingVoiceId == messageId) {
+                                                        runCatching { voicePlayer?.pause() }
+                                                        playingVoiceId = null
+                                                    } else {
+                                                        scope.launch {
+                                                            try {
+                                                                runCatching { voicePlayer?.stop(); voicePlayer?.release() }
+                                                                val encoded = audioData.substringAfter(",", "")
+                                                                val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                                                                val audioFile = withContext(Dispatchers.IO) {
+                                                                    File(context.cacheDir, "hangowler-play-" + messageId + ".m4a").apply { writeBytes(bytes) }
+                                                                }
+                                                                voicePlayer = MediaPlayer().apply {
+                                                                    setDataSource(audioFile.absolutePath)
+                                                                    setOnCompletionListener {
+                                                                        playingVoiceId = null
+                                                                        runCatching { release() }
+                                                                        voicePlayer = null
+                                                                        audioFile.delete()
+                                                                    }
+                                                                    prepare()
+                                                                    start()
+                                                                }
+                                                                playingVoiceId = messageId
+                                                            } catch (cause: Exception) {
+                                                                playingVoiceId = null
+                                                                sendError = appText("Could not play this voice message.", LocalAppLanguage.current)
+                                                            }
+                                                        }
+                                                    }
+                                                }) {
+                                                    Icon(if (playingVoiceId == message.optString("id")) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                                        contentDescription = appText("Play voice message", LocalAppLanguage.current),
+                                                        tint = LocalOwlPalette.current.primary)
+                                                }
+                                                Column {
+                                                    Text(appText("Voice message", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                                    Text(message.optString("attachment_name"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                                }
+                                            }
+                                        } else if (message.optString("attachment_data_url").isNotBlank()) {
+                                            Text(bubbleText, color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
+                                        } else {
+                                            Text(bubbleText, color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
+                                        }
                                         if (message.optString("edited_at").isNotBlank()) {
                                             Text(appText("Edited", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
                                         }
@@ -3088,6 +3219,14 @@ private fun ConversationDetail(
                         }
                     }
                 }
+                if (recordingVoice) {
+                    Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(LocalOwlPalette.current.danger))
+                        Spacer(Modifier.width(8.dp))
+                        Text(appText("Recording voice message… Tap the microphone to finish.", LocalAppLanguage.current),
+                            color = LocalOwlPalette.current.danger, fontSize = 11.sp)
+                    }
+                }
                 if (attachmentName != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp),
@@ -3103,6 +3242,14 @@ private fun ConversationDetail(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { attachmentPicker.launch("*/*") }, enabled = !sending) {
                         Icon(Icons.Filled.AttachFile, contentDescription = appText("Attach file", LocalAppLanguage.current), tint = LocalOwlPalette.current.primary)
+                    }
+                    IconButton(onClick = {
+                        if (recordingVoice) stopVoiceRecording()
+                        else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startVoiceRecording()
+                        else voicePermissions.launch(Manifest.permission.RECORD_AUDIO)
+                    }, enabled = !sending && attachmentDataUrl == null) {
+                        Icon(Icons.Filled.Mic, contentDescription = appText(if (recordingVoice) "Stop recording" else "Record voice message", LocalAppLanguage.current),
+                            tint = if (recordingVoice) LocalOwlPalette.current.danger else LocalOwlPalette.current.primary)
                     }
                     OutlinedTextField(
                         value = draft,
