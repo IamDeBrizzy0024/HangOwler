@@ -1,5 +1,8 @@
 import type { PushSubscription, VapidKeys } from "@block65/webcrypto-web-push";
 import type { AttachmentR2Bucket } from "./attachments/r2.ts";
+import { reserveAttachmentUpload, releaseAttachmentReservation, type AttachmentBudgetDatabase } from "./attachments/budget.ts";
+import { planMultipartUpload, APP_STORAGE_CAP_BYTES } from "./attachments/quota.ts";
+import { attachmentObjectKey, requireAttachmentBucket, safeAttachmentFilename } from "./attachments/r2.ts";
 import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, validUsername, verifyToken } from "./auth.ts";
 interface Env {
   DB: D1Database;
@@ -362,6 +365,49 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path.startsWith("/api/") && !user) return error("Please sign in to continue.", 401);
   if (user && !validUsername(user.public_username) && !(request.method === "GET" && path === "/api/auth/me") && !(request.method === "PATCH" && path === "/api/profile/username")) {
     return error("Create your HangOwler username before using the app.", 428);
+  }
+
+  // Start a resumable cloud upload. Quota is reserved before R2 allocates multipart state.
+  if (request.method === "POST" && path === "/api/attachments/uploads") {
+    if (!env.CHAT_ATTACHMENTS) return error("Cloud file storage is not configured. Existing attachments remain available.", 503);
+    const input = await body(request);
+    const conversationId = typeof input?.conversationId === "string" ? input.conversationId : "";
+    const filename = safeAttachmentFilename(typeof input?.filename === "string" ? input.filename : "");
+    const mimeType = typeof input?.mimeType === "string" ? input.mimeType.trim().toLowerCase() : "application/octet-stream";
+    const sizeBytes = typeof input?.sizeBytes === "number" ? input.sizeBytes : NaN;
+    const sha256 = typeof input?.sha256 === "string" ? input.sha256.toLowerCase() : "";
+    if (!/^[a-f0-9-]{36}$/i.test(conversationId)) return error("A valid conversation is required.");
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0 || sizeBytes > 5 * 1024 * 1024 * 1024 * 1024) return error("File size is outside the supported upload range.");
+    if (!/^[a-f0-9]{64}$/.test(sha256)) return error("A valid SHA-256 checksum is required.");
+    if (filename === "attachment" || filename.length > 180) return error("A valid filename is required.");
+    if (!/^[a-z0-9!#  // Cloud attachment storage is deliberately fail-closed until the dedicated bucket,^_.+-]+\/[a-z0-9!#  // Cloud attachment storage is deliberately fail-closed until the dedicated bucket,^_.+-]+$/.test(mimeType) || mimeType.length > 127) return error("Invalid file content type.");
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(conversationId,user!.id).first();
+    if (!member) return error("Conversation not found.",404);
+    if (await privateChatBlocked(env,conversationId,user!.id)) return error("You cannot send files in this chat because one of you has blocked the other.",403);
+    const schema = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('attachment_uploads','attachment_upload_parts','attachments','attachment_storage_budget','attachment_budget_events')").all<{name:string}>();
+    const required = ["attachment_uploads","attachment_upload_parts","attachments","attachment_storage_budget","attachment_budget_events"];
+    const present = new Set((schema.results ?? []).map(row=>row.name));
+    if (!required.every(name=>present.has(name))) return error("Cloud attachment database migrations are incomplete.",503);
+    let plan;
+    try { plan = planMultipartUpload(sizeBytes); } catch { return error("File exceeds the supported cloud upload size.",413); }
+    const uploadId = id();
+    const objectKey = attachmentObjectKey(uploadId);
+    const budgetDb = env.DB as unknown as AttachmentBudgetDatabase;
+    if (!await reserveAttachmentUpload(budgetDb,uploadId,sizeBytes)) return error("HangOwler's free cloud storage or operation allowance is full. Try again after capacity is available.",507);
+    let multipart: ReturnType<ReturnType<typeof requireAttachmentBucket>["createMultipartUpload"]> extends Promise<infer T> ? T : never;
+    try {
+      multipart = await requireAttachmentBucket(env.CHAT_ATTACHMENTS).createMultipartUpload(objectKey,{httpMetadata:{contentType:mimeType}});
+      const createdAt = now();
+      const expiresAt = new Date(Date.now()+24*60*60*1000).toISOString();
+      await env.DB.prepare("INSERT INTO attachment_uploads (id,conversation_id,sender_id,original_name,mime_type,size_bytes,sha256,object_key,provider_upload_id,chunk_size,total_parts,status,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'uploading',?,?)")
+        .bind(uploadId,conversationId,user!.id,filename,mimeType,sizeBytes,sha256,objectKey,multipart.uploadId,plan.chunkSizeBytes,plan.totalParts,createdAt,expiresAt).run();
+      return json({uploadId,chunkSizeBytes:plan.chunkSizeBytes,totalParts:plan.totalParts,expiresAt},201);
+    } catch (cause) {
+      try { if (multipart!) await multipart.abort(); } catch (abortError) { console.warn("Multipart rollback failed",abortError); }
+      await releaseAttachmentReservation(budgetDb,uploadId,sizeBytes).catch(releaseError=>console.warn("Attachment reservation rollback failed",releaseError));
+      console.warn("Attachment upload initialization failed",cause);
+      return error("Could not start the cloud upload. No file was sent.",503);
+    }
   }
 
   // Cloud attachment storage is deliberately fail-closed until the dedicated bucket,
