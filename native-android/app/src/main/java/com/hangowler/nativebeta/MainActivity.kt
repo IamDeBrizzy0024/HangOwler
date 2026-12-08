@@ -1301,7 +1301,9 @@ private fun ConversationDetail(
         if (allowed) {
             scope.launch {
                 locationBusy = true
-                val current = runCatching { fetchCurrentLocation(context) }.getOrNull()
+                val current = runCatching {
+                    kotlinx.coroutines.withTimeoutOrNull(20_000L) { fetchCurrentLocation(context) }
+                }.getOrNull()
                 if (current == null) {
                     locationMessage = "Could not get a current location. Check that Location is enabled and try again."
                 } else {
