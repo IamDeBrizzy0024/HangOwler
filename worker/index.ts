@@ -410,7 +410,56 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0 || sizeBytes > 5 * 1024 * 1024 * 1024 * 1024) return error("File size is outside the supported upload range.");
     if (!/^[a-f0-9]{64}$/.test(sha256)) return error("A valid SHA-256 checksum is required.");
     if (filename === "attachment" || filename.length > 180) return error("A valid filename is required.");
-    if (!/^[a-z0-9!#  // Cloud attachment storage is deliberately fail-closed until the dedicated bucket,^_.+-]+\/[a-z0-9!#  // Cloud attachment storage is deliberately fail-closed until the dedicated bucket,^_.+-]+$/.test(mimeType) || mimeType.length > 127) return error("Invalid file content type.");
+    if (!/^[a-z0-9!#  // Finalize a completed multipart upload and create a normal chat message referencing its cloud object.
+  const completeUploadMatch = path.match(/^\/api\/attachments\/uploads\/([a-f0-9-]{36})\/complete$/i);
+  if (request.method === "POST" && completeUploadMatch) {
+    if (!env.CHAT_ATTACHMENTS) return error("Cloud file storage is not configured.",503);
+    const uploadId = completeUploadMatch[1];
+    const upload = await env.DB.prepare("SELECT id,conversation_id,sender_id,original_name,mime_type,size_bytes,sha256,object_key,provider_upload_id,total_parts,status,expires_at FROM attachment_uploads WHERE id=? AND sender_id=?").bind(uploadId,user!.id).first<{id:string;conversation_id:string;sender_id:string;original_name:string;mime_type:string;size_bytes:number;sha256:string;object_key:string;provider_upload_id:string|null;total_parts:number;status:string;expires_at:string}>();
+    if (!upload) return error("Upload not found.",404);
+    if (upload.status !== "uploading" || !upload.provider_upload_id || Date.parse(upload.expires_at) <= Date.now()) return error("This upload session is no longer active.",409);
+    const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(upload.conversation_id,user!.id).first();
+    if (!member) return error("Conversation not found.",404);
+    if (await privateChatBlocked(env,upload.conversation_id,user!.id)) return error("File uploads are blocked in this chat.",403);
+    const parts = await env.DB.prepare("SELECT part_number,etag,size_bytes FROM attachment_upload_parts WHERE upload_id=? ORDER BY part_number ASC").bind(uploadId).all<{part_number:number;etag:string;size_bytes:number}>();
+    const listed = parts.results ?? [];
+    if (listed.length !== upload.total_parts || listed.some((part,index)=>part.part_number!==index+1 || !part.etag || part.size_bytes<=0)) return error("Some file parts are still missing. Resume the upload before finishing it.",409);
+    const input = await body(request);
+    const messageText = typeof input?.text === "string" ? input.text.trim() : "";
+    if (messageText.length > 10000) return error("Message must be no more than 10,000 characters.");
+    const budgetDb = env.DB as unknown as AttachmentBudgetDatabase;
+    if (!await consumeAttachmentClassAOperation(budgetDb,uploadId+":complete-op")) return error("The free cloud operation allowance is full. Upload cannot be finalized yet.",507);
+    const changed = await env.DB.prepare("UPDATE attachment_uploads SET status='finalizing' WHERE id=? AND sender_id=? AND status='uploading'").bind(uploadId,user!.id).run();
+    if (!changed.meta?.changes) return error("Upload is already being finalized.",409);
+    const attachmentId = id();
+    const messageId = id();
+    const createdAt = now();
+    const previewText = messageText || "Attachment: "+upload.original_name;
+    try {
+      const multipart = requireAttachmentBucket(env.CHAT_ATTACHMENTS).resumeMultipartUpload(upload.object_key,upload.provider_upload_id);
+      await multipart.complete(listed.map(part=>({partNumber:part.part_number,etag:part.etag})));
+      if (!await commitAttachmentReservation(budgetDb,uploadId,upload.size_bytes)) {
+        console.error("R2 object completed but quota reservation could not be committed",uploadId);
+        return error("The file was uploaded but storage accounting needs recovery. It has not been added to the chat.",503);
+      }
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO attachments (id,conversation_id,sender_id,original_name,mime_type,size_bytes,sha256,object_key,created_at,message_id) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(attachmentId,upload.conversation_id,user!.id,upload.original_name,upload.mime_type,upload.size_bytes,upload.sha256,upload.object_key,createdAt,messageId),
+        env.DB.prepare("INSERT INTO messages (id,conversation_id,sender_id,text,created_at,attachment_name,attachment_data_url,attachment_id) VALUES (?,?,?,?,?,?,NULL,?)").bind(messageId,upload.conversation_id,user!.id,messageText,createdAt,upload.original_name,attachmentId),
+        env.DB.prepare("UPDATE conversations SET last_message=?,updated_at=? WHERE id=?").bind(previewText.slice(0,240),createdAt,upload.conversation_id),
+        env.DB.prepare("UPDATE attachment_uploads SET status='completed' WHERE id=? AND status='finalizing'").bind(uploadId)
+      ]);
+      const message = {id:messageId,conversationId:upload.conversation_id,senderId:user!.id,text:messageText,createdAt,attachmentName:upload.original_name,attachmentId,attachmentSize:upload.size_bytes,attachmentMimeType:upload.mime_type,attachmentSha256:upload.sha256};
+      await env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(upload.conversation_id)).fetch("https://chat-room/broadcast",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(message)});
+      try { await sendConversationPushes(env,upload.conversation_id,user!.id,previewText); } catch (cause) { console.warn("Cloud attachment push notification failed",cause); }
+      return json({message},201);
+    } catch (cause) {
+      console.warn("Attachment finalization failed",cause);
+      await env.DB.prepare("UPDATE attachment_uploads SET status='uploading' WHERE id=? AND status='finalizing'").bind(uploadId).run().catch(()=>undefined);
+      return error("The upload could not be finalized. Retry when the connection is stable.",502);
+    }
+  }
+
+  // Cloud attachment storage is deliberately fail-closed until the dedicated bucket,^_.+-]+\/[a-z0-9!#  // Cloud attachment storage is deliberately fail-closed until the dedicated bucket,^_.+-]+$/.test(mimeType) || mimeType.length > 127) return error("Invalid file content type.");
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(conversationId,user!.id).first();
     if (!member) return error("Conversation not found.",404);
     if (await privateChatBlocked(env,conversationId,user!.id)) return error("You cannot send files in this chat because one of you has blocked the other.",403);
