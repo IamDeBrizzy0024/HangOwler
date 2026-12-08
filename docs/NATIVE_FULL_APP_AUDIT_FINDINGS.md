@@ -2,7 +2,7 @@
 
 **Branch:** `native-android-migration`  
 **Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
-**Current implementation head at this update:** `12cad8444e14e464a6c80f2bd05d29dd6f2f1072`  
+**Current implementation head at this update:** `5855395e0ec2741773d6cd5d6d52067a1f0f7df1`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
@@ -27,12 +27,12 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Calls | Partial; not tested | In progress | WebSocket signaling, WebRTC setup, permission requests, reconnect attempt and ring timeout are present. The engine now publishes remote tracks and the Calls screen renders remote/local video with SurfaceViewRenderer; ICE/TURN reliability, lifecycle, permissions and two-device media still require tests. |
 | Global active-call experience | Partial; not tested | In progress | A persistent incoming/active-call banner now remains visible across destinations and opens Calls. Full in-call controls and remote/local video surfaces are still confined to the Calls screen; this is not yet a complete floating call experience. |
 | Call history | Partial; not tested | In progress | History is stored locally on one device. It is not a verified cross-device/server-backed call log and cannot be treated as authoritative. |
-| Contacts | Partial; not tested | In progress | Username search, start-chat and block-user actions exist. Device-contact matching/invite flow, consent explanation and full contacts experience remain absent. |
+| Contacts | Partial; not tested | In progress | Username search, start-chat and block-user actions exist. Search results now occupy a bounded scroll area, stale results clear when the query changes, and group creation is disabled until signed in. Device-contact matching/invite flow and full contacts experience remain absent. |
 | Groups | Partial; not tested | In progress | Group creation enforces the 250-member cap and continues to username-based invitations. Conversation options now include member listing, owner-only invites and group reporting. Leave-group and broader group settings remain incomplete. |
 | Channels | Partial; not tested | In progress | Added a Channels entry from Chats with discovery, create, follow/leave, posts, publishing and username invitation UI wired to existing endpoints. Private-invite, role/authorization and full lifecycle behavior remain untested. |
 | Profile | Partial; not tested | In progress | Display name, bio and Online/Busy/Idle editing exist, with 40-character display-name and 160-character bio limits plus live counters. Avatar/photo, complete account details and persistence behavior remain unverified. |
-| Settings / privacy | Partial; not tested | In progress | Last-seen visibility, sign-out, blocked-user list/unblock and block-from-search actions now exist. Notification controls, ringtone/owl-hoots, appearance and full privacy controls remain incomplete. |
-| Location sharing | Not implemented in UI | Not started | Coarse/fine runtime location permissions are now declared in the manifest, but there is still no native permission launcher or request + approve/decline + publish + stop-sharing UI flow. |
+| Settings / privacy | Partial; not tested | In progress | Last-seen visibility, sign-out, blocked-user list/unblock and block-from-search actions exist. Settings now expose loading, retry, save feedback and clearer unavailable-feature states. Notification controls, ringtone/owl-hoots, appearance and full privacy controls remain incomplete. |
+| Location sharing | Partial; not tested | In progress | Native UI now requests location permission, handles incoming approve/decline, publishes after permission, lists active shares and supports stopping tracked shares. Runtime permission behavior, expiry, multiple recipients and Worker enforcement still require device/integration tests. |
 | Notifications | Not implemented in Compose app | Not started | A FirebaseMessagingService exists under the legacy `android-native` package, but is not integrated into `native-android` Compose. Its `google-services.json` targets `com.hangowler.beta`, while the Compose module applicationId is `com.hangowler.nativebeta`; package/signing configuration must be reconciled before native Google/Firebase/FCM can work. |
 | In-app native APK updates | Not implemented in native Compose app | Not started | APK installer and updater exist only as legacy Capacitor plugin/source. They are not integrated with Compose. Update endpoints currently point to the test Worker; native signed update requires package/signing continuity, verified APK metadata and install permission handling. |
 | Offline / recovery / accessibility | Not tested | Not started | No systematic offline, process-death, permission-denied, screen-reader, font-scale, or network-recovery tests have been performed. |
@@ -63,8 +63,11 @@ The following changes have been committed to this branch since the initial audit
 - Improved email/password entry with email/password keyboard types and a show/hide password control.
 - Corrected the API transport comment to reflect the existing Android Keystore-backed encrypted session-cookie persistence; Firebase refresh-token restoration is still outstanding.
 - Changed the Android launcher label from “HangOwler Native” to “HangOwler”.
+- Improved Settings loading and retry behavior for privacy and blocked users, added clearer save/unblock/sign-out feedback, and replaced the unfinished-settings warning with an explicit preview-state explanation.
+- Improved Contacts result-list sizing and scrolling, clears stale results when the search query changes, and disables group creation until the user is signed in.
+- Added Profile display-name and bio character limits (40 and 160 characters) with live counters.
 
-No build, automated test, emulator/device run, APK, deployment, merge or release has been performed.
+No build, automated test, emulator/device run, APK, deployment, merge or release has been performed. The latest source commits remain unverified at runtime.
 
 ## Priority defects to address
 
