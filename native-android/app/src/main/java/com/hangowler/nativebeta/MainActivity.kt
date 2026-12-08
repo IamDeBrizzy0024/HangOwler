@@ -272,6 +272,9 @@ private fun appText(key: String, language: AppLanguage): String {
             "This item could not be found. Refresh and try again." to "Kipengee hiki hakikupatikana. Onyesha upya kisha ujaribu tena.",
             "The service is temporarily unavailable. Try again shortly." to "Huduma haipatikani kwa muda. Jaribu tena baada ya muda mfupi.",
             "The request was rejected. Check your details and try again." to "Ombi limekataliwa. Angalia maelezo yako kisha ujaribu tena.",
+            "Group report submitted." to "群組檢舉已送出。",
+            "Chat created, but its conversation ID was missing." to "聊天已建立，但缺少對話 ID。",
+            "Group created, but its ID was missing." to "群組已建立，但缺少群組 ID。",
         )
         AppLanguage.ChineseTraditionalTaiwan -> mapOf(
             "Chats" to "聊天", "Calls" to "通話", "Contacts" to "聯絡人", "Settings" to "設定", "Profile" to "個人資料",
@@ -410,6 +413,9 @@ private fun appText(key: String, language: AppLanguage): String {
             "This item could not be found. Refresh and try again." to "Élément introuvable. Actualisez et réessayez.",
             "The service is temporarily unavailable. Try again shortly." to "Le service est temporairement indisponible. Réessayez bientôt.",
             "The request was rejected. Check your details and try again." to "La demande a été refusée. Vérifiez vos informations et réessayez.",
+            "Group report submitted." to "그룹 신고가 제출되었습니다.",
+            "Chat created, but its conversation ID was missing." to "채팅이 생성되었지만 대화 ID가 없습니다.",
+            "Group created, but its ID was missing." to "그룹이 생성되었지만 그룹 ID가 없습니다.",
         )
         AppLanguage.Korean -> mapOf(
             "Chats" to "채팅", "Calls" to "통화", "Contacts" to "연락처", "Settings" to "설정", "Profile" to "프로필",
@@ -548,6 +554,9 @@ private fun appText(key: String, language: AppLanguage): String {
             "This item could not be found. Refresh and try again." to "تعذر العثور على هذا العنصر. حدّث الصفحة وحاول مرة أخرى.",
             "The service is temporarily unavailable. Try again shortly." to "الخدمة غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.",
             "The request was rejected. Check your details and try again." to "تم رفض الطلب. تحقق من بياناتك وحاول مرة أخرى.",
+            "Group report submitted." to "グループの報告を送信しました。",
+            "Chat created, but its conversation ID was missing." to "チャットは作成されましたが、会話IDがありません。",
+            "Group created, but its ID was missing." to "グループは作成されましたが、グループIDがありません。",
         )
         AppLanguage.Japanese -> mapOf(
             "Chats" to "チャット", "Calls" to "通話", "Contacts" to "連絡先", "Settings" to "設定", "Profile" to "プロフィール",
@@ -896,6 +905,9 @@ private fun appText(key: String, language: AppLanguage): String {
         "This item could not be found. Refresh and try again." to listOf("This item could not be found. Refresh and try again.", "Kipengee hiki hakikupatikana. Onyesha upya kisha ujaribu tena.", "Élément introuvable. Actualisez et réessayez.", "تعذر العثور على هذا العنصر. حدّث الصفحة وحاول مرة أخرى.", "Não foi possível encontrar este item. Atualiza e tenta novamente.", "No se encontró este elemento. Actualiza e inténtalo de nuevo.", "找不到此项目。请刷新后重试。", "找不到此項目。請重新整理後再試一次。", "항목을 찾을 수 없습니다. 새로고침한 후 다시 시도하세요.", "この項目が見つかりません。更新して、もう一度お試しください。"),
         "The service is temporarily unavailable. Try again shortly." to listOf("The service is temporarily unavailable. Try again shortly.", "Huduma haipatikani kwa muda. Jaribu tena baada ya muda mfupi.", "Le service est temporairement indisponible. Réessayez bientôt.", "الخدمة غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.", "O serviço está temporariamente indisponível. Tenta novamente em breve.", "El servicio no está disponible temporalmente. Inténtalo de nuevo en breve.", "服务暂时不可用。请稍后重试。", "服務暫時無法使用。請稍後再試一次。", "서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.", "サービスは一時的に利用できません。しばらくしてからもう一度お試しください。"),
         "The request was rejected. Check your details and try again." to listOf("The request was rejected. Check your details and try again.", "Ombi limekataliwa. Angalia maelezo yako kisha ujaribu tena.", "La demande a été refusée. Vérifiez vos informations et réessayez.", "تم رفض الطلب. تحقق من بياناتك وحاول مرة أخرى.", "O pedido foi rejeitado. Verifica os teus dados e tenta novamente.", "La solicitud fue rechazada. Comprueba tus datos e inténtalo de nuevo.", "请求被拒绝。请检查填写的信息后重试。", "要求遭到拒絕。請檢查資料後再試一次。", "요청이 거부되었습니다. 입력한 정보를 확인하고 다시 시도하세요.", "リクエストが拒否されました。入力内容を確認して、もう一度お試しください。"),
+        "Group report submitted." to listOf("Group report submitted.", "Ripoti ya kundi imetumwa.", "Le signalement du groupe a été envoyé.", "تم إرسال بلاغ المجموعة.", "A denúncia do grupo foi enviada.", "Se ha enviado el informe del grupo.", "群组举报已提交。", "群組檢舉已送出。", "그룹 신고가 제출되었습니다.", "グループの報告を送信しました。"),
+        "Chat created, but its conversation ID was missing." to listOf("Chat created, but its conversation ID was missing.", "Mazungumzo yameundwa, lakini kitambulisho chake hakikupatikana.", "La discussion a été créée, mais son identifiant est introuvable.", "تم إنشاء المحادثة، لكن معرّفها غير موجود.", "A conversa foi criada, mas falta o respetivo identificador.", "Se creó el chat, pero falta su identificador.", "聊天已创建，但缺少会话 ID。", "聊天已建立，但缺少對話 ID。", "채팅이 생성되었지만 대화 ID가 없습니다.", "チャットは作成されましたが、会話IDがありません。"),
+        "Group created, but its ID was missing." to listOf("Group created, but its ID was missing.", "Kundi limeundwa, lakini kitambulisho chake hakikupatikana.", "Le groupe a été créé, mais son identifiant est introuvable.", "تم إنشاء المجموعة، لكن معرّفها غير موجود.", "O grupo foi criado, mas falta o respetivo identificador.", "Se creó el grupo, pero falta su identificador.", "群组已创建，但缺少群组 ID。", "群組已建立，但缺少群組 ID。", "그룹이 생성되었지만 그룹 ID가 없습니다.", "グループは作成されましたが、グループIDがありません。"),
 
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
@@ -910,7 +922,7 @@ private fun localizedApiError(result: ApiResult?, language: AppLanguage): String
         403 -> appText("You don’t have permission to do that.", language)
         404 -> appText("This item could not be found. Refresh and try again.", language)
         in 500..599 -> appText("The service is temporarily unavailable. Try again shortly.", language)
-        else -> localizedApiError(result, LocalAppLanguage.current)
+        else -> result.errorMessage
     }
 }
 private enum class Destination(val label: String) {
@@ -2897,7 +2909,7 @@ private fun ConversationDetail(
                                     if (invited.isSuccess) {
                                         groupInviteUsername = ""
                                         groupMembersResult = api.groupMembers(conversationId)
-                                        if (!groupMembersResult!!.isSuccess) sendError = groupMembersResult!!.errorMessage
+                                        if (!groupMembersResult!!.isSuccess) sendError = localizedApiError(groupMembersResult, LocalAppLanguage.current)
                                     } else sendError = localizedApiError(invited, LocalAppLanguage.current)
                                 } finally {
                                     invitingGroupMember = false
@@ -2935,7 +2947,7 @@ private fun ConversationDetail(
                             val reported = api.reportGroup(conversationId, groupReportReason.trim())
                             if (reported.isSuccess) {
                                 showGroupReport = false
-                                sendError = "Group report submitted."
+                                sendError = appText("Group report submitted.", LocalAppLanguage.current)
                             } else sendError = localizedApiError(reported, LocalAppLanguage.current)
                         }
                     }
@@ -3103,7 +3115,7 @@ private fun ContactsPanel(
                                             val conversation = created.json?.optJSONObject("conversation")
                                             val id = conversation?.optString("id").orEmpty()
                                             if (id.isNotBlank()) openConversation(id, displayName)
-                                            else actionError = "Chat created, but its conversation ID was missing."
+                                            else actionError = appText("Chat created, but its conversation ID was missing.", LocalAppLanguage.current)
                                         } else actionError = localizedApiError(created, LocalAppLanguage.current)
                                     }
                                 }) { Icon(Icons.Filled.Chat, contentDescription = appText("Message contact", LocalAppLanguage.current) + " $displayName", tint = OwlPurple) }
@@ -3181,7 +3193,7 @@ private fun ContactsPanel(
                                      val conversation = created.json?.optJSONObject("conversation")
                                      val id = conversation?.optString("id").orEmpty()
                                      if (id.isNotBlank()) createdGroupId = id
-                                     else actionError = "Group created, but its ID was missing."
+                                     else actionError = appText("Group created, but its ID was missing.", LocalAppLanguage.current)
                                  } else actionError = localizedApiError(created, LocalAppLanguage.current)
                              } catch (failure: Exception) {
                                  actionError = failure.message ?: appText("Couldn't create the group. Check your connection and try again.", LocalAppLanguage.current)
