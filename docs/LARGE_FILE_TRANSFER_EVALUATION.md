@@ -110,10 +110,14 @@ Sources:
 
 Decision: R2 is a possible low-cost/free-quota backend only if the owner explicitly activates it and a hard quota/monitoring policy is in place. This branch does not create a bucket, bind R2, activate billing, or enable any paid service.
 
+## Storage status endpoint
+
+The Worker now exposes authenticated `GET /api/attachments/storage-status`. It deliberately returns `available: false` and `configured: false` until a dedicated `CHAT_ATTACHMENTS` R2 bucket is provisioned and the multipart adapter, quota accounting and cleanup jobs are implemented. The response labels the 8 GiB application cap as proposed only; it is not an active enforcement mechanism. The endpoint does not create a bucket, perform checkout, or enable billing.
+
 ## Schema work started
 
-Migration `0023_cloud_attachments.sql` adds D1 metadata tables for upload sessions, acknowledged multipart parts, and completed attachments. It stores no file bytes. The migration is not yet applied to production or preview databases. Worker endpoints, Android streaming UI, web UI, quota enforcement, and end-to-end tests are not yet implemented.
+Migration `0023_cloud_attachments.sql` adds D1 metadata tables for upload sessions, acknowledged multipart parts, and completed attachments. It stores no file bytes. The migration is not yet applied to production or preview databases. Multipart upload/download endpoints, Android streaming UI, web UI, actual quota enforcement, cleanup, and end-to-end tests are not yet implemented. The status endpoint is informational only.
 
 ## Current outcome
 
-The repository is not yet changed to increase attachment limits. The safe next implementation step is to select and provision a genuinely available no-cost storage backend (or explicitly accept a finite free-tier cap), then implement the storage adapter and native resumable transfer flow. Pentaract is not approved for production integration at this stage.
+The repository is not yet changed to increase attachment limits. The safe next implementation step is to provision a dedicated R2 bucket through Cloudflare's account dashboard, then bind it as `CHAT_ATTACHMENTS` only after checkout is completed without enabling paid usage. I cannot operate the Cloudflare dashboard or complete checkout through the connected GitHub tools in this session. Once the binding exists, implement the storage adapter and native resumable transfer flow. Until then, storage remains unavailable and the existing 1 MB path is unchanged. Pentaract is not approved for production integration at this stage.
