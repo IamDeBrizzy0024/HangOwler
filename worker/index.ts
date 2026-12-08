@@ -908,7 +908,15 @@ async function route(request: Request, env: Env): Promise<Response> {
     } catch (cause) { console.warn("Could not evict live sockets", cause); }
     const next = await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id = ? ORDER BY joined_at ASC LIMIT 1").bind(conversationId).first<{ user_id: string }>();
     if (!next) {
-      await env.DB.prepare("DELETE FROM conversations WHERE id = ?").bind(conversationId).run(); // messages cascade
+      // Snapshot cloud object keys before the conversation/attachment foreign-key cascade.
+      // Migration 0028 deliberately keeps the deletion queue independent of attachments.
+      if (await cloudAttachmentSchemaReady(env.DB)) {
+        const deletedAt = now();
+        await env.DB.prepare(
+          "INSERT OR IGNORE INTO attachment_deletion_jobs (attachment_id,object_key,size_bytes,status,created_at) SELECT id,object_key,size_bytes,'pending',? FROM attachments WHERE conversation_id=? AND deleted_at IS NULL"
+        ).bind(deletedAt,conversationId).run();
+      }
+      await env.DB.prepare("DELETE FROM conversations WHERE id = ?").bind(conversationId).run(); // messages and attachment metadata cascade; deletion queue survives
     } else if (membership.role === "owner") {
       await env.DB.prepare("UPDATE conversation_members SET role = 'owner' WHERE conversation_id = ? AND user_id = ?").bind(conversationId, next.user_id).run();
     }
