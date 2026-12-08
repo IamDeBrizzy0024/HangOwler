@@ -3221,6 +3221,33 @@ private fun ConversationDetail(
                                                     attachmentSaveLauncher.launch(suggestedName)
                                                 }) { Text("Save", color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
                                             }
+                                        } else if (message.optString("attachment_id").isNotBlank()) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Icon(Icons.Filled.AttachFile, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(message.optString("attachment_name").ifBlank { "Attachment" }, color = LocalOwlPalette.current.ink, fontSize = 12.sp, maxLines = 2)
+                                                    val cloudMime = message.optString("attachment_mime_type").ifBlank { "File" }
+                                                    val cloudSize = message.optLong("attachment_size", 0L)
+                                                    Text(if (cloudSize > 0L) "$cloudMime · ${android.text.format.Formatter.formatShortFileSize(context, cloudSize)}" else cloudMime,
+                                                        color = LocalOwlPalette.current.muted, fontSize = 9.sp)
+                                                }
+                                                TextButton(onClick = {
+                                                    scope.launch {
+                                                        val downloaded = api.downloadCloudAttachment(message.optString("attachment_id"))
+                                                        if (downloaded.isSuccess) {
+                                                            try {
+                                                                val file = File(downloaded.json?.optString("path").orEmpty())
+                                                                val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+                                                                val mime = downloaded.json?.optString("mimeType").orEmpty().ifBlank { "application/octet-stream" }
+                                                                val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                                context.startActivity(Intent.createChooser(intent, "Open attachment"))
+                                                            } catch (cause: Exception) {
+                                                                sendError = "Downloaded, but no compatible app could open this file."
+                                                            }
+                                                        } else sendError = localizedApiError(downloaded, LocalAppLanguage.current)
+                                                    }
+                                                }) { Text("Download", color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
+                                            }
                                         } else {
                                             Text(bubbleText, color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
                                         }
