@@ -905,7 +905,7 @@ private fun localizedApiError(result: ApiResult?, language: AppLanguage): String
     if (result == null) return appText("The service is temporarily unavailable. Try again shortly.", language)
     return when (result.status) {
         0 -> appText("Network request failed. Check your connection and try again.", language)
-        400, 422 -> appText("The request was rejected. Check your details and try again.", language)
+        400, 422 -> result.errorMessage
         401 -> appText("Your session has expired. Sign in again.", language)
         403 -> appText("You don’t have permission to do that.", language)
         404 -> appText("This item could not be found. Refresh and try again.", language)
