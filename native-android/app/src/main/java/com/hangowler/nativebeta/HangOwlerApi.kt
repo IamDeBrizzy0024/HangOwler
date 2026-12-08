@@ -214,12 +214,17 @@ class HangOwlerApi(
     suspend fun downloadCloudAttachment(attachmentId: String): ApiResult = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
         try {
-            connection = (URL("$baseUrl/api/attachments/$attachmentId/download").openConnection() as HttpURLConnection).apply {
+            val activeConnection = (URL("$baseUrl/api/attachments/$attachmentId/download").openConnection() as HttpURLConnection)
+            connection = activeConnection
+            activeConnection.apply {
                 requestMethod = "GET"
                 connectTimeout = 15_000
                 readTimeout = 120_000
                 sessionCookie?.let { setRequestProperty("Cookie", it) }
             }
+            val code = activeConnection.responseCode
+            if (code !in 200..299) {
+                val text = activeConnection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
             val code = connection.responseCode
             if (code !in 200..299) {
                 val text = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
@@ -229,7 +234,7 @@ class HangOwlerApi(
             val safeId = attachmentId.replace(Regex("[^A-Za-z0-9_-]"), "").take(48)
             val file = java.io.File(appContext.cacheDir, "hangowler-cloud-$safeId").apply {
                 outputStream().use { output ->
-                    connection.inputStream.use { input ->
+                    activeConnection.inputStream.use { input ->
                         val buffer = ByteArray(128 * 1024)
                         while (true) {
                             val count = input.read(buffer)
