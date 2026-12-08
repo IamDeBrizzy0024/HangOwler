@@ -787,6 +787,30 @@ private fun appText(key: String, language: AppLanguage): String {
         "This user couldn't be unblocked." to listOf("This user couldn't be unblocked.", "Mtumiaji huyu hakuweza kuondolewa kwenye orodha ya waliozuiwa.", "Impossible de débloquer cet utilisateur.", "تعذر إلغاء حظر هذا المستخدم.", "Não foi possível desbloquear este utilizador.", "No se pudo desbloquear a este usuario.", "无法取消屏蔽此用户。", "無法解除封鎖此使用者。", "이 사용자의 차단을 해제하지 못했습니다.", "このユーザーのブロックを解除できませんでした。"),
         "Couldn't create the group. Check your connection and try again." to listOf("Couldn't create the group. Check your connection and try again.", "Imeshindikana kuunda kikundi. Angalia muunganisho kisha ujaribu tena.", "Impossible de créer le groupe. Vérifiez votre connexion et réessayez.", "تعذر إنشاء المجموعة. تحقق من اتصالك وحاول مرة أخرى.", "Não foi possível criar o grupo. Verifica a ligação e tenta novamente.", "No se pudo crear el grupo. Comprueba tu conexión e inténtalo de nuevo.", "无法创建群组。请检查网络连接后重试。", "無法建立群組。請檢查網路連線後再試一次。", "그룹을 만들지 못했습니다. 연결을 확인하고 다시 시도하세요.", "グループを作成できませんでした。接続を確認して、もう一度お試しください。"),
         "Couldn't invite this member. Try again." to listOf("Couldn't invite this member. Try again.", "Imeshindikana kumwalika mwanachama huyu. Jaribu tena.", "Impossible d’inviter ce membre. Réessayez.", "تعذرت دعوة هذا العضو. حاول مرة أخرى.", "Não foi possível convidar este membro. Tenta novamente.", "No se pudo invitar a este miembro. Inténtalo de nuevo.", "无法邀请此成员。请重试。", "無法邀請此成員。請再試一次。", "이 회원을 초대하지 못했습니다. 다시 시도하세요.", "このメンバーを招待できませんでした。もう一度お試しください。"),
+        "Getting things ready" to listOf("Getting things ready", "Tunaandaa kila kitu", "Préparation en cours", "جارٍ تجهيز كل شيء", "A preparar tudo", "Preparando todo", "正在准备", "正在準備", "준비 중", "準備しています"),
+        "Connecting securely to your account…" to listOf("Connecting securely to your account…", "Inaunganisha akaunti yako kwa usalama…", "Connexion sécurisée à votre compte…", "جارٍ الاتصال بحسابك بأمان…", "A ligar à tua conta em segurança…", "Conectando de forma segura a tu cuenta…", "正在安全连接到账户…", "正在安全連線至你的帳戶…", "계정에 안전하게 연결하는 중…", "アカウントに安全に接続しています…"),
+        "Couldn’t load your account" to listOf("Couldn’t load your account", "Imeshindwa kupakia akaunti yako", "Impossible de charger votre compte", "تعذر تحميل حسابك", "Não foi possível carregar a tua conta", "No se pudo cargar tu cuenta", "无法加载你的账户", "無法載入你的帳戶", "계정을 불러오지 못했습니다", "アカウントを読み込めませんでした"),
+        "Check your connection and try again." to listOf("Check your connection and try again.", "Angalia muunganisho wako kisha ujaribu tena.", "Vérifiez votre connexion et réessayez.", "تحقق من اتصالك وحاول مرة أخرى.", "Verifica a ligação e tenta novamente.", "Comprueba tu conexión e inténtalo de nuevo.", "请检查网络连接后重试。", "請檢查網路連線後再試一次。", "연결을 확인하고 다시 시도하세요.", "接続を確認して、もう一度お試しください。"),
+        "Account unavailable" to listOf("Account unavailable", "Akaunti haipatikani", "Compte indisponible", "الحساب غير متاح", "Conta indisponível", "Cuenta no disponible", "账户不可用", "帳戶無法使用", "계정을 사용할 수 없습니다", "アカウントを利用できません"),
+        "Loading conversations" to listOf("Loading conversations", "Inapakia mazungumzo", "Chargement des conversations", "جارٍ تحميل المحادثات", "A carregar conversas", "Cargando conversaciones", "正在加载聊天", "正在載入聊天", "대화를 불러오는 중", "会話を読み込んでいます"),
+        "Your account is connected. Getting your chats…" to listOf("Your account is connected. Getting your chats…", "Akaunti yako imeunganishwa. Inatafuta mazungumzo yako…", "Votre compte est connecté. Récupération des conversations…", "تم الاتصال بحسابك. جارٍ جلب محادثاتك…", "A tua conta está ligada. A obter as conversas…", "Tu cuenta está conectada. Cargando tus chats…", "账户已连接。正在获取聊天…", "帳戶已連線。正在取得聊天…", "계정이 연결되었습니다. 대화를 가져오는 중…", "アカウントに接続しました。チャットを取得しています…"),
+        "Chats aren’t ready" to listOf("Chats aren’t ready", "Mazungumzo hayako tayari", "Les discussions ne sont pas prêtes", "المحادثات غير جاهزة", "As conversas ainda não estão prontas", "Los chats aún no están listos", "聊天尚未准备好", "聊天尚未就緒", "대화가 아직 준비되지 않았습니다", "チャットの準備ができていません"),
+        "We couldn’t retrieve your conversations." to listOf("We couldn’t retrieve your conversations.", "Hatukuweza kupata mazungumzo yako.", "Nous n’avons pas pu récupérer vos conversations.", "تعذر استرداد محادثاتك.", "Não foi possível obter as tuas conversas.", "No pudimos recuperar tus conversaciones.", "无法获取你的聊天记录。", "無法取得你的聊天內容。", "대화를 가져오지 못했습니다.", "会話を取得できませんでした。"),
+        "Chats unavailable" to listOf("Chats unavailable", "Mazungumzo hayapatikani", "Discussions indisponibles", "المحادثات غير متاحة", "Conversas indisponíveis", "Chats no disponibles", "聊天不可用", "聊天無法使用", "대화를 사용할 수 없습니다", "チャットを利用できません"),
+        "Channels couldn’t load" to listOf("Channels couldn’t load", "Chaneli hazikuweza kupakiwa", "Impossible de charger les chaînes", "تعذر تحميل القنوات", "Não foi possível carregar os canais", "No se pudieron cargar los canales", "无法加载频道", "無法載入頻道", "채널을 불러오지 못했습니다", "チャンネルを読み込めませんでした"),
+        "No channels yet" to listOf("No channels yet", "Bado hakuna chaneli", "Aucune chaîne pour le moment", "لا توجد قنوات بعد", "Ainda não há canais", "Aún no hay canales", "暂无频道", "尚無頻道", "아직 채널이 없습니다", "チャンネルはまだありません"),
+        "Create a channel or check back later." to listOf("Create a channel or check back later.", "Unda chaneli au urudi baadaye.", "Créez une chaîne ou revenez plus tard.", "أنشئ قناة أو تحقق مرة أخرى لاحقًا.", "Cria um canal ou volta mais tarde.", "Crea un canal o vuelve más tarde.", "创建频道或稍后再来查看。", "建立頻道或稍後再回來查看。", "채널을 만들거나 나중에 다시 확인하세요.", "チャンネルを作成するか、後でもう一度確認してください。"),
+        "Posts couldn’t load" to listOf("Posts couldn’t load", "Machapisho hayakuweza kupakiwa", "Impossible de charger les publications", "تعذر تحميل المنشورات", "Não foi possível carregar as publicações", "No se pudieron cargar las publicaciones", "无法加载帖子", "無法載入貼文", "게시물을 불러오지 못했습니다", "投稿を読み込めませんでした"),
+        "No posts yet" to listOf("No posts yet", "Bado hakuna machapisho", "Aucune publication pour le moment", "لا توجد منشورات بعد", "Ainda não há publicações", "Aún no hay publicaciones", "暂无帖子", "尚無貼文", "아직 게시물이 없습니다", "投稿はまだありません"),
+        "New channel posts will appear here." to listOf("New channel posts will appear here.", "Machapisho mapya ya chaneli yataonekana hapa.", "Les nouvelles publications de la chaîne apparaîtront ici.", "ستظهر منشورات القناة الجديدة هنا.", "As novas publicações do canal aparecerão aqui.", "Las nuevas publicaciones del canal aparecerán aquí.", "新的频道帖子会显示在这里。", "新的頻道貼文會顯示在這裡。", "새 채널 게시물이 여기에 표시됩니다.", "新しいチャンネル投稿がここに表示されます。"),
+        "No calls yet" to listOf("No calls yet", "Bado hakuna simu", "Aucun appel pour le moment", "لا توجد مكالمات بعد", "Ainda não há chamadas", "Aún no hay llamadas", "暂无通话", "尚無通話", "아직 통화가 없습니다", "通話履歴はまだありません"),
+        "Your call attempts will appear here on this device." to listOf("Your call attempts will appear here on this device.", "Majaribio yako ya kupiga simu yataonekana hapa kwenye kifaa hiki.", "Vos tentatives d’appel apparaîtront ici sur cet appareil.", "ستظهر محاولات الاتصال هنا على هذا الجهاز.", "As tuas tentativas de chamada aparecerão aqui neste dispositivo.", "Tus intentos de llamada aparecerán aquí en este dispositivo.", "你的通话尝试记录会显示在此设备上。", "你的通話嘗試紀錄會顯示在這部裝置上。", "통화 시도 기록이 이 기기에 표시됩니다.", "発信履歴はこの端末に表示されます。"),
+        "It’s quiet in here" to listOf("It’s quiet in here", "Hakuna shughuli kwa sasa", "C’est calme ici", "لا توجد محادثات هنا", "Está tudo tranquilo por aqui", "Aquí todo está tranquilo", "这里还很安静", "這裡還很安靜", "아직 조용하네요", "ここにはまだ何もありません"),
+        "Your conversations will show up here. Find someone in Contacts to start a chat." to listOf("Your conversations will show up here. Find someone in Contacts to start a chat.", "Mazungumzo yako yataonekana hapa. Tafuta mtu kwenye Mawasiliano ili kuanza gumzo.", "Vos conversations apparaîtront ici. Trouvez quelqu’un dans Contacts pour commencer à discuter.", "ستظهر محادثاتك هنا. ابحث عن شخص في جهات الاتصال لبدء محادثة.", "As tuas conversas aparecerão aqui. Encontra alguém nos Contactos para começar a conversar.", "Tus conversaciones aparecerán aquí. Busca a alguien en Contactos para iniciar un chat.", "你的聊天会显示在这里。前往联系人查找用户并开始聊天。", "你的聊天會顯示在這裡。前往聯絡人尋找對象並開始聊天。", "대화가 여기에 표시됩니다. 연락처에서 사람을 찾아 채팅을 시작하세요.", "会話はここに表示されます。連絡先から相手を探してチャットを始めましょう。"),
+        "Loading your profile" to listOf("Loading your profile", "Inapakia wasifu wako", "Chargement de votre profil", "جارٍ تحميل ملفك الشخصي", "A carregar o teu perfil", "Cargando tu perfil", "正在加载个人资料", "正在載入個人資料", "프로필을 불러오는 중", "プロフィールを読み込んでいます"),
+        "Fetching your account details…" to listOf("Fetching your account details…", "Inapata taarifa za akaunti yako…", "Récupération des informations de votre compte…", "جارٍ جلب تفاصيل حسابك…", "A obter os dados da tua conta…", "Obteniendo los datos de tu cuenta…", "正在获取账户资料…", "正在取得帳戶資料…", "계정 정보를 가져오는 중…", "アカウント情報を取得しています…"),
+        "Profile unavailable" to listOf("Profile unavailable", "Wasifu haupatikani", "Profil indisponible", "الملف الشخصي غير متاح", "Perfil indisponível", "Perfil no disponible", "个人资料不可用", "個人資料無法使用", "프로필을 사용할 수 없습니다", "プロフィールを利用できません"),
+        "Sign in to view your profile." to listOf("Sign in to view your profile.", "Ingia ili kuona wasifu wako.", "Connectez-vous pour voir votre profil.", "سجّل الدخول لعرض ملفك الشخصي.", "Inicia sessão para veres o teu perfil.", "Inicia sesión para ver tu perfil.", "登录以查看个人资料。", "登入以查看你的個人資料。", "프로필을 보려면 로그인하세요.", "プロフィールを表示するにはログインしてください。"),
 
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
@@ -1003,8 +1027,8 @@ private fun NativePage(
     // Keep every destination behind the same account/session gate. This prevents
     // Contacts, Calls, Profile and Settings from rendering half-authenticated states.
     if (account == null) {
-        if (loading) LoadingPanel("Getting things ready", "Connecting securely to your account…")
-        else ErrorPanel("Couldn’t load your account", loadError ?: "Check your connection and try again.", refresh)
+        if (loading) LoadingPanel(appText("Getting things ready", LocalAppLanguage.current), appText("Connecting securely to your account…", LocalAppLanguage.current))
+        else ErrorPanel(appText("Couldn’t load your account", LocalAppLanguage.current), loadError ?: appText("Check your connection and try again.", LocalAppLanguage.current), refresh)
         return
     }
     if (account.isUnauthorized) {
@@ -1012,7 +1036,7 @@ private fun NativePage(
         return
     }
     if (!account.isSuccess) {
-        ErrorPanel("Account unavailable", account.errorMessage, refresh)
+        ErrorPanel(appText("Account unavailable", LocalAppLanguage.current), account.errorMessage, refresh)
         return
     }
     if (destination == Destination.Chats && openedConversation != null) {
@@ -1100,13 +1124,13 @@ private fun NativePage(
                     account.isUnauthorized -> NativeAuthPanel(api, refresh)
                     !account.isSuccess -> ErrorPanel("Account unavailable", account.errorMessage, refresh)
                     account.usernameRequired -> UsernameSetupPanel(api, refresh)
-                    chats == null && loading -> LoadingPanel("Loading conversations", "Your account is connected. Getting your chats…")
-                    chats == null -> ErrorPanel("Chats aren’t ready", loadError ?: "We couldn’t retrieve your conversations.", refresh)
-                    !chats.isSuccess -> ErrorPanel("Chats unavailable", chats.errorMessage, refresh)
+                    chats == null && loading -> LoadingPanel(appText("Loading conversations", LocalAppLanguage.current), appText("Your account is connected. Getting your chats…", LocalAppLanguage.current))
+                    chats == null -> ErrorPanel(appText("Chats aren’t ready", LocalAppLanguage.current), loadError ?: appText("We couldn’t retrieve your conversations.", LocalAppLanguage.current), refresh)
+                    !chats.isSuccess -> ErrorPanel(appText("Chats unavailable", LocalAppLanguage.current), chats.errorMessage, refresh)
                     else -> ConversationList(chats, openConversation)
                 }
             }
-            Destination.Calls -> CallsPanel(callEngine)
+            Destination.Calls -> CallsPanel(callEngine, appLanguage)
             Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true, openConversation)
             Destination.Settings -> SettingsPanel(api, refresh, appLanguage, onLanguageChange)
             Destination.Profile -> ProfilePanel(account, refresh, loading, api)
@@ -1149,11 +1173,11 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                 channelsResult == null -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = OwlPurple)
                 }
-                channelsResult?.isSuccess != true -> ErrorPanel("Channels couldn't load", channelsResult?.errorMessage ?: "Try again.", reloadChannels)
+                channelsResult?.isSuccess != true -> ErrorPanel(appText("Channels couldn’t load", LocalAppLanguage.current), channelsResult?.errorMessage ?: appText("Try again.", LocalAppLanguage.current), reloadChannels)
                 else -> {
                     val array = channelsResult?.json?.optJSONArray("channels")
                     if (array == null || array.length() == 0) {
-                        EmptyPanel("No channels yet", "Create a channel or check back later.")
+                        EmptyPanel(appText("No channels yet", LocalAppLanguage.current), appText("Create a channel or check back later.", LocalAppLanguage.current))
                     } else {
                         val rows = remember(channelsResult?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
@@ -1281,13 +1305,13 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
             Text(appText("Recent posts", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             when {
                 postsResult == null -> CircularProgressIndicator(color = OwlPurple, modifier = Modifier.size(22.dp))
-                postsResult?.isSuccess != true -> ErrorPanel("Posts couldn't load", postsResult?.errorMessage ?: "Try again.", {
+                postsResult?.isSuccess != true -> ErrorPanel(appText("Posts couldn’t load", LocalAppLanguage.current), postsResult?.errorMessage ?: appText("Try again.", LocalAppLanguage.current), {
                     scope.launch { postsResult = api.channelPosts(channelId) }
                 })
                 else -> {
                     val array = postsResult?.json?.optJSONArray("posts")
                     if (array == null || array.length() == 0) {
-                        EmptyPanel("No posts yet", "New channel posts will appear here.")
+                        EmptyPanel(appText("No posts yet", LocalAppLanguage.current), appText("New channel posts will appear here.", LocalAppLanguage.current))
                     } else {
                         val posts = remember(postsResult?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
@@ -1346,7 +1370,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
 
 
 @Composable
-private fun CallsPanel(engine: NativeCallEngine) {
+private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage) {
     val state by engine.state.collectAsState()
     val history by engine.history.collectAsState()
     val remoteVideoTrack by engine.remoteVideoTrack.collectAsState()
@@ -1411,7 +1435,7 @@ private fun CallsPanel(engine: NativeCallEngine) {
                         Button(onClick = engine::endCall, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCE454B))) { Text(appText("End call", LocalAppLanguage.current)) }
                     }
                     NativeCallPhase.FAILED -> {
-                        Text(state.error ?: appText("The call could not connect.", LocalAppLanguage.current)), color = MaterialTheme.colorScheme.error)
+                        Text(state.error ?: appText("The call could not connect.", LocalAppLanguage.current), color = MaterialTheme.colorScheme.error)
                         TextButton(onClick = engine::endCall) { Text(appText("Dismiss", LocalAppLanguage.current)) }
                     }
                     NativeCallPhase.ENDED -> Text(state.error ?: appText("Call ended", LocalAppLanguage.current), color = OwlMuted)
@@ -1422,7 +1446,7 @@ private fun CallsPanel(engine: NativeCallEngine) {
         }
         Text(appText("Call history", LocalAppLanguage.current), color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         if (history.isEmpty()) {
-            EmptyPanel("No calls yet", "Your call attempts will appear here on this device.")
+            EmptyPanel(appText("No calls yet", LocalAppLanguage.current), appText("Your call attempts will appear here on this device.", LocalAppLanguage.current))
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 history.forEach { record ->
@@ -1437,7 +1461,7 @@ private fun CallsPanel(engine: NativeCallEngine) {
                                 Text(record.direction + " · " + record.media + " · " + record.outcome,
                                     color = OwlMuted, fontSize = 11.sp)
                             }
-                            Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+                            Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, java.util.Locale.forLanguageTag(appLanguage.code))
                                 .format(java.util.Date(record.endedAt)), color = OwlMuted, fontSize = 10.sp)
                         }
                     }
@@ -1825,7 +1849,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
 private fun ConversationList(result: ApiResult?, openConversation: (String, String) -> Unit) {
     val list = result?.json?.optJSONArray("conversations")
     if (list == null || list.length() == 0) {
-        EmptyPanel("It’s quiet in here", "Your conversations will show up here. Find someone in Contacts to start a chat.")
+        EmptyPanel(appText("It’s quiet in here", LocalAppLanguage.current), appText("Your conversations will show up here. Find someone in Contacts to start a chat.", LocalAppLanguage.current))
         return
     }
     val conversations = remember(result?.raw) {
@@ -1884,8 +1908,8 @@ private fun ConversationRow(item: JSONObject, openConversation: (String, String)
 private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Boolean, api: HangOwlerApi) {
     val user = account?.json?.optJSONObject("user")
     if (user == null) {
-        if (account == null && loading) LoadingPanel("Loading your profile", "Fetching your account details…")
-        else ErrorPanel("Profile unavailable", account?.errorMessage ?: "Sign in to view your profile.", refresh)
+        if (account == null && loading) LoadingPanel(appText("Loading your profile", LocalAppLanguage.current), appText("Fetching your account details…", LocalAppLanguage.current))
+        else ErrorPanel(appText("Profile unavailable", LocalAppLanguage.current), account?.errorMessage ?: appText("Sign in to view your profile.", LocalAppLanguage.current), refresh)
         return
     }
     var displayName by remember(user.toString()) { mutableStateOf(user.optString("displayName")) }
