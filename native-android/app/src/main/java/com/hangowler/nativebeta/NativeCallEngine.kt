@@ -221,10 +221,16 @@ class NativeCallEngine(
                 buildMedia(video); buildPeer()
                 pc?.createOffer(object : SdpObserver {
                     override fun onCreateSuccess(desc: SessionDescription) {
-                        pc?.setLocalDescription(observer(), desc)
-                        sendSignal(JSONObject().put("type", "offer").put("callId", callId)
-                            .put("sdp", desc.description).put("media", if (video) "video" else "audio"))
-                        ringTimeout = scope.launch { delay(45_000); if (_state.value.phase == NativeCallPhase.CALLING) endCall() }
+                        pc?.setLocalDescription(object : SdpObserver {
+                            override fun onSetSuccess() {
+                                sendSignal(JSONObject().put("type", "offer").put("callId", callId)
+                                    .put("sdp", desc.description).put("media", if (video) "video" else "audio"))
+                                ringTimeout = scope.launch { delay(45_000); if (_state.value.phase == NativeCallPhase.CALLING) endCall() }
+                            }
+                            override fun onSetFailure(error: String) { fail(error) }
+                            override fun onCreateSuccess(desc: SessionDescription) {}
+                            override fun onCreateFailure(error: String) {}
+                        }, desc)
                     }
                     override fun onSetSuccess() {}
                     override fun onCreateFailure(error: String) { fail(error) }
