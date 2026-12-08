@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ArrowBack
@@ -437,7 +439,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Surface(color = Color.White, shape = RoundedCornerShape(24.dp),
@@ -545,7 +547,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
         } else error = result.errorMessage
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Privacy", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -670,7 +672,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
         else -> OwlGreen
     }
 
-    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = OwlDeepPurple,
@@ -761,7 +763,7 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StatePanel("Choose your username", "Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private.")
         OutlinedTextField(value = username, onValueChange = { username = it.trim().removePrefix("@"); error = null },
             modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Your username") },
