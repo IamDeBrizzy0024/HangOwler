@@ -1,12 +1,6 @@
 name: Native Android preview
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - native-android-migration
-    paths:
-      - "native-android/**"
-      - ".github/workflows/native-android-preview.yml"
 
 permissions:
   contents: read
