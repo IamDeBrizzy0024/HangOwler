@@ -28,6 +28,18 @@ jobs:
           gradle-version: "8.13"
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+      - name: Verify native APK package identity
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle = Path("native-android/app/build.gradle.kts").read_text()
+          source = Path("native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt").read_text()
+          assert re.search(r'namespace\\s*=\\s*"com\\.hangowler\\.nativebeta"', gradle), "Native namespace must be com.hangowler.nativebeta"
+          assert re.search(r'applicationId\\s*=\\s*"com\\.hangowler\\.nativebeta"', gradle), "Native APK applicationId must be com.hangowler.nativebeta"
+          assert source.startswith("package com.hangowler.nativebeta"), "MainActivity package mismatch"
+          print("Verified native Android package: com.hangowler.nativebeta")
+          PY
       - name: Compile native Android debug APK
         run: gradle -p native-android :app:assembleDebug
       - name: Upload native debug APK
