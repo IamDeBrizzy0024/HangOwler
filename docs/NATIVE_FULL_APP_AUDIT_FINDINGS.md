@@ -52,6 +52,7 @@ The following changes have been committed to this branch since the initial audit
 - Added block-user action to contact search results and unblock management in Settings.
 - Group creation now continues into a username-based member-invite step, with a finish-later option.
 - WebRTC engine now exposes remote/local video tracks and the Calls screen renders both with native SurfaceViewRenderer tiles; this remains unbuilt and untested.
+- Added consent-first location-sharing UI: request permission, approve/decline incoming requests, explicitly publish current location after Android runtime permission, inspect active shares, and stop sharing. Worker-side recipient approval remains the final enforcement.
 - Made sign-in, username setup, Settings and Profile content vertically scrollable on smaller screens.
 - Corrected the API transport comment to reflect the existing Android Keystore-backed encrypted session-cookie persistence; Firebase refresh-token restoration is still outstanding.
 - Changed the Android launcher label from “HangOwler Native” to “HangOwler”.
@@ -72,7 +73,7 @@ No build, automated test, emulator/device run, APK, deployment, merge or release
 2. Complete Contacts and Groups: device contacts with explicit consent, invite flow, group member management and 250-person enforcement.
 3. Add Channels navigation and full native channel lifecycle.
 4. Complete Profile and Settings, including blocks, notification preferences, owl-hoots, ringtone, privacy and account controls.
-5. Implement consent-first location sharing end-to-end.
+5. Build and test the new consent-first location sharing flow, including multiple recipients, declined requests, no approval, permission denial, expired shares and stop-sharing.
 6. Implement native notification registration, delivery, sound/vibration and permission states.
 7. Implement a signed native APK update flow with certificate/package/version verification and failure handling.
 
