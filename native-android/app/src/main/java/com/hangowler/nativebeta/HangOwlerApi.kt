@@ -130,6 +130,8 @@ class HangOwlerApi(
         conversationId: String,
         uri: Uri,
         messageText: String = "",
+        resumeUploadId: String? = null,
+        onSession: (String) -> Unit = {},
         onProgress: (Long, Long) -> Unit = { _, _ -> }
     ): ApiResult = withContext(Dispatchers.IO) {
         try {
@@ -177,19 +179,41 @@ class HangOwlerApi(
                 }
             } ?: return@withContext ApiResult(400, "Cannot open the selected file.", null)
             val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
-            val initialized = request("/api/attachments/uploads", "POST",
-                JSONObject().put("conversationId", conversationId).put("filename", filename)
-                    .put("mimeType", mimeType).put("sizeBytes", size).put("sha256", sha256))
+            val initialized = if (!resumeUploadId.isNullOrBlank()) {
+                request("/api/attachments/uploads/$resumeUploadId")
+            } else {
+                request("/api/attachments/uploads", "POST",
+                    JSONObject().put("conversationId", conversationId).put("filename", filename)
+                        .put("mimeType", mimeType).put("sizeBytes", size).put("sha256", sha256))
+            }
             if (!initialized.isSuccess) return@withContext initialized
-            val init = initialized.json ?: return@withContext ApiResult(502, "Upload initialization response was invalid.", null)
+            val init = initialized.json ?: return@withContext ApiResult(502, "Upload session response was invalid.", null)
             val uploadId = init.optString("uploadId")
             val chunkSize = init.optInt("chunkSizeBytes")
             val totalParts = init.optInt("totalParts")
-            if (uploadId.isBlank() || chunkSize <= 0 || totalParts <= 0) return@withContext ApiResult(502, "Upload initialization response was incomplete.", init)
-            var sent = 0L
+            if (uploadId.isBlank() || chunkSize <= 0 || totalParts <= 0
+                || init.optString("filename") != filename
+                || init.optString("mimeType") != mimeType
+                || init.optLong("sizeBytes") != size
+                || init.optString("status") != "uploading") {
+                return@withContext ApiResult(409, "This saved upload does not match the selected file or is no longer active.", init)
+            }
+            onSession(uploadId)
+            val received = init.optJSONArray("receivedParts")
+            val receivedParts = mutableMapOf<Int, Int>()
+            if (received != null) {
+                for (index in 0 until received.length()) {
+                    val part = received.optJSONObject(index) ?: continue
+                    val number = part.optInt("part_number")
+                    val bytes = part.optInt("size_bytes")
+                    if (number in 1..totalParts && bytes > 0) receivedParts[number] = bytes
+                }
+            }
+            var sent = receivedParts.values.sumOf { it.toLong() }
+            onProgress(sent, size)
             resolver.openInputStream(uri)?.use { input ->
                 for (partNumber in 1..totalParts) {
-                    val partLength = minOf(chunkSize.toLong(), size - sent).toInt()
+                    val partLength = minOf(chunkSize.toLong(), size - (partNumber - 1L) * chunkSize).toInt()
                     val chunk = ByteArray(partLength)
                     var offset = 0
                     while (offset < partLength) {
@@ -203,6 +227,13 @@ class HangOwlerApi(
                         } else {
                             offset += count
                         }
+                    }
+                    if (receivedParts[partNumber] == partLength) {
+                        // Consume the bytes locally to keep the source stream aligned, but do
+                        // not upload a part the server has already acknowledged.
+                        sent += partLength
+                        onProgress(sent, size)
+                        continue
                     }
                     var response: ApiResult? = null
                     var lastFailure: Exception? = null
