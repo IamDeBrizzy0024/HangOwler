@@ -4,7 +4,7 @@ const ApkUpdate = registerPlugin<NativeApkUpdatePlugin>("ApkUpdate");
 export type AvailableApkUpdate = { versionName: string; versionCode: number; url: string; sha256: string };
 const UPDATE_API = "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev/api/app-update";
 const APK_URL = "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev/api/app-update/apk";
-export async function checkNativeApkUpdate(): Promise<AvailableApkUpdate | null> {
+export async function getInstalledNativeVersion(): Promise<{ versionCode: number; versionName: string }> {\n  if (!Capacitor.isNativePlatform()) throw new Error("Native app version is unavailable in this build.");\n  return ApkUpdate.getVersion();\n}\nexport async function checkNativeApkUpdate(): Promise<AvailableApkUpdate | null> {
   if (!Capacitor.isNativePlatform()) return null;
   const installed = await ApkUpdate.getVersion();
   const response = await fetch(UPDATE_API, { cache: "no-store" });
