@@ -1,0 +1,85 @@
+# HangOwler Native — Initial Full-App Audit Findings
+
+**Branch:** `native-android-migration`  
+**Audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
+**Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
+
+## Acceptance rule
+
+Every product area must pass both gates independently:
+1. **Functionality:** real data, backend contract, persistence, authorization, lifecycle, permissions, failure handling and recovery.
+2. **Design:** complete screen and interaction redesign, including hierarchy, spacing, typography, iconography, touch targets, pill controls, motion, accessibility, and loading/empty/error/success/offline states.
+
+A screen that merely renders is not complete. An API method without a user-facing, tested flow is not complete. A visible control without a working action is not complete.
+
+## Initial findings
+
+| Area | Functionality status | Design status | Evidence / blocker |
+|---|---|---|---|
+| Native app shell / navigation | In progress | In progress | Compose shell has five bottom destinations and fade transitions, but no full navigation graph, back-stack/deep-link coverage, or complete route/state inventory is evident in the inspected activity. |
+| Startup / session restoration | Implemented—not tested | In progress | `currentUser()` is requested on launch and the session cookie is encrypted in Android Keystore-backed storage. Firebase refresh-token restoration and lifecycle/network recovery are not demonstrated. |
+| Email signup / sign-in | Implemented—not tested | In progress | Email/password and verification/reset flows exist. Exception paths and real Firebase/Worker integration remain untested. |
+| Google sign-in | Not implemented in native UI | Not started | No Google sign-in action or credential flow exists in `NativeAuthPanel`. |
+| Mandatory username | Implemented—not tested | In progress | Username setup is gated by the Worker response and validates 3–24 alphanumeric/underscore characters. Uniqueness, retry, and Google account onboarding cannot be accepted until end-to-end tests pass. |
+| Chats list / account data | Implemented—not tested | In progress | Account and conversations are loaded, but response contracts and real-account data loading are not tested. |
+| Conversation / messaging | Partial; not tested | In progress | Text send, fetch, read receipt, and call entry points exist. Attachments, emoji, replies, edit/delete, pin, reactions, disappearing messages and conversation options are not exposed as complete native flows; the More control is explicitly disabled. |
+| Calls | Partial; not tested | In progress | WebSocket signaling, WebRTC setup, permission requests, reconnect attempt and ring timeout are present. Remote/local video rendering callbacks are empty; no actual remote video surface is wired. |
+| Global active-call experience | Not implemented | Not started | Call state UI is inside the Calls destination; switching to another tab removes the call controls from view. |
+| Call history | Partial; not tested | In progress | History is stored locally on one device. It is not a verified cross-device/server-backed call log and cannot be treated as authoritative. |
+| Contacts | Partial; not tested | In progress | Username search and start-chat exist. Device-contact matching/invite flow, consent explanation, result refresh and full contacts experience are absent from the inspected UI. |
+| Groups | Partial; not tested | In progress | Group creation exists and sends a 250-member cap. Member invitations, management, leave/report flows and group-specific settings are not surfaced as complete UI. |
+| Channels | Not implemented in UI | Not started | API methods exist, but no Channels destination or native channel screens are present in the inspected app shell. |
+| Profile | Partial; not tested | In progress | Display name, bio and Online/Busy/Idle editing exist. Avatar/photo, complete account details, field validation and persistence behavior remain unverified. |
+| Settings / privacy | Partial; not tested | In progress | Last-seen visibility and sign-out exist. Blocks, notification controls, ringtone/owl-hoots, appearance and full privacy controls are not implemented in the inspected settings screen. |
+| Location sharing | Not implemented in UI | Not started | Consent and location API methods exist, but no native permission + request + approve/decline + publish + stop-sharing flow is surfaced. |
+| Notifications | Not implemented in native app | Not started | No FCM registration/service integration is present in the native Android manifest/source inspected here. Notification delivery, channels, sound and vibration are unverified. |
+| In-app native APK updates | Not implemented in native Compose app | Not started | The inspected native app does not expose a verified signed-update/install/rollback flow. Existing Capacitor update code is not proof of native APK update support. |
+| Offline / recovery / accessibility | Not tested | Not started | No systematic offline, process-death, permission-denied, screen-reader, font-scale, or network-recovery tests have been performed. |
+
+## Priority defects to address
+
+### P0 — Native app cannot be accepted
+1. Implement Google sign-in in the native authentication flow, preserving Firebase UID and mandatory username completion.
+2. Add remote and local video rendering to the call UI; current WebRTC track callbacks are empty.
+3. Keep active-call controls visible across the app, not only while the Calls tab is selected.
+4. Implement and verify reliable Firebase session restoration and authenticated API continuity.
+5. Replace placeholder/incomplete feature surfaces with real native flows or clearly disabled states until implemented.
+
+### P1 — Core product completeness
+1. Complete conversation composer and message actions: attachments, emoji, replies, edit/delete, pin, reactions, disappearing messages and contextual menu.
+2. Complete Contacts and Groups: device contacts with explicit consent, invite flow, group member management and 250-person enforcement.
+3. Add Channels navigation and full native channel lifecycle.
+4. Complete Profile and Settings, including blocks, notification preferences, owl-hoots, ringtone, privacy and account controls.
+5. Implement consent-first location sharing end-to-end.
+6. Implement native notification registration, delivery, sound/vibration and permission states.
+7. Implement a signed native APK update flow with certificate/package/version verification and failure handling.
+
+### P2 — Quality and polish
+1. Redesign every route, screen, dialog, menu, selector and state using one consistent HangOwler Material 3 design system.
+2. Add complete loading, empty, error, success, offline, permission-denied and retry states.
+3. Verify accessibility, touch targets, dynamic font scaling, keyboard/IME behavior, back navigation and lifecycle transitions.
+4. Test on at least two signed-in Android devices for calls, messaging, notifications and real network recovery.
+
+## Design system acceptance
+
+Preserve HangOwler's purple palette and owl identity. Apply a consistent native component system to:
+- App bars, bottom navigation, page headers and content surfaces.
+- Cards, list rows, avatars, badges and empty-state illustrations.
+- Filled/tonal/outlined/text buttons and icon buttons.
+- Pill selectors for presence, tabs, filters and segmented choices.
+- Text fields, validation, helper text, dialogs, sheets, menus and confirmations.
+- Message bubbles, composer, media previews and call controls.
+- Loading skeletons/progress, empty, error, success and offline states.
+- Motion and transitions that respect Android reduced-motion/accessibility preferences.
+
+Do not limit the redesign to headers or shared card styling. Each feature screen must receive a complete layout and interaction review.
+
+## Execution guardrails
+
+- Work only on `native-android-migration`.
+- Do not modify or merge to `main`.
+- Do not change Worker APIs, D1 schema, Firebase project, production data or account identifiers just to simplify the native client.
+- Do not generate a replacement release signing key.
+- Do not claim a test passed unless it was actually run and its result recorded.
+- No build, APK, test run, deployment, merge or release until explicitly authorized by the user.
+- Keep the existing beta as rollback until native acceptance and user approval.
