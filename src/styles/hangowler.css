@@ -2089,3 +2089,16 @@ button:disabled, [aria-disabled="true"] {
 .update-history-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;font-size:13px}
 .update-center .settings-option select{max-width:145px;border:1px solid var(--app-border,rgba(255,255,255,.16));border-radius:12px;padding:9px;background:var(--panel,#211b30);color:inherit}
 @media(max-width:360px){.update-hero{grid-template-columns:46px minmax(0,1fr)}.update-app-mark{width:46px;height:46px}.update-status-pill{grid-column:1/-1;justify-self:start}}
+
+
+/* HangOwler notification center */
+.notification-center{gap:14px}
+.notification-center .settings-card{padding:16px}
+.notification-center .settings-card-heading{margin-bottom:12px}
+.notification-center .settings-card-heading p{line-height:1.5}
+.notification-permission-row,.notification-category-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--app-border,rgba(255,255,255,.1))}
+.notification-permission-row strong,.notification-category-row strong{display:block;font-size:13px;font-weight:750}
+.notification-permission-row small,.notification-category-row small{display:block;margin-top:4px;color:var(--muted,#a7a0b5);font-size:11px;line-height:1.45}
+.notification-category-row .settings-inline-button{flex:0 0 auto;min-width:88px}
+.notification-center .settings-footnote{font-size:11px;line-height:1.55;color:var(--muted,#a7a0b5);padding:0 4px}
+@media(max-width:360px){.notification-category-row{align-items:flex-start;flex-direction:column}.notification-category-row .settings-inline-button{align-self:flex-end}}
