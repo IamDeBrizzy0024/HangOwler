@@ -2,7 +2,7 @@
 
 **Branch:** `native-android-migration`  
 **Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
-**Current implementation head at this update:** `b5416246276f3e6838ff564b72d9234fbb732b69`  
+**Current implementation head at this update:** `c6991aaa2ca4adec2bf54885a4c75c886eb02bd4`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
@@ -74,6 +74,7 @@ The following changes have been committed to this branch since the initial audit
 - Improved native API/Firebase error parsing to extract nested Firebase `error.message` values and translate common authentication codes (duplicate email, invalid credentials, weak password, disabled account, throttling, and disabled email/password provider) into actionable UI messages. Source-only; not runtime-tested.
 - Hardened conversation call setup: it now checks the conversations API response, reports missing/stale participant data instead of silently leaving call actions disabled, and explicitly disables unsupported group calling. Permission-denial feedback is surfaced to the user. Source-only; not runtime-tested.
 - Hardened group-member invitations: username input is capped at 24 characters and validated against the documented username pattern, duplicate submissions are disabled while an invite is in flight, and a failed member-list refresh is surfaced after a successful invitation. Source-only; not runtime-tested.
+- Hardened channel and group mutations (follow/leave, channel invite/post, group create/invite) so thrown request exceptions are shown as recoverable errors and shared busy state is always cleared in `finally`; post-refresh failures are reported separately from successful publication. Source-only; not runtime-tested.
 - Added subtle slide-and-fade transitions between bottom-tab screens and made the initial app frame show loading while the first account check runs.
 - Preserved the encrypted local session after a transient logout network/server failure; it is cleared only after confirmed logout or an unauthorized response.
 
