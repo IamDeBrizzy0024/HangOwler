@@ -167,7 +167,13 @@ class HangOwlerApi(
                 while (true) {
                     val count = input.read(buffer)
                     if (count < 0) break
-                    digest.update(buffer, 0, count)
+                    if (count == 0) {
+                        val single = input.read()
+                        if (single < 0) break
+                        digest.update(single.toByte())
+                    } else {
+                        digest.update(buffer, 0, count)
+                    }
                 }
             } ?: return@withContext ApiResult(400, "Cannot open the selected file.", null)
             val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
@@ -189,7 +195,14 @@ class HangOwlerApi(
                     while (offset < partLength) {
                         val count = input.read(chunk, offset, partLength - offset)
                         if (count < 0) return@withContext ApiResult(400, "The selected file changed or ended during upload.", JSONObject().put("uploadId", uploadId))
-                        offset += count
+                        if (count == 0) {
+                            val single = input.read()
+                            if (single < 0) return@withContext ApiResult(400, "The selected file changed or ended during upload.", JSONObject().put("uploadId", uploadId))
+                            chunk[offset] = single.toByte()
+                            offset += 1
+                        } else {
+                            offset += count
+                        }
                     }
                     val connection = (URL("$baseUrl/api/attachments/uploads/$uploadId/parts/$partNumber").openConnection() as HttpURLConnection).apply {
                         requestMethod = "PUT"
