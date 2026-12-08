@@ -898,55 +898,99 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
 @Composable
 private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
     var lastSeenVisible by remember { mutableStateOf(true) }
-    var loaded by remember { mutableStateOf(false) }
+    var privacyLoading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
     var blocksResult by remember { mutableStateOf<ApiResult?>(null) }
+    var blockLoading by remember { mutableStateOf(true) }
     var blockError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
+    val loadPrivacy: () -> Unit = {
+        scope.launch {
+            privacyLoading = true
+            error = null
+            val result = api.privacySettings()
+            if (result.isSuccess) {
+                lastSeenVisible = result.json?.optString("lastSeen") != "nobody"
+            } else {
+                error = result.errorMessage.ifBlank { "Privacy settings couldn't load." }
+            }
+            privacyLoading = false
+        }
+    }
+    val loadBlockedUsers: () -> Unit = {
+        scope.launch {
+            blockLoading = true
+            blockError = null
+            val result = api.blockedUsers()
+            blocksResult = result
+            if (!result.isSuccess) blockError = result.errorMessage.ifBlank { "Blocked users couldn't load." }
+            blockLoading = false
+        }
+    }
+
     LaunchedEffect(Unit) {
-        val result = api.privacySettings()
-        if (result.isSuccess) {
-            lastSeenVisible = result.json?.optString("lastSeen") != "nobody"
-            loaded = true
-        } else error = result.errorMessage
-        blocksResult = api.blockedUsers()
+        loadPrivacy()
+        loadBlockedUsers()
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Privacy", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text("Choose who can see your last-seen activity.", color = OwlMuted, fontSize = 13.sp)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Show last seen", color = OwlInk, fontWeight = FontWeight.SemiBold)
-                        Text(if (lastSeenVisible) "Visible to everyone" else "Hidden from everyone", color = OwlMuted, fontSize = 12.sp)
+                Text("Control the activity information other people can see.", color = OwlMuted, fontSize = 13.sp)
+                when {
+                    privacyLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = OwlPurple, strokeWidth = 2.dp)
+                        Text("Loading privacy settings…", color = OwlMuted, fontSize = 12.sp)
                     }
-                    Switch(checked = lastSeenVisible, enabled = loaded && !busy, onCheckedChange = { next ->
-                        scope.launch {
-                            busy = true; error = null; info = null
-                            val saved = api.setLastSeenVisibility(next)
-                            if (saved.isSuccess) { lastSeenVisible = next; info = "Privacy setting saved." }
-                            else error = saved.errorMessage
-                            busy = false
+                    error != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(error.orEmpty(), color = Color(0xFFB94B43), fontSize = 12.sp)
+                        TextButton(onClick = loadPrivacy) { Text("Try again", color = OwlPurple) }
+                    }
+                    else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Show last seen", color = OwlInk, fontWeight = FontWeight.SemiBold)
+                            Text(if (lastSeenVisible) "Visible to everyone" else "Hidden from everyone", color = OwlMuted, fontSize = 12.sp)
                         }
-                    })
+                        Switch(checked = lastSeenVisible, enabled = !busy, onCheckedChange = { next ->
+                            scope.launch {
+                                busy = true
+                                error = null
+                                info = null
+                                val saved = api.setLastSeenVisibility(next)
+                                if (saved.isSuccess) {
+                                    lastSeenVisible = next
+                                    info = "Privacy setting saved."
+                                } else {
+                                    error = saved.errorMessage.ifBlank { "Your privacy setting couldn't be saved." }
+                                }
+                                busy = false
+                            }
+                        })
+                    }
                 }
+                if (busy) Text("Saving…", color = OwlMuted, fontSize = 11.sp)
+                info?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
+                if (error != null && !privacyLoading) Text(error.orEmpty(), color = Color(0xFFB94B43), fontSize = 12.sp)
             }
         }
-        error?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
-        info?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
         Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Blocked users", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text("People you block cannot contact you through HangOwler.", color = OwlMuted, fontSize = 12.sp)
                 val blocked = blocksResult?.json?.optJSONArray("blocks")
                 when {
-                    blocksResult == null -> CircularProgressIndicator(modifier = Modifier.size(20.dp), color = OwlPurple)
-                    blocksResult?.isSuccess != true -> Text(blocksResult?.errorMessage ?: "Blocked users could not load.", color = Color(0xFFB94B43), fontSize = 12.sp)
+                    blockLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = OwlPurple, strokeWidth = 2.dp)
+                        Text("Loading blocked users…", color = OwlMuted, fontSize = 12.sp)
+                    }
+                    blocksResult?.isSuccess != true -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(blockError ?: "Blocked users couldn't load.", color = Color(0xFFB94B43), fontSize = 12.sp)
+                        TextButton(onClick = loadBlockedUsers) { Text("Try again", color = OwlPurple) }
+                    }
                     blocked == null || blocked.length() == 0 -> Text("You haven't blocked anyone.", color = OwlMuted, fontSize = 13.sp)
                     else -> {
                         for (index in 0 until blocked.length()) {
@@ -967,8 +1011,8 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
                                             busy = true
                                             blockError = null
                                             val removed = api.unblockUser(personId)
-                                            if (removed.isSuccess) blocksResult = api.blockedUsers()
-                                            else blockError = removed.errorMessage
+                                            if (removed.isSuccess) loadBlockedUsers()
+                                            else blockError = removed.errorMessage.ifBlank { "This user couldn't be unblocked." }
                                             busy = false
                                         }
                                     }
@@ -977,6 +1021,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
                         }
                     }
                 }
+                if (busy) Text("Updating…", color = OwlMuted, fontSize = 11.sp)
                 blockError?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
             }
         }
@@ -987,16 +1032,24 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
                 OutlinedButton(onClick = {
                     scope.launch {
                         busy = true
+                        error = null
                         val signedOut = api.logout()
                         busy = false
-                        if (signedOut.isSuccess) onSignedOut() else error = signedOut.errorMessage
+                        if (signedOut.isSuccess) onSignedOut()
+                        else error = signedOut.errorMessage.ifBlank { "Sign out failed. Please try again." }
                     }
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
                     Text(if (busy) "Please wait…" else "Sign out", color = OwlPurple)
                 }
+                error?.takeIf { !privacyLoading }?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
             }
         }
-        Text("Notification sounds, owl-hoots, appearance and app-update controls still need their Android integrations.", color = OwlMuted, fontSize = 12.sp, lineHeight = 18.sp)
+        Surface(color = Color(0xFFF7F4FC), shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("More settings are on the way", color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text("Sound and owl-hoot alerts, appearance options and in-app updates aren't available in this native build yet. We'll show them here only when they're ready to use.", color = OwlMuted, fontSize = 12.sp, lineHeight = 18.sp)
+            }
+        }
     }
 }
 
