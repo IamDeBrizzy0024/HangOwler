@@ -262,6 +262,10 @@ private fun appText(key: String, language: AppLanguage): String {
             "Attachments must be 1 MB or smaller." to "附件大小必须不超过 1 MB。",
             "Could not open this file." to "无法打开此文件。",
             "Could not attach this file." to "无法附加此文件。",
+            "Disappearing messages updated:" to "阅后即焚消息设置已更新：",
+            "Message action failed. Try again." to "消息操作失败。请重试。",
+            "Mark as read failed. Try again." to "标记为已读失败。请重试。",
+            "Clear read status failed. Try again." to "清除已读状态失败。请重试。",
         )
         AppLanguage.ChineseTraditionalTaiwan -> mapOf(
             "Chats" to "聊天", "Calls" to "通話", "Contacts" to "聯絡人", "Settings" to "設定", "Profile" to "個人資料",
@@ -390,6 +394,10 @@ private fun appText(key: String, language: AppLanguage): String {
             "Attachments must be 1 MB or smaller." to "附件大小必須為 1 MB 或以下。",
             "Could not open this file." to "無法開啟此檔案。",
             "Could not attach this file." to "無法附加此檔案。",
+            "Disappearing messages updated:" to "自動消失訊息設定已更新：",
+            "Message action failed. Try again." to "訊息操作失敗。請再試一次。",
+            "Mark as read failed. Try again." to "標示為已讀失敗。請再試一次。",
+            "Clear read status failed. Try again." to "清除已讀狀態失敗。請再試一次。",
         )
         AppLanguage.Korean -> mapOf(
             "Chats" to "채팅", "Calls" to "통화", "Contacts" to "연락처", "Settings" to "설정", "Profile" to "프로필",
@@ -518,6 +526,10 @@ private fun appText(key: String, language: AppLanguage): String {
             "Attachments must be 1 MB or smaller." to "첨부 파일은 1MB 이하여야 합니다.",
             "Could not open this file." to "이 파일을 열 수 없습니다.",
             "Could not attach this file." to "이 파일을 첨부할 수 없습니다.",
+            "Disappearing messages updated:" to "사라지는 메시지 설정이 업데이트되었습니다:",
+            "Message action failed. Try again." to "메시지 작업에 실패했습니다. 다시 시도하세요.",
+            "Mark as read failed. Try again." to "읽음으로 표시하지 못했습니다. 다시 시도하세요.",
+            "Clear read status failed. Try again." to "읽음 상태를 지우지 못했습니다. 다시 시도하세요.",
         )
         AppLanguage.Japanese -> mapOf(
             "Chats" to "チャット", "Calls" to "通話", "Contacts" to "連絡先", "Settings" to "設定", "Profile" to "プロフィール",
@@ -856,6 +868,10 @@ private fun appText(key: String, language: AppLanguage): String {
         "Attachments must be 1 MB or smaller." to listOf("Attachments must be 1 MB or smaller.", "Viambatisho lazima viwe na ukubwa wa MB 1 au chini.", "Les pièces jointes doivent faire 1 Mo maximum.", "يجب ألا يتجاوز حجم المرفقات 1 ميغابايت.", "Os anexos têm de ter 1 MB ou menos.", "Los archivos adjuntos deben ocupar 1 MB o menos.", "附件大小必须不超过 1 MB。", "附件大小必須為 1 MB 或以下。", "첨부 파일은 1MB 이하여야 합니다.", "添付ファイルは1 MB以下である必要があります。"),
         "Could not open this file." to listOf("Could not open this file.", "Faili hili halikuweza kufunguliwa.", "Impossible d’ouvrir ce fichier.", "تعذر فتح هذا الملف.", "Não foi possível abrir este ficheiro.", "No se pudo abrir este archivo.", "无法打开此文件。", "無法開啟此檔案。", "이 파일을 열 수 없습니다.", "このファイルを開けませんでした。"),
         "Could not attach this file." to listOf("Could not attach this file.", "Faili hili halikuweza kuambatishwa.", "Impossible de joindre ce fichier.", "تعذر إرفاق هذا الملف.", "Não foi possível anexar este ficheiro.", "No se pudo adjuntar este archivo.", "无法附加此文件。", "無法附加此檔案。", "이 파일을 첨부할 수 없습니다.", "このファイルを添付できませんでした。"),
+        "Disappearing messages updated:" to listOf("Disappearing messages updated:", "Mipangilio ya ujumbe unaopotea imesasishwa:", "Les messages éphémères ont été mis à jour :", "تم تحديث إعدادات الرسائل المختفية:", "As mensagens temporárias foram atualizadas:", "Se actualizó la configuración de mensajes temporales:", "阅后即焚消息设置已更新：", "自動消失訊息設定已更新：", "사라지는 메시지 설정이 업데이트되었습니다:", "消えるメッセージの設定を更新しました："),
+        "Message action failed. Try again." to listOf("Message action failed. Try again.", "Kitendo cha ujumbe kimeshindwa. Jaribu tena.", "L’action sur le message a échoué. Réessayez.", "تعذر تنفيذ الإجراء على الرسالة. حاول مرة أخرى.", "A ação da mensagem falhou. Tenta novamente.", "La acción del mensaje ha fallado. Inténtalo de nuevo.", "消息操作失败。请重试。", "訊息操作失敗。請再試一次。", "메시지 작업에 실패했습니다. 다시 시도하세요.", "メッセージ操作に失敗しました。もう一度お試しください。"),
+        "Mark as read failed. Try again." to listOf("Mark as read failed. Try again.", "Imeshindikana kuweka alama kuwa imesomwa. Jaribu tena.", "Impossible de marquer comme lu. Réessayez.", "تعذر تحديد الرسالة كمقروءة. حاول مرة أخرى.", "Não foi possível marcar como lida. Tenta novamente.", "No se pudo marcar como leído. Inténtalo de nuevo.", "标记为已读失败。请重试。", "標示為已讀失敗。請再試一次。", "읽음으로 표시하지 못했습니다. 다시 시도하세요.", "既読にできませんでした。もう一度お試しください。"),
+        "Clear read status failed. Try again." to listOf("Clear read status failed. Try again.", "Imeshindikana kuondoa hali ya kusomwa. Jaribu tena.", "Impossible d’effacer l’état de lecture. Réessayez.", "تعذر مسح حالة القراءة. حاول مرة أخرى.", "Não foi possível limpar o estado de leitura. Tenta novamente.", "No se pudo borrar el estado de lectura. Inténtalo de nuevo.", "清除已读状态失败。请重试。", "清除已讀狀態失敗。請再試一次。", "읽음 상태를 지우지 못했습니다. 다시 시도하세요.", "既読状態を解除できませんでした。もう一度お試しください。"),
 
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
@@ -2370,7 +2386,7 @@ private fun ConversationDetail(
                                 conversationMenuExpanded = false
                                 scope.launch {
                                     val marked = api.markConversationRead(conversationId)
-                                    if (!marked.isSuccess) sendError = marked.errorMessage
+                                    if (!marked.isSuccess) sendError = marked.errorMessage.ifBlank { appText("Mark as read failed. Try again.", LocalAppLanguage.current) }
                                 }
                             }
                         )
@@ -2380,7 +2396,7 @@ private fun ConversationDetail(
                                 conversationMenuExpanded = false
                                 scope.launch {
                                     val cleared = api.clearConversationRead(conversationId)
-                                    if (!cleared.isSuccess) sendError = cleared.errorMessage
+                                    if (!cleared.isSuccess) sendError = cleared.errorMessage.ifBlank { appText("Clear read status failed. Try again.", LocalAppLanguage.current) }
                                 }
                             }
                         )
@@ -2495,7 +2511,7 @@ private fun ConversationDetail(
                                             messageMenuExpanded = false
                                             scope.launch {
                                                 val changed = api.reactToMessage(conversationId, message.optString("id"), "👍")
-                                                if (changed.isSuccess) loadMessages() else sendError = changed.errorMessage
+                                                if (changed.isSuccess) loadMessages() else sendError = changed.errorMessage.ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
                                             }
                                             selectedMessage = null
                                         }
@@ -2617,7 +2633,7 @@ private fun ConversationDetail(
                                     replyToMessageId = null
                                     replyToText = null
                                     loadMessages()
-                                } else sendError = sent.errorMessage
+                                } else sendError = sent.errorMessage.ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
                                 sending = false
                             }
                         },
@@ -2764,8 +2780,8 @@ private fun ConversationDetail(
                                 showDisappearingDialog = false
                                 scope.launch {
                                     val changed = api.setDisappearingMessages(conversationId, seconds)
-                                    if (!changed.isSuccess) sendError = changed.errorMessage
-                                    else sendError = "Disappearing messages updated: $label"
+                                    if (!changed.isSuccess) sendError = changed.errorMessage.ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
+                                    else sendError = appText("Disappearing messages updated:", LocalAppLanguage.current) + " " + appText(label, LocalAppLanguage.current)
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
