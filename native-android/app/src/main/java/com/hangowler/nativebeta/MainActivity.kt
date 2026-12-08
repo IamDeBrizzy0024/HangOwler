@@ -250,6 +250,7 @@ private fun HangOwlerNativeApp() {
                         openConversation = { id, title -> openedConversation = id to title },
                         closeConversation = { openedConversation = null },
                         channelsOpen = channelsOpen,
+                        openChannels = { channelsOpen = true },
                         closeChannels = { channelsOpen = false },
                         api = api,
                         callEngine = callEngine
@@ -272,6 +273,7 @@ private fun NativePage(
     openConversation: (String, String) -> Unit,
     closeConversation: () -> Unit,
     channelsOpen: Boolean,
+    openChannels: () -> Unit,
     closeChannels: () -> Unit,
     api: HangOwlerApi,
     callEngine: NativeCallEngine
@@ -327,7 +329,7 @@ private fun NativePage(
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilledTonalButton(
-                                onClick = { (context as? android.app.Activity)?.let { /* handled by app-level state callback below */ } },
+                                onClick = openChannels,
                                 enabled = true,
                                 shape = CircleShape,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
