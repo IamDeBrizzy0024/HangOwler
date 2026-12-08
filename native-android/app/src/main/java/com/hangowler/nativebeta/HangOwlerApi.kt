@@ -192,8 +192,12 @@ class HangOwlerApi(
 
     suspend fun logout(): ApiResult {
         val result = request("/api/auth/logout", "POST", JSONObject())
-        sessionCookie = null
-        SessionVault.clear(appContext)
+        // Keep the local session if logout failed due to a transient network/server error.
+        // Clear it only when the server confirms logout or says the session is already invalid.
+        if (result.isSuccess || result.isUnauthorized) {
+            sessionCookie = null
+            SessionVault.clear(appContext)
+        }
         return result
     }
 
