@@ -99,6 +99,7 @@ private enum class Destination(val label: String) {
 private fun HangOwlerNativeApp() {
     var selected by remember { mutableStateOf(Destination.Chats) }
     var openedConversation by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var channelsOpen by remember { mutableStateOf(false) }
     val appContext = LocalContext.current
     val api = remember(appContext) { HangOwlerApi(appContext) }
     var account by remember { mutableStateOf<ApiResult?>(null) }
@@ -248,6 +249,8 @@ private fun HangOwlerNativeApp() {
                         openedConversation = openedConversation,
                         openConversation = { id, title -> openedConversation = id to title },
                         closeConversation = { openedConversation = null },
+                        channelsOpen = channelsOpen,
+                        closeChannels = { channelsOpen = false },
                         api = api,
                         callEngine = callEngine
                     )
@@ -268,6 +271,8 @@ private fun NativePage(
     openedConversation: Pair<String, String>?,
     openConversation: (String, String) -> Unit,
     closeConversation: () -> Unit,
+    channelsOpen: Boolean,
+    closeChannels: () -> Unit,
     api: HangOwlerApi,
     callEngine: NativeCallEngine
 ) {
@@ -317,13 +322,25 @@ private fun NativePage(
                     Text("Stay close. Hang together.", color = OwlMuted, fontSize = 11.sp)
                 }
                 if (destination == Destination.Chats) {
-                    FilledTonalButton(
-                        onClick = refresh,
-                        enabled = !loading,
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Text(if (loading) "Syncing…" else "Refresh", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    if (channelsOpen) {
+                        TextButton(onClick = closeChannels) { Text("Back to chats", color = OwlPurple, fontSize = 12.sp) }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilledTonalButton(
+                                onClick = { (context as? android.app.Activity)?.let { /* handled by app-level state callback below */ } },
+                                enabled = true,
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            ) { Text("Channels", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                            FilledTonalButton(
+                                onClick = refresh,
+                                enabled = !loading,
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Text(if (loading) "Syncing…" else "Refresh", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                     }
                 }
             }
@@ -335,10 +352,10 @@ private fun NativePage(
                 border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)
             ) {
                 Column(Modifier.padding(horizontal = 18.dp, vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(destination.label, color = OwlInk, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
+                    Text(if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label, color = OwlInk, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
                     Text(
                         when (destination) {
-                            Destination.Chats -> "Your conversations, all in one place"
+                            Destination.Chats -> if (channelsOpen) "Discover and follow HangOwler channels" else "Your conversations, all in one place"
                             Destination.Calls -> "Your calls and recent activity"
                             Destination.Contacts -> "Find people and start connecting"
                             Destination.Settings -> "Make HangOwler feel like yours"
@@ -353,6 +370,10 @@ private fun NativePage(
 
         when (destination) {
             Destination.Chats -> {
+                if (channelsOpen) {
+                    ChannelsPanel(api, closeChannels)
+                    return@Column
+                }
                 when {
                     account == null && loading -> LoadingPanel("Getting things ready", "Connecting securely to your account…")
                     account == null -> ErrorPanel("Couldn’t load your account", loadError ?: "Check your connection and try again.", refresh)
