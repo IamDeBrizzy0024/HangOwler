@@ -2826,6 +2826,27 @@ private fun ConversationDetail(
                                     onDismissRequest = { messageMenuExpanded = false; selectedMessage = null }
                                 ) {
                                     DropdownMenuItem(
+                                        text = { Text("Copy text") },
+                                        onClick = {
+                                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("HangOwler message", bubbleText))
+                                            messageMenuExpanded = false
+                                            selectedMessage = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Share…") },
+                                        onClick = {
+                                            val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(android.content.Intent.EXTRA_TEXT, bubbleText)
+                                            }
+                                            context.startActivity(android.content.Intent.createChooser(shareIntent, "Share message"))
+                                            messageMenuExpanded = false
+                                            selectedMessage = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
                                         text = { Text(appText("Reply", LocalAppLanguage.current)) },
                                         onClick = {
                                             replyToMessageId = message.optString("id")
