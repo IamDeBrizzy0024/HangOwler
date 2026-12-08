@@ -739,7 +739,7 @@ private fun appText(key: String, language: AppLanguage): String {
         "New to HangOwler? Create account" to listOf("New to HangOwler? Create account", "Mgeni HangOwler? Fungua akaunti", "Nouveau sur HangOwler ? Créez un compte", "جديد على HangOwler؟ أنشئ حسابًا", "Novo no HangOwler? Cria uma conta", "¿Nuevo en HangOwler? Crea una cuenta", "刚加入 HangOwler？创建账户", "初次使用 HangOwler？建立帳戶", "HangOwler가 처음이신가요? 계정 만들기", "HangOwlerは初めてですか？アカウントを作成"),
         "Visible to everyone" to listOf("Visible to everyone", "Inaonekana kwa wote", "Visible par tout le monde", "مرئي للجميع", "Visível para todos", "Visible para todos", "所有人可见", "所有人都能看到", "모두에게 표시", "全員に公開"),
         "Hidden from everyone" to listOf("Hidden from everyone", "Imefichwa kwa wote", "Masqué pour tout le monde", "مخفي عن الجميع", "Oculto para todos", "Oculto para todos", "对所有人隐藏", "對所有人隱藏", "모두에게 숨김", "全員に非公開"),
-        "Blocked users couldn't load." to listOf("Blocked users couldn't load.", "Watumiaji waliozuiwa hawakuweza kupakiwa.", "Impossible de charger les utilisateurs bloqués.", "تعذر تحميل المستخدمين المحظورين.", "Não foi possível carregar os utilizadores bloqueados.", "No se pudieron cargar los usuarios bloqueados.", "无法加载已屏蔽用户。", "無法載入已封鎖的使用者。", "차단된 사용자를 불러오지 못했습니다.", "ブロックしたユーザーを読み込めませんでした。"),
+        appText("Blocked users couldn't load.", LocalAppLanguage.current) to listOf(appText("Blocked users couldn't load.", LocalAppLanguage.current), "Watumiaji waliozuiwa hawakuweza kupakiwa.", "Impossible de charger les utilisateurs bloqués.", "تعذر تحميل المستخدمين المحظورين.", "Não foi possível carregar os utilizadores bloqueados.", "No se pudieron cargar los usuarios bloqueados.", "无法加载已屏蔽用户。", "無法載入已封鎖的使用者。", "차단된 사용자를 불러오지 못했습니다.", "ブロックしたユーザーを読み込めませんでした。"),
         "HangOwler member" to listOf("HangOwler member", "Mwanachama wa HangOwler", "Membre HangOwler", "عضو في HangOwler", "Membro do HangOwler", "Miembro de HangOwler", "HangOwler 成员", "HangOwler 成員", "HangOwler 회원", "HangOwlerメンバー"),
         "Save changes" to listOf("Save changes", "Hifadhi mabadiliko", "Enregistrer les modifications", "حفظ التغييرات", "Guardar alterações", "Guardar cambios", "保存更改", "儲存變更", "변경사항 저장", "変更を保存"),
         "Refreshing…" to listOf("Refreshing…", "Inasasisha…", "Actualisation…", "جارٍ التحديث…", "A atualizar…", "Actualizando…", "正在刷新…", "正在重新整理…", "새로고침 중…", "更新中…"),
@@ -776,6 +776,16 @@ private fun appText(key: String, language: AppLanguage): String {
         "Request declined." to listOf("Request declined.", "Ombi limekataliwa.", "Demande refusée.", "تم رفض الطلب.", "Pedido recusado.", "Solicitud rechazada.", "请求已拒绝。", "請求已拒絕。", "요청이 거부되었습니다.", "リクエストは拒否されました。"),
         "Approved. Their location will appear here if they choose to share." to listOf("Approved. Their location will appear here if they choose to share.", "Imeidhinishwa. Eneo lao litaonekana hapa wakichagua kulishiriki.", "Approuvé. Sa position apparaîtra ici si cette personne choisit de la partager.", "تمت الموافقة. سيظهر موقعهم هنا إذا اختاروا مشاركته.", "Aprovado. A localização dessa pessoa aparecerá aqui se ela optar por partilhá-la.", "Aprobado. Su ubicación aparecerá aquí si decide compartirla.", "已批准。如果对方选择共享，位置将显示在这里。", "已核准。如果對方選擇分享，位置就會顯示在這裡。", "승인되었습니다. 상대방이 공유하기로 선택하면 위치가 여기에 표시됩니다.", "承認されました。相手が共有を選択すると、ここに位置情報が表示されます。"),
         "Location sharing stopped." to listOf("Location sharing stopped.", "Kushiriki eneo kumesimamishwa.", "Le partage de position a été arrêté.", "تم إيقاف مشاركة الموقع.", "A partilha de localização foi interrompida.", "Se detuvo el uso compartido de la ubicación.", "位置共享已停止。", "位置分享已停止。", "위치 공유가 중지되었습니다.", "位置情報の共有を停止しました。"),
+,
+        "Couldn't follow this channel. Check your connection and try again." to listOf("Couldn't follow this channel. Check your connection and try again.", "Imeshindikana kufuata chaneli hii. Angalia muunganisho kisha ujaribu tena.", "Impossible de suivre cette chaîne. Vérifiez votre connexion et réessayez.", "تعذرت متابعة هذه القناة. تحقق من اتصالك وحاول مرة أخرى.", "Não foi possível seguir este canal. Verifica a ligação e tenta novamente.", "No se pudo seguir este canal. Comprueba tu conexión e inténtalo de nuevo.", "无法关注此频道。请检查网络连接后重试。", "無法追蹤此頻道。請檢查網路連線後再試一次。", "이 채널을 팔로우하지 못했습니다. 연결을 확인하고 다시 시도하세요.", "このチャンネルをフォローできませんでした。接続を確認して、もう一度お試しください。"),
+        "Couldn't leave this channel. Check your connection and try again." to listOf("Couldn't leave this channel. Check your connection and try again.", "Imeshindikana kuondoka kwenye chaneli hii. Angalia muunganisho kisha ujaribu tena.", "Impossible de quitter cette chaîne. Vérifiez votre connexion et réessayez.", "تعذر مغادرة هذه القناة. تحقق من اتصالك وحاول مرة أخرى.", "Não foi possível sair deste canal. Verifica a ligação e tenta novamente.", "No se pudo salir de este canal. Comprueba tu conexión e inténtalo de nuevo.", "无法退出此频道。请检查网络连接后重试。", "無法離開此頻道。請檢查網路連線後再試一次。", "이 채널에서 나가지 못했습니다. 연결을 확인하고 다시 시도하세요.", "このチャンネルから退出できませんでした。接続を確認して、もう一度お試しください。"),
+        "Couldn't send the channel invitation. Try again." to listOf("Couldn't send the channel invitation. Try again.", "Imeshindikana kutuma mwaliko wa chaneli. Jaribu tena.", "Impossible d’envoyer l’invitation à la chaîne. Réessayez.", "تعذر إرسال دعوة القناة. حاول مرة أخرى.", "Não foi possível enviar o convite do canal. Tenta novamente.", "No se pudo enviar la invitación al canal. Inténtalo de nuevo.", "无法发送频道邀请。请重试。", "無法傳送頻道邀請。請再試一次。", "채널 초대를 보내지 못했습니다. 다시 시도하세요.", "チャンネルへの招待を送信できませんでした。もう一度お試しください。"),
+        "Post was published, but the feed couldn't refresh." to listOf("Post was published, but the feed couldn't refresh.", "Chapisho limechapishwa, lakini mpasho haukuweza kuonyeshwa upya.", "La publication a été publiée, mais le fil n’a pas pu être actualisé.", "تم نشر المنشور، لكن تعذر تحديث الخلاصة.", "A publicação foi publicada, mas não foi possível atualizar o feed.", "La publicación se publicó, pero no se pudo actualizar el feed.", "帖子已发布，但无法刷新动态。", "貼文已發布，但無法重新整理動態。", "게시물이 게시되었지만 피드를 새로 고치지 못했습니다.", "投稿は公開されましたが、フィードを更新できませんでした。"),
+        "Couldn't publish the post. Check your connection and try again." to listOf("Couldn't publish the post. Check your connection and try again.", "Imeshindikana kuchapisha chapisho. Angalia muunganisho kisha ujaribu tena.", "Impossible de publier la publication. Vérifiez votre connexion et réessayez.", "تعذر نشر المنشور. تحقق من اتصالك وحاول مرة أخرى.", "Não foi possível publicar a mensagem. Verifica a ligação e tenta novamente.", "No se pudo publicar la publicación. Comprueba tu conexión e inténtalo de nuevo.", "无法发布帖子。请检查网络连接后重试。", "無法發布貼文。請檢查網路連線後再試一次。", "게시물을 게시하지 못했습니다. 연결을 확인하고 다시 시도하세요.", "投稿を公開できませんでした。接続を確認して、もう一度お試しください。"),
+        "Blocked users couldn't load." to listOf("Blocked users couldn't load.", "Watumiaji waliozuiwa hawakuweza kupakiwa.", "Impossible de charger les utilisateurs bloqués.", "تعذر تحميل المستخدمين المحظورين.", "Não foi possível carregar os utilizadores bloqueados.", "No se pudieron cargar los usuarios bloqueados.", "无法加载已屏蔽用户。", "無法載入已封鎖的使用者。", "차단된 사용자를 불러오지 못했습니다.", "ブロックしたユーザーを読み込めませんでした。"),
+        "This user couldn't be unblocked." to listOf("This user couldn't be unblocked.", "Mtumiaji huyu hakuweza kuondolewa kwenye orodha ya waliozuiwa.", "Impossible de débloquer cet utilisateur.", "تعذر إلغاء حظر هذا المستخدم.", "Não foi possível desbloquear este utilizador.", "No se pudo desbloquear a este usuario.", "无法取消屏蔽此用户。", "無法解除封鎖此使用者。", "이 사용자의 차단을 해제하지 못했습니다.", "このユーザーのブロックを解除できませんでした。"),
+        "Couldn't create the group. Check your connection and try again." to listOf("Couldn't create the group. Check your connection and try again.", "Imeshindikana kuunda kikundi. Angalia muunganisho kisha ujaribu tena.", "Impossible de créer le groupe. Vérifiez votre connexion et réessayez.", "تعذر إنشاء المجموعة. تحقق من اتصالك وحاول مرة أخرى.", "Não foi possível criar o grupo. Verifica a ligação e tenta novamente.", "No se pudo crear el grupo. Comprueba tu conexión e inténtalo de nuevo.", "无法创建群组。请检查网络连接后重试。", "無法建立群組。請檢查網路連線後再試一次。", "그룹을 만들지 못했습니다. 연결을 확인하고 다시 시도하세요.", "グループを作成できませんでした。接続を確認して、もう一度お試しください。"),
+        "Couldn't invite this member. Try again." to listOf("Couldn't invite this member. Try again.", "Imeshindikana kumwalika mwanachama huyu. Jaribu tena.", "Impossible d’inviter ce membre. Réessayez.", "تعذرت دعوة هذا العضو. حاول مرة أخرى.", "Não foi possível convidar este membro. Tenta novamente.", "No se pudo invitar a este miembro. Inténtalo de nuevo.", "无法邀请此成员。请重试。", "無法邀請此成員。請再試一次。", "이 회원을 초대하지 못했습니다. 다시 시도하세요.", "このメンバーを招待できませんでした。もう一度お試しください。"),
 
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
@@ -1177,7 +1187,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                                          val followed = api.subscribeChannel(id)
                                                          if (followed.isSuccess) reloadChannels() else actionError = followed.errorMessage
                                                      } catch (failure: Exception) {
-                                                         actionError = failure.message ?: "Couldn't follow this channel. Check your connection and try again."
+                                                         actionError = failure.message ?: appText("Couldn't follow this channel. Check your connection and try again.", LocalAppLanguage.current)
                                                      } finally { busy = false }
                                                 }
                                             }) { Text(if (invited) appText("Accept invite", LocalAppLanguage.current) else appText("Follow", LocalAppLanguage.current), color = OwlPurple) }
@@ -1213,7 +1223,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                  val left = api.unsubscribeChannel(channelId)
                                  if (left.isSuccess) { selectedChannel = null; reloadChannels() } else actionError = left.errorMessage
                              } catch (failure: Exception) {
-                                 actionError = failure.message ?: "Couldn't leave this channel. Check your connection and try again."
+                                 actionError = failure.message ?: appText("Couldn't leave this channel. Check your connection and try again.", LocalAppLanguage.current)
                              } finally { busy = false }
                         }
                     }) { Text(appText("Leave", LocalAppLanguage.current), color = OwlPurple) }
@@ -1236,7 +1246,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                      val invited = api.inviteToChannel(channelId, inviteUsername.trim())
                                      if (invited.isSuccess) inviteUsername = "" else actionError = invited.errorMessage
                                  } catch (failure: Exception) {
-                                     actionError = failure.message ?: "Couldn't send the channel invitation. Try again."
+                                     actionError = failure.message ?: appText("Couldn't send the channel invitation. Try again.", LocalAppLanguage.current)
                                  } finally { busy = false }
                             }
                         }) { Text(appText("Invite", LocalAppLanguage.current), color = OwlPurple) }
@@ -1259,10 +1269,10 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                              if (posted.isSuccess) {
                                  postDraft = ""
                                  postsResult = api.channelPosts(channelId)
-                                 if (postsResult?.isSuccess != true) actionError = postsResult?.errorMessage ?: "Post was published, but the feed couldn't refresh."
+                                 if (postsResult?.isSuccess != true) actionError = postsResult?.errorMessage ?: appText("Post was published, but the feed couldn't refresh.", LocalAppLanguage.current)
                              } else actionError = posted.errorMessage
                          } catch (failure: Exception) {
-                             actionError = failure.message ?: "Couldn't publish the post. Check your connection and try again."
+                             actionError = failure.message ?: appText("Couldn't publish the post. Check your connection and try again.", LocalAppLanguage.current)
                          } finally { busy = false }
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) appText("Publishing…", LocalAppLanguage.current) else appText("Publish post", LocalAppLanguage.current)) }
@@ -1666,7 +1676,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
             blockError = null
             val result = api.blockedUsers()
             blocksResult = result
-            if (!result.isSuccess) blockError = result.errorMessage.ifBlank { "Blocked users couldn't load." }
+            if (!result.isSuccess) blockError = result.errorMessage.ifBlank { appText("Blocked users couldn't load.", LocalAppLanguage.current) }
             blockLoading = false
         }
     }
@@ -1745,7 +1755,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         Text(appText("Loading blocked users…", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp)
                     }
                     blocksResult?.isSuccess != true -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(blockError ?: appText("Blocked users couldn't load.", LocalAppLanguage.current), color = Color(0xFFB94B43), fontSize = 12.sp)
+                        Text(blockError ?: appText(appText("Blocked users couldn't load.", LocalAppLanguage.current), LocalAppLanguage.current), color = Color(0xFFB94B43), fontSize = 12.sp)
                         TextButton(onClick = loadBlockedUsers) { Text(appText("Try again", LocalAppLanguage.current), color = OwlPurple) }
                     }
                     blocked == null || blocked.length() == 0 -> Text(appText("You haven't blocked anyone.", LocalAppLanguage.current), color = OwlMuted, fontSize = 13.sp)
@@ -1769,7 +1779,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                             blockError = null
                                             val removed = api.unblockUser(personId)
                                             if (removed.isSuccess) loadBlockedUsers()
-                                            else blockError = removed.errorMessage.ifBlank { "This user couldn't be unblocked." }
+                                            else blockError = removed.errorMessage.ifBlank { appText("This user couldn't be unblocked.", LocalAppLanguage.current) }
                                             busy = false
                                         }
                                     }
@@ -3051,7 +3061,7 @@ private fun ContactsPanel(
                                      else actionError = "Group created, but its ID was missing."
                                  } else actionError = created.errorMessage
                              } catch (failure: Exception) {
-                                 actionError = failure.message ?: "Couldn't create the group. Check your connection and try again."
+                                 actionError = failure.message ?: appText("Couldn't create the group. Check your connection and try again.", LocalAppLanguage.current)
                              } finally { busy = false }
                         }
                     }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else appText("Create group", LocalAppLanguage.current), color = OwlPurple) }
@@ -3065,7 +3075,7 @@ private fun ContactsPanel(
                                  if (invited.isSuccess) inviteUsername = ""
                                  else actionError = invited.errorMessage
                              } catch (failure: Exception) {
-                                 actionError = failure.message ?: "Couldn't invite this member. Try again."
+                                 actionError = failure.message ?: appText("Couldn't invite this member. Try again.", LocalAppLanguage.current)
                              } finally { busy = false }
                         }
                     }) { Text(if (busy) appText("Inviting…", LocalAppLanguage.current) else "Invite", color = OwlPurple) }
