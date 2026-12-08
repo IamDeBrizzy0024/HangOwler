@@ -1967,7 +1967,27 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     var blocksResult by remember { mutableStateOf<ApiResult?>(null) }
     var blockLoading by remember { mutableStateOf(true) }
     var blockError by remember { mutableStateOf<String?>(null) }
+    val settingsContext = LocalContext.current
+    val notificationPrefs = remember(settingsContext) {
+        settingsContext.getSharedPreferences("hangowler_notification_preferences", android.content.Context.MODE_PRIVATE)
+    }
+    var messageAlerts by remember { mutableStateOf(notificationPrefs.getBoolean("messages", true)) }
+    var groupAlerts by remember { mutableStateOf(notificationPrefs.getBoolean("groups", true)) }
+    var callAlerts by remember { mutableStateOf(notificationPrefs.getBoolean("calls", true)) }
+    var notificationPreviews by remember { mutableStateOf(notificationPrefs.getBoolean("previews", true)) }
+    var notificationVibration by remember { mutableStateOf(notificationPrefs.getBoolean("vibration", true)) }
+    var notificationSound by remember { mutableStateOf(notificationPrefs.getBoolean("sound", true)) }
+    var remindLater by remember { mutableStateOf(notificationPrefs.getBoolean("update_remind_later", false)) }
+    val installedVersion = remember(settingsContext) {
+        runCatching {
+            @Suppress("DEPRECATION")
+            settingsContext.packageManager.getPackageInfo(settingsContext.packageName, 0).versionName ?: "Unknown"
+        }.getOrDefault("Unknown")
+    }
     val scope = rememberCoroutineScope()
+    val saveNotificationPreference: (String, Boolean) -> Unit = { key, value ->
+        notificationPrefs.edit().putBoolean(key, value).apply()
+    }
 
     val loadPrivacy: () -> Unit = {
         scope.launch {
@@ -1999,6 +2019,54 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(appText("Update Center", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text(appText("Orion-inspired app update experience", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    }
+                    Surface(color = LocalOwlPalette.current.lilac, shape = CircleShape) {
+                        Text("v$installedVersion", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = LocalOwlPalette.current.deepPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text(appText("Automatic update checks, APK downloads, installation and update history will appear here when the native update feed is connected.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Text(appText("Native in-app installation is not enabled in this build yet.", appLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(appText("Remind me later", appLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(appText("Keep this update reminder preference on this device.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = remindLater, onCheckedChange = {
+                        remindLater = it
+                        notificationPrefs.edit().putBoolean("update_remind_later", it).apply()
+                    })
+                }
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText("Notifications", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Telegram X-inspired notification controls. These preferences are stored on this device.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                @Composable fun NotificationToggle(title: String, detail: String, checked: Boolean, key: String, onChange: (Boolean) -> Unit) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(appText(title, appLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(appText(detail, appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        }
+                        Switch(checked = checked, onCheckedChange = { next -> onChange(next); saveNotificationPreference(key, next) })
+                    }
+                }
+                NotificationToggle("Message alerts", "Private chat notifications", messageAlerts, "messages") { messageAlerts = it }
+                NotificationToggle("Group alerts", "Group conversation notifications", groupAlerts, "groups") { groupAlerts = it }
+                NotificationToggle("Call alerts", "Incoming audio and video call alerts", callAlerts, "calls") { callAlerts = it }
+                Divider(color = LocalOwlPalette.current.line)
+                NotificationToggle("Message previews", "Show message text in notifications", notificationPreviews, "previews") { notificationPreviews = it }
+                NotificationToggle("Vibration", "Vibrate for supported alerts", notificationVibration, "vibration") { notificationVibration = it }
+                NotificationToggle("Notification sound", "Use the selected Android notification channel sound", notificationSound, "sound") { notificationSound = it }
+                Text(appText("Owl-hoot sound selection and live push-notification routing still need to be connected.", appLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp)
+            }
+        }
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText("Appearance", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
