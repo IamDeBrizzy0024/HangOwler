@@ -3564,6 +3564,7 @@ private fun ConversationDetail(
                                         draftPreferences.edit()
                                             .remove("attachment_upload_id_$conversationId")
                                             .remove("attachment_upload_uri_$conversationId")
+                                            .remove("attachment_upload_name_$conversationId")
                                             .apply()
                                     }
                                     sendError = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText("Message action failed. Try again.", LocalAppLanguage.current) }
