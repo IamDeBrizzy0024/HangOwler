@@ -2,7 +2,7 @@
 
 **Branch:** `native-android-migration`  
 **Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
-**Current implementation head at this update:** `4ac417937c78dd137bf52a4a03f64b778c07081f`  
+**Current implementation head at this update:** `a96d5418f555f66b1003f4a3c56552b299294dd5`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
@@ -23,7 +23,7 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Google sign-in | Not implemented in native UI | Not started | No Google sign-in action or credential flow exists in `NativeAuthPanel`. |
 | Mandatory username | Implemented—not tested | In progress | Username setup is gated by the Worker response and validates 3–24 alphanumeric/underscore characters. Uniqueness, retry, and Google account onboarding cannot be accepted until end-to-end tests pass. |
 | Chats list / account data | Implemented—not tested | In progress | Account and conversations are loaded, but response contracts and real-account data loading are not tested. |
-| Conversation / messaging | Partial; not tested | In progress | Text send, fetch and read receipts exist. The More menu exposes refresh, mark-as-read and clear-read-status actions. The composer now supports a quick emoji picker and validated file selection (supported image/video/PDF/text MIME types, capped at 1 MB) through the existing Worker API. Attachment preview/open, replies, edit/delete, pin, reactions and disappearing messages are still incomplete. |
+| Conversation / messaging | Partial; not tested | In progress | Text send, fetch and read receipts exist. The More menu exposes refresh, mark-as-read and clear-read-status actions. The composer supports a quick emoji picker, validated file selection (supported image/video/PDF/text MIME types, capped at 1 MB), and replies. Long-press message actions support reaction, pin/unpin, edit and delete. Attachment preview/open and disappearing-message controls remain incomplete. |
 | Calls | Partial; not tested | In progress | WebSocket signaling, WebRTC setup, permission requests, reconnect attempt and ring timeout are present. Remote/local video rendering callbacks are empty; no actual remote video surface is wired. |
 | Global active-call experience | Partial; not tested | In progress | A persistent incoming/active-call banner now remains visible across destinations and opens Calls. Full in-call controls and remote/local video surfaces are still confined to the Calls screen; this is not yet a complete floating call experience. |
 | Call history | Partial; not tested | In progress | History is stored locally on one device. It is not a verified cross-device/server-backed call log and cannot be treated as authoritative. |
@@ -31,7 +31,7 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Groups | Partial; not tested | In progress | Group creation exists and sends a 250-member cap. Member invitations, management, leave/report flows and group-specific settings are not surfaced as complete UI. |
 | Channels | Not implemented in UI | Not started | API methods exist, but no Channels destination or native channel screens are present in the inspected app shell. |
 | Profile | Partial; not tested | In progress | Display name, bio and Online/Busy/Idle editing exist. Avatar/photo, complete account details, field validation and persistence behavior remain unverified. |
-| Settings / privacy | Partial; not tested | In progress | Last-seen visibility and sign-out exist. Blocks, notification controls, ringtone/owl-hoots, appearance and full privacy controls are not implemented in the inspected settings screen. |
+| Settings / privacy | Partial; not tested | In progress | Last-seen visibility, sign-out and blocked-user list/unblock actions now exist. Block creation from user profiles, notification controls, ringtone/owl-hoots, appearance and full privacy controls remain incomplete. |
 | Location sharing | Not implemented in UI | Not started | Consent and location API methods exist, but no native permission + request + approve/decline + publish + stop-sharing flow is surfaced. |
 | Notifications | Not implemented in native app | Not started | No FCM registration/service integration is present in the native Android manifest/source inspected here. Notification delivery, channels, sound and vibration are unverified. |
 | In-app native APK updates | Not implemented in native Compose app | Not started | The inspected native app does not expose a verified signed-update/install/rollback flow. Existing Capacitor update code is not proof of native APK update support. |
@@ -45,6 +45,8 @@ The following changes have been committed to this branch since the initial audit
 - Added a shared account/session gate so Calls, Contacts, Settings and Profile do not render as partially authenticated screens.
 - Replaced the disabled conversation overflow control with working refresh, mark-as-read and clear-read-status actions.
 - Added native attachment selection with MIME/size validation against the Worker’s documented 1 MB limit, plus a quick emoji picker in the message composer.
+- Added reply-to-message, long-press reaction, pin/unpin, edit and delete actions to the native message list.
+- Added a Settings block-list view with unblock actions and loading/empty/error states.
 - Made sign-in, username setup, Settings and Profile content vertically scrollable on smaller screens.
 - Corrected the API transport comment to reflect the existing Android Keystore-backed encrypted session-cookie persistence; Firebase refresh-token restoration is still outstanding.
 - Changed the Android launcher label from “HangOwler Native” to “HangOwler”.
