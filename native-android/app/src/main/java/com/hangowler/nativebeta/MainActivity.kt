@@ -544,6 +544,8 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
+    var blocksResult by remember { mutableStateOf<ApiResult?>(null) }
+    var blockError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -552,6 +554,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
             lastSeenVisible = result.json?.optString("lastSeen") != "nobody"
             loaded = true
         } else error = result.errorMessage
+        blocksResult = api.blockedUsers()
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -578,6 +581,47 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit) {
         }
         error?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
         info?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
+        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Blocked users", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("People you block cannot contact you through HangOwler.", color = OwlMuted, fontSize = 12.sp)
+                val blocked = blocksResult?.json?.optJSONArray("blocks")
+                when {
+                    blocksResult == null -> CircularProgressIndicator(modifier = Modifier.size(20.dp), color = OwlPurple)
+                    blocksResult?.isSuccess != true -> Text(blocksResult?.errorMessage ?: "Blocked users could not load.", color = Color(0xFFB94B43), fontSize = 12.sp)
+                    blocked == null || blocked.length() == 0 -> Text("You haven't blocked anyone.", color = OwlMuted, fontSize = 13.sp)
+                    else -> {
+                        for (index in 0 until blocked.length()) {
+                            val person = blocked.optJSONObject(index) ?: continue
+                            val personId = person.optString("userId")
+                            val personName = person.optString("displayName").ifBlank { person.optString("username", "HangOwler user") }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(personName, color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    person.optString("username").takeIf { it.isNotBlank() }?.let {
+                                        Text("@$it", color = OwlMuted, fontSize = 11.sp)
+                                    }
+                                }
+                                TextButton(
+                                    enabled = !busy && personId.isNotBlank(),
+                                    onClick = {
+                                        scope.launch {
+                                            busy = true
+                                            blockError = null
+                                            val removed = api.unblockUser(personId)
+                                            if (removed.isSuccess) blocksResult = api.blockedUsers()
+                                            else blockError = removed.errorMessage
+                                            busy = false
+                                        }
+                                    }
+                                ) { Text("Unblock", color = OwlPurple) }
+                            }
+                        }
+                    }
+                }
+                blockError?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
+            }
+        }
         Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Account", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
