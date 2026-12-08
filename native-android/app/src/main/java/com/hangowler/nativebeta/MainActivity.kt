@@ -2019,31 +2019,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(appText("Update Center", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        Text(appText("Orion-inspired app update experience", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                    }
-                    Surface(color = LocalOwlPalette.current.lilac, shape = CircleShape) {
-                        Text("v$installedVersion", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = LocalOwlPalette.current.deepPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                Text(appText("Automatic update checks, APK downloads, installation and update history will appear here when the native update feed is connected.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                Text(appText("Native in-app installation is not enabled in this build yet.", appLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(appText("Remind me later", appLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(appText("Keep this update reminder preference on this device.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                    }
-                    Switch(checked = remindLater, onCheckedChange = {
-                        remindLater = it
-                        notificationPrefs.edit().putBoolean("update_remind_later", it).apply()
-                    })
-                }
-            }
-        }
+        OrionStorePanel()
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText("Notifications", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
