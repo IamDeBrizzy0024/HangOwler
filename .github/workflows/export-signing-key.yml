@@ -57,5 +57,3 @@ jobs:
           path: ${{ runner.temp }}/hangowler-signing-key.7z
           if-no-files-found: error
           retention-days: 1
-Trigger signing key recovery.
-Trigger signing key recovery
