@@ -51,6 +51,8 @@ class NativeCallEngine(
     private var localAudio: AudioTrack? = null
     private var localVideo: VideoTrack? = null
     private var capturer: CameraVideoCapturer? = null
+    private var cameraEnumerator: CameraEnumerator? = null
+    private var activeCameraName: String? = null
     private var cameraHelper: SurfaceTextureHelper? = null
     private var localVideoSource: VideoSource? = null
     private var localStream: MediaStream? = null
@@ -148,10 +150,12 @@ class NativeCallEngine(
         localStream!!.addTrack(localAudio)
         if (video) {
             val enumerator: CameraEnumerator = if (Camera2Enumerator.isSupported(app)) Camera2Enumerator(app) else Camera1Enumerator(true)
+            cameraEnumerator = enumerator
             val names = enumerator.deviceNames
             val front = names.firstOrNull { enumerator.isFrontFacing(it) }
             val chosen = front ?: names.firstOrNull()
             if (chosen != null) {
+                activeCameraName = chosen
                 capturer = enumerator.createCapturer(chosen, null)
                 val source = factory!!.createVideoSource(false)
                 localVideoSource = source
@@ -347,10 +351,42 @@ class NativeCallEngine(
     }
     fun switchCamera() {
         val camera = capturer ?: return
+        val enumerator = cameraEnumerator ?: return
+        val currentName = activeCameraName ?: return
+        val names = enumerator.deviceNames
+        val currentIsFront = enumerator.isFrontFacing(currentName)
+        val alternate = names.firstOrNull { it != currentName && enumerator.isFrontFacing(it) != currentIsFront }
+            ?: names.firstOrNull { it != currentName }
+        if (alternate == null) {
+            _state.value = _state.value.copy(error = "No second camera is available on this device.")
+            return
+        }
         camera.switchCamera(object : CameraVideoCapturer.CameraSwitchHandler {
-            override fun onCameraSwitchDone(isFrontCamera: Boolean) {}
+            override fun onCameraSwitchDone(isFrontCamera: Boolean) {
+                activeCameraName = names.firstOrNull { enumerator.isFrontFacing(it) == isFrontCamera && it != currentName } ?: alternate
+                _state.value = _state.value.copy(error = null)
+            }
             override fun onCameraSwitchError(errorDescription: String) {
-                _state.value = _state.value.copy(error = "Could not switch camera: $errorDescription")
+                // Some Android camera drivers cannot switch in-place. Recreate the capturer
+                // against the existing source as a fallback, without renegotiating the call.
+                scope.launch(Dispatchers.IO) {
+                    runCatching {
+                        camera.stopCapture()
+                        camera.dispose()
+                        val replacement = enumerator.createCapturer(alternate, null)
+                            ?: throw IllegalStateException("The alternate camera could not be opened.")
+                        val helper = cameraHelper ?: throw IllegalStateException("Camera resources are unavailable.")
+                        val source = localVideoSource ?: throw IllegalStateException("Video source is unavailable.")
+                        replacement.initialize(helper, app, source.capturerObserver)
+                        replacement.startCapture(960, 540, 24)
+                        capturer = replacement
+                        activeCameraName = alternate
+                    }.onFailure {
+                        _state.value = _state.value.copy(error = "Could not switch camera: " + (it.message ?: errorDescription))
+                    }.onSuccess {
+                        _state.value = _state.value.copy(error = null)
+                    }
+                }
             }
         })
     }
@@ -365,6 +401,7 @@ class NativeCallEngine(
         localVideoSource?.dispose(); localVideoSource = null
         cameraHelper?.dispose(); cameraHelper = null
         localStream = null; localAudio = null; localVideo = null; capturer = null
+        cameraEnumerator = null; activeCameraName = null
         pendingCandidates.clear(); pendingOffer = null
         (app.getSystemService(Context.AUDIO_SERVICE) as AudioManager).apply {
             isSpeakerphoneOn = false; mode = AudioManager.MODE_NORMAL
