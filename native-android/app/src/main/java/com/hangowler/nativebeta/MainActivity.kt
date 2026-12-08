@@ -1334,6 +1334,8 @@ private fun ContactsPanel(
     var searching by remember { mutableStateOf(false) }
     var creatingGroup by remember { mutableStateOf(false) }
     var groupTitle by remember { mutableStateOf("") }
+    var createdGroupId by remember { mutableStateOf<String?>(null) }
+    var inviteUsername by remember { mutableStateOf("") }
     var actionError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -1383,7 +1385,7 @@ private fun ContactsPanel(
             }
         }
         Button(
-            onClick = { creatingGroup = true },
+            onClick = { creatingGroup = true; createdGroupId = null; inviteUsername = ""; groupTitle = "" },
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             shape = RoundedCornerShape(18.dp),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 13.dp)
@@ -1450,32 +1452,68 @@ private fun ContactsPanel(
     if (creatingGroup) {
         AlertDialog(
             onDismissRequest = { if (!busy) creatingGroup = false },
-            title = { Text("Create a group", color = OwlInk, fontWeight = FontWeight.Bold) },
+            title = { Text(if (createdGroupId == null) "Create a group" else "Invite group members", color = OwlInk, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Choose a group name. You can invite members after creating it. Groups support up to 250 participants.", color = OwlMuted, fontSize = 13.sp)
-                    OutlinedTextField(value = groupTitle, onValueChange = { groupTitle = it },
-                        singleLine = true, label = { Text("Group name") }, shape = RoundedCornerShape(14.dp))
+                    if (createdGroupId == null) {
+                        Text("Choose a group name. You can invite members next. Groups support up to 250 participants.", color = OwlMuted, fontSize = 13.sp)
+                        OutlinedTextField(value = groupTitle, onValueChange = { groupTitle = it },
+                            singleLine = true, label = { Text("Group name") }, shape = RoundedCornerShape(14.dp))
+                    } else {
+                        Text("Invite people by their public HangOwler username. You can add more members later, up to 250 participants.", color = OwlMuted, fontSize = 13.sp)
+                        OutlinedTextField(
+                            value = inviteUsername,
+                            onValueChange = { inviteUsername = it.trim().removePrefix("@") },
+                            singleLine = true,
+                            label = { Text("Member username") },
+                            leadingIcon = { Text("@", color = OwlPurple, fontWeight = FontWeight.Bold) },
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        Text("You can also finish now and invite members later.", color = OwlMuted, fontSize = 11.sp)
+                    }
                 }
             },
             confirmButton = {
-                TextButton(enabled = groupTitle.trim().isNotEmpty() && !busy, onClick = {
-                    scope.launch {
-                        busy = true
-                        val created = api.createConversation(groupTitle.trim(), true)
-                        busy = false
-                        if (created.isSuccess) {
-                            val conversation = created.json?.optJSONObject("conversation")
-                            val id = conversation?.optString("id").orEmpty()
-                            if (id.isNotBlank()) {
-                                creatingGroup = false
-                                openConversation(id, groupTitle.trim())
-                            } else actionError = "Group created, but its ID was missing."
-                        } else actionError = created.errorMessage
-                    }
-                }) { Text(if (busy) "Creating…" else "Create", color = OwlPurple) }
+                if (createdGroupId == null) {
+                    TextButton(enabled = groupTitle.trim().isNotEmpty() && !busy, onClick = {
+                        scope.launch {
+                            busy = true
+                            actionError = null
+                            val created = api.createConversation(groupTitle.trim(), true)
+                            busy = false
+                            if (created.isSuccess) {
+                                val conversation = created.json?.optJSONObject("conversation")
+                                val id = conversation?.optString("id").orEmpty()
+                                if (id.isNotBlank()) createdGroupId = id
+                                else actionError = "Group created, but its ID was missing."
+                            } else actionError = created.errorMessage
+                        }
+                    }) { Text(if (busy) "Creating…" else "Create group", color = OwlPurple) }
+                } else {
+                    TextButton(enabled = inviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
+                        scope.launch {
+                            busy = true
+                            actionError = null
+                            val invited = api.inviteToGroup(createdGroupId!!, inviteUsername)
+                            busy = false
+                            if (invited.isSuccess) inviteUsername = ""
+                            else actionError = invited.errorMessage
+                        }
+                    }) { Text(if (busy) "Inviting…" else "Invite", color = OwlPurple) }
+                    TextButton(enabled = !busy, onClick = {
+                        val id = createdGroupId!!
+                        creatingGroup = false
+                        openConversation(id, groupTitle.trim())
+                    }) { Text("Done", color = OwlPurple) }
+                }
             },
-            dismissButton = { TextButton(onClick = { creatingGroup = false }) { Text("Cancel", color = OwlMuted) } }
+            dismissButton = { TextButton(enabled = !busy, onClick = {
+                if (createdGroupId != null) {
+                    val id = createdGroupId!!
+                    creatingGroup = false
+                    openConversation(id, groupTitle.trim())
+                } else creatingGroup = false
+            }) { Text(if (createdGroupId == null) "Cancel" else "Finish later", color = OwlMuted) } }
         )
     }
 }
