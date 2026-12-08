@@ -241,8 +241,8 @@ data class ApiResult(val status: Int, val raw: String, val json: JSONObject?) {
     val usernameRequired: Boolean get() = json?.optBoolean("usernameRequired", false) == true
     val errorMessage: String
         get() {
-            val serverMessage = json?.optString("error")?.takeIf { it.isNotBlank() }
-                ?: json?.optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() }
+            val serverMessage = json?.optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() }
+                ?: json?.optString("error")?.takeIf { it.isNotBlank() }
                 ?: raw.takeIf { status == 0 && it.isNotBlank() }
                 ?: "Request failed ($status)"
             val firebaseCode = serverMessage.substringAfterLast(':').trim().uppercase()
