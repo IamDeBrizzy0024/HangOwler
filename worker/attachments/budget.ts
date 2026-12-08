@@ -159,3 +159,36 @@ export async function releaseAttachmentReservation(
   ]);
   return Boolean(results[0]?.results?.length);
 }
+
+/** Removes completed-object bytes from the global ledger exactly once after R2 deletion succeeds. */
+export async function accountDeletedAttachment(
+  db: AttachmentBudgetDatabase,
+  attachmentId: string,
+  bytes: number,
+  now = new Date(),
+): Promise<boolean> {
+  if (!attachmentId || attachmentId.length > 128 || !Number.isSafeInteger(bytes) || bytes <= 0) return false;
+  const period = monthStart(now);
+  const reference = attachmentId + ":delete";
+  const results = await db.batch([
+    db.prepare(`
+      UPDATE attachment_storage_budget
+      SET stored_bytes = stored_bytes - ?,
+          class_a_operations = CASE WHEN period_start < ? THEN 1 ELSE class_a_operations + 1 END,
+          class_b_operations = CASE WHEN period_start < ? THEN 0 ELSE class_b_operations END,
+          period_start = CASE WHEN period_start < ? THEN ? ELSE period_start END,
+          updated_at = ?
+      WHERE id = 1
+        AND stored_bytes >= ?
+        AND (CASE WHEN period_start < ? THEN 0 ELSE class_a_operations END) < ?
+        AND NOT EXISTS (SELECT 1 FROM attachment_budget_events WHERE reference_id = ?)
+      RETURNING id
+    `).bind(bytes, period, period, period, period, now.toISOString(),
+      bytes, period, APP_CLASS_A_OPERATION_CAP, reference),
+    db.prepare(`
+      INSERT INTO attachment_budget_events (id, reference_id, event_type, byte_delta, operation_delta, created_at)
+      SELECT ?, ?, 'delete', ?, 1, ? WHERE changes() = 1
+    `).bind(eventId(), reference, -bytes, now.toISOString()),
+  ]);
+  return Boolean(results[0]?.results?.length);
+}
