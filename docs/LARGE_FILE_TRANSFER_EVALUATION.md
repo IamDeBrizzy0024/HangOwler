@@ -143,6 +143,16 @@ Migration `0024_cloud_attachment_quota.sql` adds a singleton budget row and an i
 
 The ledger is deliberately conservative: failed provider operations still consume the app's operation allowance, and every mutation uses a conditional update plus a same-batch audit insert. These helpers are not yet connected to HTTP routes or R2 calls, and no bucket is configured. They are not a claim that live quota enforcement is active.
 
+## Storage adapter and message linkage groundwork
+
+- Added `worker/attachments/r2.ts` as a dedicated-bucket-only adapter contract for multipart operations, object reads and deletes. It fails closed when `CHAT_ATTACHMENTS` is absent and has no fallback to `APP_UPDATES`.
+- Added filename sanitization and opaque object-key helpers.
+- Migration `0025_cloud_attachment_messages.sql` links completed attachment metadata to a chat message without putting file bytes in D1.
+- Added focused tests for missing-bucket failure, opaque object keys and filename sanitization.
+- Corrected deletion accounting: consume the Class A operation allowance using a stable `<attachmentId>:delete-op` reference before calling R2 delete, then decrement stored bytes after R2 confirms deletion.
+
+Important: the adapter is not yet bound into the Worker environment and no upload/download HTTP routes call it. The tests have not been executed by CI in this branch. This is integration groundwork, not a working cloud transfer feature.
+
 ## Current outcome
 
 The repository is not yet changed to increase attachment limits. The safe next implementation step is to provision a dedicated R2 bucket through Cloudflare's account dashboard, then bind it as `CHAT_ATTACHMENTS` only after checkout is completed without enabling paid usage. I cannot operate the Cloudflare dashboard or complete checkout through the connected GitHub tools in this session. Once the binding exists, implement the storage adapter and native resumable transfer flow. Until then, storage remains unavailable and the existing 1 MB path is unchanged. Pentaract is not approved for production integration at this stage.
