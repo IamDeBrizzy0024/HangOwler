@@ -4,11 +4,18 @@
 The release target is a genuinely native Android application built with Kotlin and Jetpack Compose. A React Native shell that embeds the existing site in WebView is not an acceptable final implementation.
 
 ## Safety rules
-- Work only on `native-android-migration`; never merge to or modify `main` as part of this migration.
+- Work only on `test/firebase-auth-verification`; never merge to or modify `main` as part of this migration.
 - Keep the current Capacitor beta available as a rollback path until the native APK passes acceptance.
 - Do not change Cloudflare Worker APIs, D1 schema, Firebase project, account identifiers, or production data merely to make the client migration easier.
 - Never generate a replacement release signing key. Before any same-package upgrade, verify the original release certificate and versionCode.
 - Do not ship a placeholder screen or a WebView wrapper as a completed native app.
+
+## Native Android package identity
+
+- Every APK built from `native-android/` must use `com.hangowler.nativebeta` as both the Gradle namespace and Android `applicationId`.
+- The older Capacitor beta remains a separate rollback app under `com.hangowler.beta`; it is not the native Compose APK and must not be mistaken for it.
+- The current Firebase Android configuration is registered for `com.hangowler.beta`, not `com.hangowler.nativebeta`. Do not copy or edit that JSON as if it were valid for the native package. Register `com.hangowler.nativebeta` in Firebase and add the actual signing certificate fingerprints before enabling native Google sign-in.
+- The existing signed-APK update feed belongs to the Capacitor beta. Do not publish a nativebeta APK to that feed until the native app has its own verified updater and package/signature validation.
 
 ## Target architecture
 - Android app: Kotlin, Jetpack Compose, Material 3, Navigation Compose, lifecycle-aware state, coroutines/Flow.
@@ -43,4 +50,4 @@ The release target is a genuinely native Android application built with Kotlin a
 - Build artifacts, test results and known limitations are recorded. No claim of completion without evidence.
 
 ## Current status
-Planning/architecture only. The existing `expo-native` directory is a React Native WebView compatibility shell and is explicitly not the full-native implementation. No native Compose APK has been produced by this plan yet.
+The Kotlin/Jetpack Compose app exists under `native-android/` and its Gradle namespace/applicationId are `com.hangowler.nativebeta`. CI and a manual nativebeta APK workflow now assert this identity; release signing can use the existing Android keystore secrets. A successful native APK build is not yet confirmed because recent GitHub Actions runs fail before providing job steps or build logs. Native Firebase Google sign-in is not implemented in this Compose app, and the Firebase Android registration currently belongs to `com.hangowler.beta`. The native Compose app's in-app APK updater is also not yet ported; the older Capacitor beta/update feed remains a separate rollback path. The `expo-native` directory is a React Native WebView compatibility shell, not the full-native implementation.
