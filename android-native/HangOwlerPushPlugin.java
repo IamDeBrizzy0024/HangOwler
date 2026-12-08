@@ -98,6 +98,29 @@ public class HangOwlerPushPlugin extends Plugin {
   }
 
   @PluginMethod
+  public void openNotificationChannelSettings(PluginCall call) {
+    try {
+      String channelId = call.getString("channelId", "");
+      if (channelId == null || !channelId.matches("hangowler_[a-z_]+_v[0-9]+")) {
+        call.reject("Invalid notification category."); return;
+      }
+      Intent intent;
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        intent = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS);
+        intent.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+        intent.putExtra(Settings.EXTRA_CHANNEL_ID, channelId);
+      } else {
+        intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+        intent.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+      }
+      getActivity().startActivity(intent);
+      call.resolve();
+    } catch (Exception error) {
+      call.reject("Could not open this notification category's settings.", error);
+    }
+  }
+
+  @PluginMethod
   public void requestPermission(PluginCall call) {
     if (Build.VERSION.SDK_INT < 33) {
       JSObject result = new JSObject(); result.put("granted", true); call.resolve(result); return;
