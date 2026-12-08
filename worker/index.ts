@@ -491,9 +491,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     const messageId = id();
     const createdAt = now();
     const previewText = messageText || "Attachment: "+upload.original_name;
+    let providerCompleted = false;
     try {
       const multipart = requireAttachmentBucket(env.CHAT_ATTACHMENTS).resumeMultipartUpload(upload.object_key,upload.provider_upload_id);
       await multipart.complete(listed.map(part=>({partNumber:part.part_number,etag:part.etag})));
+      providerCompleted = true;
       if (!await commitAttachmentReservation(budgetDb,uploadId,upload.size_bytes)) {
         console.error("R2 object completed but quota reservation could not be committed",uploadId);
         return error("The file was uploaded but storage accounting needs recovery. It has not been added to the chat.",503);
@@ -510,7 +512,8 @@ async function route(request: Request, env: Env): Promise<Response> {
       return json({message},201);
     } catch (cause) {
       console.warn("Attachment finalization failed",cause);
-      await env.DB.prepare("UPDATE attachment_uploads SET status='uploading' WHERE id=? AND status='finalizing'").bind(uploadId).run().catch(()=>undefined);
+      if (!providerCompleted) await env.DB.prepare("UPDATE attachment_uploads SET status='uploading' WHERE id=? AND status='finalizing'").bind(uploadId).run().catch(()=>undefined);
+      else console.error("Provider upload completed; metadata reconciliation is required",uploadId);
       return error("The upload could not be finalized. Retry when the connection is stable.",502);
     }
   }
