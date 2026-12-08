@@ -794,6 +794,25 @@ private fun appText(key: String, language: AppLanguage): String {
         "Enter date and time as YYYY-MM-DD HH:MM." to listOf("Enter date and time as YYYY-MM-DD HH:MM.", "Weka tarehe na muda kama YYYY-MM-DD HH:MM.", "Saisissez la date et l'heure au format YYYY-MM-DD HH:MM.", "أدخل التاريخ والوقت بالتنسيق YYYY-MM-DD HH:MM.", "Insira a data e hora como YYYY-MM-DD HH:MM.", "Introduce la fecha y hora como YYYY-MM-DD HH:MM.", "请按 YYYY-MM-DD HH:MM 输入日期和时间。", "請以 YYYY-MM-DD HH:MM 輸入日期和時間。", "날짜와 시간을 YYYY-MM-DD HH:MM 형식으로 입력하세요.", "日付と時刻を YYYY-MM-DD HH:MM 形式で入力してください。"),
         "Choose a time at least one minute from now and within 30 days." to listOf("Choose a time at least one minute from now and within 30 days.", "Chagua muda wa angalau dakika moja kutoka sasa na ndani ya siku 30.", "Choisissez une heure située au moins une minute dans le futur et dans les 30 jours.", "اختر وقتًا بعد دقيقة واحدة على الأقل وخلال 30 يومًا.", "Escolha um horário pelo menos um minuto à frente e dentro de 30 dias.", "Elige una hora al menos un minuto después y dentro de 30 días.", "请选择至少一分钟后且在 30 天内的时间。", "請選擇至少一分鐘後且在 30 天內的時間。", "현재로부터 최소 1분 후, 30일 이내의 시간을 선택하세요.", "現在から1分以上先で、30日以内の時刻を選択してください。"),
         "Scheduling…" to listOf("Scheduling…", "Inapanga…", "Programmation…", "جارٍ الجدولة…", "A agendar…", "Programando…", "正在安排…", "正在預約…", "예약 중…", "予約中…"),
+        "Polls and quizzes" to listOf("Polls and quizzes", "Kura na maswali", "Sondages et quiz", "استطلاعات واختبارات", "Enquetes e quizzes", "Encuestas y cuestionarios", "投票和测验", "投票與測驗", "투표 및 퀴즈", "投票とクイズ"),
+        "Create poll or quiz" to listOf("Create poll or quiz", "Tengeneza kura au chemsha bongo", "Créer un sondage ou un quiz", "إنشاء استطلاع أو اختبار", "Criar enquete ou quiz", "Crear encuesta o cuestionario", "创建投票或测验", "建立投票或測驗", "투표 또는 퀴즈 만들기", "投票またはクイズを作成"),
+        "No polls yet" to listOf("No polls yet", "Bado hakuna kura", "Aucun sondage", "لا توجد استطلاعات بعد", "Ainda não há enquetes", "Aún no hay encuestas", "暂无投票", "尚無投票", "아직 투표가 없습니다", "まだ投票はありません"),
+        "Question" to listOf("Question", "Swali", "Question", "السؤال", "Pergunta", "Pregunta", "问题", "問題", "질문", "質問"),
+        "Option" to listOf("Option", "Chaguo", "Option", "الخيار", "Opção", "Opción", "选项", "選項", "옵션", "選択肢"),
+        "Add option" to listOf("Add option", "Ongeza chaguo", "Ajouter une option", "إضافة خيار", "Adicionar opção", "Añadir opción", "添加选项", "新增選項", "옵션 추가", "選択肢を追加"),
+        "Remove option" to listOf("Remove option", "Ondoa chaguo", "Supprimer l’option", "إزالة الخيار", "Remover opção", "Quitar opción", "移除选项", "移除選項", "옵션 삭제", "選択肢を削除"),
+        "Make this a quiz" to listOf("Make this a quiz", "Fanya hili kuwa chemsha bongo", "Transformer en quiz", "اجعل هذا اختبارًا", "Transformar em quiz", "Convertir en cuestionario", "设为测验", "設為測驗", "퀴즈로 만들기", "クイズにする"),
+        "Correct answer" to listOf("Correct answer", "Jibu sahihi", "Bonne réponse", "الإجابة الصحيحة", "Resposta correta", "Respuesta correcta", "正确答案", "正確答案", "정답", "正解"),
+        "Set as correct" to listOf("Set as correct", "Weka kuwa sahihi", "Définir comme correcte", "تعيين كإجابة صحيحة", "Definir como correta", "Marcar como correcta", "设为正确答案", "設為正確答案", "정답으로 설정", "正解に設定"),
+        "Explanation (optional)" to listOf("Explanation (optional)", "Maelezo (si lazima)", "Explication (facultatif)", "التوضيح (اختياري)", "Explicação (opcional)", "Explicación (opcional)", "说明（可选）", "說明（選填）", "설명(선택)", "説明（任意）"),
+        "Tap an option to vote" to listOf("Tap an option to vote", "Gusa chaguo kupiga kura", "Touchez une option pour voter", "اضغط على خيار للتصويت", "Toque numa opção para votar", "Toca una opción para votar", "点击选项投票", "點選選項投票", "옵션을 눌러 투표하세요", "選択肢をタップして投票"),
+        "Total votes" to listOf("Total votes", "Jumla ya kura", "Total des votes", "إجمالي الأصوات", "Total de votos", "Total de votos", "总票数", "總票數", "총 투표 수", "総投票数"),
+        "POLL" to listOf("POLL", "KURA", "SONDAGE", "استطلاع", "ENQUETE", "ENCUESTA", "投票", "投票", "투표", "投票"),
+        "QUIZ" to listOf("QUIZ", "MASWALI", "QUIZ", "اختبار", "QUIZ", "CUESTIONARIO", "测验", "測驗", "퀴즈", "クイズ"),
+        "Enter a question." to listOf("Enter a question.", "Weka swali.", "Saisissez une question.", "أدخل سؤالاً.", "Insira uma pergunta.", "Introduce una pregunta.", "请输入问题。", "請輸入問題。", "질문을 입력하세요.", "質問を入力してください。"),
+        "Add unique, non-empty options." to listOf("Add unique, non-empty options.", "Ongeza machaguo ya kipekee yasiyo tupu.", "Ajoutez des options uniques et non vides.", "أضف خيارات فريدة وغير فارغة.", "Adicione opções únicas e não vazias.", "Añade opciones únicas y no vacías.", "添加不重复且非空的选项。", "新增不重複且非空的選項。", "중복되지 않고 비어 있지 않은 옵션을 추가하세요.", "重複しない空欄でない選択肢を追加してください。"),
+        "Choose the correct quiz answer." to listOf("Choose the correct quiz answer.", "Chagua jibu sahihi la chemsha bongo.", "Choisissez la bonne réponse du quiz.", "اختر إجابة الاختبار الصحيحة.", "Escolha a resposta correta do quiz.", "Elige la respuesta correcta.", "请选择测验的正确答案。", "請選擇測驗的正確答案。", "퀴즈의 정답을 선택하세요.", "クイズの正解を選択してください。"),
+        "Creating…" to listOf("Creating…", "Inaunda…", "Création…", "جارٍ الإنشاء…", "Criando…", "Creando…", "正在创建…", "正在建立…", "만드는 중…", "作成中…"),
         "Forward" to listOf("Forward", "Sambaza", "Transférer", "إعادة توجيه", "Reencaminhar", "Reenviar", "转发", "轉發", "전달", "転送"),
         "Forward message" to listOf("Forward message", "Sambaza ujumbe", "Transférer le message", "إعادة توجيه الرسالة", "Reencaminhar mensagem", "Reenviar mensaje", "转发消息", "轉發訊息", "메시지 전달", "メッセージを転送"),
         "No conversations available." to listOf("No conversations available.", "Hakuna mazungumzo yanayopatikana.", "Aucune conversation disponible.", "لا توجد محادثات متاحة.", "Nenhuma conversa disponível.", "No hay conversaciones disponibles.", "没有可用的对话。", "沒有可用的對話。", "사용 가능한 대화가 없습니다.", "利用できる会話はありません。"),
@@ -2522,6 +2541,16 @@ private fun ConversationDetail(
     var scheduleError by remember { mutableStateOf<String?>(null) }
     var showScheduledList by remember { mutableStateOf(false) }
     var scheduledRows by remember { mutableStateOf<org.json.JSONArray?>(null) }
+    var showPollDialog by remember { mutableStateOf(false) }
+    var showCreatePollDialog by remember { mutableStateOf(false) }
+    var pollRows by remember { mutableStateOf<org.json.JSONArray?>(null) }
+    var pollQuestion by remember { mutableStateOf("") }
+    var pollOptions by remember { mutableStateOf(listOf("", "")) }
+    var pollIsQuiz by remember { mutableStateOf(false) }
+    var pollCorrectIndex by remember { mutableIntStateOf(0) }
+    var pollExplanation by remember { mutableStateOf("") }
+    var pollBusy by remember { mutableStateOf(false) }
+    var pollError by remember { mutableStateOf<String?>(null) }
     var forwardTargets by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var forwardingMessage by remember { mutableStateOf(false) }
     var forwardError by remember { mutableStateOf<String?>(null) }
@@ -2744,6 +2773,19 @@ private fun ConversationDetail(
                                     val until = java.time.Instant.now().plusSeconds(8 * 60 * 60L).toString()
                                     val changed = api.updateConversationPreferences(conversationId, mutedUntil = until)
                                     if (!changed.isSuccess) sendError = localizedApiError(changed, LocalAppLanguage.current)
+                                }
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(appText("Polls and quizzes", LocalAppLanguage.current)) },
+                            onClick = {
+                                conversationMenuExpanded = false
+                                scope.launch {
+                                    val loaded = api.conversationPolls(conversationId)
+                                    if (loaded.isSuccess) {
+                                        pollRows = loaded.json?.optJSONArray("polls") ?: org.json.JSONArray()
+                                        showPollDialog = true
+                                    } else sendError = localizedApiError(loaded, LocalAppLanguage.current)
                                 }
                             }
                         )
@@ -3468,6 +3510,131 @@ private fun ConversationDetail(
                 }) { Text(if (schedulingMessage) appText("Scheduling…", LocalAppLanguage.current) else appText("Schedule", LocalAppLanguage.current)) }
             },
             dismissButton = { TextButton(onClick = { showScheduleDialog = false }) { Text(appText("Cancel", LocalAppLanguage.current)) } }
+        )
+    }
+    if (showPollDialog) {
+        val rows = pollRows
+        AlertDialog(
+            onDismissRequest = { showPollDialog = false },
+            title = { Text(appText("Polls and quizzes", LocalAppLanguage.current)) },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TextButton(onClick = {
+                        pollQuestion = ""; pollOptions = listOf("", ""); pollIsQuiz = false
+                        pollCorrectIndex = 0; pollExplanation = ""; pollError = null
+                        showPollDialog = false; showCreatePollDialog = true
+                    }) { Text(appText("Create poll or quiz", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    if (rows == null || rows.length() == 0) {
+                        Text(appText("No polls yet", LocalAppLanguage.current), color = LocalOwlPalette.current.muted)
+                    } else {
+                        for (index in 0 until rows.length()) {
+                            val poll = rows.optJSONObject(index) ?: continue
+                            val options = poll.optJSONArray("options") ?: org.json.JSONArray()
+                            val myVote = poll.optString("myVote").takeIf { it.isNotBlank() && it != "null" }
+                            val total = poll.optInt("totalVotes")
+                            val isQuiz = poll.optBoolean("isQuiz")
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.surfaceAlt).padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(poll.optString("question"), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                    Text(appText(if (isQuiz) "QUIZ" else "POLL", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                }
+                                for (optionIndex in 0 until options.length()) {
+                                    val option = options.optJSONObject(optionIndex) ?: continue
+                                    val optionId = option.optString("id")
+                                    val votes = option.optInt("votes")
+                                    val percent = if (total > 0) votes * 100 / total else 0
+                                    val selected = myVote == optionId
+                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                        .background(if (selected) LocalOwlPalette.current.lilac else LocalOwlPalette.current.surface)
+                                        .clickable(enabled = myVote == null) {
+                                            scope.launch {
+                                                val voted = api.votePoll(poll.optString("id"), optionId)
+                                                if (voted.isSuccess) {
+                                                    val refreshed = api.conversationPolls(conversationId)
+                                                    if (refreshed.isSuccess) pollRows = refreshed.json?.optJSONArray("polls") ?: org.json.JSONArray()
+                                                } else pollError = localizedApiError(voted, LocalAppLanguage.current)
+                                            }
+                                        }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(if (selected) "●" else "○", color = LocalOwlPalette.current.primary, fontSize = 13.sp)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(option.optString("text"), color = LocalOwlPalette.current.ink, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                        if (myVote != null) Text(percent.toString() + "% (" + votes + ")", color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                    }
+                                    if (isQuiz && myVote != null && optionId == poll.optString("correctOptionId")) {
+                                        Text(appText("Correct answer", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 10.sp)
+                                    }
+                                }
+                                Text(appText(if (myVote == null) "Tap an option to vote" else "Total votes", LocalAppLanguage.current) +
+                                    if (myVote == null) "" else ": " + total, color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                if (isQuiz && myVote != null && poll.optString("explanation").isNotBlank() && poll.optString("explanation") != "null") {
+                                    Text(poll.optString("explanation"), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                    if (!pollError.isNullOrBlank()) Text(pollError!!, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showPollDialog = false }) { Text(appText("Close", LocalAppLanguage.current)) } }
+        )
+    }
+    if (showCreatePollDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!pollBusy) showCreatePollDialog = false },
+            title = { Text(appText("Create poll or quiz", LocalAppLanguage.current)) },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = pollQuestion, onValueChange = { pollQuestion = it.take(300) },
+                        label = { Text(appText("Question", LocalAppLanguage.current)) }, modifier = Modifier.fillMaxWidth())
+                    pollOptions.forEachIndexed { optionIndex, value ->
+                        OutlinedTextField(value = value, onValueChange = { changed ->
+                            pollOptions = pollOptions.toMutableList().also { it[optionIndex] = changed.take(120) }
+                        }, label = { Text(appText("Option", LocalAppLanguage.current) + " " + (optionIndex + 1)) },
+                            singleLine = true, modifier = Modifier.fillMaxWidth())
+                        if (pollIsQuiz) TextButton(onClick = { pollCorrectIndex = optionIndex }) {
+                            Text(if (pollCorrectIndex == optionIndex) "● " + appText("Correct answer", LocalAppLanguage.current) else "○ " + appText("Set as correct", LocalAppLanguage.current),
+                                color = LocalOwlPalette.current.primary, fontSize = 10.sp)
+                        }
+                    }
+                    Row {
+                        TextButton(enabled = pollOptions.size < 10, onClick = { pollOptions = pollOptions + "" }) { Text(appText("Add option", LocalAppLanguage.current)) }
+                        TextButton(enabled = pollOptions.size > 2, onClick = {
+                            pollOptions = pollOptions.dropLast(1)
+                            if (pollCorrectIndex >= pollOptions.size) pollCorrectIndex = pollOptions.lastIndex
+                        }) { Text(appText("Remove option", LocalAppLanguage.current)) }
+                    }
+                    FilterChip(selected = pollIsQuiz, onClick = { pollIsQuiz = !pollIsQuiz },
+                        label = { Text(appText("Make this a quiz", LocalAppLanguage.current)) }, shape = CircleShape)
+                    if (pollIsQuiz) OutlinedTextField(value = pollExplanation, onValueChange = { pollExplanation = it.take(500) },
+                        label = { Text(appText("Explanation (optional)", LocalAppLanguage.current)) }, modifier = Modifier.fillMaxWidth())
+                    if (!pollError.isNullOrBlank()) Text(pollError!!, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !pollBusy, onClick = {
+                    val cleaned = pollOptions.map { it.trim() }
+                    when {
+                        pollQuestion.isBlank() -> pollError = appText("Enter a question.", LocalAppLanguage.current)
+                        cleaned.any { it.isBlank() } || cleaned.distinctBy { it.lowercase() }.size != cleaned.size -> pollError = appText("Add unique, non-empty options.", LocalAppLanguage.current)
+                        pollIsQuiz && pollCorrectIndex !in cleaned.indices -> pollError = appText("Choose the correct quiz answer.", LocalAppLanguage.current)
+                        else -> {
+                            pollBusy = true; pollError = null
+                            scope.launch {
+                                val created = api.createPoll(conversationId, pollQuestion.trim(), cleaned, pollIsQuiz, pollCorrectIndex, pollExplanation.trim())
+                                pollBusy = false
+                                if (created.isSuccess) {
+                                    val refreshed = api.conversationPolls(conversationId)
+                                    if (refreshed.isSuccess) pollRows = refreshed.json?.optJSONArray("polls") ?: org.json.JSONArray()
+                                    showCreatePollDialog = false; showPollDialog = true
+                                } else pollError = localizedApiError(created, LocalAppLanguage.current)
+                            }
+                        }
+                    }
+                }) { Text(if (pollBusy) appText("Creating…", LocalAppLanguage.current) else appText("Create", LocalAppLanguage.current)) }
+            },
+            dismissButton = { TextButton(enabled = !pollBusy, onClick = { showCreatePollDialog = false }) { Text(appText("Cancel", LocalAppLanguage.current)) } }
         )
     }
     if (showForwardDialog) {
