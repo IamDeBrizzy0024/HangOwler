@@ -784,7 +784,6 @@ private fun appText(key: String, language: AppLanguage): String {
         "Couldn't send the channel invitation. Try again." to listOf("Couldn't send the channel invitation. Try again.", "Imeshindikana kutuma mwaliko wa chaneli. Jaribu tena.", "Impossible d’envoyer l’invitation à la chaîne. Réessayez.", "تعذر إرسال دعوة القناة. حاول مرة أخرى.", "Não foi possível enviar o convite do canal. Tenta novamente.", "No se pudo enviar la invitación al canal. Inténtalo de nuevo.", "无法发送频道邀请。请重试。", "無法傳送頻道邀請。請再試一次。", "채널 초대를 보내지 못했습니다. 다시 시도하세요.", "チャンネルへの招待を送信できませんでした。もう一度お試しください。"),
         "Post was published, but the feed couldn't refresh." to listOf("Post was published, but the feed couldn't refresh.", "Chapisho limechapishwa, lakini mpasho haukuweza kuonyeshwa upya.", "La publication a été publiée, mais le fil n’a pas pu être actualisé.", "تم نشر المنشور، لكن تعذر تحديث الخلاصة.", "A publicação foi publicada, mas não foi possível atualizar o feed.", "La publicación se publicó, pero no se pudo actualizar el feed.", "帖子已发布，但无法刷新动态。", "貼文已發布，但無法重新整理動態。", "게시물이 게시되었지만 피드를 새로 고치지 못했습니다.", "投稿は公開されましたが、フィードを更新できませんでした。"),
         "Couldn't publish the post. Check your connection and try again." to listOf("Couldn't publish the post. Check your connection and try again.", "Imeshindikana kuchapisha chapisho. Angalia muunganisho kisha ujaribu tena.", "Impossible de publier la publication. Vérifiez votre connexion et réessayez.", "تعذر نشر المنشور. تحقق من اتصالك وحاول مرة أخرى.", "Não foi possível publicar a mensagem. Verifica a ligação e tenta novamente.", "No se pudo publicar la publicación. Comprueba tu conexión e inténtalo de nuevo.", "无法发布帖子。请检查网络连接后重试。", "無法發布貼文。請檢查網路連線後再試一次。", "게시물을 게시하지 못했습니다. 연결을 확인하고 다시 시도하세요.", "投稿を公開できませんでした。接続を確認して、もう一度お試しください。"),
-        "Blocked users couldn't load." to listOf("Blocked users couldn't load.", "Watumiaji waliozuiwa hawakuweza kupakiwa.", "Impossible de charger les utilisateurs bloqués.", "تعذر تحميل المستخدمين المحظورين.", "Não foi possível carregar os utilizadores bloqueados.", "No se pudieron cargar los usuarios bloqueados.", "无法加载已屏蔽用户。", "無法載入已封鎖的使用者。", "차단된 사용자를 불러오지 못했습니다.", "ブロックしたユーザーを読み込めませんでした。"),
         "This user couldn't be unblocked." to listOf("This user couldn't be unblocked.", "Mtumiaji huyu hakuweza kuondolewa kwenye orodha ya waliozuiwa.", "Impossible de débloquer cet utilisateur.", "تعذر إلغاء حظر هذا المستخدم.", "Não foi possível desbloquear este utilizador.", "No se pudo desbloquear a este usuario.", "无法取消屏蔽此用户。", "無法解除封鎖此使用者。", "이 사용자의 차단을 해제하지 못했습니다.", "このユーザーのブロックを解除できませんでした。"),
         "Couldn't create the group. Check your connection and try again." to listOf("Couldn't create the group. Check your connection and try again.", "Imeshindikana kuunda kikundi. Angalia muunganisho kisha ujaribu tena.", "Impossible de créer le groupe. Vérifiez votre connexion et réessayez.", "تعذر إنشاء المجموعة. تحقق من اتصالك وحاول مرة أخرى.", "Não foi possível criar o grupo. Verifica a ligação e tenta novamente.", "No se pudo crear el grupo. Comprueba tu conexión e inténtalo de nuevo.", "无法创建群组。请检查网络连接后重试。", "無法建立群組。請檢查網路連線後再試一次。", "그룹을 만들지 못했습니다. 연결을 확인하고 다시 시도하세요.", "グループを作成できませんでした。接続を確認して、もう一度お試しください。"),
         "Couldn't invite this member. Try again." to listOf("Couldn't invite this member. Try again.", "Imeshindikana kumwalika mwanachama huyu. Jaribu tena.", "Impossible d’inviter ce membre. Réessayez.", "تعذرت دعوة هذا العضو. حاول مرة أخرى.", "Não foi possível convidar este membro. Tenta novamente.", "No se pudo invitar a este miembro. Inténtalo de nuevo.", "无法邀请此成员。请重试。", "無法邀請此成員。請再試一次。", "이 회원을 초대하지 못했습니다. 다시 시도하세요.", "このメンバーを招待できませんでした。もう一度お試しください。"),
@@ -2934,18 +2933,18 @@ private fun ContactsPanel(
         }
         if (!signedIn) {
             Spacer(Modifier.height(12.dp))
-            EmptyPanel("Sign in to find people", "Your contacts and HangOwler user search will appear after you sign in.")
+            EmptyPanel(appText("Sign in to find people", LocalAppLanguage.current), appText("Your contacts and HangOwler user search will appear after you sign in.", LocalAppLanguage.current))
         } else if (result == null) {
             Spacer(Modifier.height(22.dp))
-            EmptyPanel("Find your people", "Search by a public HangOwler username. Email addresses are never used as public usernames.")
+            EmptyPanel(appText("Find your people", LocalAppLanguage.current), appText("Search by a public HangOwler username. Email addresses are never used as public usernames.", LocalAppLanguage.current))
         } else if (result?.isSuccess != true) {
-            ErrorPanel("Search failed", result?.errorMessage ?: "Try again.", search)
+            ErrorPanel(appText("Search failed", LocalAppLanguage.current), result?.errorMessage ?: appText("Try again.", LocalAppLanguage.current), search)
         } else {
             val array = result?.json?.optJSONArray("users")
                 ?: result?.json?.optJSONArray("results")
             if (array == null || array.length() == 0) {
                 Spacer(Modifier.height(20.dp))
-                EmptyPanel("No users found", "Try another username. Only discoverable HangOwler accounts appear here.")
+                EmptyPanel(appText("No users found", LocalAppLanguage.current), appText("Try another username. Only discoverable HangOwler accounts appear here.", LocalAppLanguage.current))
             } else {
                 val users = remember(result?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
                 LazyColumn(
