@@ -530,7 +530,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!/^[a-f0-9-]{36}$/i.test(conversationId)) return error("A valid conversation is required.");
     if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0 || sizeBytes > 5 * 1024 * 1024 * 1024 * 1024) return error("File size is outside the supported upload range.");
     if (!/^[a-f0-9]{64}$/.test(sha256)) return error("A valid SHA-256 checksum is required.");
-    if (filename === "attachment" || filename.length > 180) return error("A valid filename is required.");
+    if (!filename || filename.length > 180) return error("A valid filename is required.");
     if (!/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/.test(mimeType) || mimeType.length > 127) return error("Invalid file content type.");
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(conversationId,user!.id).first();
     if (!member) return error("Conversation not found.",404);
