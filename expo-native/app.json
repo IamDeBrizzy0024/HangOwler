@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "scheme": "hangowler",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
     "android": {
       "package": "com.hangowler.beta",
       "versionCode": 1,
