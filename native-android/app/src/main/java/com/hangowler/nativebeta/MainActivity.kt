@@ -1416,6 +1416,8 @@ private fun ContactsPanel(
                     items(users) { user ->
                         val username = user.optString("username")
                         val displayName = user.optString("displayName").ifBlank { username.ifBlank { "HangOwler user" } }
+                        val userId = user.optString("id")
+                        var userMenuExpanded by remember(userId) { mutableStateOf(false) }
                         Surface(color = Color.White, shape = RoundedCornerShape(18.dp),
                             border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
                             Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1440,6 +1442,30 @@ private fun ContactsPanel(
                                         } else actionError = created.errorMessage
                                     }
                                 }) { Icon(Icons.Filled.Chat, contentDescription = "Message $displayName", tint = OwlPurple) }
+                                Box {
+                                    IconButton(onClick = { userMenuExpanded = true }) {
+                                        Icon(Icons.Filled.MoreVert, contentDescription = "More actions for $displayName", tint = OwlMuted)
+                                    }
+                                    DropdownMenu(
+                                        expanded = userMenuExpanded,
+                                        onDismissRequest = { userMenuExpanded = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Block user", color = MaterialTheme.colorScheme.error) },
+                                            onClick = {
+                                                userMenuExpanded = false
+                                                scope.launch {
+                                                    busy = true
+                                                    val blocked = api.blockUser(userId)
+                                                    if (blocked.isSuccess) result = api.searchUsers(query.trim())
+                                                    else actionError = blocked.errorMessage
+                                                    busy = false
+                                                }
+                                            },
+                                            enabled = userId.isNotBlank() && !busy
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
