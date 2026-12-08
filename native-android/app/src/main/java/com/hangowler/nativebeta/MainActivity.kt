@@ -1,6 +1,8 @@
 package com.hangowler.nativebeta
 
 import android.os.Bundle
+import android.app.Activity
+import android.view.View
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +64,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import org.webrtc.EglBase
@@ -77,14 +81,27 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-private val OwlPurple = Color(0xFF6847D8)
-private val OwlDeepPurple = Color(0xFF39236F)
-private val OwlCanvas = Color(0xFFF7F5FC)
-private val OwlInk = Color(0xFF211B32)
-private val OwlMuted = Color(0xFF777184)
-private val OwlLine = Color(0xFFECE8F4)
-private val OwlLilac = Color(0xFFF0ECFC)
 private val OwlGreen = Color(0xFF299B70)
+private data class OwlPalette(
+    val primary: Color, val deepPurple: Color, val canvas: Color, val ink: Color,
+    val muted: Color, val line: Color, val lilac: Color, val surface: Color,
+    val surfaceAlt: Color, val danger: Color
+)
+private val OwlLightPalette = OwlPalette(
+    Color(0xFF6847D8), Color(0xFF39236F), Color(0xFFF7F5FC), Color(0xFF211B32),
+    Color(0xFF777184), Color(0xFFECE8F4), Color(0xFFF0ECFC), Color.White,
+    Color(0xFFF7F4FC), Color(0xFFB94B43)
+)
+private val OwlDarkPalette = OwlPalette(
+    Color(0xFFB9A5FF), Color(0xFF34265D), Color(0xFF111019), Color(0xFFF2EFFA),
+    Color(0xFFB2ABBF), Color(0xFF34303F), Color(0xFF2A2438), Color(0xFF1C1926),
+    Color(0xFF24202F), Color(0xFFFF8B83)
+)
+private val LocalOwlPalette = staticCompositionLocalOf { OwlLightPalette }
+private enum class AppearanceMode(val key: String) {
+    System("System default"), Light("Light mode"), Dark("Dark mode");
+    companion object { fun fromKey(key: String) = entries.firstOrNull { it.key == key } ?: System }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -834,6 +851,12 @@ private fun appText(key: String, language: AppLanguage): String {
         "Your account was created, but the verification email couldn't be sent. Try signing in to resend it." to listOf("Your account was created, but the verification email couldn't be sent. Try signing in to resend it.", "Akaunti yako imeundwa, lakini barua pepe ya uthibitishaji haikutumwa. Jaribu kuingia ili kuituma tena.", "Votre compte a été créé, mais l’e-mail de vérification n’a pas pu être envoyé. Connectez-vous pour le renvoyer.", "تم إنشاء حسابك، لكن تعذر إرسال رسالة التحقق. حاول تسجيل الدخول لإعادة إرسالها.", "A tua conta foi criada, mas não foi possível enviar o e-mail de verificação. Inicia sessão para o reenviar.", "Tu cuenta se creó, pero no se pudo enviar el correo de verificación. Inicia sesión para volver a enviarlo.", "账户已创建，但验证邮件发送失败。请尝试登录以重新发送。", "帳戶已建立，但驗證郵件未能寄出。請嘗試登入以重新寄送。", "계정이 생성되었지만 인증 이메일을 보내지 못했습니다. 다시 보내려면 로그인을 시도하세요.", "アカウントは作成されましたが、確認メールを送信できませんでした。再送するにはログインしてください。"),
         "Your email is not verified and another verification email couldn't be sent." to listOf("Your email is not verified and another verification email couldn't be sent.", "Barua pepe yako haijathibitishwa na barua pepe nyingine ya uthibitishaji haikuweza kutumwa.", "Votre adresse e-mail n’est pas vérifiée et un nouvel e-mail de vérification n’a pas pu être envoyé.", "لم يتم التحقق من بريدك الإلكتروني وتعذر إرسال رسالة تحقق أخرى.", "O teu e-mail não foi verificado e não foi possível enviar outro e-mail de verificação.", "Tu correo no está verificado y no se pudo enviar otro correo de verificación.", "你的邮箱尚未验证，且无法再次发送验证邮件。", "你的電子郵件尚未驗證，而且無法再次寄送驗證郵件。", "이메일이 인증되지 않았으며 인증 이메일을 다시 보내지 못했습니다.", "メールアドレスが未確認で、確認メールを再送信できませんでした。"),
         "Something went wrong. Check your connection and try again." to listOf("Something went wrong. Check your connection and try again.", "Hitilafu imetokea. Angalia muunganisho wako kisha ujaribu tena.", "Une erreur s’est produite. Vérifiez votre connexion et réessayez.", "حدث خطأ ما. تحقق من اتصالك وحاول مرة أخرى.", "Ocorreu um erro. Verifica a ligação e tenta novamente.", "Algo salió mal. Comprueba tu conexión e inténtalo de nuevo.", "发生错误。请检查网络连接后重试。", "發生錯誤。請檢查網路連線後再試一次。", "문제가 발생했습니다. 연결을 확인하고 다시 시도하세요.", "問題が発生しました。接続を確認して、もう一度お試しください。"),
+        "Appearance" to listOf("Appearance", "Mwonekano", "Apparence", "المظهر", "Aparência", "Apariencia", "外观", "外觀", "화면 모드", "外観"),
+        "Choose how HangOwler looks on this device." to listOf("Choose how HangOwler looks on this device.", "Chagua mwonekano wa HangOwler kwenye kifaa hiki.", "Choisissez l’apparence de HangOwler sur cet appareil.", "اختر مظهر HangOwler على هذا الجهاز.", "Escolhe o aspeto do HangOwler neste dispositivo.", "Elige el aspecto de HangOwler en este dispositivo.", "选择 HangOwler 在此设备上的外观。", "選擇 HangOwler 在此裝置上的外觀。", "이 기기에서 HangOwler의 화면 모드를 선택하세요.", "この端末での HangOwler の表示方法を選択します。"),
+        "System default" to listOf("System default", "Chaguo-msingi la mfumo", "Par défaut du système", "إعداد النظام الافتراضي", "Predefinição do sistema", "Predeterminado del sistema", "跟随系统", "跟隨系統", "시스템 기본값", "システム設定に従う"),
+        "Light mode" to listOf("Light mode", "Hali ya mwanga", "Mode clair", "الوضع الفاتح", "Modo claro", "Modo claro", "浅色模式", "淺色模式", "라이트 모드", "ライトモード"),
+        "Dark mode" to listOf("Dark mode", "Hali ya giza", "Mode sombre", "الوضع الداكن", "Modo escuro", "Modo oscuro", "深色模式", "深色模式", "다크 모드", "ダークモード"),
+        "System default follows your device appearance setting." to listOf("System default follows your device appearance setting.", "Chaguo-msingi la mfumo hufuata mpangilio wa mwonekano wa kifaa chako.", "Le mode par défaut suit le réglage d’apparence de votre appareil.", "يتبع الإعداد الافتراضي إعداد المظهر في جهازك.", "A predefinição do sistema segue a aparência definida no dispositivo.", "El modo predeterminado sigue el ajuste de apariencia de tu dispositivo.", "跟随系统会使用设备当前的外观设置。", "跟隨系統會使用裝置目前的外觀設定。", "시스템 기본값은 기기의 화면 설정을 따릅니다.", "システム設定に従う場合、端末の外観設定が適用されます。"),
         "Privacy settings couldn't load." to listOf("Privacy settings couldn't load.", "Mipangilio ya faragha haikuweza kupakiwa.", "Impossible de charger les paramètres de confidentialité.", "تعذر تحميل إعدادات الخصوصية.", "Não foi possível carregar as definições de privacidade.", "No se pudo cargar la configuración de privacidad.", "无法加载隐私设置。", "無法載入隱私設定。", "개인정보 설정을 불러오지 못했습니다.", "プライバシー設定を読み込めませんでした。"),
         "Privacy setting saved." to listOf("Privacy setting saved.", "Mpangilio wa faragha umehifadhiwa.", "Paramètre de confidentialité enregistré.", "تم حفظ إعداد الخصوصية.", "Definição de privacidade guardada.", "Se guardó la configuración de privacidad.", "隐私设置已保存。", "隱私設定已儲存。", "개인정보 설정을 저장했습니다.", "プライバシー設定を保存しました。"),
         "Your privacy setting couldn't be saved." to listOf("Your privacy setting couldn't be saved.", "Mpangilio wako wa faragha haukuweza kuhifadhiwa.", "Impossible d’enregistrer votre paramètre de confidentialité.", "تعذر حفظ إعداد الخصوصية.", "Não foi possível guardar a tua definição de privacidade.", "No se pudo guardar tu configuración de privacidad.", "无法保存隐私设置。", "無法儲存隱私設定。", "개인정보 설정을 저장하지 못했습니다.", "プライバシー設定を保存できませんでした。"),
@@ -983,7 +1006,15 @@ private enum class Destination(val label: String) {
 private fun HangOwlerNativeApp() {
     var selected by remember { mutableStateOf(Destination.Chats) }
     val appContext = LocalContext.current
-    var appLanguage by remember { mutableStateOf(AppLanguage.fromCode(appContext.getSharedPreferences("hangowler_preferences", android.content.Context.MODE_PRIVATE).getString("app_language", "en") ?: "en")) }
+    val preferences = remember(appContext) { appContext.getSharedPreferences("hangowler_preferences", android.content.Context.MODE_PRIVATE) }
+    var appLanguage by remember { mutableStateOf(AppLanguage.fromCode(preferences.getString("app_language", "en") ?: "en")) }
+    var appearanceMode by remember { mutableStateOf(AppearanceMode.fromKey(preferences.getString("appearance_mode", "System default") ?: "System default")) }
+    val darkTheme = when (appearanceMode) {
+        AppearanceMode.System -> isSystemInDarkTheme()
+        AppearanceMode.Light -> false
+        AppearanceMode.Dark -> true
+    }
+    val palette = if (darkTheme) OwlDarkPalette else OwlLightPalette
     var openedConversation by remember { mutableStateOf<Pair<String, String>?>(null) }
     var channelsOpen by remember { mutableStateOf(false) }
     val api = remember(appContext) { HangOwlerApi(appContext) }
@@ -1028,15 +1059,23 @@ private fun HangOwlerNativeApp() {
 
     LaunchedEffect(Unit) { refresh() }
 
+    SideEffect {
+        (appContext as? Activity)?.window?.let { window ->
+            window.statusBarColor = palette.canvas.toArgb()
+            window.navigationBarColor = palette.surface.toArgb()
+            window.decorView.systemUiVisibility = if (darkTheme) 0 else
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
+    }
     MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = OwlPurple,
-            onPrimary = Color.White,
-            secondary = OwlDeepPurple,
-            background = OwlCanvas,
-            surface = Color.White,
-            onSurface = OwlInk,
-            outline = OwlLine
+        colorScheme = if (darkTheme) darkColorScheme(
+            primary = palette.primary, onPrimary = Color(0xFF211638), secondary = palette.deepPurple,
+            background = palette.canvas, surface = palette.surface, onSurface = palette.ink,
+            outline = palette.line, error = palette.danger
+        ) else lightColorScheme(
+            primary = palette.primary, onPrimary = Color.White, secondary = palette.deepPurple,
+            background = palette.canvas, surface = palette.surface, onSurface = palette.ink,
+            outline = palette.line, error = palette.danger
         ),
         shapes = Shapes(
             extraSmall = RoundedCornerShape(10.dp),
@@ -1047,14 +1086,15 @@ private fun HangOwlerNativeApp() {
         )
     ) {
         CompositionLocalProvider(
+            LocalOwlPalette provides palette,
             LocalAppLanguage provides appLanguage,
             LocalLayoutDirection provides if (appLanguage == AppLanguage.Arabic) LayoutDirection.Rtl else LayoutDirection.Ltr
         ) {
         Scaffold(
-            containerColor = OwlCanvas,
+            containerColor = LocalOwlPalette.current.canvas,
             bottomBar = {
                 NavigationBar(
-                    containerColor = Color.White,
+                    containerColor = LocalOwlPalette.current.surface,
                     tonalElevation = 0.dp,
                     windowInsets = NavigationBarDefaults.windowInsets
                 ) {
@@ -1072,11 +1112,11 @@ private fun HangOwlerNativeApp() {
                             icon = { Icon(icon, contentDescription = appText(destination.label, appLanguage)) },
                             label = { Text(appText(destination.label, appLanguage), fontSize = 11.sp, fontWeight = if (selected == destination) FontWeight.SemiBold else FontWeight.Medium) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = OwlPurple,
-                                selectedTextColor = OwlPurple,
-                                unselectedIconColor = OwlMuted,
-                                unselectedTextColor = OwlMuted,
-                                indicatorColor = OwlLilac
+                                selectedIconColor = LocalOwlPalette.current.primary,
+                                selectedTextColor = LocalOwlPalette.current.primary,
+                                unselectedIconColor = LocalOwlPalette.current.muted,
+                                unselectedTextColor = LocalOwlPalette.current.muted,
+                                indicatorColor = LocalOwlPalette.current.lilac
                             )
                         )
                     }
@@ -1092,7 +1132,7 @@ private fun HangOwlerNativeApp() {
                             .fillMaxWidth()
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                             .clickable { selected = Destination.Calls },
-                        color = OwlDeepPurple,
+                        color = LocalOwlPalette.current.deepPurple,
                         shape = RoundedCornerShape(18.dp),
                         shadowElevation = 2.dp
                     ) {
@@ -1206,14 +1246,14 @@ private fun NativePage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(OwlCanvas)
+            .background(LocalOwlPalette.current.canvas)
     ) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     modifier = Modifier.size(42.dp),
                     shape = RoundedCornerShape(15.dp),
-                    color = OwlDeepPurple,
+                    color = LocalOwlPalette.current.deepPurple,
                     shadowElevation = 4.dp
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -1222,12 +1262,12 @@ private fun NativePage(
                 }
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(appText("HANGOWLER", LocalAppLanguage.current), color = OwlDeepPurple, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.7.sp)
-                    Text(appText("Stay close. Hang together.", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp)
+                    Text(appText("HANGOWLER", LocalAppLanguage.current), color = LocalOwlPalette.current.deepPurple, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.7.sp)
+                    Text(appText("Stay close. Hang together.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
                 if (destination == Destination.Chats) {
                     if (channelsOpen) {
-                        TextButton(onClick = closeChannels) { Text(appText("Back to chats", appLanguage), color = OwlPurple, fontSize = 12.sp) }
+                        TextButton(onClick = closeChannels) { Text(appText("Back to chats", appLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp) }
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilledTonalButton(
@@ -1253,10 +1293,10 @@ private fun NativePage(
                 modifier = Modifier.fillMaxWidth(),
                 color = Color.White,
                 shape = RoundedCornerShape(23.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)
+                border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
             ) {
                 Column(Modifier.padding(horizontal = 18.dp, vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(appText(if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label, appLanguage), color = OwlInk, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
+                    Text(appText(if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label, appLanguage), color = LocalOwlPalette.current.ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
                     Text(
                         when (destination) {
                             Destination.Chats -> appText(if (channelsOpen) "Discover and follow HangOwler channels" else "Your conversations, all in one place", appLanguage)
@@ -1265,7 +1305,7 @@ private fun NativePage(
                             Destination.Settings -> appText("Make HangOwler feel like yours", appLanguage)
                             Destination.Profile -> appText("Your identity on HangOwler", appLanguage)
                         },
-                        color = OwlMuted,
+                        color = LocalOwlPalette.current.muted,
                         fontSize = 12.sp
                     )
                 }
@@ -1292,7 +1332,10 @@ private fun NativePage(
             }
             Destination.Calls -> CallsPanel(callEngine, appLanguage)
             Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true, openConversation)
-            Destination.Settings -> SettingsPanel(api, refresh, appLanguage, onLanguageChange)
+            Destination.Settings -> SettingsPanel(api, refresh, appLanguage, onLanguageChange, appearanceMode, { next ->
+                appearanceMode = next
+                preferences.edit().putString("appearance_mode", next.key).apply()
+            })
             Destination.Profile -> ProfilePanel(account, refresh, loading, api)
         }
     }
@@ -1324,14 +1367,14 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(appText("Discover channels", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text(appText("Follow public channels or create your own.", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp)
+                    Text(appText("Discover channels", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(appText("Follow public channels or create your own.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 }
                 FilledTonalButton(onClick = { showCreate = true }, shape = CircleShape) { Text(appText("Create", LocalAppLanguage.current)) }
             }
             when {
                 channelsResult == null -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = OwlPurple)
+                    CircularProgressIndicator(color = LocalOwlPalette.current.primary)
                 }
                 channelsResult?.isSuccess != true -> ErrorPanel(appText("Channels couldn’t load", LocalAppLanguage.current), localizedApiError(channelsResult, LocalAppLanguage.current) ?: appText("Try again.", LocalAppLanguage.current), reloadChannels)
                 else -> {
@@ -1349,21 +1392,21 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                 val invited = channel.optBoolean("invited")
                                 val isPublic = channel.optInt("is_public", 1) == 1
                                 val role = channel.optString("role")
-                                Surface(color = Color.White, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+                                Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
                                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(OwlLilac), contentAlignment = Alignment.Center) {
-                                            Text(title.take(1).uppercase(), color = OwlPurple, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                                            Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                                         }
                                         Spacer(Modifier.width(10.dp))
                                         Column(Modifier.weight(1f)) {
-                                            Text(title, color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
-                                            Text(appText("@", LocalAppLanguage.current) + username + " · " + channel.optInt("subscriber_count") + " followers" + if (isPublic) "" else " · Private", color = OwlMuted, fontSize = 11.sp)
+                                            Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+                                            Text(appText("@", LocalAppLanguage.current) + username + " · " + channel.optInt("subscriber_count") + " followers" + if (isPublic) "" else " · Private", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                                         }
                                         if (subscribed) {
                                             TextButton(onClick = {
                                                 selectedChannel = channel
                                                 scope.launch { postsResult = api.channelPosts(id) }
-                                            }) { Text(if (role == "owner" || role == "admin") appText("Manage", LocalAppLanguage.current) else appText("Open", LocalAppLanguage.current), color = OwlPurple) }
+                                            }) { Text(if (role == "owner" || role == "admin") appText("Manage", LocalAppLanguage.current) else appText("Open", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
                                         } else {
                                             TextButton(enabled = !busy, onClick = {
                                                 scope.launch {
@@ -1375,7 +1418,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                                          actionError = localizedExceptionError(failure, LocalAppLanguage.current)
                                                      } finally { busy = false }
                                                 }
-                                            }) { Text(if (invited) appText("Accept invite", LocalAppLanguage.current) else appText("Follow", LocalAppLanguage.current), color = OwlPurple) }
+                                            }) { Text(if (invited) appText("Accept invite", LocalAppLanguage.current) else appText("Follow", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
                                         }
                                     }
                                 }
@@ -1384,7 +1427,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                     }
                 }
             }
-            actionError?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
+            actionError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
         }
     } else {
         val channel = selectedChannel!!
@@ -1394,11 +1437,11 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { selectedChannel = null; postsResult = null; reloadChannels() }) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = appText("Back to channels", LocalAppLanguage.current), tint = OwlInk)
+                    Icon(Icons.Filled.ArrowBack, contentDescription = appText("Back to channels", LocalAppLanguage.current), tint = LocalOwlPalette.current.ink)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(channel.optString("title"), color = OwlInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(appText("@", LocalAppLanguage.current) + channel.optString("username"), color = OwlMuted, fontSize = 11.sp)
+                    Text(channel.optString("title"), color = LocalOwlPalette.current.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(appText("@", LocalAppLanguage.current) + channel.optString("username"), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
                 if (role != "owner") {
                     TextButton(enabled = !busy, onClick = {
@@ -1411,10 +1454,10 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                  actionError = localizedExceptionError(failure, LocalAppLanguage.current)
                              } finally { busy = false }
                         }
-                    }) { Text(appText("Leave", LocalAppLanguage.current), color = OwlPurple) }
+                    }) { Text(appText("Leave", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
                 }
             }
-            Text(channel.optString("description"), color = OwlMuted, fontSize = 12.sp)
+            Text(channel.optString("description"), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
             if (canPublish) {
                 OutlinedTextField(
                     value = inviteUsername,
@@ -1434,7 +1477,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                      actionError = localizedExceptionError(failure, LocalAppLanguage.current)
                                  } finally { busy = false }
                             }
-                        }) { Text(appText("Invite", LocalAppLanguage.current), color = OwlPurple) }
+                        }) { Text(appText("Invite", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
                     }
                 )
                 OutlinedTextField(
@@ -1462,9 +1505,9 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) appText("Publishing…", LocalAppLanguage.current) else appText("Publish post", LocalAppLanguage.current)) }
             }
-            Text(appText("Recent posts", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(appText("Recent posts", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             when {
-                postsResult == null -> CircularProgressIndicator(color = OwlPurple, modifier = Modifier.size(22.dp))
+                postsResult == null -> CircularProgressIndicator(color = LocalOwlPalette.current.primary, modifier = Modifier.size(22.dp))
                 postsResult?.isSuccess != true -> ErrorPanel(appText("Posts couldn’t load", LocalAppLanguage.current), localizedApiError(postsResult, LocalAppLanguage.current) ?: appText("Try again.", LocalAppLanguage.current), {
                     scope.launch { postsResult = api.channelPosts(channelId) }
                 })
@@ -1476,10 +1519,10 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                         val posts = remember(postsResult?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
                             items(posts) { post ->
-                                Surface(color = Color.White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+                                Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
                                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Text(post.optString("author_name"), color = OwlPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                        Text(post.optString("text"), color = OwlInk, fontSize = 14.sp, lineHeight = 20.sp)
+                                        Text(post.optString("author_name"), color = LocalOwlPalette.current.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(post.optString("text"), color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
                                     }
                                 }
                             }
@@ -1487,7 +1530,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                     }
                 }
             }
-            actionError?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
+            actionError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
         }
     }
 
@@ -1502,8 +1545,8 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                     OutlinedTextField(newDescription, { newDescription = it }, label = { Text(appText("Description", LocalAppLanguage.current)) }, minLines = 2, maxLines = 3)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(appText("Public channel", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.SemiBold)
-                            Text(if (newChannelPublic) appText("Anyone can discover and follow", LocalAppLanguage.current) else appText("Only invited people can join", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp)
+                            Text(appText("Public channel", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
+                            Text(if (newChannelPublic) appText("Anyone can discover and follow", LocalAppLanguage.current) else appText("Only invited people can join", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                         }
                         Switch(checked = newChannelPublic, onCheckedChange = { newChannelPublic = it })
                     }
@@ -1521,7 +1564,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                             reloadChannels()
                         } else actionError = localizedApiError(created, LocalAppLanguage.current)
                     }
-                }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else appText("Create", LocalAppLanguage.current), color = OwlPurple) }
+                }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else appText("Create", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
             },
             dismissButton = { TextButton(onClick = { showCreate = false }) { Text(appText("Cancel", LocalAppLanguage.current)) } }
         )
@@ -1540,9 +1583,9 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage) {
         if (audio && camera) engine.accept()
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Surface(color = OwlDeepPurple, shape = RoundedCornerShape(26.dp), shadowElevation = 3.dp) {
+        Surface(color = LocalOwlPalette.current.deepPurple, shape = RoundedCornerShape(26.dp), shadowElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().padding(21.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(OwlLilac), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Call, contentDescription = null, tint = Color.White)
                 }
                 Text(appText("Your call space", LocalAppLanguage.current), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -1598,31 +1641,31 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage) {
                         Text(state.error ?: appText("The call could not connect.", LocalAppLanguage.current), color = MaterialTheme.colorScheme.error)
                         TextButton(onClick = engine::endCall) { Text(appText("Dismiss", LocalAppLanguage.current)) }
                     }
-                    NativeCallPhase.ENDED -> Text(state.error ?: appText("Call ended", LocalAppLanguage.current), color = OwlMuted)
+                    NativeCallPhase.ENDED -> Text(state.error ?: appText("Call ended", LocalAppLanguage.current), color = LocalOwlPalette.current.muted)
                     else -> Text(appText("No active calls", LocalAppLanguage.current), color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
                 state.error?.takeIf { state.phase != NativeCallPhase.FAILED }?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
             }
         }
-        Text(appText("Call history", LocalAppLanguage.current), color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(appText("Call history", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         if (history.isEmpty()) {
             EmptyPanel(appText("No calls yet", LocalAppLanguage.current), appText("Your call attempts will appear here on this device.", LocalAppLanguage.current))
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 history.forEach { record ->
-                    Surface(color = Color.White, shape = RoundedCornerShape(17.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+                    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(17.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(if (record.media == "Video") Icons.Filled.VideoCall else Icons.Filled.Call,
-                                contentDescription = null, tint = OwlPurple)
+                                contentDescription = null, tint = LocalOwlPalette.current.primary)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(record.peerName, color = OwlInk, fontWeight = FontWeight.SemiBold)
+                                Text(record.peerName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
                                 Text(record.direction + " · " + record.media + " · " + record.outcome,
-                                    color = OwlMuted, fontSize = 11.sp)
+                                    color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                             }
                             Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, java.util.Locale.forLanguageTag(appLanguage.code))
-                                .format(java.util.Date(record.endedAt)), color = OwlMuted, fontSize = 10.sp)
+                                .format(java.util.Date(record.endedAt)), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                         }
                     }
                 }
@@ -1720,13 +1763,13 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(color = Color.White, shape = RoundedCornerShape(24.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(if (createAccount) appText("Create your HangOwler account", LocalAppLanguage.current) else appText("Welcome back", LocalAppLanguage.current),
-                    color = OwlInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    color = LocalOwlPalette.current.ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 Text(appText("Sign in securely with your email. Your email is private and is never your public username.", LocalAppLanguage.current),
-                    color = OwlMuted, fontSize = 13.sp)
+                    color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                 OutlinedTextField(
                     value = email, onValueChange = { email = it; error = null },
                     modifier = Modifier.fillMaxWidth(), label = { Text(appText("Email address", LocalAppLanguage.current)) },
@@ -1743,7 +1786,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                             Icon(
                                 if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                                 contentDescription = if (passwordVisible) appText("Hide password", LocalAppLanguage.current) else appText("Show password", LocalAppLanguage.current),
-                                tint = OwlMuted
+                                tint = LocalOwlPalette.current.muted
                             )
                         }
                     },
@@ -1816,7 +1859,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                         },
                         enabled = !busy,
                         modifier = Modifier.align(Alignment.End)
-                    ) { Text(appText("Forgot password?", LocalAppLanguage.current), color = OwlPurple) }
+                    ) { Text(appText("Forgot password?", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
                 }
                 TextButton(onClick = { createAccount = !createAccount; error = null; message = null }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(if (createAccount) appText("Already have an account? Sign in", LocalAppLanguage.current) else appText("New to HangOwler? Create account", LocalAppLanguage.current))
@@ -1828,7 +1871,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
 
 
 @Composable
-private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguage: AppLanguage, onLanguageChange: (AppLanguage) -> Unit) {
+private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguage: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, appearanceMode: AppearanceMode, onAppearanceChange: (AppearanceMode) -> Unit) {
     var languageMenuOpen by remember { mutableStateOf(false) }
     var lastSeenVisible by remember { mutableStateOf(true) }
     var privacyLoading by remember { mutableStateOf(true) }
@@ -1870,40 +1913,57 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText("Language", appLanguage), color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Choose the language used throughout HangOwler.", appLanguage), color = OwlMuted, fontSize = 12.sp)
+                Text(appText("Appearance", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Choose how HangOwler looks on this device.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppearanceMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = appearanceMode == mode,
+                            onClick = { onAppearanceChange(mode) },
+                            label = { Text(appText(mode.key, LocalAppLanguage.current), maxLines = 1, fontSize = 11.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Text(appText("System default follows your device appearance setting.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText("Language", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Choose the language used throughout HangOwler.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 Box {
                     OutlinedButton(onClick = { languageMenuOpen = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
                         Text(appLanguage.nativeName, modifier = Modifier.weight(1f))
-                        Text(appText("⌄", LocalAppLanguage.current), color = OwlPurple)
+                        Text(appText("⌄", LocalAppLanguage.current), color = LocalOwlPalette.current.primary)
                     }
                     DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }) {
                         AppLanguage.entries.forEach { option ->
-                            DropdownMenuItem(text = { Text(option.nativeName) }, onClick = { onLanguageChange(option); languageMenuOpen = false }, trailingIcon = { if (option == appLanguage) Text(appText("✓", LocalAppLanguage.current), color = OwlPurple) })
+                            DropdownMenuItem(text = { Text(option.nativeName) }, onClick = { onLanguageChange(option); languageMenuOpen = false }, trailingIcon = { if (option == appLanguage) Text(appText("✓", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) })
                         }
                     }
                 }
             }
         }
-        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText("Privacy", appLanguage), color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Control the activity information other people can see.", appLanguage), color = OwlMuted, fontSize = 13.sp)
+                Text(appText("Privacy", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Control the activity information other people can see.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                 when {
                     privacyLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = OwlPurple, strokeWidth = 2.dp)
-                        Text(appText("Loading privacy settings…", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp)
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                        Text(appText("Loading privacy settings…", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     }
                     error != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(error.orEmpty(), color = Color(0xFFB94B43), fontSize = 12.sp)
-                        TextButton(onClick = loadPrivacy) { Text(appText("Try again", LocalAppLanguage.current), color = OwlPurple) }
+                        Text(error.orEmpty(), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        TextButton(onClick = loadPrivacy) { Text(appText("Try again", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
                     }
                     else -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(appText("Show last seen", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.SemiBold)
-                            Text(if (lastSeenVisible) appText("Visible to everyone", LocalAppLanguage.current) else appText("Hidden from everyone", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp)
+                            Text(appText("Show last seen", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
+                            Text(if (lastSeenVisible) appText("Visible to everyone", LocalAppLanguage.current) else appText("Hidden from everyone", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                         }
                         Switch(checked = lastSeenVisible, enabled = !busy, onCheckedChange = { next ->
                             scope.launch {
@@ -1922,26 +1982,26 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         })
                     }
                 }
-                if (busy) Text(appText("Saving…", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp)
+                if (busy) Text(appText("Saving…", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 info?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
-                if (error != null && !privacyLoading) Text(error.orEmpty(), color = Color(0xFFB94B43), fontSize = 12.sp)
+                if (error != null && !privacyLoading) Text(error.orEmpty(), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
             }
         }
-        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText("Blocked users", appLanguage), color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText("People you block cannot contact you through HangOwler.", appLanguage), color = OwlMuted, fontSize = 12.sp)
+                Text(appText("Blocked users", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("People you block cannot contact you through HangOwler.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 val blocked = blocksResult?.json?.optJSONArray("blocks")
                 when {
                     blockLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = OwlPurple, strokeWidth = 2.dp)
-                        Text(appText("Loading blocked users…", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp)
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                        Text(appText("Loading blocked users…", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     }
                     blocksResult?.isSuccess != true -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(blockError ?: appText(appText("Blocked users couldn't load.", LocalAppLanguage.current), LocalAppLanguage.current), color = Color(0xFFB94B43), fontSize = 12.sp)
-                        TextButton(onClick = loadBlockedUsers) { Text(appText("Try again", LocalAppLanguage.current), color = OwlPurple) }
+                        Text(blockError ?: appText(appText("Blocked users couldn't load.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        TextButton(onClick = loadBlockedUsers) { Text(appText("Try again", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
                     }
-                    blocked == null || blocked.length() == 0 -> Text(appText("You haven't blocked anyone.", LocalAppLanguage.current), color = OwlMuted, fontSize = 13.sp)
+                    blocked == null || blocked.length() == 0 -> Text(appText("You haven't blocked anyone.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                     else -> {
                         for (index in 0 until blocked.length()) {
                             val person = blocked.optJSONObject(index) ?: continue
@@ -1949,9 +2009,9 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                             val personName = person.optString("displayName").ifBlank { person.optString("username", "HangOwler user") }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(personName, color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    Text(personName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                                     person.optString("username").takeIf { it.isNotBlank() }?.let {
-                                        Text("@$it", color = OwlMuted, fontSize = 11.sp)
+                                        Text("@$it", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                                     }
                                 }
                                 TextButton(
@@ -1966,19 +2026,19 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                             busy = false
                                         }
                                     }
-                                ) { Text(appText("Unblock", LocalAppLanguage.current), color = OwlPurple) }
+                                ) { Text(appText("Unblock", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
                             }
                         }
                     }
                 }
-                if (busy) Text(appText("Updating…", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp)
-                blockError?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
+                if (busy) Text(appText("Updating…", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                blockError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
             }
         }
-        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(appText("Account", appLanguage), color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Sign out of this device. Your HangOwler account will not be deleted.", LocalAppLanguage.current), color = OwlMuted, fontSize = 13.sp)
+                Text(appText("Account", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Sign out of this device. Your HangOwler account will not be deleted.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                 OutlinedButton(onClick = {
                     scope.launch {
                         busy = true
@@ -1989,15 +2049,15 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         else error = localizedApiError(signedOut, LocalAppLanguage.current).ifBlank { appText("Sign out failed. Please try again.", LocalAppLanguage.current) }
                     }
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
-                    Text(if (busy) appText("Please wait…", appLanguage) else appText("Sign out", appLanguage), color = OwlPurple)
+                    Text(if (busy) appText("Please wait…", appLanguage) else appText("Sign out", appLanguage), color = LocalOwlPalette.current.primary)
                 }
-                error?.takeIf { !privacyLoading }?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
+                error?.takeIf { !privacyLoading }?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
             }
         }
-        Surface(color = Color(0xFFF7F4FC), shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+        Surface(color = LocalOwlPalette.current.surfaceAlt, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(appText("More settings are on the way", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                Text(appText("Sound and owl-hoot alerts, appearance options and in-app updates aren't available in this native build yet. We'll show them here only when they're ready to use.", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                Text(appText("More settings are on the way", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(appText("Sound and owl-hoot alerts, appearance options and in-app updates aren't available in this native build yet. We'll show them here only when they're ready to use.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
     }
@@ -2019,7 +2079,7 @@ private fun ConversationList(result: ApiResult?, openConversation: (String, Stri
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Text(appText("RECENT", LocalAppLanguage.current), color = OwlMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
+            Text(appText("RECENT", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
         }
         items(conversations) { item -> ConversationRow(item, openConversation) }
     }
@@ -2033,7 +2093,7 @@ private fun ConversationRow(item: JSONObject, openConversation: (String, String)
     Surface(
         color = Color.White,
         shape = RoundedCornerShape(23.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine),
+        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
         shadowElevation = 1.dp
     ) {
         Row(
@@ -2041,22 +2101,22 @@ private fun ConversationRow(item: JSONObject, openConversation: (String, String)
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(OwlLilac),
+                Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(LocalOwlPalette.current.lilac),
                 contentAlignment = Alignment.Center
             ) {
-                Text(title.take(1).uppercase(), color = OwlPurple, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, color = OwlInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                    Text(title, color = LocalOwlPalette.current.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
                     if (isGroup) {
                         Spacer(Modifier.width(6.dp))
-                        Text(appText("GROUP", LocalAppLanguage.current), color = OwlPurple, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                        Text(appText("GROUP", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(preview, color = OwlMuted, fontSize = 12.sp, maxLines = 1)
+                Text(preview, color = LocalOwlPalette.current.muted, fontSize = 12.sp, maxLines = 1)
             }
         }
     }
@@ -2087,7 +2147,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = OwlDeepPurple,
+            color = LocalOwlPalette.current.deepPurple,
             shape = RoundedCornerShape(28.dp),
             shadowElevation = 3.dp
         ) {
@@ -2103,7 +2163,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                     Text(displayName.ifBlank { "H" }.take(1).uppercase(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                 }
                 Text(displayName.ifBlank { appText("HangOwler member", LocalAppLanguage.current) }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Surface(color = Color.White.copy(alpha = 0.14f), shape = CircleShape) {
+                Surface(color = LocalOwlPalette.current.surface.copy(alpha = 0.14f), shape = CircleShape) {
                     Text("@${user.optString("username", "username-pending")}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp))
                 }
@@ -2113,19 +2173,19 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                 }
             }
         }
-        Surface(color = Color.White, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(19.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(appText("Your details", LocalAppLanguage.current), color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Keep your public profile up to date.", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp)
+                Text(appText("Your details", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Keep your public profile up to date.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 OutlinedTextField(value = displayName, onValueChange = { displayName = it.take(40); notice = null; error = null },
                     modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(appText("Display name", LocalAppLanguage.current)) },
-                    supportingText = { Text("${displayName.length}/40", color = OwlMuted) },
+                    supportingText = { Text("${displayName.length}/40", color = LocalOwlPalette.current.muted) },
                     shape = RoundedCornerShape(14.dp))
                 OutlinedTextField(value = bio, onValueChange = { bio = it.take(160); notice = null; error = null },
                     modifier = Modifier.fillMaxWidth(), label = { Text(appText("About you", LocalAppLanguage.current)) }, minLines = 2, maxLines = 4,
-                    supportingText = { Text("${bio.length}/160", color = OwlMuted) },
+                    supportingText = { Text("${bio.length}/160", color = LocalOwlPalette.current.muted) },
                     shape = RoundedCornerShape(14.dp))
-                Text(appText("Presence", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.SemiBold)
+                Text(appText("Presence", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
                     statuses.forEach { option ->
                         val selected = status.equals(option, ignoreCase = true)
@@ -2137,14 +2197,14 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                         Surface(
                             onClick = { status = option; notice = null },
                             modifier = Modifier.weight(1f),
-                            color = if (selected) color.copy(alpha = 0.12f) else OwlCanvas,
+                            color = if (selected) color.copy(alpha = 0.12f) else LocalOwlPalette.current.canvas,
                             shape = RoundedCornerShape(14.dp),
-                            border = androidx.compose.foundation.BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) color else OwlLine)
+                            border = androidx.compose.foundation.BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) color else LocalOwlPalette.current.line)
                         ) {
                             Row(Modifier.padding(vertical = 11.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(7.dp).clip(CircleShape).background(color))
                                 Spacer(Modifier.width(5.dp))
-                                Text(option, color = if (selected) color else OwlMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(option, color = if (selected) color else LocalOwlPalette.current.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -2161,12 +2221,12 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
                     Text(if (saving) appText("Saving…", LocalAppLanguage.current) else appText("Save changes", LocalAppLanguage.current))
                 }
-                error?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
+                error?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
                 notice?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
             }
         }
         TextButton(onClick = refresh, enabled = !loading, modifier = Modifier.align(Alignment.End)) {
-            Text(if (loading) appText("Refreshing…", LocalAppLanguage.current) else appText("Refresh profile", LocalAppLanguage.current), color = OwlPurple)
+            Text(if (loading) appText("Refreshing…", LocalAppLanguage.current) else appText("Refresh profile", LocalAppLanguage.current), color = LocalOwlPalette.current.primary)
         }
     }
 }
@@ -2181,9 +2241,9 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
         StatePanel(appText("Choose your username", LocalAppLanguage.current), appText("Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private.", LocalAppLanguage.current))
         OutlinedTextField(value = username, onValueChange = { username = it.trim().removePrefix("@"); error = null },
             modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(appText("Your username", LocalAppLanguage.current)) },
-            leadingIcon = { Text(appText("@", LocalAppLanguage.current), color = OwlPurple, fontWeight = FontWeight.Bold) },
+            leadingIcon = { Text(appText("@", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
             shape = RoundedCornerShape(16.dp))
-        error?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
+        error?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
         Button(onClick = {
             scope.launch {
                 saving = true
@@ -2219,7 +2279,7 @@ private fun ErrorPanel(title: String, body: String, retry: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StatePanel(title, body, error = true)
         OutlinedButton(onClick = retry, modifier = Modifier.align(Alignment.End), shape = RoundedCornerShape(14.dp)) {
-            Text(appText("Try again", LocalAppLanguage.current), color = OwlPurple)
+            Text(appText("Try again", LocalAppLanguage.current), color = LocalOwlPalette.current.primary)
         }
     }
 }
@@ -2230,20 +2290,20 @@ private fun StatePanel(title: String, body: String, loading: Boolean = false, er
         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
         color = Color.White,
         shape = RoundedCornerShape(24.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)
+        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
     ) {
         Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(if (error) Color(0xFFFFF0EF) else OwlLilac), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(if (error) Color(0xFFFFF0EF) else LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
                 if (loading) {
-                    CircularProgressIndicator(modifier = Modifier.size(25.dp), strokeWidth = 2.5.dp, color = OwlPurple)
+                    CircularProgressIndicator(modifier = Modifier.size(25.dp), strokeWidth = 2.5.dp, color = LocalOwlPalette.current.primary)
                 } else {
-                    Text(if (error) "!" else "H", color = if (error) Color(0xFFB94B43) else OwlPurple, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                    Text(if (error) "!" else "H", color = if (error) LocalOwlPalette.current.danger else LocalOwlPalette.current.primary, fontSize = 23.sp, fontWeight = FontWeight.Black)
                 }
             }
             Spacer(Modifier.height(15.dp))
-            Text(title, color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(7.dp))
-            Text(body, color = OwlMuted, fontSize = 13.sp, lineHeight = 20.sp)
+            Text(body, color = LocalOwlPalette.current.muted, fontSize = 13.sp, lineHeight = 20.sp)
         }
     }
 }
@@ -2430,41 +2490,41 @@ private fun ConversationDetail(
     }
     LaunchedEffect(conversationId) { loadMessages() }
 
-    Column(Modifier.fillMaxSize().background(OwlCanvas)) {
+    Column(Modifier.fillMaxSize().background(LocalOwlPalette.current.canvas)) {
         if (peerLookupError != null) {
-            Text(peerLookupError!!, color = Color(0xFFB94B43), fontSize = 11.sp,
-                modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 6.dp))
+            Text(peerLookupError!!, color = LocalOwlPalette.current.danger, fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().background(LocalOwlPalette.current.surface).padding(horizontal = 16.dp, vertical = 6.dp))
         } else if (isGroup) {
-            Text(appText("Voice and video calls are unavailable in group conversations.", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp,
-                modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 6.dp))
+            Text(appText("Voice and video calls are unavailable in group conversations.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().background(LocalOwlPalette.current.surface).padding(horizontal = 16.dp, vertical = 6.dp))
         }
-        Surface(color = Color.White, shadowElevation = 1.dp) {
+        Surface(color = LocalOwlPalette.current.surface, shadowElevation = 1.dp) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = appText("Back", LocalAppLanguage.current), tint = OwlInk)
+                    Icon(Icons.Filled.ArrowBack, contentDescription = appText("Back", LocalAppLanguage.current), tint = LocalOwlPalette.current.ink)
                 }
-                Box(Modifier.size(38.dp).clip(CircleShape).background(OwlLilac), contentAlignment = Alignment.Center) {
-                    Text(title.take(1).uppercase(), color = OwlPurple, fontWeight = FontWeight.Bold)
+                Box(Modifier.size(38.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                    Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(title, color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
-                    Text(appText("HangOwler conversation", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp)
+                    Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+                    Text(appText("HangOwler conversation", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
                 IconButton(enabled = peerId.isNotBlank() && !isGroup, onClick = {
                     callEngine.prepareOutgoing(false)
                     callPermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
-                }) { Icon(Icons.Filled.Call, contentDescription = appText("Start audio call", LocalAppLanguage.current), tint = OwlPurple) }
+                }) { Icon(Icons.Filled.Call, contentDescription = appText("Start audio call", LocalAppLanguage.current), tint = LocalOwlPalette.current.primary) }
                 IconButton(enabled = peerId.isNotBlank() && !isGroup, onClick = {
                     callEngine.prepareOutgoing(true)
                     callPermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA))
-                }) { Icon(Icons.Filled.VideoCall, contentDescription = appText("Start video call", LocalAppLanguage.current), tint = OwlPurple) }
+                }) { Icon(Icons.Filled.VideoCall, contentDescription = appText("Start video call", LocalAppLanguage.current), tint = LocalOwlPalette.current.primary) }
                 Box {
                     IconButton(onClick = { conversationMenuExpanded = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = appText("Conversation options", LocalAppLanguage.current), tint = OwlInk)
+                        Icon(Icons.Filled.MoreVert, contentDescription = appText("Conversation options", LocalAppLanguage.current), tint = LocalOwlPalette.current.ink)
                     }
                     DropdownMenu(
                         expanded = conversationMenuExpanded,
@@ -2541,15 +2601,15 @@ private fun ConversationDetail(
         val messages = result?.json?.optJSONArray("messages")
         when {
             result == null -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = OwlPurple)
+                CircularProgressIndicator(color = LocalOwlPalette.current.primary)
             }
             result?.isSuccess != true -> Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(appText("Messages couldn't load", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.Bold)
-                Text(localizedApiError(result, LocalAppLanguage.current) ?: appText("Try again", LocalAppLanguage.current), color = OwlMuted, fontSize = 13.sp)
-                TextButton(onClick = loadMessages) { Text(appText("Retry", LocalAppLanguage.current), color = OwlPurple) }
+                Text(appText("Messages couldn't load", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold)
+                Text(localizedApiError(result, LocalAppLanguage.current) ?: appText("Try again", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                TextButton(onClick = loadMessages) { Text(appText("Retry", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
             }
             messages == null || messages.length() == 0 -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(appText("Say hello and start the conversation", LocalAppLanguage.current), color = OwlMuted, fontSize = 13.sp)
+                Text(appText("Say hello and start the conversation", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
             }
             else -> {
                 val rows = remember(result?.raw) { (0 until messages.length()).mapNotNull { messages.optJSONObject(it) } }
@@ -2564,9 +2624,9 @@ private fun ConversationDetail(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                             Box {
                                 Surface(
-                                    color = if (mine) OwlLilac else Color.White,
+                                    color = if (mine) LocalOwlPalette.current.lilac else Color.White,
                                     shape = RoundedCornerShape(18.dp),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
                                     modifier = Modifier.widthIn(max = 300.dp).combinedClickable(
                                         onClick = { },
                                         onLongClick = {
@@ -2578,14 +2638,14 @@ private fun ConversationDetail(
                                     Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
                                         if (message.optString("reply_to_text").isNotBlank()) {
                                             Text(appText("Replying to: ", LocalAppLanguage.current) + message.optString("reply_to_text").take(90),
-                                                color = OwlPurple, fontSize = 10.sp, maxLines = 1)
+                                                color = LocalOwlPalette.current.primary, fontSize = 10.sp, maxLines = 1)
                                         }
-                                        Text(bubbleText, color = OwlInk, fontSize = 14.sp, lineHeight = 20.sp)
+                                        Text(bubbleText, color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
                                         if (message.optString("edited_at").isNotBlank()) {
-                                            Text(appText("Edited", LocalAppLanguage.current), color = OwlMuted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                                            Text(appText("Edited", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
                                         }
                                         if (message.optString("pinned_at").isNotBlank()) {
-                                            Text(appText("Pinned", LocalAppLanguage.current), color = OwlPurple, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                                            Text(appText("Pinned", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
                                         }
                                     }
                                 }
@@ -2656,18 +2716,18 @@ private fun ConversationDetail(
         }
 
         if (sendError != null) {
-            Text(sendError!!, color = Color(0xFFB94B43), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp))
+            Text(sendError!!, color = LocalOwlPalette.current.danger, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp))
         }
-        Surface(color = Color.White, tonalElevation = 2.dp) {
+        Surface(color = LocalOwlPalette.current.surface, tonalElevation = 2.dp) {
             Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 10.dp, vertical = 8.dp)) {
                 if (replyToMessageId != null) {
                     Row(Modifier.fillMaxWidth().padding(start = 6.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(appText("Replying to", LocalAppLanguage.current), color = OwlPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Text(replyToText.orEmpty(), color = OwlMuted, fontSize = 11.sp, maxLines = 1)
+                            Text(appText("Replying to", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(replyToText.orEmpty(), color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
                         }
                         TextButton(onClick = { replyToMessageId = null; replyToText = null }) {
-                            Text(appText("Cancel", LocalAppLanguage.current), color = OwlPurple, fontSize = 11.sp)
+                            Text(appText("Cancel", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
                         }
                     }
                 }
@@ -2676,16 +2736,16 @@ private fun ConversationDetail(
                         modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Filled.AttachFile, contentDescription = null, tint = OwlPurple)
-                        Text(attachmentName!!, color = OwlInk, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        Icon(Icons.Filled.AttachFile, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                        Text(attachmentName!!, color = LocalOwlPalette.current.ink, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(1f))
                         TextButton(onClick = { attachmentName = null; attachmentDataUrl = null }) {
-                            Text(appText("Remove", LocalAppLanguage.current), color = OwlPurple, fontSize = 11.sp)
+                            Text(appText("Remove", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
                         }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { attachmentPicker.launch("*/*") }, enabled = !sending) {
-                        Icon(Icons.Filled.AttachFile, contentDescription = appText("Attach file", LocalAppLanguage.current), tint = OwlPurple)
+                        Icon(Icons.Filled.AttachFile, contentDescription = appText("Attach file", LocalAppLanguage.current), tint = LocalOwlPalette.current.primary)
                     }
                     OutlinedTextField(
                         value = draft,
@@ -2695,13 +2755,13 @@ private fun ConversationDetail(
                         shape = RoundedCornerShape(22.dp),
                         maxLines = 4,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = OwlPurple,
-                            unfocusedBorderColor = OwlLine
+                            focusedBorderColor = LocalOwlPalette.current.primary,
+                            unfocusedBorderColor = LocalOwlPalette.current.line
                         )
                     )
                     Box {
                         IconButton(onClick = { emojiMenuExpanded = true }) {
-                            Icon(Icons.Filled.EmojiEmotions, contentDescription = appText("Insert emoji", LocalAppLanguage.current), tint = OwlPurple)
+                            Icon(Icons.Filled.EmojiEmotions, contentDescription = appText("Insert emoji", LocalAppLanguage.current), tint = LocalOwlPalette.current.primary)
                         }
                         DropdownMenu(
                             expanded = emojiMenuExpanded,
@@ -2735,14 +2795,14 @@ private fun ConversationDetail(
                             }
                         },
                         modifier = Modifier.size(46.dp).clip(CircleShape).background(
-                            if ((draft.isNotBlank() || attachmentDataUrl != null) && !sending) OwlPurple else OwlLilac
+                            if ((draft.isNotBlank() || attachmentDataUrl != null) && !sending) LocalOwlPalette.current.primary else LocalOwlPalette.current.lilac
                         )
                     ) {
-                        if (sending) CircularProgressIndicator(Modifier.size(18.dp), color = OwlPurple, strokeWidth = 2.dp)
+                        if (sending) CircularProgressIndicator(Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
                         else Icon(
                             Icons.Filled.Send,
                             contentDescription = appText("Send message", LocalAppLanguage.current),
-                            tint = if (draft.isNotBlank() || attachmentDataUrl != null) Color.White else OwlMuted
+                            tint = if (draft.isNotBlank() || attachmentDataUrl != null) Color.White else LocalOwlPalette.current.muted
                         )
                     }
                 }
@@ -2758,7 +2818,7 @@ private fun ConversationDetail(
                     Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(appText("Your location is never shared until you request access, a recipient approves, and you choose to share. You can stop sharing at any time.", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text(appText("Your location is never shared until you request access, a recipient approves, and you choose to share. You can stop sharing at any time.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp, lineHeight = 18.sp)
                     OutlinedButton(
                         onClick = {
                             locationBusy = true
@@ -2770,19 +2830,19 @@ private fun ConversationDetail(
                         },
                         enabled = !locationBusy,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(appText("Request permission from this chat", LocalAppLanguage.current), color = OwlPurple) }
-                    Text(appText("Requests waiting for your decision", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    ) { Text(appText("Request permission from this chat", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    Text(appText("Requests waiting for your decision", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     val requests = locationRequests
                     if (requests == null || requests.length() == 0) {
-                        Text(appText("No pending requests.", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp)
+                        Text(appText("No pending requests.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     } else {
                         for (index in 0 until requests.length()) {
                             val request = requests.optJSONObject(index) ?: continue
                             val ownerId = request.optString("owner_id")
                             val ownerName = request.optString("display_name").ifBlank { request.optString("public_username", "HangOwler user") }
-                            Surface(color = OwlCanvas, shape = RoundedCornerShape(14.dp)) {
+                            Surface(color = LocalOwlPalette.current.canvas, shape = RoundedCornerShape(14.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(ownerName + " wants to share their location.", color = OwlInk, fontSize = 12.sp)
+                                    Text(ownerName + " wants to share their location.", color = LocalOwlPalette.current.ink, fontSize = 12.sp)
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         OutlinedButton(
                                             onClick = {
@@ -2794,7 +2854,7 @@ private fun ConversationDetail(
                                             },
                                             enabled = !locationBusy,
                                             modifier = Modifier.weight(1f)
-                                        ) { Text(appText("Decline", LocalAppLanguage.current), color = OwlMuted) }
+                                        ) { Text(appText("Decline", LocalAppLanguage.current), color = LocalOwlPalette.current.muted) }
                                         Button(
                                             onClick = {
                                                 scope.launch {
@@ -2811,7 +2871,7 @@ private fun ConversationDetail(
                             }
                         }
                     }
-                    Text(appText("Your sharing", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(appText("Your sharing", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Button(
                         onClick = {
                             locationPermissions.launch(arrayOf(
@@ -2839,21 +2899,21 @@ private fun ConversationDetail(
                             },
                             enabled = !locationBusy,
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text(appText("Stop sharing my location", LocalAppLanguage.current), color = OwlPurple) }
+                        ) { Text(appText("Stop sharing my location", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
                     }
-                    Text(appText("Locations shared with you", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(appText("Locations shared with you", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     val locations = sharedLocations
                     if (locations == null || locations.length() == 0) {
-                        Text(appText("No active shared locations.", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp)
+                        Text(appText("No active shared locations.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     } else {
                         for (index in 0 until locations.length()) {
                             val shared = locations.optJSONObject(index) ?: continue
                             val name = shared.optString("display_name").ifBlank { shared.optString("public_username", "HangOwler user") }
-                            Text(name + " is sharing a location with you.", color = OwlInk, fontSize = 12.sp)
-                            Text(appText("Coordinates: ", LocalAppLanguage.current) + shared.optDouble("latitude") + ", " + shared.optDouble("longitude"), color = OwlMuted, fontSize = 10.sp)
+                            Text(name + " is sharing a location with you.", color = LocalOwlPalette.current.ink, fontSize = 12.sp)
+                            Text(appText("Coordinates: ", LocalAppLanguage.current) + shared.optDouble("latitude") + ", " + shared.optDouble("longitude"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                         }
                     }
-                    locationMessage?.let { status -> Text(status, color = if (status in listOf(appText("Your location is shared for up to 60 minutes.", LocalAppLanguage.current), appText("Approved. Their location will appear here if they choose to share.", LocalAppLanguage.current), appText("Location sharing stopped.", LocalAppLanguage.current))) OwlGreen else Color(0xFFB94B43), fontSize = 11.sp) }
+                    locationMessage?.let { status -> Text(status, color = if (status in listOf(appText("Your location is shared for up to 60 minutes.", LocalAppLanguage.current), appText("Approved. Their location will appear here if they choose to share.", LocalAppLanguage.current), appText("Location sharing stopped.", LocalAppLanguage.current))) OwlGreen else LocalOwlPalette.current.danger, fontSize = 11.sp) }
                 }
             },
             confirmButton = {
@@ -2870,7 +2930,7 @@ private fun ConversationDetail(
             title = { Text(appText("Disappearing messages", LocalAppLanguage.current)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(appText("Choose how long new messages remain in this conversation.", LocalAppLanguage.current), color = OwlMuted, fontSize = 13.sp)
+                    Text(appText("Choose how long new messages remain in this conversation.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                     listOf(0 to "Off", 3600 to "1 hour", 86400 to "1 day", 604800 to "7 days").forEach { (seconds, label) ->
                         OutlinedButton(
                             onClick = {
@@ -2883,7 +2943,7 @@ private fun ConversationDetail(
                             },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp)
-                        ) { Text(label, color = OwlPurple) }
+                        ) { Text(label, color = LocalOwlPalette.current.primary) }
                     }
                 }
             },
@@ -2904,26 +2964,26 @@ private fun ConversationDetail(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     when {
-                        groupMembersResult == null -> CircularProgressIndicator(color = OwlPurple)
-                        groupMembersResult?.isSuccess != true -> Text(localizedApiError(groupMembersResult, LocalAppLanguage.current) ?: appText("Members could not load.", LocalAppLanguage.current), color = Color(0xFFB94B43), fontSize = 12.sp)
+                        groupMembersResult == null -> CircularProgressIndicator(color = LocalOwlPalette.current.primary)
+                        groupMembersResult?.isSuccess != true -> Text(localizedApiError(groupMembersResult, LocalAppLanguage.current) ?: appText("Members could not load.", LocalAppLanguage.current), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
                         else -> {
-                            Text("${members?.length() ?: 0} / 250 " + appText("participants", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp)
+                            Text("${members?.length() ?: 0} / 250 " + appText("participants", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                             for (index in 0 until (members?.length() ?: 0)) {
                                 val member = members?.optJSONObject(index) ?: continue
                                 val name = member.optString("displayName").ifBlank { member.optString("username", "HangOwler user") }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(34.dp).clip(CircleShape).background(OwlLilac), contentAlignment = Alignment.Center) {
-                                        Text(name.take(1).uppercase(), color = OwlPurple, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Box(Modifier.size(34.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                                        Text(name.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                     Spacer(Modifier.width(9.dp))
                                     Column {
-                                        Text(name, color = OwlInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                        Text("@${member.optString("username")}", color = OwlMuted, fontSize = 10.sp)
+                                        Text(name, color = LocalOwlPalette.current.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("@${member.optString("username")}", color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                                     }
                                 }
                             }
                             if (canInvite) {
-                                Divider(color = OwlLine)
+                                Divider(color = LocalOwlPalette.current.line)
                                 OutlinedTextField(
                                     value = groupInviteUsername,
                                     onValueChange = { groupInviteUsername = it.trim().removePrefix("@").take(24) },
@@ -2931,13 +2991,13 @@ private fun ConversationDetail(
                                     singleLine = true,
                                     label = { Text(appText("Invite username", LocalAppLanguage.current)) },
                                     supportingText = { Text("${groupInviteUsername.length}/24 · " + appText("3–24 letters, numbers or underscores", LocalAppLanguage.current)) },
-                                    leadingIcon = { Text(appText("@", LocalAppLanguage.current), color = OwlPurple) },
+                                    leadingIcon = { Text(appText("@", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) },
                                     enabled = !invitingGroupMember
                                 )
                                 if (invitingGroupMember) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        CircularProgressIndicator(Modifier.size(16.dp), color = OwlPurple, strokeWidth = 2.dp)
-                                        Text(appText("Sending invitation…", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp)
+                                        CircularProgressIndicator(Modifier.size(16.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                                        Text(appText("Sending invitation…", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                                     }
                                 }
                             }
@@ -2964,10 +3024,10 @@ private fun ConversationDetail(
                                 }
                             }
                         }
-                    ) { Text(appText("Invite", LocalAppLanguage.current), color = OwlPurple) }
+                    ) { Text(appText("Invite", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
                 }
             },
-            dismissButton = { TextButton(onClick = { showGroupMembers = false }) { Text(appText("Close", LocalAppLanguage.current), color = OwlMuted) } }
+            dismissButton = { TextButton(onClick = { showGroupMembers = false }) { Text(appText("Close", LocalAppLanguage.current), color = LocalOwlPalette.current.muted) } }
         )
     }
     if (showGroupReport) {
@@ -2976,7 +3036,7 @@ private fun ConversationDetail(
             title = { Text(appText("Report group", LocalAppLanguage.current)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(appText("Tell us why this group should be reviewed.", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp)
+                    Text(appText("Tell us why this group should be reviewed.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     OutlinedTextField(
                         value = groupReportReason,
                         onValueChange = { groupReportReason = it.take(1000) },
@@ -3001,7 +3061,7 @@ private fun ConversationDetail(
                     }
                 ) { Text(appText("Submit report", LocalAppLanguage.current), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { showGroupReport = false }) { Text(appText("Cancel", LocalAppLanguage.current), color = OwlMuted) } }
+            dismissButton = { TextButton(onClick = { showGroupReport = false }) { Text(appText("Cancel", LocalAppLanguage.current), color = LocalOwlPalette.current.muted) } }
         )
     }
     if (showEditDialog && editingMessageId != null) {
@@ -3074,11 +3134,11 @@ private fun ContactsPanel(
             modifier = Modifier.fillMaxWidth(),
             color = Color.White,
             shape = RoundedCornerShape(24.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText("Find someone new", LocalAppLanguage.current), color = OwlInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Search using their public HangOwler username.", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp)
+                Text(appText("Find someone new", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Search using their public HangOwler username.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = query,
@@ -3087,7 +3147,7 @@ private fun ContactsPanel(
                         singleLine = true,
                         shape = RoundedCornerShape(17.dp),
                         placeholder = { Text(appText("@username", LocalAppLanguage.current), fontSize = 13.sp) },
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = OwlMuted) }
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = LocalOwlPalette.current.muted) }
                     )
                     Spacer(Modifier.width(8.dp))
                     FilledTonalButton(
@@ -3135,7 +3195,7 @@ private fun ContactsPanel(
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     item {
-                        Text(appText("HANGOWLER USERS", LocalAppLanguage.current), color = OwlMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+                        Text(appText("HANGOWLER USERS", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
                             modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
                     }
                     items(users) { user ->
@@ -3143,16 +3203,16 @@ private fun ContactsPanel(
                         val displayName = user.optString("displayName").ifBlank { username.ifBlank { "HangOwler user" } }
                         val userId = user.optString("id")
                         var userMenuExpanded by remember(userId) { mutableStateOf(false) }
-                        Surface(color = Color.White, shape = RoundedCornerShape(18.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)) {
+                        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(18.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
                             Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(44.dp).clip(CircleShape).background(OwlLilac), contentAlignment = Alignment.Center) {
-                                    Text(displayName.take(1).uppercase(), color = OwlPurple, fontWeight = FontWeight.Bold)
+                                Box(Modifier.size(44.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                                    Text(displayName.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
                                 }
                                 Spacer(Modifier.width(11.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(displayName, color = OwlInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    Text("@$username", color = OwlMuted, fontSize = 12.sp)
+                                    Text(displayName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text("@$username", color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                                 }
                                 IconButton(enabled = !busy && username.isNotBlank(), onClick = {
                                     scope.launch {
@@ -3166,10 +3226,10 @@ private fun ContactsPanel(
                                             else actionError = appText("Chat created, but its conversation ID was missing.", LocalAppLanguage.current)
                                         } else actionError = localizedApiError(created, LocalAppLanguage.current)
                                     }
-                                }) { Icon(Icons.Filled.Chat, contentDescription = appText("Message contact", LocalAppLanguage.current) + " $displayName", tint = OwlPurple) }
+                                }) { Icon(Icons.Filled.Chat, contentDescription = appText("Message contact", LocalAppLanguage.current) + " $displayName", tint = LocalOwlPalette.current.primary) }
                                 Box {
                                     IconButton(onClick = { userMenuExpanded = true }) {
-                                        Icon(Icons.Filled.MoreVert, contentDescription = appText("More contact actions", LocalAppLanguage.current) + " $displayName", tint = OwlMuted)
+                                        Icon(Icons.Filled.MoreVert, contentDescription = appText("More contact actions", LocalAppLanguage.current) + " $displayName", tint = LocalOwlPalette.current.muted)
                                     }
                                     DropdownMenu(
                                         expanded = userMenuExpanded,
@@ -3197,35 +3257,35 @@ private fun ContactsPanel(
                 }
             }
         }
-        actionError?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp)) }
+        actionError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp)) }
     }
 
     if (creatingGroup) {
         AlertDialog(
             onDismissRequest = { if (!busy) creatingGroup = false },
-            title = { Text(if (createdGroupId == null) appText("Create a group", LocalAppLanguage.current) else appText("Invite group members", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.Bold) },
+            title = { Text(if (createdGroupId == null) appText("Create a group", LocalAppLanguage.current) else appText("Invite group members", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (createdGroupId == null) {
-                        Text(appText("Choose a group name. You can invite members next. Groups support up to 250 participants.", LocalAppLanguage.current), color = OwlMuted, fontSize = 13.sp)
+                        Text(appText("Choose a group name. You can invite members next. Groups support up to 250 participants.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                         OutlinedTextField(value = groupTitle, onValueChange = { groupTitle = it.take(60); actionError = null },
                             singleLine = true, label = { Text(appText("Group name", LocalAppLanguage.current)) },
-                            supportingText = { Text("${groupTitle.length}/60", color = OwlMuted) },
+                            supportingText = { Text("${groupTitle.length}/60", color = LocalOwlPalette.current.muted) },
                             shape = RoundedCornerShape(14.dp))
                     } else {
-                        Text(appText("Invite people by their public HangOwler username. You can add more members later, up to 250 participants.", LocalAppLanguage.current), color = OwlMuted, fontSize = 13.sp)
+                        Text(appText("Invite people by their public HangOwler username. You can add more members later, up to 250 participants.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                         OutlinedTextField(
                             value = inviteUsername,
                             onValueChange = { inviteUsername = it.trim().removePrefix("@").take(24); actionError = null },
                             singleLine = true,
                             label = { Text(appText("Member username", LocalAppLanguage.current)) },
-                            leadingIcon = { Text(appText("@", LocalAppLanguage.current), color = OwlPurple, fontWeight = FontWeight.Bold) },
+                            leadingIcon = { Text(appText("@", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
                             shape = RoundedCornerShape(14.dp)
                         )
-                        Text(appText("You can also finish now and invite members later.", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp)
+                        Text(appText("You can also finish now and invite members later.", LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                     }
                     actionError?.let {
-                        Text(it, color = Color(0xFFB94B43), fontSize = 12.sp, lineHeight = 17.sp)
+                        Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp, lineHeight = 17.sp)
                     }
                 }
             },
@@ -3247,7 +3307,7 @@ private fun ContactsPanel(
                                  actionError = localizedExceptionError(failure, LocalAppLanguage.current)
                              } finally { busy = false }
                         }
-                    }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else appText("Create group", LocalAppLanguage.current), color = OwlPurple) }
+                    }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else appText("Create group", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
                 } else {
                     TextButton(enabled = inviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
                         scope.launch {
@@ -3261,12 +3321,12 @@ private fun ContactsPanel(
                                  actionError = localizedExceptionError(failure, LocalAppLanguage.current)
                              } finally { busy = false }
                         }
-                    }) { Text(if (busy) appText("Inviting…", LocalAppLanguage.current) else "Invite", color = OwlPurple) }
+                    }) { Text(if (busy) appText("Inviting…", LocalAppLanguage.current) else "Invite", color = LocalOwlPalette.current.primary) }
                     TextButton(enabled = !busy, onClick = {
                         val id = createdGroupId!!
                         creatingGroup = false
                         openConversation(id, groupTitle.trim())
-                    }) { Text(appText("Done", LocalAppLanguage.current), color = OwlPurple) }
+                    }) { Text(appText("Done", LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
                 }
             },
             dismissButton = { TextButton(enabled = !busy, onClick = {
@@ -3275,7 +3335,7 @@ private fun ContactsPanel(
                     creatingGroup = false
                     openConversation(id, groupTitle.trim())
                 } else creatingGroup = false
-            }) { Text(if (createdGroupId == null) "Cancel" else appText("Finish later", LocalAppLanguage.current), color = OwlMuted) } }
+            }) { Text(if (createdGroupId == null) "Cancel" else appText("Finish later", LocalAppLanguage.current), color = LocalOwlPalette.current.muted) } }
         )
     }
 }
