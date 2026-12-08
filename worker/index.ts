@@ -563,8 +563,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
   }
 
-  // Cloud attachment storage is deliberately fail-closed until the dedicated bucket,
-  // schema and transfer routes are all ready. Never reuse APP_UPDATES for chat files.
+  // Cloud attachment storage remains unavailable to clients until the dedicated bucket,
+  // migrations, native/web integration, cleanup and end-to-end verification are ready.
   if (request.method === "GET" && path === "/api/attachments/storage-status") {
     const configured = Boolean(env.CHAT_ATTACHMENTS);
     const schema = await env.DB.prepare(
@@ -584,7 +584,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         ? "Cloud file storage is not configured. Existing chat attachments remain unchanged."
         : !migrationReady
           ? "The dedicated bucket is bound, but attachment database migrations are incomplete."
-          : "Storage and metadata prerequisites are present, but cloud transfer endpoints are not enabled yet."
+          : "Worker transfer endpoints are implemented, but client integration and end-to-end release verification are not ready."
     });
   }
 
