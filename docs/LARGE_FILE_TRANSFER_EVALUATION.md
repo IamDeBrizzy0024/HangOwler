@@ -131,6 +131,17 @@ Added `tests/attachment-quota.test.ts` for multipart planning, invalid inputs, s
 
 Important: these helpers are not yet wired into Worker endpoints or D1 transactions. They do not enforce a live quota, provision R2, or make uploads available. A later implementation must reserve bytes and operation budgets atomically in D1 before any storage operation, and account for all relevant operations before permitting upload/download traffic.
 
+## Persistent budget ledger
+
+Migration `0024_cloud_attachment_quota.sql` adds a singleton budget row and an idempotency-keyed event ledger. `worker/attachments/budget.ts` now provides D1-batch-based atomic reservation helpers:
+- Reserve file bytes plus one Class A operation before multipart creation.
+- Consume Class A / Class B operation allowances before provider operations.
+- Move a reservation into stored bytes after provider completion.
+- Release abandoned reservations after the upload is marked aborted.
+- Reset monthly operation counters on the first operation in a new UTC month, while storage accounting remains cumulative.
+
+The ledger is deliberately conservative: failed provider operations still consume the app's operation allowance, and every mutation uses a conditional update plus a same-batch audit insert. These helpers are not yet connected to HTTP routes or R2 calls, and no bucket is configured. They are not a claim that live quota enforcement is active.
+
 ## Current outcome
 
 The repository is not yet changed to increase attachment limits. The safe next implementation step is to provision a dedicated R2 bucket through Cloudflare's account dashboard, then bind it as `CHAT_ATTACHMENTS` only after checkout is completed without enabling paid usage. I cannot operate the Cloudflare dashboard or complete checkout through the connected GitHub tools in this session. Once the binding exists, implement the storage adapter and native resumable transfer flow. Until then, storage remains unavailable and the existing 1 MB path is unchanged. Pentaract is not approved for production integration at this stage.
