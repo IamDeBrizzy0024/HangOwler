@@ -236,7 +236,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       : await env.APP_UPDATES?.get("latest.json").then((object) => object?.text() ?? null);
     if (!updateText) return error("No beta update has been published.", 404);
     let metadata: unknown;
-    try { metadata = JSON.parse(updateText.replace(/^\\uFEFF/, "").trim()); }
+    try { metadata = JSON.parse(updateText.replace(/^\uFEFF/, "").trim()); }
     catch { return error("Published beta update metadata is invalid.", 503); }
     if (!metadata || typeof metadata !== "object" || !Number.isInteger((metadata as any).versionCode) ||
         typeof (metadata as any).versionName !== "string" || !/^[0-9a-f]{64}$/.test((metadata as any).sha256 ?? "")) {
