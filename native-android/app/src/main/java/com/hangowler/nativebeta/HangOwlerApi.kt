@@ -187,7 +187,7 @@ class HangOwlerApi(
         val body = JSONObject().put("conversationId", conversationId)
         if (mutedUntil != null) body.put("mutedUntil", mutedUntil)
         if (archived != null) body.put("archived", archived)
-        return request("/api/conversation-prefs", "PUT", body)
+        return request("/api/conversations/$conversationId/prefs", "PUT", body)
     }
 
     suspend fun logout(): ApiResult {
