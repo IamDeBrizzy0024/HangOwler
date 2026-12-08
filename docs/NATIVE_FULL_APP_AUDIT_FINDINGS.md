@@ -18,7 +18,7 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Area | Functionality status | Design status | Evidence / blocker |
 |---|---|---|---|
 | Native app shell / navigation | In progress | In progress | Compose shell has five bottom destinations and fade transitions, but no full navigation graph, back-stack/deep-link coverage, or complete route/state inventory is evident in the inspected activity. |
-| Startup / session restoration | Implemented—not tested | In progress | `currentUser()` is requested on launch and the session cookie is encrypted in Android Keystore-backed storage. Firebase refresh-token restoration and lifecycle/network recovery are not demonstrated. |
+| Startup / session restoration | Partial; not tested | In progress | `currentUser()` is requested on launch and the session cookie is encrypted in Android Keystore-backed storage. Native transport base URL is hardcoded to the test Firebase auth verification Worker. Firebase refresh-token restoration and lifecycle/network recovery are not demonstrated. |
 | Email signup / sign-in | Implemented—not tested | In progress | Email/password and verification/reset flows exist. Exception paths and real Firebase/Worker integration remain untested. |
 | Google sign-in | Not implemented in native UI | Not started | No Google sign-in action or credential flow exists in `NativeAuthPanel`. |
 | Mandatory username | Implemented—not tested | In progress | Username setup is gated by the Worker response and validates 3–24 alphanumeric/underscore characters. Uniqueness, retry, and Google account onboarding cannot be accepted until end-to-end tests pass. |
@@ -28,13 +28,13 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Global active-call experience | Partial; not tested | In progress | A persistent incoming/active-call banner now remains visible across destinations and opens Calls. Full in-call controls and remote/local video surfaces are still confined to the Calls screen; this is not yet a complete floating call experience. |
 | Call history | Partial; not tested | In progress | History is stored locally on one device. It is not a verified cross-device/server-backed call log and cannot be treated as authoritative. |
 | Contacts | Partial; not tested | In progress | Username search and start-chat exist. Device-contact matching/invite flow, consent explanation, result refresh and full contacts experience are absent from the inspected UI. |
-| Groups | Partial; not tested | In progress | Group creation exists and sends a 250-member cap. Member invitations, management, leave/report flows and group-specific settings are not surfaced as complete UI. |
+| Groups | Partial; not tested | In progress | Group creation still sends the 250-member cap and now continues to a username-based member-invite step. Member management, leave/report flows and group-specific settings remain incomplete. |
 | Channels | Not implemented in UI | Not started | API methods exist, but no Channels destination or native channel screens are present in the inspected app shell. |
 | Profile | Partial; not tested | In progress | Display name, bio and Online/Busy/Idle editing exist. Avatar/photo, complete account details, field validation and persistence behavior remain unverified. |
 | Settings / privacy | Partial; not tested | In progress | Last-seen visibility, sign-out and blocked-user list/unblock actions now exist. Block creation from user profiles, notification controls, ringtone/owl-hoots, appearance and full privacy controls remain incomplete. |
 | Location sharing | Not implemented in UI | Not started | Consent and location API methods exist, but no native permission + request + approve/decline + publish + stop-sharing flow is surfaced. |
-| Notifications | Not implemented in native app | Not started | No FCM registration/service integration is present in the native Android manifest/source inspected here. Notification delivery, channels, sound and vibration are unverified. |
-| In-app native APK updates | Not implemented in native Compose app | Not started | The inspected native app does not expose a verified signed-update/install/rollback flow. Existing Capacitor update code is not proof of native APK update support. |
+| Notifications | Not implemented in Compose app | Not started | A FirebaseMessagingService exists under the legacy `android-native` package, but is not integrated into `native-android` Compose. Its `google-services.json` targets `com.hangowler.beta`, while the Compose module applicationId is `com.hangowler.nativebeta`; package/signing configuration must be reconciled before native Google/Firebase/FCM can work. |
+| In-app native APK updates | Not implemented in native Compose app | Not started | APK installer and updater exist only as legacy Capacitor plugin/source. They are not integrated with Compose. Update endpoints currently point to the test Worker; native signed update requires package/signing continuity, verified APK metadata and install permission handling. |
 | Offline / recovery / accessibility | Not tested | Not started | No systematic offline, process-death, permission-denied, screen-reader, font-scale, or network-recovery tests have been performed. |
 
 ## Changes made after the initial source inspection
@@ -43,10 +43,10 @@ The following changes have been committed to this branch since the initial audit
 
 - Added a persistent incoming/active-call banner above all five destinations; tapping it opens the Calls screen.
 - Added a shared account/session gate so Calls, Contacts, Settings and Profile do not render as partially authenticated screens.
-- Replaced the disabled conversation overflow control with working refresh, mark-as-read and clear-read-status actions.
-- Added native attachment selection with MIME/size validation against the Worker’s documented 1 MB limit, plus a quick emoji picker in the message composer.
-- Added reply-to-message, long-press reaction, pin/unpin, edit and delete actions to the native message list.
-- Added a Settings block-list view with unblock actions and loading/empty/error states.
+- Replaced the disabled conversation overflow control with refresh, mark-as-read, clear-read-status and disappearing-message duration choices.
+- Added native message actions for reply, reaction, pin/unpin, edit and delete; reply metadata is sent with the message.
+- Added a supported-file attachment picker with MIME allowlist and a 1 MB size limit matching the Worker contract, plus an emoji quick picker.
+- Group creation now continues into a username-based member-invite step, with a finish-later option.
 - Made sign-in, username setup, Settings and Profile content vertically scrollable on smaller screens.
 - Corrected the API transport comment to reflect the existing Android Keystore-backed encrypted session-cookie persistence; Firebase refresh-token restoration is still outstanding.
 - Changed the Android launcher label from “HangOwler Native” to “HangOwler”.
