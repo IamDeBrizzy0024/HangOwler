@@ -21,6 +21,7 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Startup / session restoration | Partial; not tested | In progress | `currentUser()` is requested on launch and the session cookie is encrypted in Android Keystore-backed storage. Native transport base URL is hardcoded to the test Firebase auth verification Worker. Firebase refresh-token restoration and lifecycle/network recovery are not demonstrated. |
 | Email signup / sign-in | Implemented—not tested | In progress | Email/password and verification/reset flows exist; email/password keyboards and password visibility control are now wired. Exception paths and real Firebase/Worker integration remain untested. |
 | Google sign-in | Not implemented in native UI | Not started | No Google sign-in action or credential flow exists in `NativeAuthPanel`. |
+| Language / localization | **Fail — English-only native UI** | **Fail — no locale-aware layout** | `MainActivity.kt` contains user-facing English literals; no language selector, locale state, translation catalog/resources, persisted language preference, or RTL layout handling was found. Only English is currently evidenced in this native branch. |
 | Mandatory username | Implemented—not tested | In progress | Username setup is gated by the Worker response and validates 3–24 alphanumeric/underscore characters. Uniqueness, retry, and Google account onboarding cannot be accepted until end-to-end tests pass. |
 | Chats list / account data | Implemented—not tested | In progress | Account and conversations are loaded, but response contracts and real-account data loading are not tested. |
 | Conversation / messaging | Partial; not tested | In progress | Text send, fetch and read receipts exist. The More menu exposes refresh, mark-as-read and clear-read-status actions. The composer supports a quick emoji picker, validated file selection (supported image/video/PDF/text MIME types, capped at 1 MB), and replies. Long-press message actions support reaction, pin/unpin, edit and delete. Attachment preview/open remains incomplete. Disappearing-message choices now match the Worker contract exactly: off, 1 hour, 1 day or 7 days. |
@@ -79,6 +80,55 @@ The following changes have been committed to this branch since the initial audit
 - Preserved the encrypted local session after a transient logout network/server failure; it is cleared only after confirmed logout or an unauthorized response.
 
 No build, automated test, emulator/device run, APK, deployment, merge or release has been performed. The latest source commits remain unverified at runtime.
+
+## Language UI audit — 8 December 2026
+
+**Result: FAIL — language selection and app-wide localization are not implemented in the native Compose branch.** This is a source inspection, not a runtime language-switch test.
+
+### Required product languages
+- English
+- Kiswahili
+- French
+- Arabic (including right-to-left layout)
+- Portuguese
+- Spanish
+
+### Findings
+| Check | Result | Evidence / impact |
+|---|---|---|
+| Language selector in Settings | Missing | No language selector or locale-setting control was found in the native Settings UI. |
+| Language selector during signup/login | Missing | `NativeAuthPanel` contains fixed English copy; no language choice is present. |
+| Saved language preference | Missing | No app language preference or locale persistence was found. A restart would not restore a user-selected app language because no such setting exists. |
+| Shared translation system | Missing | No translation catalog, Android string resources, `stringResource` usage, or equivalent locale-key lookup was found in the inspected native module. |
+| Navigation and tab labels | English-only | Visible labels are authored directly in Compose rather than resolved from a selected locale. |
+| Chats and conversations | English-only | Screen labels, actions, menus, message-state copy and empty/error feedback are hardcoded in the Compose UI. |
+| Calls and call history | English-only | Call controls, phases, permission/error copy and history labels use English literals. |
+| Contacts and groups | English-only | Search, invitations, group creation, validation and empty/error messages use English literals. |
+| Channels | English-only | Discovery, follow/leave, invite and publishing flows use English literals. |
+| Profile and Settings | English-only | Profile fields, privacy controls, blocked-user actions and settings explanations use English literals. |
+| Errors and verification flows | English-only | Firebase/API error mapping in `HangOwlerApi.kt` returns English messages; signup/login/verification/reset copy is also fixed English. |
+| Arabic RTL | Missing | No locale-driven `LayoutDirection.Rtl` or RTL-aware layout behavior was found. Arabic text support alone would not correctly mirror the interface. |
+| Dates, numbers and pluralization | Not localized | Call history date formatting uses device-default formatting, but there is no app-locale formatting policy, localized plural handling or language-aware number/date strategy. |
+| Accessibility / font expansion | Not verified | No six-language text expansion, Arabic shaping, dynamic font-scale or screen-reader pass has been run. |
+
+### Required implementation before this area can pass
+1. Introduce one centralized localization system with stable translation keys; remove user-facing hardcoded strings from all Compose screens and API error presentation.
+2. Add the six required complete translation catalogs, including validation, permissions, dialogs, menus, empty/loading/error/success/offline states and call states. Do not silently fall back to English for missing required strings in a release build.
+3. Add a language picker to onboarding and Settings. It must immediately update the entire UI, not only the selector label.
+4. Persist the selected app language independently of the Android system language, restore it at startup, and apply it consistently after process death/relaunch.
+5. Apply true RTL layout direction for Arabic, including navigation order, alignment, icons that imply direction, message layout and dialogs; verify mixed Arabic/Latin usernames, email addresses and numbers.
+6. Localize dates, numbers, plurals, accessibility labels and validation/error messages. Keep usernames, emails, user-generated messages and other user content unchanged.
+7. Add coverage for every screen and state in all six languages, including long translated text, small screens, font scaling, keyboard behavior and screen readers.
+
+### Current language acceptance status
+- English: UI text exists, but not through a localization system.
+- Kiswahili: not implemented.
+- French: not implemented.
+- Arabic: not implemented; RTL not implemented.
+- Portuguese: not implemented.
+- Spanish: not implemented.
+
+No localization source changes were made in this audit commit. The next implementation should establish the translation architecture before translating individual screens, so language switching cannot become a partial or label-only feature.
 
 ## Priority defects to address
 
