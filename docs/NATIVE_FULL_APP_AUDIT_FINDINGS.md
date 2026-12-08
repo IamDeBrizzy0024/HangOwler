@@ -70,6 +70,7 @@ The following changes have been committed to this branch since the initial audit
 - Added a 60-character group-name limit and 24-character invite-username limit, with inline error feedback inside the group dialog so create/invite failures are visible.
 - Gated the incoming-call WebSocket on the authenticated session: the app starts it only after `currentUser()` confirms a signed-in account, and stops the socket plus pending reconnect retries when the session is not ready or the app is disposed. This removes premature unauthenticated startup and prevents signed-out reconnect loops. Source-only; not runtime-tested.
 - Hardened email sign-up/sign-in, password-reset, and required-username submission so thrown network/API exceptions become visible recoverable errors and loading indicators are cleared in `finally` blocks. Email and username values are trimmed before submission. Source-only; not runtime-tested.
+- Corrected email-verification feedback: failed verification-email sends are now shown as errors rather than green success notices, and blank Firebase error messages receive actionable fallbacks. Email is trimmed before Firebase sign-up/sign-in. Source-only; not runtime-tested.
 - Added subtle slide-and-fade transitions between bottom-tab screens and made the initial app frame show loading while the first account check runs.
 - Preserved the encrypted local session after a transient logout network/server failure; it is cleared only after confirmed logout or an unauthorized response.
 
