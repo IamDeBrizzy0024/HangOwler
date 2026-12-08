@@ -114,7 +114,17 @@ private fun appText(key: String, language: AppLanguage): String {
         "Blocked users" to listOf("Blocked users","Watumiaji waliozuiwa","Utilisateurs bloqués","المستخدمون المحظورون","Utilizadores bloqueados","Usuarios bloqueados"),
         "People you block cannot contact you through HangOwler." to listOf("People you block cannot contact you through HangOwler.","Watu uliowazuia hawawezi kuwasiliana nawe kupitia HangOwler.","Les personnes bloquées ne peuvent pas vous contacter sur HangOwler.","لا يمكن للأشخاص الذين تحظرهم التواصل معك عبر HangOwler.","As pessoas bloqueadas não podem contactar-te pelo HangOwler.","Las personas bloqueadas no pueden contactarte por HangOwler."),
         "Account" to listOf("Account","Akaunti","Compte","الحساب","Conta","Cuenta"),
-        "Sign out" to listOf("Sign out","Ondoka","Se déconnecter","تسجيل الخروج","Terminar sessão","Cerrar sesión")
+        "Sign out" to listOf("Sign out","Ondoka","Se déconnecter","تسجيل الخروج","Terminar sessão","Cerrar sesión"),
+        "Your conversations, all in one place" to listOf("Your conversations, all in one place","Mazungumzo yako yote sehemu moja","Toutes vos conversations au même endroit","كل محادثاتك في مكان واحد","Todas as tuas conversas num só lugar","Todas tus conversaciones en un solo lugar"),
+        "Your calls and recent activity" to listOf("Your calls and recent activity","Simu zako na shughuli za hivi karibuni","Vos appels et votre activité récente","مكالماتك ونشاطك الأخير","As tuas chamadas e atividade recente","Tus llamadas y actividad reciente"),
+        "Find people and start connecting" to listOf("Find people and start connecting","Tafuta watu na uanze kuwasiliana","Trouvez des personnes et commencez à échanger","اعثر على أشخاص وابدأ التواصل","Encontra pessoas e começa a ligar-te","Encuentra personas y empieza a conectar"),
+        "Make HangOwler feel like yours" to listOf("Make HangOwler feel like yours","Fanya HangOwler iwe yako","Personnalisez HangOwler à votre goût","اجعل HangOwler يعكس ذوقك","Personaliza o HangOwler ao teu gosto","Haz que HangOwler sea más tuyo"),
+        "Your identity on HangOwler" to listOf("Your identity on HangOwler","Utambulisho wako kwenye HangOwler","Votre identité sur HangOwler","هويتك على HangOwler","A tua identidade no HangOwler","Tu identidad en HangOwler"),
+        "Discover and follow HangOwler channels" to listOf("Discover and follow HangOwler channels","Gundua na ufuatilie chaneli za HangOwler","Découvrez et suivez les chaînes HangOwler","اكتشف قنوات HangOwler وتابعها","Descobre e segue canais do HangOwler","Descubre y sigue canales de HangOwler"),
+        "Back to chats" to listOf("Back to chats","Rudi kwenye mazungumzo","Retour aux discussions","العودة إلى المحادثات","Voltar às conversas","Volver a los chats"),
+        "Channels" to listOf("Channels","Chaneli","Chaînes","القنوات","Canais","Canales"),
+        "Refresh" to listOf("Refresh","Onyesha upya","Actualiser","تحديث","Atualizar","Actualizar"),
+        "Syncing…" to listOf("Syncing…","Inasawazisha…","Synchronisation…","جارٍ المزامنة…","A sincronizar…","Sincronizando…")
     )
     return t[key]?.get(AppLanguage.entries.indexOf(language)) ?: key
 }
@@ -367,7 +377,7 @@ private fun NativePage(
                 }
                 if (destination == Destination.Chats) {
                     if (channelsOpen) {
-                        TextButton(onClick = closeChannels) { Text("Back to chats", color = OwlPurple, fontSize = 12.sp) }
+                        TextButton(onClick = closeChannels) { Text(appText("Back to chats", appLanguage), color = OwlPurple, fontSize = 12.sp) }
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilledTonalButton(
@@ -375,14 +385,14 @@ private fun NativePage(
                                 enabled = true,
                                 shape = CircleShape,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                            ) { Text("Channels", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                            ) { Text(appText("Channels", appLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                             FilledTonalButton(
                                 onClick = refresh,
                                 enabled = !loading,
                                 shape = CircleShape,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                             ) {
-                                Text(if (loading) "Syncing…" else "Refresh", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                Text(appText(if (loading) "Syncing…" else "Refresh", appLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -396,14 +406,14 @@ private fun NativePage(
                 border = androidx.compose.foundation.BorderStroke(1.dp, OwlLine)
             ) {
                 Column(Modifier.padding(horizontal = 18.dp, vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label, color = OwlInk, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
+                    Text(appText(if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label, appLanguage), color = OwlInk, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
                     Text(
                         when (destination) {
-                            Destination.Chats -> if (channelsOpen) "Discover and follow HangOwler channels" else "Your conversations, all in one place"
-                            Destination.Calls -> "Your calls and recent activity"
-                            Destination.Contacts -> "Find people and start connecting"
-                            Destination.Settings -> "Make HangOwler feel like yours"
-                            Destination.Profile -> "Your identity on HangOwler"
+                            Destination.Chats -> appText(if (channelsOpen) "Discover and follow HangOwler channels" else "Your conversations, all in one place", appLanguage)
+                            Destination.Calls -> appText("Your calls and recent activity", appLanguage)
+                            Destination.Contacts -> appText("Find people and start connecting", appLanguage)
+                            Destination.Settings -> appText("Make HangOwler feel like yours", appLanguage)
+                            Destination.Profile -> appText("Your identity on HangOwler", appLanguage)
                         },
                         color = OwlMuted,
                         fontSize = 12.sp
