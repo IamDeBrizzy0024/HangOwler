@@ -46,6 +46,17 @@ class HangOwlerApi(
         replyToMessageId?.let { payload.put("replyToMessageId", it) }
         return request("/api/conversations/$conversationId/messages", "POST", payload)
     }
+    suspend fun editMessage(conversationId: String, messageId: String, text: String): ApiResult =
+        request("/api/conversations/$conversationId/messages/$messageId", "PATCH", JSONObject().put("text", text))
+    suspend fun deleteMessage(conversationId: String, messageId: String): ApiResult =
+        request("/api/conversations/$conversationId/messages/$messageId", "DELETE")
+    suspend fun pinMessage(conversationId: String, messageId: String, pinned: Boolean): ApiResult =
+        request("/api/conversations/$conversationId/messages/$messageId/pin", if (pinned) "POST" else "DELETE", JSONObject())
+    suspend fun reactToMessage(conversationId: String, messageId: String, emoji: String): ApiResult =
+        request("/api/conversations/$conversationId/messages/$messageId/reactions", "POST", JSONObject().put("emoji", emoji))
+    suspend fun removeMessageReaction(conversationId: String, messageId: String): ApiResult =
+        request("/api/conversations/$conversationId/messages/$messageId/reactions", "DELETE")
+
     suspend fun markConversationRead(conversationId: String): ApiResult =
         request("/api/conversations/$conversationId/read", "POST", JSONObject())
     suspend fun clearConversationRead(conversationId: String): ApiResult =
