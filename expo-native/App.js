@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { WebView } from "react-native-webview";
+import UpdateBanner from "./UpdateBanner";
 
 const HANGOWLER_WEB_URL =
   process.env.EXPO_PUBLIC_HANGOWLER_WEB_URL ||
@@ -96,6 +97,7 @@ export default function App() {
           </TouchableOpacity>
         </View>
       )}
+      <UpdateBanner />
     </View>
   );
 }
@@ -104,14 +106,14 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#100d19" },
   web: { flex: 1, backgroundColor: "#100d19" },
   loading: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#100d19",
   },
   error: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 3,
     alignItems: "center",
     justifyContent: "center",

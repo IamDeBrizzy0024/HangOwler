@@ -54,6 +54,8 @@ npx expo start
 For an iOS Simulator profile, set `ios.simulator: true` under `build.development` in `eas.json` before building. Do not set it for a physical iOS device build.
 
 ## Signing and package safety
+See [SIGNING_AND_RELEASE.md](SIGNING_AND_RELEASE.md) for the verified certificate, key import steps and release blockers.
+
 The Android application ID is intentionally retained as `com.hangowler.beta`. **Do not install an EAS-built APK over the existing HangOwler APK until the EAS Android signing key has been securely imported from the existing permanent release keystore and its SHA-256 certificate fingerprint has been verified against the installed app.** Never generate a replacement production key for this migration. For the first test, use a separate temporary application ID if the existing key cannot be imported.
 
 ## Stage 2 — native migration

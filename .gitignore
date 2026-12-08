@@ -6,3 +6,8 @@ dist/
 .env.*
 worker-configuration.d.ts
 *.log
+credentials.json
+*.jks
+*.keystore
+*.p12
+.expo/
