@@ -1,4 +1,5 @@
 -- Keep queued object-deletion work independent from attachment metadata.
+DROP INDEX IF EXISTS idx_attachment_deletion_jobs_status;
 -- Attachment rows are intentionally allowed to cascade away with their conversation
 -- or sender account; the queue must survive so R2 objects and quota can be reconciled.
 ALTER TABLE attachment_deletion_jobs RENAME TO attachment_deletion_jobs_old;
