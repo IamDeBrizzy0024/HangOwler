@@ -2118,7 +2118,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
     val conversations = remember(result?.raw) {
         if (list == null) emptyList() else (0 until list.length()).mapNotNull { index -> list.optJSONObject(index) }
     }
-    val folders = remember(preferences) { preferences.values.mapNotNull { it.optString("folderName").takeIf(String::isNotBlank) }.distinct().sorted() }
+    val folders = remember(preferences) { preferences.values.mapNotNull { it.optString("folderName").takeUnless { name -> name.isBlank() || name == "null" } }.distinct().sorted() }
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("All") }
     val visible = remember(conversations, query, filter, preferences, showArchived, favoritesOnly, selectedFolder) {
@@ -2181,7 +2181,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                     val pref = preferences[id]
                     val archived = pref?.optBoolean("archived") == true
                     val favorite = pref?.optBoolean("isFavorite") == true
-                    val folder = pref?.optString("folderName")?.takeIf(String::isNotBlank)
+                    val folder = pref?.optString("folderName")?.takeUnless { it.isBlank() || it == "null" }
                     ConversationRow(item, openConversation, archived, favorite, folder,
                         onArchive = {
                             scope.launch {
@@ -2211,7 +2211,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                     OutlinedTextField(value = folderDraft, onValueChange = { folderDraft = it.take(32) }, singleLine = true,
                         label = { Text(appText("Folder name", LocalAppLanguage.current)) },
                         placeholder = { Text(appText("e.g. Work, Family", LocalAppLanguage.current)) })
-                    if (preferences[id]?.optString("folderName").isNullOrBlank().not()) {
+                    if (preferences[id]?.optString("folderName")?.let { it.isNotBlank() && it != "null" } == true) {
                         TextButton(onClick = { folderDraft = "" }) { Text(appText("Remove folder", LocalAppLanguage.current)) }
                     }
                 }
