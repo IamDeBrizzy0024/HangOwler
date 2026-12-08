@@ -186,10 +186,14 @@ class HangOwlerApi(
         request("/api/privacy", "PUT", JSONObject().put("lastSeen", if (visible) "everyone" else "nobody"))
     suspend fun conversationPreferences(): ApiResult = request("/api/conversation-prefs")
     suspend fun updateConversationPreferences(conversationId: String, mutedUntil: String? = null,
-                                              archived: Boolean? = null): ApiResult {
+                                              archived: Boolean? = null, isFavorite: Boolean? = null,
+                                              folderName: String? = null, clearFolder: Boolean = false): ApiResult {
         val body = JSONObject().put("conversationId", conversationId)
         if (mutedUntil != null) body.put("mutedUntil", mutedUntil)
         if (archived != null) body.put("archived", archived)
+        if (isFavorite != null) body.put("isFavorite", isFavorite)
+        if (folderName != null) body.put("folderName", folderName)
+        else if (clearFolder) body.put("folderName", JSONObject.NULL)
         return request("/api/conversations/$conversationId/prefs", "PUT", body)
     }
 
