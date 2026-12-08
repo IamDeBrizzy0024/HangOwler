@@ -419,6 +419,25 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 ) {
                     Text(if (busy) "Please wait…" else if (createAccount) "Create account" else "Sign in")
                 }
+                if (!createAccount) {
+                    TextButton(
+                        onClick = {
+                            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+                                error = "Enter your email address first."
+                            } else {
+                                scope.launch {
+                                    busy = true; error = null; message = null
+                                    val sent = api.sendPasswordResetEmail(email)
+                                    if (sent.isSuccess) message = "Password reset email sent. Check your inbox."
+                                    else error = sent.errorMessage
+                                    busy = false
+                                }
+                            }
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.align(Alignment.End)
+                    ) { Text("Forgot password?", color = OwlPurple) }
+                }
                 TextButton(onClick = { createAccount = !createAccount; error = null; message = null }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(if (createAccount) "Already have an account? Sign in" else "New to HangOwler? Create account")
                 }
