@@ -23,7 +23,7 @@ export interface AttachmentR2MultipartUpload {
   uploadId: string;
   key: string;
   uploadPart(partNumber: number, value: ReadableStream<Uint8Array> | ArrayBuffer | ArrayBufferView): Promise<AttachmentR2Part>;
-  complete(parts: AttachmentR2Part[]): Promise<unknown>;
+  complete(parts: AttachmentR2Part[]): Promise<{ size: number; etag: string }>;
   abort(): Promise<void>;
 }
 
