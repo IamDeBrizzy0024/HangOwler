@@ -2,7 +2,7 @@
 
 **Branch:** `native-android-migration`  
 **Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
-**Current implementation head at this update:** `5855395e0ec2741773d6cd5d6d52067a1f0f7df1`  
+**Current implementation head at this update:** `d71170dabd653c7d83a2f0fd2111411a9b52c2d5`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
@@ -66,6 +66,7 @@ The following changes have been committed to this branch since the initial audit
 - Improved Settings loading and retry behavior for privacy and blocked users, added clearer save/unblock/sign-out feedback, and replaced the unfinished-settings warning with an explicit preview-state explanation.
 - Improved Contacts result-list sizing and scrolling, clears stale results when the search query changes, and disables group creation until the user is signed in.
 - Added Profile display-name and bio character limits (40 and 160 characters) with live counters.
+- Added a 60-character group-name limit and 24-character invite-username limit, with inline error feedback inside the group dialog so create/invite failures are visible.
 
 No build, automated test, emulator/device run, APK, deployment, merge or release has been performed. The latest source commits remain unverified at runtime.
 
