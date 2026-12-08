@@ -2,7 +2,7 @@
 
 **Branch:** `native-android-migration`  
 **Initial audited head:** `0d70eb7c5d5083a07b7f2e98b7586819e2512104`  
-**Current implementation head at this update:** `d71170dabd653c7d83a2f0fd2111411a9b52c2d5`  
+**Current implementation head at this update:** `a0e0c8be7e09142cd3e99908acc54251ea8c90c3`  
 **Audit type:** Static source inspection only. No build, automated test, emulator test, physical-device test, APK, deployment, or release was performed in this audit pass.
 
 ## Acceptance rule
@@ -68,6 +68,7 @@ The following changes have been committed to this branch since the initial audit
 - Improved Contacts result-list sizing and scrolling, clears stale results when the search query changes, and disables group creation until the user is signed in.
 - Added Profile display-name and bio character limits (40 and 160 characters) with live counters.
 - Added a 60-character group-name limit and 24-character invite-username limit, with inline error feedback inside the group dialog so create/invite failures are visible.
+- Gated the incoming-call WebSocket on the authenticated session: the app starts it only after `currentUser()` confirms a signed-in account, and stops the socket plus pending reconnect retries when the session is not ready or the app is disposed. This removes premature unauthenticated startup and prevents signed-out reconnect loops. Source-only; not runtime-tested.
 
 No build, automated test, emulator/device run, APK, deployment, merge or release has been performed. The latest source commits remain unverified at runtime.
 
