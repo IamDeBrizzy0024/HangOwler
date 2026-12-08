@@ -734,6 +734,23 @@ private fun appText(key: String, language: AppLanguage): String {
         "Camera off" to listOf("Camera off", "Zima kamera", "Désactiver la caméra", "إيقاف الكاميرا", "Desligar câmara", "Apagar cámara", "关闭摄像头", "關閉相機", "카메라 끄기", "カメラをオフ"),
         "The call could not connect." to listOf("The call could not connect.", "Simu haikuweza kuunganishwa.", "L’appel n’a pas pu être connecté.", "تعذر الاتصال بالمكالمة.", "Não foi possível estabelecer a chamada.", "No se pudo conectar la llamada.", "无法连接通话。", "無法連線通話。", "통화를 연결할 수 없습니다.", "通話を接続できませんでした。"),
         "Call ended" to listOf("Call ended", "Simu imekatika", "Appel terminé", "انتهت المكالمة", "Chamada terminada", "Llamada finalizada", "通话已结束", "通話已結束", "통화 종료", "通話が終了しました"),
+,
+        "Already have an account? Sign in" to listOf("Already have an account? Sign in", "Tayari una akaunti? Ingia", "Vous avez déjà un compte ? Connectez-vous", "لديك حساب بالفعل؟ سجّل الدخول", "Já tens uma conta? Inicia sessão", "¿Ya tienes una cuenta? Inicia sesión", "已有账户？登录", "已經有帳戶？登入", "이미 계정이 있으신가요? 로그인", "すでにアカウントをお持ちですか？ログイン"),
+        "New to HangOwler? Create account" to listOf("New to HangOwler? Create account", "Mgeni HangOwler? Fungua akaunti", "Nouveau sur HangOwler ? Créez un compte", "جديد على HangOwler؟ أنشئ حسابًا", "Novo no HangOwler? Cria uma conta", "¿Nuevo en HangOwler? Crea una cuenta", "刚加入 HangOwler？创建账户", "初次使用 HangOwler？建立帳戶", "HangOwler가 처음이신가요? 계정 만들기", "HangOwlerは初めてですか？アカウントを作成"),
+        "Visible to everyone" to listOf("Visible to everyone", "Inaonekana kwa wote", "Visible par tout le monde", "مرئي للجميع", "Visível para todos", "Visible para todos", "所有人可见", "所有人都能看到", "모두에게 표시", "全員に公開"),
+        "Hidden from everyone" to listOf("Hidden from everyone", "Imefichwa kwa wote", "Masqué pour tout le monde", "مخفي عن الجميع", "Oculto para todos", "Oculto para todos", "对所有人隐藏", "對所有人隱藏", "모두에게 숨김", "全員に非公開"),
+        "Blocked users couldn't load." to listOf("Blocked users couldn't load.", "Watumiaji waliozuiwa hawakuweza kupakiwa.", "Impossible de charger les utilisateurs bloqués.", "تعذر تحميل المستخدمين المحظورين.", "Não foi possível carregar os utilizadores bloqueados.", "No se pudieron cargar los usuarios bloqueados.", "无法加载已屏蔽用户。", "無法載入已封鎖的使用者。", "차단된 사용자를 불러오지 못했습니다.", "ブロックしたユーザーを読み込めませんでした。"),
+        "HangOwler member" to listOf("HangOwler member", "Mwanachama wa HangOwler", "Membre HangOwler", "عضو في HangOwler", "Membro do HangOwler", "Miembro de HangOwler", "HangOwler 成员", "HangOwler 成員", "HangOwler 회원", "HangOwlerメンバー"),
+        "Saving…" to listOf("Saving…", "Inahifadhi…", "Enregistrement…", "جارٍ الحفظ…", "A guardar…", "Guardando…", "正在保存…", "正在儲存…", "저장 중…", "保存中…"),
+        "Save changes" to listOf("Save changes", "Hifadhi mabadiliko", "Enregistrer les modifications", "حفظ التغييرات", "Guardar alterações", "Guardar cambios", "保存更改", "儲存變更", "변경사항 저장", "変更を保存"),
+        "Refreshing…" to listOf("Refreshing…", "Inasasisha…", "Actualisation…", "جارٍ التحديث…", "A atualizar…", "Actualizando…", "正在刷新…", "正在重新整理…", "새로고침 중…", "更新中…"),
+        "Refresh profile" to listOf("Refresh profile", "Onyesha upya wasifu", "Actualiser le profil", "تحديث الملف الشخصي", "Atualizar perfil", "Actualizar perfil", "刷新个人资料", "重新整理個人檔案", "프로필 새로고침", "プロフィールを更新"),
+        "Continue" to listOf("Continue", "Endelea", "Continuer", "متابعة", "Continuar", "Continuar", "继续", "繼續", "계속", "続行"),
+        "Pin message" to listOf("Pin message", "Bandika ujumbe", "Épingler le message", "تثبيت الرسالة", "Fixar mensagem", "Fijar mensaje", "置顶消息", "釘選訊息", "메시지 고정", "メッセージを固定"),
+        "Unpin message" to listOf("Unpin message", "Ondoa ujumbe uliobandikwa", "Désépingler le message", "إلغاء تثبيت الرسالة", "Desafixar mensagem", "Desfijar mensaje", "取消置顶消息", "取消釘選訊息", "메시지 고정 해제", "メッセージの固定を解除"),
+        "Share my current location" to listOf("Share my current location", "Shiriki eneo langu la sasa", "Partager ma position actuelle", "مشاركة موقعي الحالي", "Partilhar a minha localização atual", "Compartir mi ubicación actual", "分享我的当前位置", "分享我的目前位置", "현재 위치 공유", "現在地を共有"),
+        "Members could not load." to listOf("Members could not load.", "Wanachama hawakuweza kupakiwa.", "Impossible de charger les membres.", "تعذر تحميل الأعضاء.", "Não foi possível carregar os membros.", "No se pudieron cargar los miembros.", "无法加载成员。", "無法載入成員。", "멤버를 불러오지 못했습니다.", "メンバーを読み込めませんでした。"),
+        "Invite group members" to listOf("Invite group members", "Alika wanachama wa kundi", "Inviter des membres au groupe", "دعوة أعضاء المجموعة", "Convidar membros para o grupo", "Invitar miembros al grupo", "邀请群组成员", "邀請群組成員", "그룹 멤버 초대", "グループメンバーを招待"),
 
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
@@ -1584,7 +1601,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     ) { Text(appText("Forgot password?", LocalAppLanguage.current), color = OwlPurple) }
                 }
                 TextButton(onClick = { createAccount = !createAccount; error = null; message = null }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(if (createAccount) "Already have an account? Sign in" else "New to HangOwler? Create account")
+                    Text(if (createAccount) appText("Already have an account? Sign in", LocalAppLanguage.current) else appText("New to HangOwler? Create account", LocalAppLanguage.current))
                 }
             }
         }
@@ -1668,7 +1685,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                     else -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(appText("Show last seen", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.SemiBold)
-                            Text(if (lastSeenVisible) "Visible to everyone" else "Hidden from everyone", color = OwlMuted, fontSize = 12.sp)
+                            Text(if (lastSeenVisible) appText("Visible to everyone", LocalAppLanguage.current) else appText("Hidden from everyone", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp)
                         }
                         Switch(checked = lastSeenVisible, enabled = !busy, onCheckedChange = { next ->
                             scope.launch {
@@ -1703,7 +1720,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         Text(appText("Loading blocked users…", LocalAppLanguage.current), color = OwlMuted, fontSize = 12.sp)
                     }
                     blocksResult?.isSuccess != true -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(blockError ?: "Blocked users couldn't load.", color = Color(0xFFB94B43), fontSize = 12.sp)
+                        Text(blockError ?: appText("Blocked users couldn't load.", LocalAppLanguage.current), color = Color(0xFFB94B43), fontSize = 12.sp)
                         TextButton(onClick = loadBlockedUsers) { Text(appText("Try again", LocalAppLanguage.current), color = OwlPurple) }
                     }
                     blocked == null || blocked.length() == 0 -> Text(appText("You haven't blocked anyone.", LocalAppLanguage.current), color = OwlMuted, fontSize = 13.sp)
@@ -1867,7 +1884,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                 ) {
                     Text(displayName.ifBlank { "H" }.take(1).uppercase(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(displayName.ifBlank { "HangOwler member" }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(displayName.ifBlank { appText("HangOwler member", LocalAppLanguage.current) }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Surface(color = Color.White.copy(alpha = 0.14f), shape = CircleShape) {
                     Text("@${user.optString("username", "username-pending")}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp))
@@ -1924,14 +1941,14 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                     }
                 }, enabled = !saving && displayName.trim().isNotEmpty() && displayName.trim().length <= 40,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
-                    Text(if (saving) "Saving…" else "Save changes")
+                    Text(if (saving) appText("Saving…", LocalAppLanguage.current) else appText("Save changes", LocalAppLanguage.current))
                 }
                 error?.let { Text(it, color = Color(0xFFB94B43), fontSize = 12.sp) }
                 notice?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
             }
         }
         TextButton(onClick = refresh, enabled = !loading, modifier = Modifier.align(Alignment.End)) {
-            Text(if (loading) "Refreshing…" else "Refresh profile", color = OwlPurple)
+            Text(if (loading) appText("Refreshing…", LocalAppLanguage.current) else appText("Refresh profile", LocalAppLanguage.current), color = OwlPurple)
         }
     }
 }
@@ -1964,7 +1981,7 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
             }
         }, enabled = !saving && username.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
             modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-            Text(if (saving) "Saving…" else "Continue")
+            Text(if (saving) appText("Saving…", LocalAppLanguage.current) else appText("Continue", LocalAppLanguage.current))
         }
     }
 }
@@ -2310,7 +2327,7 @@ private fun ConversationDetail(
             }
             result?.isSuccess != true -> Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(appText("Messages couldn't load", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.Bold)
-                Text(result?.errorMessage ?: "Try again", color = OwlMuted, fontSize = 13.sp)
+                Text(result?.errorMessage ?: appText("Try again", LocalAppLanguage.current), color = OwlMuted, fontSize = 13.sp)
                 TextButton(onClick = loadMessages) { Text(appText("Retry", LocalAppLanguage.current), color = OwlPurple) }
             }
             messages == null || messages.length() == 0 -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -2379,7 +2396,7 @@ private fun ConversationDetail(
                                         }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text(if (message.optString("pinned_at").isBlank()) "Pin message" else "Unpin message") },
+                                        text = { Text(if (message.optString("pinned_at").isBlank()) appText("Pin message", LocalAppLanguage.current) else appText("Unpin message", LocalAppLanguage.current)) },
                                         onClick = {
                                             messageMenuExpanded = false
                                             scope.launch {
@@ -2586,7 +2603,7 @@ private fun ConversationDetail(
                         },
                         enabled = !locationBusy,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (locationBusy) "Please wait…" else "Share my current location") }
+                    ) { Text(if (locationBusy) appText("Please wait…", LocalAppLanguage.current) else appText("Share my current location", LocalAppLanguage.current)) }
                     if (myLocationExpiresAt > System.currentTimeMillis()) {
                         OutlinedButton(
                             onClick = {
@@ -2670,7 +2687,7 @@ private fun ConversationDetail(
                 ) {
                     when {
                         groupMembersResult == null -> CircularProgressIndicator(color = OwlPurple)
-                        groupMembersResult?.isSuccess != true -> Text(groupMembersResult?.errorMessage ?: "Members could not load.", color = Color(0xFFB94B43), fontSize = 12.sp)
+                        groupMembersResult?.isSuccess != true -> Text(groupMembersResult?.errorMessage ?: appText("Members could not load.", LocalAppLanguage.current), color = Color(0xFFB94B43), fontSize = 12.sp)
                         else -> {
                             Text("${members?.length() ?: 0} / 250 " + appText("participants", LocalAppLanguage.current), color = OwlMuted, fontSize = 11.sp)
                             for (index in 0 until (members?.length() ?: 0)) {
@@ -2968,7 +2985,7 @@ private fun ContactsPanel(
     if (creatingGroup) {
         AlertDialog(
             onDismissRequest = { if (!busy) creatingGroup = false },
-            title = { Text(if (createdGroupId == null) "Create a group" else "Invite group members", color = OwlInk, fontWeight = FontWeight.Bold) },
+            title = { Text(if (createdGroupId == null) appText("Create a group", LocalAppLanguage.current) else appText("Invite group members", LocalAppLanguage.current), color = OwlInk, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (createdGroupId == null) {
