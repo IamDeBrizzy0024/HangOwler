@@ -32,7 +32,7 @@ A screen that merely renders is not complete. An API method without a user-facin
 | Channels | Not implemented in UI | Not started | API methods exist, but no Channels destination or native channel screens are present in the inspected app shell. |
 | Profile | Partial; not tested | In progress | Display name, bio and Online/Busy/Idle editing exist. Avatar/photo, complete account details, field validation and persistence behavior remain unverified. |
 | Settings / privacy | Partial; not tested | In progress | Last-seen visibility, sign-out, blocked-user list/unblock and block-from-search actions now exist. Notification controls, ringtone/owl-hoots, appearance and full privacy controls remain incomplete. |
-| Location sharing | Not implemented in UI | Not started | Consent and location API methods exist, but no native permission + request + approve/decline + publish + stop-sharing flow is surfaced. |
+| Location sharing | Not implemented in UI | Not started | Coarse/fine runtime location permissions are now declared in the manifest, but there is still no native permission launcher or request + approve/decline + publish + stop-sharing UI flow. |
 | Notifications | Not implemented in Compose app | Not started | A FirebaseMessagingService exists under the legacy `android-native` package, but is not integrated into `native-android` Compose. Its `google-services.json` targets `com.hangowler.beta`, while the Compose module applicationId is `com.hangowler.nativebeta`; package/signing configuration must be reconciled before native Google/Firebase/FCM can work. |
 | In-app native APK updates | Not implemented in native Compose app | Not started | APK installer and updater exist only as legacy Capacitor plugin/source. They are not integrated with Compose. Update endpoints currently point to the test Worker; native signed update requires package/signing continuity, verified APK metadata and install permission handling. |
 | Offline / recovery / accessibility | Not tested | Not started | No systematic offline, process-death, permission-denied, screen-reader, font-scale, or network-recovery tests have been performed. |
@@ -47,6 +47,8 @@ The following changes have been committed to this branch since the initial audit
 - Added native message actions for reply, reaction, pin/unpin, edit and delete; reply metadata is sent with the message.
 - Added a supported-file attachment picker with MIME allowlist and a 1 MB size limit matching the Worker contract, plus an emoji quick picker.
 - Added disappearing-message settings with only the durations accepted by the Worker (off, 1 hour, 1 day, 7 days); removed an unsupported 30-day choice.
+- Wired WebRTC remote video tracks into Compose `SurfaceViewRenderer` tiles and added a local-camera tile for video calls. This remains untested on devices.
+- Declared coarse and fine location permissions in the native manifest; the consent and location-sharing screens still need implementation.
 - Added block-user action to contact search results and unblock management in Settings.
 - Group creation now continues into a username-based member-invite step, with a finish-later option.
 - WebRTC engine now exposes remote/local video tracks and the Calls screen renders both with native SurfaceViewRenderer tiles; this remains unbuilt and untested.
@@ -60,7 +62,7 @@ No build, automated test, emulator/device run, APK, deployment, merge or release
 
 ### P0 — Native app cannot be accepted
 1. Implement Google sign-in in the native authentication flow, preserving Firebase UID and mandatory username completion.
-2. Add remote and local video rendering to the call UI; current WebRTC track callbacks are empty.
+2. Build/device-test the newly wired remote/local video rendering, including two-device negotiation, camera fallback, renderer lifecycle and network recovery.
 3. Keep active-call controls visible across the app, not only while the Calls tab is selected.
 4. Implement and verify reliable Firebase session restoration and authenticated API continuity.
 5. Replace placeholder/incomplete feature surfaces with real native flows or clearly disabled states until implemented. A persistent cross-tab call banner and basic conversation overflow actions have now been added, but neither has been built or device-tested.
