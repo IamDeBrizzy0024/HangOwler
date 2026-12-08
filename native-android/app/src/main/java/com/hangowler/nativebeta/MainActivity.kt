@@ -686,6 +686,10 @@ private fun HangOwlerNativeApp() {
             extraLarge = RoundedCornerShape(32.dp)
         )
     ) {
+        CompositionLocalProvider(
+            LocalAppLanguage provides appLanguage,
+            LocalLayoutDirection provides if (appLanguage == AppLanguage.Arabic) LayoutDirection.Rtl else LayoutDirection.Ltr
+        ) {
         Scaffold(
             containerColor = OwlCanvas,
             bottomBar = {
@@ -769,7 +773,6 @@ private fun HangOwlerNativeApp() {
                     label = "hangowler-page-transition",
                     modifier = Modifier.weight(1f)
                 ) { page ->
-                    CompositionLocalProvider(LocalAppLanguage provides appLanguage, LocalLayoutDirection provides if (appLanguage == AppLanguage.Arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     NativePage(
                         destination = page,
                         account = account,
@@ -791,9 +794,9 @@ private fun HangOwlerNativeApp() {
                             appContext.getSharedPreferences("hangowler_preferences", android.content.Context.MODE_PRIVATE).edit().putString("app_language", next.code).apply()
                         }
                     )
-                    }
                 }
             }
+        }
         }
     }
 }
