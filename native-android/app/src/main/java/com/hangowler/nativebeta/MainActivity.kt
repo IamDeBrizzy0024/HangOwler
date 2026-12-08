@@ -908,21 +908,58 @@ private fun appText(key: String, language: AppLanguage): String {
         "Group report submitted." to listOf("Group report submitted.", "Ripoti ya kundi imetumwa.", "Le signalement du groupe a été envoyé.", "تم إرسال بلاغ المجموعة.", "A denúncia do grupo foi enviada.", "Se ha enviado el informe del grupo.", "群组举报已提交。", "群組檢舉已送出。", "그룹 신고가 제출되었습니다.", "グループの報告を送信しました。"),
         "Chat created, but its conversation ID was missing." to listOf("Chat created, but its conversation ID was missing.", "Mazungumzo yameundwa, lakini kitambulisho chake hakikupatikana.", "La discussion a été créée, mais son identifiant est introuvable.", "تم إنشاء المحادثة، لكن معرّفها غير موجود.", "A conversa foi criada, mas falta o respetivo identificador.", "Se creó el chat, pero falta su identificador.", "聊天已创建，但缺少会话 ID。", "聊天已建立，但缺少對話 ID。", "채팅이 생성되었지만 대화 ID가 없습니다.", "チャットは作成されましたが、会話IDがありません。"),
         "Group created, but its ID was missing." to listOf("Group created, but its ID was missing.", "Kundi limeundwa, lakini kitambulisho chake hakikupatikana.", "Le groupe a été créé, mais son identifiant est introuvable.", "تم إنشاء المجموعة، لكن معرّفها غير موجود.", "O grupo foi criado, mas falta o respetivo identificador.", "Se creó el grupo, pero falta su identificador.", "群组已创建，但缺少群组 ID。", "群組已建立，但缺少群組 ID。", "그룹이 생성되었지만 그룹 ID가 없습니다.", "グループは作成されましたが、グループIDがありません。"),
+        "An account already exists with this email. Sign in instead." to listOf("An account already exists with this email. Sign in instead.", "Tayari kuna akaunti yenye barua pepe hii. Ingia badala yake.", "Un compte existe déjà avec cette adresse e-mail. Connectez-vous plutôt.", "يوجد حساب بالفعل بهذا البريد الإلكتروني. سجّل الدخول بدلًا من ذلك.", "Já existe uma conta com este e-mail. Inicia sessão.", "Ya existe una cuenta con este correo. Inicia sesión.", "此邮箱已注册账户。请直接登录。", "此電子郵件已有帳戶。請改為登入。", "이 이메일로 등록된 계정이 있습니다. 로그인하세요.", "このメールアドレスのアカウントは既に存在します。ログインしてください。"),
+        "Choose a stronger password with at least 6 characters." to listOf("Choose a stronger password with at least 6 characters.", "Chagua nenosiri imara lenye angalau herufi 6.", "Choisissez un mot de passe plus robuste d’au moins 6 caractères.", "اختر كلمة مرور أقوى تتكون من 6 أحرف على الأقل.", "Escolhe uma palavra-passe mais forte com pelo menos 6 caracteres.", "Elige una contraseña más segura de al menos 6 caracteres.", "请设置至少包含 6 个字符的更强密码。", "請設定至少包含 6 個字元的更強密碼。", "6자 이상으로 더 강력한 비밀번호를 선택하세요.", "6文字以上のより強いパスワードを設定してください。"),
+        "Email or password is incorrect. Check your details and try again." to listOf("Email or password is incorrect. Check your details and try again.", "Barua pepe au nenosiri si sahihi. Angalia taarifa zako kisha ujaribu tena.", "L’adresse e-mail ou le mot de passe est incorrect. Vérifiez vos informations et réessayez.", "البريد الإلكتروني أو كلمة المرور غير صحيحة. تحقق من بياناتك وحاول مرة أخرى.", "O e-mail ou a palavra-passe está incorreto. Verifica os dados e tenta novamente.", "El correo o la contraseña son incorrectos. Comprueba los datos e inténtalo de nuevo.", "邮箱或密码不正确。请检查信息后重试。", "電子郵件或密碼不正確。請檢查資料後再試一次。", "이메일 또는 비밀번호가 올바르지 않습니다. 정보를 확인하고 다시 시도하세요.", "メールアドレスまたはパスワードが正しくありません。入力内容を確認して、もう一度お試しください。"),
+        "This account has been disabled. Contact support." to listOf("This account has been disabled. Contact support.", "Akaunti hii imezimwa. Wasiliana na usaidizi.", "Ce compte a été désactivé. Contactez l’assistance.", "تم تعطيل هذا الحساب. تواصل مع الدعم.", "Esta conta foi desativada. Contacta o suporte.", "Esta cuenta se ha inhabilitado. Contacta con soporte.", "此账户已停用。请联系支持团队。", "此帳戶已停用。請聯絡支援團隊。", "이 계정은 비활성화되었습니다. 지원팀에 문의하세요.", "このアカウントは無効になっています。サポートにお問い合わせください。"),
+        "Too many attempts. Wait a little and try again." to listOf("Too many attempts. Wait a little and try again.", "Majaribio yamezidi. Subiri kidogo kisha ujaribu tena.", "Trop de tentatives. Patientez un peu et réessayez.", "محاولات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.", "Demasiadas tentativas. Aguarda um pouco e tenta novamente.", "Demasiados intentos. Espera un poco e inténtalo de nuevo.", "尝试次数过多。请稍等片刻后重试。", "嘗試次數過多。請稍候再試一次。", "시도 횟수가 너무 많습니다. 잠시 기다린 후 다시 시도하세요.", "試行回数が多すぎます。しばらく待ってからもう一度お試しください。"),
+        "Email and password sign-in is not enabled for this Firebase project." to listOf("Email and password sign-in is not enabled for this Firebase project.", "Kuingia kwa barua pepe na nenosiri hakujawashwa kwenye mradi huu wa Firebase.", "La connexion par e-mail et mot de passe n’est pas activée pour ce projet Firebase.", "تسجيل الدخول بالبريد الإلكتروني وكلمة المرور غير مفعّل في مشروع Firebase هذا.", "O início de sessão por e-mail e palavra-passe não está ativado neste projeto Firebase.", "El inicio de sesión con correo y contraseña no está habilitado en este proyecto de Firebase.", "此 Firebase 项目尚未启用邮箱和密码登录。", "此 Firebase 專案尚未啟用電子郵件與密碼登入。", "이 Firebase 프로젝트에서는 이메일 및 비밀번호 로그인이 사용 설정되어 있지 않습니다.", "この Firebase プロジェクトではメールアドレスとパスワードによるログインが有効になっていません。"),
 
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
+}
+
+private fun localizedServerError(message: String?, language: AppLanguage): String {
+    val normalized = message.orEmpty().trim().lowercase()
+    val key = when {
+        normalized.contains("email_exists") || normalized.contains("already exists with this email") || normalized.contains("email already in use") -> "An account already exists with this email. Sign in instead."
+        normalized.contains("invalid_email") || normalized.contains("badly formatted") -> "Enter a valid email address."
+        normalized.contains("weak_password") || normalized.contains("password should be at least") -> "Choose a stronger password with at least 6 characters."
+        normalized.contains("email_not_found") || normalized.contains("invalid_password") || normalized.contains("invalid_login_credentials") || normalized.contains("wrong-password") || normalized.contains("invalid credential") || normalized.contains("incorrect password") -> "Email or password is incorrect. Check your details and try again."
+        normalized.contains("user_disabled") || normalized.contains("account has been disabled") -> "This account has been disabled. Contact support."
+        normalized.contains("too_many_attempts") || normalized.contains("too many attempts") || normalized.contains("too many requests") || normalized.contains("quota exceeded") -> "Too many attempts. Wait a little and try again."
+        normalized.contains("operation_not_allowed") -> "Email and password sign-in is not enabled for this Firebase project."
+        normalized.contains("permission") || normalized.contains("forbidden") -> "You don’t have permission to do that."
+        normalized.contains("not found") || normalized.contains("does not exist") -> "This item could not be found. Refresh and try again."
+        normalized.contains("network") || normalized.contains("timeout") || normalized.contains("unable to resolve host") || normalized.contains("connection") -> "Network request failed. Check your connection and try again."
+        else -> "The request was rejected. Check your details and try again."
+    }
+    return appText(key, language)
+}
+
+private fun localizedExceptionError(error: Throwable?, language: AppLanguage): String {
+    val message = error?.message?.trim().orEmpty()
+    if (message.isNotEmpty() && error is IllegalArgumentException) return message
+    val normalized = message.lowercase()
+    return when {
+        error is java.net.UnknownHostException || error is java.net.SocketTimeoutException || error is java.io.IOException || normalized.contains("network") || normalized.contains("timed out") || normalized.contains("unable to resolve host") || normalized.contains("connection reset") -> appText("Network request failed. Check your connection and try again.", language)
+        error is SecurityException || normalized.contains("permission denied") -> appText("You don’t have permission to do that.", language)
+        normalized.contains("firebase") || normalized.contains("email_exists") || normalized.contains("invalid_email") || normalized.contains("weak_password") || normalized.contains("invalid_login_credentials") || normalized.contains("too_many_attempts") -> localizedServerError(message, language)
+        else -> appText("Something went wrong. Please try again.", language)
+    }
 }
 
 private fun localizedApiError(result: ApiResult?, language: AppLanguage): String {
     if (result == null) return appText("The service is temporarily unavailable. Try again shortly.", language)
     return when (result.status) {
         0 -> appText("Network request failed. Check your connection and try again.", language)
-        400, 422 -> result.errorMessage
         401 -> appText("Your session has expired. Sign in again.", language)
         403 -> appText("You don’t have permission to do that.", language)
         404 -> appText("This item could not be found. Refresh and try again.", language)
+        408 -> appText("Network request failed. Check your connection and try again.", language)
+        429 -> appText("Too many attempts. Wait a little and try again.", language)
         in 500..599 -> appText("The service is temporarily unavailable. Try again shortly.", language)
-        else -> result.errorMessage
+        else -> localizedServerError(result.errorMessage, language)
     }
 }
 private enum class Destination(val label: String) {
@@ -969,7 +1006,7 @@ private fun HangOwlerNativeApp() {
                     loadError = localizedApiError(chats, LocalAppLanguage.current)
                 }
             } catch (error: Exception) {
-                loadError = error.message ?: appText("Something went wrong. Please try again.", appLanguage)
+                loadError = localizedExceptionError(error, appLanguage)
             } finally {
                 loading = false
             }
@@ -1322,7 +1359,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                                          val followed = api.subscribeChannel(id)
                                                          if (followed.isSuccess) reloadChannels() else actionError = localizedApiError(followed, LocalAppLanguage.current)
                                                      } catch (failure: Exception) {
-                                                         actionError = failure.message ?: appText("Couldn't follow this channel. Check your connection and try again.", LocalAppLanguage.current)
+                                                         actionError = localizedExceptionError(failure, LocalAppLanguage.current)
                                                      } finally { busy = false }
                                                 }
                                             }) { Text(if (invited) appText("Accept invite", LocalAppLanguage.current) else appText("Follow", LocalAppLanguage.current), color = OwlPurple) }
@@ -1358,7 +1395,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                  val left = api.unsubscribeChannel(channelId)
                                  if (left.isSuccess) { selectedChannel = null; reloadChannels() } else actionError = localizedApiError(left, LocalAppLanguage.current)
                              } catch (failure: Exception) {
-                                 actionError = failure.message ?: appText("Couldn't leave this channel. Check your connection and try again.", LocalAppLanguage.current)
+                                 actionError = localizedExceptionError(failure, LocalAppLanguage.current)
                              } finally { busy = false }
                         }
                     }) { Text(appText("Leave", LocalAppLanguage.current), color = OwlPurple) }
@@ -1381,7 +1418,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                      val invited = api.inviteToChannel(channelId, inviteUsername.trim())
                                      if (invited.isSuccess) inviteUsername = "" else actionError = localizedApiError(invited, LocalAppLanguage.current)
                                  } catch (failure: Exception) {
-                                     actionError = failure.message ?: appText("Couldn't send the channel invitation. Try again.", LocalAppLanguage.current)
+                                     actionError = localizedExceptionError(failure, LocalAppLanguage.current)
                                  } finally { busy = false }
                             }
                         }) { Text(appText("Invite", LocalAppLanguage.current), color = OwlPurple) }
@@ -1407,7 +1444,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                  if (postsResult?.isSuccess != true) actionError = localizedApiError(postsResult, LocalAppLanguage.current) ?: appText("Post was published, but the feed couldn't refresh.", LocalAppLanguage.current)
                              } else actionError = localizedApiError(posted, LocalAppLanguage.current)
                          } catch (failure: Exception) {
-                             actionError = failure.message ?: appText("Couldn't publish the post. Check your connection and try again.", LocalAppLanguage.current)
+                             actionError = localizedExceptionError(failure, LocalAppLanguage.current)
                          } finally { busy = false }
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) appText("Publishing…", LocalAppLanguage.current) else appText("Publish post", LocalAppLanguage.current)) }
@@ -1737,8 +1774,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         }
                                     }
                                 } catch (failure: Exception) {
-                                    error = failure.message?.takeIf { it.isNotBlank() }
-                                        ?: appText("Something went wrong. Check your connection and try again.", LocalAppLanguage.current)
+                                    error = localizedExceptionError(failure, LocalAppLanguage.current)
                                 } finally { busy = false }
                             }
                         }
@@ -1760,8 +1796,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         if (sent.isSuccess) message = appText("Password reset email sent. Check your inbox.", LocalAppLanguage.current)
                                         else error = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText("Password reset couldn't be requested. Try again.", LocalAppLanguage.current) }
                                     } catch (failure: Exception) {
-                                        error = failure.message?.takeIf { it.isNotBlank() }
-                                            ?: appText("Password reset failed. Check your connection and try again.", LocalAppLanguage.current)
+                                        error = localizedExceptionError(failure, LocalAppLanguage.current)
                                     } finally { busy = false }
                                 }
                             }
@@ -2145,7 +2180,7 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     if (result.isSuccess) refresh()
                     else error = localizedApiError(result, LocalAppLanguage.current).ifBlank { appText("That username couldn't be saved. Try another one.", LocalAppLanguage.current) }
                 } catch (failure: Exception) {
-                    error = failure.message?.takeIf { it.isNotBlank() }
+                    error = localizedExceptionError(failure, LocalAppLanguage.current)
                         ?: appText("Username setup failed. Check your connection and try again.", LocalAppLanguage.current)
                 } finally { saving = false }
             }
@@ -2329,7 +2364,7 @@ private fun ConversationDetail(
                     attachmentName = selectedAttachment.first
                     attachmentDataUrl = selectedAttachment.second
                 } catch (error: Exception) {
-                    sendError = error.message ?: appText("Could not attach this file.", LocalAppLanguage.current)
+                    sendError = localizedExceptionError(error, LocalAppLanguage.current)
                 }
             }
         }
@@ -2351,7 +2386,7 @@ private fun ConversationDetail(
         try {
             val conversationsResult = api.conversations()
             if (!conversationsResult.isSuccess) {
-                peerLookupError = "Call details couldn't load: ${localizedApiError(conversationsResult, LocalAppLanguage.current)}"
+                peerLookupError = appText("Call details couldn't load.", LocalAppLanguage.current) + " " + localizedApiError(conversationsResult, LocalAppLanguage.current)
             } else {
                 val list = conversationsResult.json?.optJSONArray("conversations")
                 var found = false
@@ -2370,7 +2405,7 @@ private fun ConversationDetail(
                 if (!found) peerLookupError = appText("This conversation is no longer available. Refresh your chats and try again.", LocalAppLanguage.current)
             }
         } catch (error: Exception) {
-            peerLookupError = error.message ?: appText("Call details couldn't load.", LocalAppLanguage.current) + " " + appText("Try again.", LocalAppLanguage.current)
+            peerLookupError = appText("Call details couldn't load.", LocalAppLanguage.current) + " " + localizedExceptionError(error, LocalAppLanguage.current)
         }
     }
 
@@ -3196,7 +3231,7 @@ private fun ContactsPanel(
                                      else actionError = appText("Group created, but its ID was missing.", LocalAppLanguage.current)
                                  } else actionError = localizedApiError(created, LocalAppLanguage.current)
                              } catch (failure: Exception) {
-                                 actionError = failure.message ?: appText("Couldn't create the group. Check your connection and try again.", LocalAppLanguage.current)
+                                 actionError = localizedExceptionError(failure, LocalAppLanguage.current)
                              } finally { busy = false }
                         }
                     }) { Text(if (busy) appText("Creating…", LocalAppLanguage.current) else appText("Create group", LocalAppLanguage.current), color = OwlPurple) }
@@ -3210,7 +3245,7 @@ private fun ContactsPanel(
                                  if (invited.isSuccess) inviteUsername = ""
                                  else actionError = localizedApiError(invited, LocalAppLanguage.current)
                              } catch (failure: Exception) {
-                                 actionError = failure.message ?: appText("Couldn't invite this member. Try again.", LocalAppLanguage.current)
+                                 actionError = localizedExceptionError(failure, LocalAppLanguage.current)
                              } finally { busy = false }
                         }
                     }) { Text(if (busy) appText("Inviting…", LocalAppLanguage.current) else "Invite", color = OwlPurple) }
