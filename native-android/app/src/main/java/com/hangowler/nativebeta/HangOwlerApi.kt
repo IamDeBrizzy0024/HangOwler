@@ -211,7 +211,7 @@ class HangOwlerApi(
                     if (number in 1..totalParts && bytes > 0) receivedParts[number] = bytes
                 }
             }
-            var sent = receivedParts.values.sumOf { it.toLong() }
+            var sent = 0L
             onProgress(sent, size)
             resolver.openInputStream(uri)?.use { input ->
                 for (partNumber in 1..totalParts) {
