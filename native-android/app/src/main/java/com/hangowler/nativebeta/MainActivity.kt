@@ -1177,11 +1177,13 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
             Column(Modifier.fillMaxWidth().padding(19.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Your details", color = OwlInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text("Keep your public profile up to date.", color = OwlMuted, fontSize = 12.sp)
-                OutlinedTextField(value = displayName, onValueChange = { displayName = it; notice = null },
+                OutlinedTextField(value = displayName, onValueChange = { displayName = it.take(40); notice = null; error = null },
                     modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Display name") },
+                    supportingText = { Text("${displayName.length}/40", color = OwlMuted) },
                     shape = RoundedCornerShape(14.dp))
-                OutlinedTextField(value = bio, onValueChange = { bio = it; notice = null },
+                OutlinedTextField(value = bio, onValueChange = { bio = it.take(160); notice = null; error = null },
                     modifier = Modifier.fillMaxWidth(), label = { Text("About you") }, minLines = 2, maxLines = 4,
+                    supportingText = { Text("${bio.length}/160", color = OwlMuted) },
                     shape = RoundedCornerShape(14.dp))
                 Text("Presence", color = OwlInk, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1215,7 +1217,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                         if (saved.isSuccess) { notice = "Profile saved."; refresh() }
                         else error = saved.errorMessage
                     }
-                }, enabled = !saving && displayName.trim().isNotEmpty(),
+                }, enabled = !saving && displayName.trim().isNotEmpty() && displayName.trim().length <= 40,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
                     Text(if (saving) "Saving…" else "Save changes")
                 }
