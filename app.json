@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "HangOwler",
+    "slug": "denonchalant",
+    "version": "1.0.0",
+    "platforms": ["android"],
+    "android": {
+      "package": "com.hangowler.beta",
+      "versionCode": 1000
+    },
+    "extra": {
+      "eas": {
+        "projectId": "cfda3a74-48fa-4ebf-8a0f-ec99546c5883"
+      }
+    }
+  }
+}
