@@ -90,16 +90,19 @@ async function consumeOperation(
   const results = await db.batch([
     db.prepare(`
       UPDATE attachment_storage_budget
-      SET ${column} = CASE WHEN period_start < ? THEN 1 ELSE ${column} + 1 END,
-          class_a_operations = CASE WHEN period_start < ? AND ? = 'class_b' THEN 0 ELSE class_a_operations END,
-          class_b_operations = CASE WHEN period_start < ? AND ? = 'class_a' THEN 0 ELSE class_b_operations END,
+      SET class_a_operations = CASE WHEN period_start < ? THEN ? ELSE class_a_operations + ? END,
+          class_b_operations = CASE WHEN period_start < ? THEN ? ELSE class_b_operations + ? END,
           period_start = CASE WHEN period_start < ? THEN ? ELSE period_start END,
           updated_at = ?
       WHERE id = 1
         AND (CASE WHEN period_start < ? THEN 0 ELSE ${column} END) < ?
         AND NOT EXISTS (SELECT 1 FROM attachment_budget_events WHERE reference_id = ?)
       RETURNING id
-    `).bind(period, period, eventType, period, eventType, period, period, now.toISOString(), period, cap, referenceId),
+    `).bind(
+      period, column === "class_a_operations" ? 1 : 0, column === "class_a_operations" ? 1 : 0,
+      period, column === "class_b_operations" ? 1 : 0, column === "class_b_operations" ? 1 : 0,
+      period, period, now.toISOString(), period, cap, referenceId
+    ),
     db.prepare(`
       INSERT INTO attachment_budget_events (id, reference_id, event_type, byte_delta, operation_delta, created_at)
       SELECT ?, ?, ?, 0, 1, ? WHERE changes() = 1
