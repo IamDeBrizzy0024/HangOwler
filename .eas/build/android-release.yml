@@ -4,6 +4,7 @@ build:
   steps:
     - eas/checkout
     - eas/install_node_modules
+    - eas/resolve_build_config
     - run:
         name: Install Capacitor tooling
         command: npm install --save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-firebase/authentication@7.2.0
