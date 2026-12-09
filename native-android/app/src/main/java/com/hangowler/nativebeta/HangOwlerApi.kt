@@ -311,6 +311,7 @@ class HangOwlerApi(
                     if (bytes == expected) expected.toLong() else 0L
                 }
                 val sentBytes = java.util.concurrent.atomic.AtomicLong(acknowledgedBytes)
+                val progressLock = Any()
                 onProgress(acknowledgedBytes, size)
 
                 suspend fun uploadPart(partNumber: Int): ApiResult {
@@ -351,7 +352,9 @@ class HangOwlerApi(
                             }
                             lastResponse = result
                             if (result.isSuccess) {
-                                onProgress(sentBytes.addAndGet(partLength.toLong()), size)
+                                synchronized(progressLock) {
+                                    onProgress(sentBytes.addAndGet(partLength.toLong()), size)
+                                }
                                 return result
                             }
                             if (result.status in 400..499) return result
