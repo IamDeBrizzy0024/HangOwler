@@ -41,3 +41,22 @@ export function isAppLanguage(value: unknown): value is AppLanguage {
 export function resolveAppLanguage(value: unknown): AppLanguage {
   return isAppLanguage(value) ? value : DEFAULT_APP_LANGUAGE;
 }
+
+/**
+ * Fill temporarily untranslated catalogues with English values so switching
+ * languages never produces missing labels or undefined UI text.
+ * Catalogues can replace each fallback as translations are completed.
+ */
+export function withLanguageFallback<T>(
+  translations: Partial<Record<AppLanguage, T>>,
+  fallbackLanguage: AppLanguage = DEFAULT_APP_LANGUAGE,
+): Record<AppLanguage, T> {
+  const fallback = translations[fallbackLanguage];
+  if (fallback === undefined) {
+    throw new Error(`Missing fallback translations for ${fallbackLanguage}`);
+  }
+
+  return Object.fromEntries(
+    APP_LANGUAGES.map((language) => [language, translations[language] ?? fallback]),
+  ) as Record<AppLanguage, T>;
+}
