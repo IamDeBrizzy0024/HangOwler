@@ -675,6 +675,78 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   if (request.method === "GET" && path === "/api/auth/me") return json({ user: publicUser(user!), usernameRequired: !validUsername(user!.public_username) });
 
+  // Account-scoped call history. Store one call row and derive each participant's
+  // incoming/outgoing direction from caller_id/recipient_id on reads.
+  if (request.method === "GET" && path === "/api/calls/history") {
+    const rows = await env.DB.prepare(
+      "SELECT h.call_id AS callId,h.conversation_id AS conversationId," +
+      "CASE WHEN h.caller_id=? THEN h.recipient_id ELSE h.caller_id END AS peerId," +
+      "u.display_name AS peerName,h.media,h.started_at AS startedAt,h.connected_at AS connectedAt," +
+      "h.ended_at AS endedAt,h.error_code AS error," +
+      "CASE WHEN h.caller_id=? THEN 'outgoing' ELSE 'incoming' END AS direction " +
+      "FROM call_history h JOIN users u ON u.id=CASE WHEN h.caller_id=? THEN h.recipient_id ELSE h.caller_id END " +
+      "WHERE h.caller_id=? OR h.recipient_id=? ORDER BY h.ended_at DESC LIMIT 100"
+    ).bind(user!.id,user!.id,user!.id,user!.id,user!.id).all<{
+      callId:string;conversationId:string;peerId:string;peerName:string;media:"audio"|"video";
+      startedAt:string;connectedAt:string|null;endedAt:string;error:string|null;direction:"incoming"|"outgoing";
+    }>();
+    return json({ calls: (rows.results ?? []).map(row => ({
+      callId:row.callId,conversationId:row.conversationId,peerId:row.peerId,peerName:row.peerName,
+      media:row.media,direction:row.direction,startedAt:Date.parse(row.startedAt),
+      connectedAt:row.connectedAt ? Date.parse(row.connectedAt) : null,
+      endedAt:Date.parse(row.endedAt),error:row.error
+    })) });
+  }
+
+  if (request.method === "POST" && path === "/api/calls/history") {
+    const input = await body(request);
+    const callId = typeof input?.callId === "string" ? input.callId.trim() : "";
+    const conversationId = typeof input?.conversationId === "string" ? input.conversationId.trim() : "";
+    const peerId = typeof input?.peerId === "string" ? input.peerId.trim() : "";
+    const media = input?.media;
+    const direction = input?.direction;
+    const startedAt = input?.startedAt;
+    const endedAt = input?.endedAt;
+    const connectedAt = input?.connectedAt;
+    const errorCode = input?.error;
+    if (!/^[a-f0-9-]{12,64}$/i.test(callId) || !/^[a-f0-9-]{36}$/i.test(conversationId) ||
+        !/^[a-f0-9-]{36}$/i.test(peerId) || peerId === user!.id ||
+        (media !== "audio" && media !== "video") ||
+        (direction !== "incoming" && direction !== "outgoing") ||
+        !Number.isSafeInteger(startedAt) || !Number.isSafeInteger(endedAt) ||
+        (connectedAt !== null && !Number.isSafeInteger(connectedAt))) {
+      return error("Call history entry is invalid.");
+    }
+    const startMs = Number(startedAt), endMs = Number(endedAt);
+    const connectedMs = connectedAt === null ? null : Number(connectedAt);
+    if (startMs < 0 || endMs < startMs || endMs > Date.now()+300_000 ||
+        (connectedMs !== null && (connectedMs < startMs || connectedMs > endMs))) {
+      return error("Call history timestamps are invalid.");
+    }
+    const validErrors = new Set([
+      "permission-denied","no-device","device-busy","insecure","unsupported","offline",
+      "no-answer","rejected","busy","connection-failed","signalling-failed","peer-left"
+    ]);
+    if (errorCode !== null && (typeof errorCode !== "string" || !validErrors.has(errorCode))) {
+      return error("Call history outcome is invalid.");
+    }
+    const peer = await env.DB.prepare(
+      "SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?"
+    ).bind(conversationId,peerId).first();
+    const self = await env.DB.prepare(
+      "SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?"
+    ).bind(conversationId,user!.id).first();
+    if (!peer || !self) return error("Call history conversation or participant was not found.",404);
+    const callerId = direction === "outgoing" ? user!.id : peerId;
+    const recipientId = direction === "outgoing" ? peerId : user!.id;
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO call_history (call_id,conversation_id,caller_id,recipient_id,media,started_at,connected_at,ended_at,error_code,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)"
+    ).bind(callId,conversationId,callerId,recipientId,media,new Date(startMs).toISOString(),
+      connectedMs === null ? null : new Date(connectedMs).toISOString(),new Date(endMs).toISOString(),
+      errorCode ?? null,now()).run();
+    return json({ saved:true, callId },201);
+  }
+
   if (request.method === "PATCH" && path === "/api/profile/username") {
     const input = await body(request);
     const username = typeof input?.username === "string" ? input.username.trim().replace(/^@/, "") : "";
