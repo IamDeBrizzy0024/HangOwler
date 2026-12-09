@@ -42,3 +42,14 @@ test("fails closed when an operation budget is exhausted or malformed", () => {
   assert.equal(isWithinOperationBudget(100, 1, 100), false);
   assert.equal(isWithinOperationBudget(-1, 1, 100), false);
 });
+
+test("enforces the published 8 GiB app attachment cap at its exact boundary", () => {
+  assert.equal(APP_STORAGE_CAP_BYTES, 8 * 1024 * 1024 * 1024);
+  assert.equal(canReserveStorage(0, 0, APP_STORAGE_CAP_BYTES), true);
+  assert.equal(canReserveStorage(0, 0, APP_STORAGE_CAP_BYTES + 1), false);
+  assert.equal(canReserveStorage(1, 0, APP_STORAGE_CAP_BYTES), false);
+
+  const plan = planMultipartUpload(APP_STORAGE_CAP_BYTES);
+  assert.ok(plan.totalParts <= R2_MAX_MULTIPART_PARTS);
+  assert.equal(plan.totalSizeBytes, APP_STORAGE_CAP_BYTES);
+});
