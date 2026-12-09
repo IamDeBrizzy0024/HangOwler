@@ -1,5 +1,5 @@
 import type { AppLanguage } from "./language";
-import { resolveAppLanguage } from "./language";
+import { resolveAppLanguage, withLanguageFallback } from "./language";
 
 export type UpdateStrings = {
   ready: string; readyBody: string; later: string; now: string; updating: string; unavailable: string; noLongerAvailable: string;
@@ -24,4 +24,40 @@ export function currentUpdateText(): UpdateStrings {
   let language: string | null = null;
   try { language = localStorage.getItem("hangowler_auth_language"); } catch { /* storage unavailable */ }
   return UPDATE_TEXT[resolveAppLanguage(language)];
+}
+
+export type UpdateCenterStrings = {
+  readingVersion: string; unavailableVersion: string; webBuild: string;
+  newerVersionAvailable: string; appUpToDate: string; keepAppCurrent: string;
+  upToDateStatus: string; updateAvailableStatus: string; installedVersion: string; latestVersion: string;
+  idleStatus: string; preferencesTitle: string; preferencesBody: string;
+  automaticChecks: string; automaticChecksHint: string; downloadUsing: string;
+  wifiOnlyPreference: string; wifiMobilePreference: string; wifiOnly: string; wifiMobile: string;
+  reminders: string; remindersHint: string; networkFootnote: string;
+  releaseHistory: string; releaseHistoryBody: string; installedVersionLabel: string;
+};
+
+export const UPDATE_CENTER_TEXT = withLanguageFallback<UpdateCenterStrings>({
+  en: {
+    readingVersion: "Reading…", unavailableVersion: "Unavailable", webBuild: "Web build",
+    newerVersionAvailable: "A newer version is available", appUpToDate: "Your app is up to date",
+    keepAppCurrent: "Keep your HangOwler app current", upToDateStatus: "Up to date",
+    updateAvailableStatus: "Update available", installedVersion: "Installed version",
+    latestVersion: "Latest version", idleStatus: "Check for updates to see whether a new release is available.",
+    preferencesTitle: "Update preferences", preferencesBody: "Choose how HangOwler checks for updates",
+    automaticChecks: "Automatic update checks", automaticChecksHint: "Check when the Update Center opens",
+    downloadUsing: "Download using", wifiOnlyPreference: "Wi-Fi only preference",
+    wifiMobilePreference: "Wi-Fi or mobile data preference", wifiOnly: "Wi-Fi only",
+    wifiMobile: "Wi-Fi + Mobile", reminders: "Update reminders",
+    remindersHint: "Show available update reminders",
+    networkFootnote: "Wi-Fi-only mode blocks APK downloads unless Android confirms an active Wi-Fi connection. Mobile data is used only when you choose Wi-Fi + Mobile.",
+    releaseHistory: "Release history", releaseHistoryBody: "Release notes appear here when published with an update.",
+    installedVersionLabel: "Installed version",
+  },
+});
+
+export function currentUpdateCenterText(): UpdateCenterStrings {
+  let language: string | null = null;
+  try { language = localStorage.getItem("hangowler_auth_language"); } catch { /* storage unavailable */ }
+  return UPDATE_CENTER_TEXT[resolveAppLanguage(language)];
 }
