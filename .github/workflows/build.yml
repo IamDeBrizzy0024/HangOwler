@@ -27,7 +27,7 @@ jobs:
         with:
           gradle-version: "8.13"
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
       - name: Verify native APK package identity
         run: |
           python3 - <<'PY'
