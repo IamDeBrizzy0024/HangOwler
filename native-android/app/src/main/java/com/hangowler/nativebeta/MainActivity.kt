@@ -86,7 +86,7 @@ import org.webrtc.EglBase
 import org.webrtc.SurfaceViewRenderer
 import org.webrtc.VideoTrack
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.English }
+@Volatile private var activeAppLanguage: AppLanguage = AppLanguage.English
 
 private enum class AppLanguage(val code: String, val nativeName: String) {
     English("en", "English"), Kiswahili("sw", "Kiswahili"), French("fr", "Français"),
@@ -290,7 +291,7 @@ private fun appText(key: String, language: AppLanguage): String {
             "OPEN" to "打开",
             "HANGOWLER" to "HANGOWLER",
             "participants" to "位成员",
-            "3–24 letters, numbers or underscores" to "3–24 个字母、数字或下划线"
+            "3–24 letters, numbers or underscores" to "3–24 个字母、数字或下划线",
             "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to "通话权限已被拒绝。请在 Android 设置中允许麦克风和摄像头，以进行视频通话。",
             "The other participant couldn't be identified, so calling is unavailable." to "无法识别另一位参与者，因此无法通话。",
             "This conversation is no longer available. Refresh your chats and try again." to "此聊天已不可用。请刷新聊天列表后重试。",
@@ -460,7 +461,7 @@ private fun appText(key: String, language: AppLanguage): String {
             "OPEN" to "開啟",
             "HANGOWLER" to "HANGOWLER",
             "participants" to "位成員",
-            "3–24 letters, numbers or underscores" to "3–24 個英文字母、數字或底線"
+            "3–24 letters, numbers or underscores" to "3–24 個英文字母、數字或底線",
             "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to "通話權限遭到拒絕。請在 Android 設定中允許麥克風和相機，以進行視訊通話。",
             "The other participant couldn't be identified, so calling is unavailable." to "無法識別另一位參與者，因此無法通話。",
             "This conversation is no longer available. Refresh your chats and try again." to "此聊天已無法使用。請重新整理聊天列表後再試一次。",
@@ -632,7 +633,7 @@ private fun appText(key: String, language: AppLanguage): String {
             "OPEN" to "열기",
             "HANGOWLER" to "HANGOWLER",
             "participants" to "명 참여자",
-            "3–24 letters, numbers or underscores" to "영문자, 숫자 또는 밑줄 3~24자"
+            "3–24 letters, numbers or underscores" to "영문자, 숫자 또는 밑줄 3~24자",
             "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to "통화 권한이 거부되었습니다. 영상 통화를 하려면 Android 설정에서 마이크와 카메라를 허용하세요.",
             "The other participant couldn't be identified, so calling is unavailable." to "다른 참가자를 확인할 수 없어 통화를 사용할 수 없습니다.",
             "This conversation is no longer available. Refresh your chats and try again." to "이 대화를 더 이상 사용할 수 없습니다. 채팅을 새로고침하고 다시 시도하세요.",
@@ -804,7 +805,7 @@ private fun appText(key: String, language: AppLanguage): String {
             "OPEN" to "開く",
             "HANGOWLER" to "HANGOWLER",
             "participants" to "人の参加者",
-            "3–24 letters, numbers or underscores" to "英字・数字・アンダースコアで3～24文字"
+            "3–24 letters, numbers or underscores" to "英字・数字・アンダースコアで3～24文字",
             "Call permission was declined. Allow microphone and camera for video calls in Android settings to call." to "通話の権限が拒否されました。ビデオ通話を行うには、Androidの設定でマイクとカメラを許可してください。",
             "The other participant couldn't be identified, so calling is unavailable." to "相手の参加者を確認できないため、通話を利用できません。",
             "This conversation is no longer available. Refresh your chats and try again." to "この会話は利用できなくなりました。チャットを更新して、もう一度お試しください。",
@@ -975,7 +976,7 @@ private fun appText(key: String, language: AppLanguage): String {
         "Create a group" to listOf("Create a group", "Unda kundi", "Créer un groupe", "إنشاء مجموعة", "Criar um grupo", "Crear un grupo", "创建群组", "建立群組", "그룹 만들기", "グループを作成"),
         "Group name" to listOf("Group name", "Jina la kundi", "Nom du groupe", "اسم المجموعة", "Nome do grupo", "Nombre del grupo", "群组名称", "群組名稱", "그룹 이름", "グループ名"),
         "Message contact" to listOf("Message contact", "Mtumie ujumbe mtu", "Envoyer un message au contact", "مراسلة جهة الاتصال", "Enviar mensagem ao contacto", "Enviar mensaje al contacto", "给联系人发消息", "傳送訊息給聯絡人", "연락처에 메시지 보내기", "連絡先にメッセージを送信"),
-        "Block user" to listOf("Block user", "Mzuie mtumiaji", "Bloquer l’utilisateur", "حظر المستخدم", "Bloquear utilizador", "Bloquear usuario", "屏蔽用户", "封鎖使用者", "사용자 차단", "ユーザーをブロック"),,
+        "Block user" to listOf("Block user", "Mzuie mtumiaji", "Bloquer l’utilisateur", "حظر المستخدم", "Bloquear utilizador", "Bloquear usuario", "屏蔽用户", "封鎖使用者", "사용자 차단", "ユーザーをブロック"),
         "Location sharing" to listOf("Location sharing", "Kushiriki eneo", "Partage de position", "مشاركة الموقع", "Partilha de localização", "Compartir ubicación", "位置共享", "位置分享", "위치 공유", "位置情報の共有"),
         "Request permission from this chat" to listOf("Request permission from this chat", "Omba ruhusa kupitia gumzo hili", "Demander l’autorisation dans cette discussion", "اطلب الإذن من هذه المحادثة", "Pedir autorização nesta conversa", "Solicitar permiso desde este chat", "在此聊天中请求权限", "在此聊天室中請求權限", "이 채팅에서 권한 요청", "このチャットで許可をリクエスト"),
         "Requests waiting for your decision" to listOf("Requests waiting for your decision", "Maombi yanayosubiri uamuzi wako", "Demandes en attente de votre décision", "طلبات بانتظار قرارك", "Pedidos à espera da tua decisão", "Solicitudes pendientes de tu decisión", "等待你处理的请求", "等待你決定的請求", "결정을 기다리는 요청", "判断待ちのリクエスト"),
@@ -1204,7 +1205,7 @@ private fun localizedExceptionError(error: Throwable?, language: AppLanguage): S
     if (message.isNotEmpty() && error is IllegalArgumentException) return message
     val normalized = message.lowercase()
     return when {
-        error is java.net.UnknownHostException || error is java.net.SocketTimeoutException || error is java.io.IOException || normalized.contains("network") || normalized.contains("timed out") || normalized.contains("unable to resolve host") || normalized.contains("connection reset") -> appText(appText("Network request failed. Check your connection and try again.", LocalAppLanguage.current), language)
+        error is java.net.UnknownHostException || error is java.net.SocketTimeoutException || error is java.io.IOException || normalized.contains("network") || normalized.contains("timed out") || normalized.contains("unable to resolve host") || normalized.contains("connection reset") -> appText(appText("Network request failed. Check your connection and try again.", activeAppLanguage), language)
         error is SecurityException || normalized.contains("permission denied") -> appText(appText("You don’t have permission to do that.", LocalAppLanguage.current), language)
         normalized.contains("firebase") || normalized.contains("email_exists") || normalized.contains("invalid_email") || normalized.contains("weak_password") || normalized.contains("invalid_login_credentials") || normalized.contains("too_many_attempts") -> localizedServerError(message, language)
         else -> appText(appText("Something went wrong. Please try again.", LocalAppLanguage.current), language)
@@ -1286,6 +1287,7 @@ private fun HangOwlerNativeApp() {
     LaunchedEffect(Unit) { refresh() }
 
     SideEffect {
+        activeAppLanguage = appLanguage
         (appContext as? Activity)?.window?.let { window ->
             window.statusBarColor = palette.canvas.toArgb()
             window.navigationBarColor = palette.surface.toArgb()
