@@ -282,9 +282,20 @@ class HangOwlerApi(
                 val descriptor = try { resolver.openAssetFileDescriptor(uri, "r") } catch (_: Exception) { null }
                     ?: return null
                 return try {
-                    val input = descriptor.createInputStream()
+                    // Use the raw descriptor so startOffset is applied exactly once.
+                    // AssetFileDescriptor.createInputStream() may already position at
+                    // startOffset, making a second absolute seek provider-dependent.
+                    val input = java.io.FileInputStream(descriptor.parcelFileDescriptor.fileDescriptor)
                     input.channel.position(descriptor.startOffset + offset)
-                    input
+                    object : java.io.FilterInputStream(input) {
+                        override fun close() {
+                            try {
+                                super.close()
+                            } finally {
+                                runCatching { descriptor.close() }
+                            }
+                        }
+                    }
                 } catch (_: Exception) {
                     runCatching { descriptor.close() }
                     null
