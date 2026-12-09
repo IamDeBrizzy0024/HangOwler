@@ -1425,7 +1425,7 @@ export function HangOwlerApp() {
     setCallHistory(previous => [entry, ...previous.filter(item => item.callId !== callId)].slice(0,100));
     setCallHistoryError("");
     void api("/api/calls/history", { method: "POST", body: JSON.stringify(entry) })
-      .catch(() => setCallHistoryError(callT.err_signalling-failed));
+      .catch(() => setCallHistoryError(callT["err_signalling-failed"]));
     delete callStartTimes.current[callId];
   }, [callState]);
 
@@ -1448,7 +1448,7 @@ export function HangOwlerApp() {
       })
       .catch(() => {
         if (!active) return;
-        setCallHistoryError(callT.err_signalling-failed);
+        setCallHistoryError(callT["err_signalling-failed"]);
       })
       .finally(() => { if (active) setCallHistoryLoading(false); });
     return () => { active = false; };
