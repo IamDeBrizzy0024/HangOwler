@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { checkForAppUpdate } from "../appUpdate";
 import { checkNativeApkUpdate, getInstalledNativeVersion, installNativeApkUpdate, type AvailableApkUpdate } from "../nativeApkUpdater";
-import { currentUpdateText } from "../updateText";
+import { currentUpdateCenterText, currentUpdateText } from "../updateText";
 
 type Props = { onBack: () => void };
 type Status = "idle" | "checking" | "current" | "available" | "error" | "downloading" | "permission" | "confirm";
@@ -11,8 +11,9 @@ const PREF_KEY = "hangowler_update_preferences_v1";
 
 export function UpdateCenter({ onBack }: Props) {
   const t = currentUpdateText();
+  const labels = currentUpdateCenterText();
   const native = Capacitor.isNativePlatform();
-  const [version, setVersion] = useState(native ? "Reading…" : (typeof __BUILD_ID__ === "string" ? __BUILD_ID__ : "Web build"));
+  const [version, setVersion] = useState(native ? labels.readingVersion : (typeof __BUILD_ID__ === "string" ? __BUILD_ID__ : labels.webBuild);
   const [update, setUpdate] = useState<AvailableApkUpdate | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [autoCheck, setAutoCheck] = useState(true);
@@ -26,7 +27,7 @@ export function UpdateCenter({ onBack }: Props) {
       if (saved.network === "wifi" || saved.network === "any") setNetwork(saved.network);
       if (typeof saved.reminder === "boolean") setReminder(saved.reminder);
     } catch { /* use safe defaults */ }
-    if (native) void getInstalledNativeVersion().then(v => setVersion(v.versionName + " (" + v.versionCode + ")")).catch(() => setVersion("Unavailable"));
+    if (native) void getInstalledNativeVersion().then(v => setVersion(v.versionName + " (" + v.versionCode + ")")).catch(() => setVersion(labels.unavailableVersion));
   }, [native]);
 
   const savePrefs = (next: { autoCheck: boolean; network: "wifi" | "any"; reminder: boolean }) => {
@@ -70,16 +71,16 @@ export function UpdateCenter({ onBack }: Props) {
     : status === "downloading" ? t.downloading
     : status === "permission" ? t.allowInstall
     : status === "confirm" ? t.confirmInstall
-    : status === "error" ? t.failed : "Check for updates to see whether a new release is available.";
+    : status === "error" ? t.failed : labels.idleStatus;
 
   return <div className="settings-content update-center">
     <button type="button" className="settings-back" onClick={onBack}>‹ <span>{t.settingsTitle}</span></button>
     <section className="settings-card update-hero">
       <div className="update-app-mark" aria-hidden="true">H</div>
-      <div className="update-app-copy"><h2>HangOwler</h2><p>{status === "available" ? "A newer version is available" : status === "current" ? "Your app is up to date" : "Keep your HangOwler app current"}</p></div>
-      <span className={"update-status-pill " + (status === "current" ? "is-current" : status === "available" ? "is-available" : "")}>{status === "current" ? "Up to date" : status === "available" ? "Update available" : " "}</span>
-      <div className="update-version-row"><span>Installed version</span><strong>{version}</strong></div>
-      {update && <div className="update-version-row"><span>Latest version</span><strong>{update.versionName}</strong></div>}
+      <div className="update-app-copy"><h2>HangOwler</h2><p>{status === "available" ? labels.newerVersionAvailable : status === "current" ? labels.appUpToDate : labels.keepAppCurrent}</p></div>
+      <span className={"update-status-pill " + (status === "current" ? "is-current" : status === "available" ? "is-available" : "")}>{status === "current" ? "labels.upToDateStatus" : status === "available" ? labels.updateAvailableStatus : " "}</span>
+      <div className="update-version-row"><span>{labels.installedVersion}</span><strong>{version}</strong></div>
+      {update && <div className="update-version-row"><span>{labels.latestVersion}</span><strong>{update.versionName}</strong></div>}
       <p className="update-status-message" role="status" aria-live="polite">{statusText}</p>
       <div className="update-primary-actions">
         <button type="button" className="settings-update-check" disabled={status === "checking" || status === "downloading"} onClick={() => void check()}>{status === "checking" ? t.checking : t.check}</button>
@@ -88,15 +89,15 @@ export function UpdateCenter({ onBack }: Props) {
       </div>
     </section>
     <section className="settings-card">
-      <div className="settings-card-heading"><span className="settings-card-icon">⚙</span><div><h2>Update preferences</h2><p>Choose how HangOwler checks for updates</p></div></div>
-      <div className="settings-option"><div><strong>Automatic update checks</strong><small>Check when the Update Center opens</small></div><label className="settings-switch"><input type="checkbox" checked={autoCheck} onChange={e => savePrefs({ autoCheck: e.target.checked, network, reminder })}/><span/></label></div>
-      <div className="settings-option"><div><strong>Download using</strong><small>{network === "wifi" ? "Wi-Fi only preference" : "Wi-Fi or mobile data preference"}</small></div><select aria-label="Download network preference" value={network} onChange={e => savePrefs({ autoCheck, network: e.target.value as "wifi" | "any", reminder })}><option value="wifi">Wi-Fi only</option><option value="any">Wi-Fi + Mobile</option></select></div>
-      <div className="settings-option"><div><strong>Update reminders</strong><small>Show available update reminders</small></div><label className="settings-switch"><input type="checkbox" checked={reminder} onChange={e => savePrefs({ autoCheck, network, reminder: e.target.checked })}/><span/></label></div>
-      <p className="settings-footnote">Wi-Fi-only mode blocks APK downloads unless Android confirms an active Wi-Fi connection. Mobile data is used only when you choose Wi-Fi + Mobile.</p>
+      <div className="settings-card-heading"><span className="settings-card-icon">⚙</span><div><h2>{labels.preferencesTitle}</h2><p>{labels.preferencesBody}</p></div></div>
+      <div className="settings-option"><div><strong>{labels.automaticChecks}</strong><small>{labels.automaticChecksHint}</small></div><label className="settings-switch"><input type="checkbox" checked={autoCheck} onChange={e => savePrefs({ autoCheck: e.target.checked, network, reminder })}/><span/></label></div>
+      <div className="settings-option"><div><strong>{labels.downloadUsing}</strong><small>{network === "wifi" ? labels.wifiOnlyPreference : labels.wifiMobilePreference}</small></div><select aria-label={labels.downloadUsing} value={network} onChange={e => savePrefs({ autoCheck, network: e.target.value as "wifi" | "any", reminder })}><option value="wifi">{labels.wifiOnly}</option><option value="any">{labels.wifiMobile}</option></select></div>
+      <div className="settings-option"><div><strong>{labels.reminders}</strong><small>{labels.remindersHint}</small></div><label className="settings-switch"><input type="checkbox" checked={reminder} onChange={e => savePrefs({ autoCheck, network, reminder: e.target.checked })}/><span/></label></div>
+      <p className="settings-footnote">{labels.networkFootnote}</p>
     </section>
     <section className="settings-card">
-      <div className="settings-card-heading"><span className="settings-card-icon">↻</span><div><h2>Release history</h2><p>Release notes appear here when published with an update.</p></div></div>
-      <div className="update-history-row"><strong>{version}</strong><span>Installed version</span></div>
+      <div className="settings-card-heading"><span className="settings-card-icon">↻</span><div><h2>{labels.releaseHistory}</h2><p>{labels.releaseHistoryBody}</p></div></div>
+      <div className="update-history-row"><strong>{version}</strong><span>{labels.installedVersion}</span></div>
     </section>
   </div>;
 }
