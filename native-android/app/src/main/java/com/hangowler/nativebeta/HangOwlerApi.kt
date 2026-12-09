@@ -239,6 +239,9 @@ class HangOwlerApi(
             }
             var sent = 0L
             onProgress(sent, size)
+            // Reuse one bounded transfer buffer across parts and retries to avoid
+            // allocating multiple MiB arrays for every part of a very large upload.
+            val transferBuffer = ByteArray(ATTACHMENT_IO_BUFFER_BYTES)
             var source: java.io.InputStream? = resolver.openInputStream(uri)
                 ?: return@withContext ApiResult(400, "Cannot open the selected file.", JSONObject().put("uploadId", uploadId))
             try {
@@ -247,9 +250,8 @@ class HangOwlerApi(
                     val partOffset = (partNumber - 1L) * chunkSize
                     if (receivedParts[partNumber] == partLength) {
                         var remaining = partLength
-                        val discard = ByteArray(ATTACHMENT_IO_BUFFER_BYTES)
                         while (remaining > 0) {
-                            val count = source!!.read(discard, 0, minOf(discard.size, remaining))
+                            val count = source!!.read(transferBuffer, 0, minOf(transferBuffer.size, remaining))
                             if (count < 0) return@withContext ApiResult(400, "The selected file changed or ended during upload.", JSONObject().put("uploadId", uploadId))
                             if (count == 0) continue
                             remaining -= count
@@ -275,9 +277,8 @@ class HangOwlerApi(
                                 attemptInput = resolver.openInputStream(uri)
                                     ?: throw java.io.IOException("Cannot reopen the selected file.")
                                 var skipRemaining = partOffset
-                                val skipBuffer = ByteArray(ATTACHMENT_IO_BUFFER_BYTES)
                                 while (skipRemaining > 0) {
-                                    val count = attemptInput.read(skipBuffer, 0, minOf(skipBuffer.size.toLong(), skipRemaining).toInt())
+                                    val count = attemptInput.read(transferBuffer, 0, minOf(transferBuffer.size.toLong(), skipRemaining).toInt())
                                     if (count < 0) throw java.io.EOFException("The selected file changed or ended during retry.")
                                     if (count == 0) continue
                                     skipRemaining -= count
@@ -294,13 +295,12 @@ class HangOwlerApi(
                                 sessionCookie?.let { setRequestProperty("Cookie", it) }
                             }
                             connection.outputStream.use { output ->
-                                val buffer = ByteArray(ATTACHMENT_IO_BUFFER_BYTES)
                                 var remaining = partLength
                                 while (remaining > 0) {
-                                    val count = attemptInput!!.read(buffer, 0, minOf(buffer.size, remaining))
+                                    val count = attemptInput!!.read(transferBuffer, 0, minOf(transferBuffer.size, remaining))
                                     if (count < 0) throw java.io.EOFException("The selected file changed or ended during upload.")
                                     if (count == 0) continue
-                                    output.write(buffer, 0, count)
+                                    output.write(transferBuffer, 0, count)
                                     remaining -= count
                                 }
                             }
