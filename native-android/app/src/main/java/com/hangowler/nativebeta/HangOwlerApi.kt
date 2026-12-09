@@ -11,6 +11,9 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -271,15 +274,113 @@ class HangOwlerApi(
                     if (number in 1..totalParts && bytes > 0) receivedParts[number] = bytes
                 }
             }
-            var sent = 0L
-            onProgress(sent, size)
-            // Reuse one bounded transfer buffer across parts and retries to avoid
-            // allocating multiple MiB arrays for every part of a very large upload.
             val transferBuffer = ByteArray(ATTACHMENT_IO_BUFFER_BYTES)
-            var source: java.io.InputStream? = resolver.openInputStream(uri)
-                ?: return@withContext ApiResult(400, "Cannot open the selected file.", JSONObject().put("uploadId", uploadId))
-            try {
-                for (partNumber in 1..totalParts) {
+
+            // SAF providers may expose a seekable file descriptor or a pipe. Probe once;
+            // only enable parallel ranges when independent descriptors can seek reliably.
+            fun openSeekableRange(offset: Long): InputStream? {
+                val descriptor = try { resolver.openAssetFileDescriptor(uri, "r") } catch (_: Exception) { null }
+                    ?: return null
+                return try {
+                    val input = descriptor.createInputStream()
+                    input.channel.position(descriptor.startOffset + offset)
+                    input
+                } catch (_: Exception) {
+                    runCatching { descriptor.close() }
+                    null
+                }
+            }
+            val seekProbe = openSeekableRange(0L)
+            val supportsParallelRanges = seekProbe != null
+            seekProbe?.close()
+
+            if (supportsParallelRanges) {
+                val acknowledgedBytes = receivedParts.entries.sumOf { (number, bytes) ->
+                    val expected = minOf(chunkSize.toLong(), size - (number - 1L) * chunkSize).toInt()
+                    if (bytes == expected) expected.toLong() else 0L
+                }
+                val sentBytes = java.util.concurrent.atomic.AtomicLong(acknowledgedBytes)
+                onProgress(acknowledgedBytes, size)
+
+                suspend fun uploadPart(partNumber: Int): ApiResult {
+                    val partLength = minOf(chunkSize.toLong(), size - (partNumber - 1L) * chunkSize).toInt()
+                    val partOffset = (partNumber - 1L) * chunkSize
+                    var lastFailure: Exception? = null
+                    var lastResponse: ApiResult? = null
+                    for (attempt in 1..3) {
+                        var input: InputStream? = null
+                        try {
+                            input = openSeekableRange(partOffset)
+                                ?: throw java.io.IOException("The selected file provider stopped supporting seekable reads.")
+                            val bodyInput = input
+                            val partBuffer = ByteArray(ATTACHMENT_IO_BUFFER_BYTES)
+                            val requestBody = object : RequestBody() {
+                                override fun contentType() = "application/octet-stream".toMediaType()
+                                override fun contentLength() = partLength.toLong()
+                                override fun writeTo(sink: BufferedSink) {
+                                    var remaining = partLength
+                                    while (remaining > 0) {
+                                        val count = bodyInput.read(partBuffer, 0, minOf(partBuffer.size, remaining))
+                                        if (count < 0) throw java.io.EOFException("The selected file changed or ended during upload.")
+                                        if (count == 0) continue
+                                        sink.write(partBuffer, 0, count)
+                                        remaining -= count
+                                    }
+                                }
+                            }
+                            val builder = Request.Builder()
+                                .url("$baseUrl/api/attachments/uploads/$uploadId/parts/$partNumber")
+                                .put(requestBody)
+                                .header("Content-Type", "application/octet-stream")
+                                .header("Content-Length", partLength.toString())
+                            sessionCookie?.let { builder.header("Cookie", it) }
+                            val result = attachmentHttpClient.newCall(builder.build()).execute().use { http ->
+                                val body = http.body?.string().orEmpty()
+                                ApiResult(http.code, body, runCatching { JSONObject(body) }.getOrNull())
+                            }
+                            lastResponse = result
+                            if (result.isSuccess) {
+                                onProgress(sentBytes.addAndGet(partLength.toLong()), size)
+                                return result
+                            }
+                            if (result.status in 400..499) return result
+                        } catch (error: Exception) {
+                            lastFailure = error
+                        } finally {
+                            runCatching { input?.close() }
+                        }
+                        if (attempt < 3) Thread.sleep(500L * attempt)
+                    }
+                    return lastResponse ?: ApiResult(0,
+                        lastFailure?.message ?: "Part $partNumber failed after retries.",
+                        JSONObject().put("uploadId", uploadId).put("failedPart", partNumber))
+                }
+
+                val pendingParts = (1..totalParts).filter { partNumber ->
+                    val expected = minOf(chunkSize.toLong(), size - (partNumber - 1L) * chunkSize).toInt()
+                    receivedParts[partNumber] != expected
+                }
+                for (batch in pendingParts.chunked(3)) {
+                    val results = coroutineScope {
+                        batch.map { partNumber -> async(Dispatchers.IO) { partNumber to uploadPart(partNumber) } }.awaitAll()
+                    }
+                    val failed = results.firstOrNull { !it.second.isSuccess }
+                    if (failed != null) {
+                        val (partNumber, result) = failed
+                        val details = JSONObject().put("uploadId", uploadId).put("failedPart", partNumber)
+                            .put("error", result.errorMessage ?: "Part upload failed.")
+                        return@withContext ApiResult(result.status, result.raw, details)
+                    }
+                }
+            } else {
+                // Non-seekable SAF sources (including cloud-provider pipes) keep the
+                // original ordered streaming path; no unsafe random access or full buffering.
+                var sent = 0L
+                onProgress(sent, size)
+                var source: java.io.InputStream? = resolver.openInputStream(uri)
+                    ?: return@withContext ApiResult(400, "Cannot open the selected file.", JSONObject().put("uploadId", uploadId))
+                try {
+                    for (partNumber in 1..totalParts) {
                     val partLength = minOf(chunkSize.toLong(), size - (partNumber - 1L) * chunkSize).toInt()
                     val partOffset = (partNumber - 1L) * chunkSize
                     if (receivedParts[partNumber] == partLength) {
@@ -358,9 +459,10 @@ class HangOwlerApi(
                     }
                     sent += partLength
                     onProgress(sent, size)
+                    }
+                } finally {
+                    source?.close()
                 }
-            } finally {
-                source?.close()
             }
             request("/api/attachments/uploads/$uploadId/complete", "POST", JSONObject().put("text", messageText))
         } catch (error: Exception) {
