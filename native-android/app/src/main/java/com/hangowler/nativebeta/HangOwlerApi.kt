@@ -197,7 +197,11 @@ class HangOwlerApi(
                 // Upload sessions expire after 24 hours. If the saved session is gone,
                 // transparently start a fresh session instead of making the user reselect
                 // the same file and manually retry.
-                initialized = if (resumed.status == 404) {
+                val savedExpiry = resumed.json?.optString("expiresAt").orEmpty()
+                val sessionExpired = savedExpiry.isNotBlank() &&
+                    runCatching { java.time.Instant.parse(savedExpiry).toEpochMilli() <= System.currentTimeMillis() }
+                        .getOrDefault(false)
+                initialized = if (resumed.status == 404 || (resumed.isSuccess && sessionExpired)) {
                     request("/api/attachments/uploads", "POST",
                         JSONObject().put("conversationId", conversationId).put("filename", filename)
                             .put("mimeType", mimeType).put("sizeBytes", size).put("sha256", sha256))
