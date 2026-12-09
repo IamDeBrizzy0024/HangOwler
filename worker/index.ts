@@ -120,7 +120,7 @@ async function body(request: Request): Promise<Record<string, unknown> | null> {
   catch { return null; }
 }
 function publicUser(user: UserRow) {
-  return { id: user.id, username: user.public_username ?? "", displayName: user.display_name, bio: user.bio ?? "", profileVisibility: user.profile_visibility ?? "public", status: user.status ?? "Online" };
+  return { id: user.id, username: user.public_username?.trim() ?? "", displayName: user.display_name?.trim() || user.public_username?.trim() || "HangOwler member", bio: user.bio ?? "", profileVisibility: user.profile_visibility ?? "public", status: user.status ?? "Online" };
 }
 
 
