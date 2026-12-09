@@ -35,6 +35,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -77,6 +83,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -1248,6 +1255,7 @@ private fun HangOwlerNativeApp() {
     var account by remember { mutableStateOf<ApiResult?>(null) }
     var chats by remember { mutableStateOf<ApiResult?>(null) }
     var loading by remember { mutableStateOf(true) }
+    var initialStartup by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val callEngine = remember(appContext) { NativeCallEngine(appContext, api, scope) }
@@ -1285,6 +1293,7 @@ private fun HangOwlerNativeApp() {
     }
 
     LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(loading) { if (!loading) initialStartup = false }
 
     SideEffect {
         activeAppLanguage = appLanguage
@@ -1318,6 +1327,9 @@ private fun HangOwlerNativeApp() {
             LocalAppLanguage provides appLanguage,
             LocalLayoutDirection provides if (appLanguage == AppLanguage.Arabic) LayoutDirection.Rtl else LayoutDirection.Ltr
         ) {
+        if (initialStartup && loading) {
+            HangOwlerStartupSplash()
+        } else {
         Scaffold(
             containerColor = LocalOwlPalette.current.canvas,
             // Authentication and account-setup screens must not expose the app's
@@ -1435,6 +1447,48 @@ private fun HangOwlerNativeApp() {
             }
         }
         }
+        }
+    }
+}
+
+@Composable
+private fun HangOwlerStartupSplash() {
+    val transition = rememberInfiniteTransition(label = "hangowler-startup")
+    val pulse by transition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "owl-pulse"
+    )
+    val palette = LocalOwlPalette.current
+    Column(
+        modifier = Modifier.fillMaxSize().background(palette.canvas),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Image(
+            painter = painterResource(id = R.mipmap.ic_launcher_foreground),
+            contentDescription = "HangOwler owl",
+            modifier = Modifier.size(116.dp).graphicsLayer(scaleX = pulse, scaleY = pulse),
+            contentScale = ContentScale.Fit
+        )
+        Spacer(Modifier.height(22.dp))
+        Text(
+            "HangOwler",
+            color = palette.ink,
+            fontSize = 29.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.2.sp
+        )
+        Spacer(Modifier.height(28.dp))
+        CircularProgressIndicator(
+            modifier = Modifier.size(24.dp),
+            color = palette.primary,
+            strokeWidth = 2.5.dp
+        )
     }
 }
 
