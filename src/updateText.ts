@@ -67,7 +67,7 @@ export const UPDATE_CENTER_TEXT = withLanguageFallback<UpdateCenterStrings>({
     remindersHint:"显示可用更新提醒",
     networkFootnote:"仅 Wi-Fi 模式会在 Android 确认已连接 Wi-Fi 时下载 APK。只有选择 Wi-Fi + 移动数据时才会使用移动数据。",
     releaseHistory:"版本更新记录", releaseHistoryBody:"发布更新时，版本说明会显示在这里。",
-    installedVersionLabel: "Toleo lililosakinishwa",
+    installedVersionLabel: "已安装版本",
   },
   sw: {
     readingVersion: "Inasoma…", unavailableVersion: "Haipatikani", webBuild: "Toleo la wavuti",
