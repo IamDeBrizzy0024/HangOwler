@@ -507,7 +507,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(upload.conversation_id,user!.id).first();
     if (!member) return error("Conversation not found.",404);
     const parts = await env.DB.prepare("SELECT part_number,size_bytes FROM attachment_upload_parts WHERE upload_id=? ORDER BY part_number ASC").bind(uploadId).all<{part_number:number;size_bytes:number}>();
-    return json({uploadId:upload.id,conversationId:upload.conversation_id,filename:upload.original_name,mimeType:upload.mime_type,sizeBytes:upload.size_bytes,sha256:upload.sha256,chunkSizeBytes:upload.chunk_size,totalParts:upload.total_parts,status:upload.status,expiresAt:upload.expires_at,receivedParts:parts.results ?? []});
+    const sessionStatus = upload.status === "uploading" && Date.parse(upload.expires_at) <= Date.now() ? "expired" : upload.status;
+    return json({uploadId:upload.id,conversationId:upload.conversation_id,filename:upload.original_name,mimeType:upload.mime_type,sizeBytes:upload.size_bytes,sha256:upload.sha256,chunkSizeBytes:upload.chunk_size,totalParts:upload.total_parts,status:sessionStatus,expiresAt:upload.expires_at,receivedParts:parts.results ?? []});
   }
 
   // Finalize a completed multipart upload and create a normal chat message referencing its cloud object.
