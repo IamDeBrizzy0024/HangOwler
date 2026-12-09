@@ -579,7 +579,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     const sizeBytes = typeof input?.sizeBytes === "number" ? input.sizeBytes : NaN;
     const sha256 = typeof input?.sha256 === "string" ? input.sha256.toLowerCase() : "";
     if (!/^[a-f0-9-]{36}$/i.test(conversationId)) return error("A valid conversation is required.");
-    if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0 || sizeBytes > 5 * 1024 * 1024 * 1024 * 1024) return error("File size is outside the supported upload range.");
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) return error("File size is invalid.");
+    if (sizeBytes > APP_STORAGE_CAP_BYTES) return error("This file exceeds HangOwler’s current 8 GiB cloud-storage limit.",413);
     if (!/^[a-f0-9]{64}$/.test(sha256)) return error("A valid SHA-256 checksum is required.");
     if (!filename || filename.length > 180) return error("A valid filename is required.");
     if (!/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/.test(mimeType) || mimeType.length > 127) return error("Invalid file content type.");
