@@ -50,6 +50,9 @@ export const APP_TRANSLATIONS_ASIAN: Partial<Record<AppLanguage, Record<string, 
     deleteConversation:"删除对话", closeMenu:"关闭菜单", shareLocation:"共享实时位置", stopSharing:"停止共享",
     yourLocation:"你的实时位置", viewMap:"在地图中查看", openDownload:"打开 / 下载文件",
     remove:"移除", attach:"附件", emoji:"表情符号", send:"发送", sendMessage:"消息", language:"语言"
+  
+    loadingCallHistory: "正在加载通话记录…",
+    noCallHistory: "暂无通话记录。你的通话记录会显示在所有设备上。",
   },
   "zh-TW": {
     chats:"聊天", calls:"通話", contacts:"聯絡人", settings:"設定", profile:"個人資料",
@@ -96,6 +99,9 @@ export const APP_TRANSLATIONS_ASIAN: Partial<Record<AppLanguage, Record<string, 
     deleteConversation:"刪除對話", closeMenu:"關閉選單", shareLocation:"分享即時位置", stopSharing:"停止分享",
     yourLocation:"你的即時位置", viewMap:"在地圖中查看", openDownload:"開啟 / 下載檔案",
     remove:"移除", attach:"附件", emoji:"表情符號", send:"傳送", sendMessage:"訊息", language:"語言"
+  
+    loadingCallHistory: "正在載入通話記錄…",
+    noCallHistory: "目前沒有通話記錄。你的通話記錄會顯示在所有裝置上。",
   },
   ko: {
     chats:"채팅", calls:"통화", contacts:"연락처", settings:"설정", profile:"프로필",
@@ -142,6 +148,9 @@ export const APP_TRANSLATIONS_ASIAN: Partial<Record<AppLanguage, Record<string, 
     deleteConversation:"대화 삭제", closeMenu:"메뉴 닫기", shareLocation:"실시간 위치 공유", stopSharing:"공유 중지",
     yourLocation:"내 실시간 위치", viewMap:"지도에서 보기", openDownload:"파일 열기 / 다운로드",
     remove:"삭제", attach:"첨부", emoji:"이모지", send:"보내기", sendMessage:"메시지", language:"언어"
+  
+    loadingCallHistory: "통화 기록 불러오는 중…",
+    noCallHistory: "아직 통화 기록이 없습니다. 모든 기기에 통화 기록이 표시됩니다.",
   },
   ja: {
     chats:"チャット", calls:"通話", contacts:"連絡先", settings:"設定", profile:"プロフィール",
@@ -188,5 +197,8 @@ export const APP_TRANSLATIONS_ASIAN: Partial<Record<AppLanguage, Record<string, 
     deleteConversation:"会話を削除", closeMenu:"メニューを閉じる", shareLocation:"現在地を共有", stopSharing:"共有を停止",
     yourLocation:"あなたの現在地", viewMap:"地図で表示", openDownload:"ファイルを開く / ダウンロード",
     remove:"削除", attach:"添付", emoji:"絵文字", send:"送信", sendMessage:"メッセージ", language:"言語"
+  
+    loadingCallHistory: "通話履歴を読み込み中…",
+    noCallHistory: "通話履歴はまだありません。すべての端末に表示されます。",
   }
 };
