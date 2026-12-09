@@ -2248,7 +2248,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     var updateState by remember { mutableStateOf("Not checked yet") }
     var updateRelease by remember { mutableStateOf<OrionRelease?>(null) }
     var updateBusy by remember { mutableStateOf(false) }
-    var updateProgress by remember { mutableIntStateOf(0) }
+    var updateProgress by remember { mutableStateOf(0) }
     var updateError by remember { mutableStateOf<String?>(null) }
     var updateWifiOnly by remember { mutableStateOf(notificationPrefs.getBoolean("update_wifi_only", true)) }
     val installedVersion = remember(settingsContext) {
@@ -2309,7 +2309,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                     if (release.releaseNotes.isNotBlank()) Text(release.releaseNotes, color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 }
                 if (updateBusy) {
-                    LinearProgressIndicator(progress = { updateProgress / 100f }, modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(progress = updateProgress / 100f, modifier = Modifier.fillMaxWidth())
                     Text(if (updateProgress == 0) "Preparing secure download…" else "Downloading update: $updateProgress%", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
                 updateError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
