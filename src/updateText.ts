@@ -1,5 +1,5 @@
-import type { AppLanguage } from "./language";
-import { resolveAppLanguage, withLanguageFallback } from "./language";
+import type { AppLanguage } from "./language.ts";
+import { resolveAppLanguage, withLanguageFallback } from "./language.ts";
 
 export type UpdateStrings = {
   ready: string; readyBody: string; later: string; now: string; updating: string; unavailable: string; noLongerAvailable: string;
