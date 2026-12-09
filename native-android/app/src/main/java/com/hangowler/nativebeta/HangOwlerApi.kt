@@ -182,10 +182,19 @@ class HangOwlerApi(
                 }
             } ?: return@withContext ApiResult(400, "Cannot open the selected file.", null)
             val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
-            val initialized = if (!resumeUploadId.isNullOrBlank()) {
-                request("/api/attachments/uploads/$resumeUploadId")
+            val initialized: ApiResult
+            if (!resumeUploadId.isNullOrBlank()) {
+                val resumed = request("/api/attachments/uploads/$resumeUploadId")
+                // Upload sessions expire after 24 hours. If the saved session is gone,
+                // transparently start a fresh session instead of making the user reselect
+                // the same file and manually retry.
+                initialized = if (resumed.status == 404) {
+                    request("/api/attachments/uploads", "POST",
+                        JSONObject().put("conversationId", conversationId).put("filename", filename)
+                            .put("mimeType", mimeType).put("sizeBytes", size).put("sha256", sha256))
+                } else resumed
             } else {
-                request("/api/attachments/uploads", "POST",
+                initialized = request("/api/attachments/uploads", "POST",
                     JSONObject().put("conversationId", conversationId).put("filename", filename)
                         .put("mimeType", mimeType).put("sizeBytes", size).put("sha256", sha256))
             }
