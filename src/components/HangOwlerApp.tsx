@@ -17,6 +17,7 @@ import { CallOverlay } from "./CallOverlay";
 import { callText } from "../callText";
 import { APP_LANGUAGES, LANGUAGE_LABELS, resolveAppLanguage, withLanguageFallback, type AppLanguage } from "../language";
 import { APP_TRANSLATIONS_ASIAN } from "../appLanguageText";
+import { AUTH_EXTRA_ASIAN, AUTH_TRANSLATIONS_ASIAN, CHANNEL_TRANSLATIONS_ASIAN, GROUP_PANEL_TRANSLATIONS_ASIAN } from "../secondaryLanguageText";
 
 const firebaseApp = initializeApp(firebaseConfig);
 const firebaseAuth = getAuth(firebaseApp);
@@ -313,10 +314,10 @@ export function HangOwlerApp() {
   const [dataLoadError, setDataLoadError] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [authLanguage, setAuthLanguage] = useState<AuthLanguage>(() => resolveAppLanguage(window.localStorage.getItem("hangowler_auth_language")));
-  const authText = { ...AUTH_TRANSLATIONS[authLanguage], ...AUTH_EXTRA[authLanguage] };
+  const authText = { ...AUTH_TRANSLATIONS[authLanguage], ...AUTH_EXTRA[authLanguage], ...(AUTH_TRANSLATIONS_ASIAN[authLanguage] ?? {}), ...(AUTH_EXTRA_ASIAN[authLanguage] ?? {}) };
   const appText = { ...APP_TRANSLATIONS[authLanguage], ...(APP_TRANSLATIONS_ASIAN[authLanguage] ?? {}) };
-  const channelText = CHANNEL_TRANSLATIONS[authLanguage];
-  const groupPanelText = GROUP_PANEL_TRANSLATIONS[authLanguage];
+  const channelText = { ...CHANNEL_TRANSLATIONS[authLanguage], ...(CHANNEL_TRANSLATIONS_ASIAN[authLanguage] ?? {}) };
+  const groupPanelText = { ...GROUP_PANEL_TRANSLATIONS[authLanguage], ...(GROUP_PANEL_TRANSLATIONS_ASIAN[authLanguage] ?? {}) };
   const updateText = UPDATE_TEXT[authLanguage];
   const contactsText = CONTACTS_TEXT[authLanguage];
   const chatText = CHAT_TEXT[authLanguage];
