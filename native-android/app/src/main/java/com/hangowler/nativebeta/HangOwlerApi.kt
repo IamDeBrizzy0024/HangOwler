@@ -87,6 +87,10 @@ class HangOwlerApi(
     suspend fun sendVerificationEmail(idToken: String): ApiResult =
         firebaseAuthRequest("accounts:sendOobCode", JSONObject().put("requestType", "VERIFY_EMAIL").put("idToken", idToken))
 
+    /** Firebase password sign-in does not include emailVerified; query the account record. */
+    suspend fun firebaseAccountInfo(idToken: String): ApiResult =
+        firebaseAuthRequest("accounts:lookup", JSONObject().put("idToken", idToken))
+
     suspend fun sendPasswordResetEmail(email: String): ApiResult =
         firebaseAuthRequest("accounts:sendOobCode", JSONObject()
             .put("requestType", "PASSWORD_RESET")
