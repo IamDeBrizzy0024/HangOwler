@@ -693,7 +693,7 @@ test("message edit is restricted to the sender and broadcasts the update", async
   const db = fakeDb([
     userRule,
     { match:/FROM conversation_members WHERE conversation_id=\? AND user_id=\?/, first:()=>({ok:1}) },
-    { match:/SELECT id,sender_id,text,deleted_at FROM messages/, first:()=>message },
+    { match:/SELECT id,sender_id,text,deleted_at(?:,NULL AS attachment_id)? FROM messages/, first:()=>message },
     { match:/UPDATE messages SET text=\?,edited_at=\?/, run:()=>{} },
     { match:/UPDATE conversations SET last_message=\?,updated_at=\?/, run:()=>{} }
   ]);
@@ -709,7 +709,7 @@ test("message reactions accept only supported emoji and are scoped to membership
   const db=fakeDb([
     userRule,
     {match:/FROM conversation_members WHERE conversation_id=\? AND user_id=\?/,first:()=>({ok:1})},
-    {match:/SELECT id,sender_id,text,deleted_at FROM messages/,first:()=>message},
+    {match:/SELECT id,sender_id,text,deleted_at(?:,NULL AS attachment_id)? FROM messages/,first:()=>message},
     {match:/SELECT emoji,COUNT\(\*\) AS count FROM message_reactions/,all:()=>[{emoji:"👍",count:1}]},
     {match:/INSERT INTO message_reactions/,run:()=>{}}
   ]);
@@ -777,7 +777,7 @@ test("deleting a message redacts quoted reply snapshots", async () => {
   const db = fakeDb([
     userRule,
     { match: /FROM conversation_members WHERE conversation_id=\? AND user_id=\?/, first: () => ({ ok: 1 }) },
-    { match: /SELECT id,sender_id,text,deleted_at FROM messages/, first: () => ({ id: messageId, sender_id: owl.id, text: "secret quoted text", deleted_at: null }) }
+    { match: /SELECT id,sender_id,text,deleted_at(?:,NULL AS attachment_id)? FROM messages/, first: () => ({ id: messageId, sender_id: owl.id, text: "secret quoted text", deleted_at: null }) }
   ]);
   const { env } = makeEnv(db);
   const response = await call(env, "/api/conversations/" + conversationId + "/messages/" + messageId, await authed({ method: "DELETE" }));
