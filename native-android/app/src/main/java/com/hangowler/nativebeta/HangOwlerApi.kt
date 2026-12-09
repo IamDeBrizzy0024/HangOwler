@@ -330,7 +330,7 @@ class HangOwlerApi(
             val destination = java.io.File(directory, "hangowler-cloud-$safeId")
             val partial = java.io.File(directory, "hangowler-cloud-$safeId.part")
             partialFile = partial
-            val activeConnection = URL("$baseUrl/api/attachments/$attachmentId/download").openConnection() as HttpURLConnection
+            val activeConnection = URL("$baseUrl/api/attachments/$safeId/download").openConnection() as HttpURLConnection
             connection = activeConnection
             activeConnection.apply {
                 requestMethod = "GET"
@@ -363,11 +363,13 @@ class HangOwlerApi(
             if (expectedLength >= 0L && copiedBytes != expectedLength) {
                 throw java.io.EOFException("Downloaded attachment is incomplete.")
             }
-            if (destination.exists() && !destination.delete()) {
-                throw java.io.IOException("Cannot replace the previous downloaded attachment.")
-            }
-            if (!partial.renameTo(destination)) {
-                throw java.io.IOException("Cannot save the completed attachment.")
+            // POSIX rename within the same private directory atomically replaces an existing
+            // destination. A crash cannot leave the previous complete download deleted while
+            // the new .part file is still waiting to be renamed.
+            try {
+                android.system.Os.rename(partial.absolutePath, destination.absolutePath)
+            } catch (error: Exception) {
+                throw java.io.IOException("Cannot atomically save the completed attachment.", error)
             }
             partialFile = null
             ApiResult(200, "Downloaded", JSONObject().put("path", destination.absolutePath)
