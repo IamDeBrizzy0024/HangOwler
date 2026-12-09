@@ -106,6 +106,7 @@ class NativeCallEngine(
         val savedStartedAt = callStartedAt
         val savedConnectedAt = callConnectedAt
         val savedMedia = if (currentVideo) "video" else "audio"
+        val savedDirection = callDirection
         val savedError = when (outcome) {
             "No answer" -> "no-answer"
             "Declined" -> "rejected"
@@ -116,7 +117,7 @@ class NativeCallEngine(
         if (!savedCallId.isNullOrBlank() && !savedConversationId.isNullOrBlank() && !savedPeerId.isNullOrBlank()) {
             scope.launch {
                 val result = api.saveCallHistory(savedCallId, savedConversationId, savedPeerId, savedMedia,
-                    callDirection, savedStartedAt, savedConnectedAt, endedAt, savedError)
+                    savedDirection, savedStartedAt, savedConnectedAt, endedAt, savedError)
                 if (!result.isSuccess) android.util.Log.w("HangOwlerCalls", "Account call history save failed: ${result.errorMessage}")
             }
         }
