@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const nativeSource = readFileSync(
+  new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt", import.meta.url),
+  "utf8",
+);
+
+function matchingParen(source: string, open: number): number {
+  let depth = 0;
+  let quote = "";
+  let escaped = false;
+  for (let i = open; i < source.length; i += 1) {
+    const char = source[i];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === quote) quote = "";
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") quote = char;
+    else if (char === "(") depth += 1;
+    else if (char === ")" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+function kotlinMapKeys(marker: string): Set<string> {
+  const markerIndex = nativeSource.indexOf(marker);
+  assert.notEqual(markerIndex, -1, `Missing native translation map: ${marker}`);
+  const open = nativeSource.indexOf("(", markerIndex);
+  const close = matchingParen(nativeSource, open);
+  assert.notEqual(close, -1, `Unclosed native translation map: ${marker}`);
+  const block = nativeSource.slice(open + 1, close);
+  return new Set([...block.matchAll(/"((?:\\.|[^"\\])*)"\\s+to\\s+(?:listOf|")/g)]
+    .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\")));
+}
+
+test("every literal native appText key is translated for all four added languages", () => {
+  const common = kotlinMapKeys("val common = mapOf(");
+  const base = kotlinMapKeys("val t = mapOf(");
+  const used = new Set([...nativeSource.matchAll(/appText\\(\\s*"((?:\\\\.|[^"\\\\])*)"/g)]
+    .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\")));
+
+  for (const [language, enumName] of [
+    ["zh-CN", "ChineseSimplified"],
+    ["zh-TW", "ChineseTraditionalTaiwan"],
+    ["ko", "Korean"],
+    ["ja", "Japanese"],
+  ] as const) {
+    const languageMap = kotlinMapKeys(`AppLanguage.${enumName} -> mapOf(`);
+    const available = new Set([...common, ...base, ...languageMap]);
+    const missing = [...used].filter(key => !available.has(key));
+    assert.deepEqual(missing, [], `${language} has untranslated native appText keys`);
+  }
+});
+
+test("literal native Text labels are routed through the translation catalogue", () => {
+  const available = new Set([
+    ...kotlinMapKeys("val common = mapOf("),
+    ...kotlinMapKeys("val t = mapOf("),
+  ]);
+  for (const enumName of ["ChineseSimplified", "ChineseTraditionalTaiwan", "Korean", "Japanese"]) {
+    for (const key of kotlinMapKeys(`AppLanguage.${enumName} -> mapOf(`)) available.add(key);
+  }
+  const direct = [...nativeSource.matchAll(/(?<!app)Text\\(\\s*"((?:\\\\.|[^"\\\\])*)"/g)]
+    .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\"));
+  const untranslated = direct.filter(key => !key.includes("${") && !available.has(key));
+  assert.deepEqual(untranslated, []);
+});
