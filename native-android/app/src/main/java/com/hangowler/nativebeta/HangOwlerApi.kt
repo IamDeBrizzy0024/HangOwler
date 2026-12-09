@@ -160,7 +160,7 @@ class HangOwlerApi(
         request("/api/polls/$pollId/vote", "POST", JSONObject().put("optionId", optionId))
     /**
      * Uploads an arbitrary content URI in provider-sized multipart parts using a fixed
-     * 128 KiB memory buffer; the original file is streamed without Base64 conversion.
+     * 1 MiB memory buffer; the original file is streamed without Base64 conversion.
      * Progress reports bytes acknowledged by the Worker, not a server-verified digest.
      */
     suspend fun uploadCloudAttachment(
