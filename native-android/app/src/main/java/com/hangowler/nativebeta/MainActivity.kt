@@ -1417,7 +1417,7 @@ private fun NativePage(
                     else -> ConversationList(chats, api, openConversation)
                 }
             }
-            Destination.Calls -> CallsPanel(callEngine, appLanguage)
+            Destination.Calls -> CallsPanel(callEngine, appLanguage, api)
             Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true, openConversation)
             Destination.Settings -> SettingsPanel(api, refresh, appLanguage, onLanguageChange, appearanceMode, { next ->
                 appearanceMode = next
@@ -1660,10 +1660,35 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
 
 
 @Composable
-private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage) {
+private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: HangOwlerApi) {
     val state by engine.state.collectAsState()
-    val history by engine.history.collectAsState()
     val remoteVideoTrack by engine.remoteVideoTrack.collectAsState()
+    var accountHistory by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var historyLoading by remember { mutableStateOf(true) }
+    var historyError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val refreshHistory: () -> Unit = {
+        scope.launch {
+            historyLoading = true
+            val result = api.callHistory()
+            if (result.isSuccess) {
+                val rows = result.json?.optJSONArray("calls")
+                accountHistory = if (rows == null) emptyList() else
+                    (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                historyError = null
+            } else {
+                historyError = localizedApiError(result, appLanguage)
+            }
+            historyLoading = false
+        }
+    }
+    LaunchedEffect(Unit) { refreshHistory() }
+    LaunchedEffect(state.phase) {
+        if (state.phase == NativeCallPhase.ENDED || state.phase == NativeCallPhase.FAILED) {
+            delay(700)
+            refreshHistory()
+        }
+    }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val audio = grants[Manifest.permission.RECORD_AUDIO] == true
         val camera = !state.video || grants[Manifest.permission.CAMERA] == true
@@ -1734,25 +1759,35 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage) {
                 state.error?.takeIf { state.phase != NativeCallPhase.FAILED }?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
             }
         }
-        Text(appText("Call history", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        if (history.isEmpty()) {
-            EmptyPanel(appText("No calls yet", LocalAppLanguage.current), appText("Your call attempts will appear here on this device.", LocalAppLanguage.current))
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                history.forEach { record ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(appText("Call history", LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(onClick = refreshHistory, enabled = !historyLoading) { Text(appText("Refresh", LocalAppLanguage.current)) }
+        }
+        when {
+            historyLoading && accountHistory.isEmpty() -> LoadingPanel(appText("Loading call history", LocalAppLanguage.current), appText("Syncing your calls from your account…", LocalAppLanguage.current))
+            historyError != null && accountHistory.isEmpty() -> ErrorPanel(appText("Call history unavailable", LocalAppLanguage.current), historyError!!, refreshHistory)
+            accountHistory.isEmpty() -> EmptyPanel(appText("No calls yet", LocalAppLanguage.current), appText("Your call history will appear here on every device.", LocalAppLanguage.current))
+            else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                accountHistory.forEach { record ->
+                    val peerName = record.optString("peerName").ifBlank { appText("HangOwler user", LocalAppLanguage.current) }
+                    val media = record.optString("media")
+                    val direction = record.optString("direction")
+                    val connectedAt = record.optLong("connectedAt", 0L)
+                    val outcome = record.optString("error").ifBlank { if (connectedAt > 0L) "Completed" else "Missed" }
+                    val endedAt = record.optLong("endedAt")
                     Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(17.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(if (record.media == "Video") Icons.Filled.VideoCall else Icons.Filled.Call,
+                            Icon(if (media == "video") Icons.Filled.VideoCall else Icons.Filled.Call,
                                 contentDescription = null, tint = LocalOwlPalette.current.primary)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(record.peerName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
-                                Text(record.direction + " · " + record.media + " · " + record.outcome,
+                                Text(peerName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
+                                Text(direction + " · " + media + " · " + outcome,
                                     color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                             }
                             Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, java.util.Locale.forLanguageTag(appLanguage.code))
-                                .format(java.util.Date(record.endedAt)), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                .format(java.util.Date(endedAt)), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                         }
                     }
                 }
