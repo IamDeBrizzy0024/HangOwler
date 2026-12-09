@@ -54,6 +54,63 @@ export const UPDATE_CENTER_TEXT = withLanguageFallback<UpdateCenterStrings>({
     releaseHistory: "Release history", releaseHistoryBody: "Release notes appear here when published with an update.",
     installedVersionLabel: "Installed version",
   },
+
+  "zh-CN": {
+    readingVersion:"正在读取…", unavailableVersion:"不可用", webBuild:"网页版本",
+    newerVersionAvailable:"有新版本可用", appUpToDate:"应用已是最新版本", keepAppCurrent:"保持 HangOwler 为最新版本",
+    upToDateStatus:"已是最新版本", updateAvailableStatus:"有可用更新", installedVersion:"已安装版本",
+    latestVersion:"最新版本", idleStatus:"检查更新，查看是否有新版本。",
+    preferencesTitle:"更新偏好设置", preferencesBody:"选择 HangOwler 检查更新的方式",
+    automaticChecks:"自动检查更新", automaticChecksHint:"打开更新中心时检查",
+    downloadUsing:"下载方式", wifiOnlyPreference:"仅 Wi-Fi 偏好", wifiMobilePreference:"Wi-Fi 或移动数据偏好",
+    wifiOnly:"仅 Wi-Fi", wifiMobile:"Wi-Fi + 移动数据", reminders:"更新提醒",
+    remindersHint:"显示可用更新提醒",
+    networkFootnote:"仅 Wi-Fi 模式会在 Android 确认已连接 Wi-Fi 时下载 APK。只有选择 Wi-Fi + 移动数据时才会使用移动数据。",
+    releaseHistory:"版本更新记录", releaseHistoryBody:"发布更新时，版本说明会显示在这里。",
+    installedVersionLabel:"已安装版本"
+  },
+  "zh-TW": {
+    readingVersion:"正在讀取…", unavailableVersion:"無法使用", webBuild:"網頁版本",
+    newerVersionAvailable:"有新版本可用", appUpToDate:"應用程式已是最新版本", keepAppCurrent:"讓 HangOwler 保持在最新版本",
+    upToDateStatus:"已是最新版本", updateAvailableStatus:"有可用更新", installedVersion:"已安裝版本",
+    latestVersion:"最新版本", idleStatus:"檢查更新，確認是否有新版本。",
+    preferencesTitle:"更新偏好設定", preferencesBody:"選擇 HangOwler 檢查更新的方式",
+    automaticChecks:"自動檢查更新", automaticChecksHint:"開啟更新中心時檢查",
+    downloadUsing:"下載方式", wifiOnlyPreference:"僅 Wi-Fi 偏好", wifiMobilePreference:"Wi-Fi 或行動數據偏好",
+    wifiOnly:"僅 Wi-Fi", wifiMobile:"Wi-Fi + 行動數據", reminders:"更新提醒",
+    remindersHint:"顯示可用更新提醒",
+    networkFootnote:"僅 Wi-Fi 模式會在 Android 確認已連線 Wi-Fi 時下載 APK。只有選擇 Wi-Fi + 行動數據時才會使用行動數據。",
+    releaseHistory:"版本更新記錄", releaseHistoryBody:"發布更新時，版本說明會顯示在這裡。",
+    installedVersionLabel:"已安裝版本"
+  },
+  ko: {
+    readingVersion:"읽는 중…", unavailableVersion:"사용할 수 없음", webBuild:"웹 빌드",
+    newerVersionAvailable:"새 버전을 사용할 수 있습니다", appUpToDate:"앱이 최신 버전입니다", keepAppCurrent:"HangOwler를 최신 상태로 유지하세요",
+    upToDateStatus:"최신 상태", updateAvailableStatus:"업데이트 사용 가능", installedVersion:"설치된 버전",
+    latestVersion:"최신 버전", idleStatus:"업데이트를 확인하여 새 버전이 있는지 알아보세요.",
+    preferencesTitle:"업데이트 환경설정", preferencesBody:"HangOwler의 업데이트 확인 방식을 선택하세요",
+    automaticChecks:"자동 업데이트 확인", automaticChecksHint:"업데이트 센터를 열 때 확인",
+    downloadUsing:"다운로드 네트워크", wifiOnlyPreference:"Wi-Fi 전용 설정", wifiMobilePreference:"Wi-Fi 또는 모바일 데이터 설정",
+    wifiOnly:"Wi-Fi만", wifiMobile:"Wi-Fi + 모바일 데이터", reminders:"업데이트 알림",
+    remindersHint:"사용 가능한 업데이트 알림 표시",
+    networkFootnote:"Wi-Fi 전용 모드에서는 Android가 Wi-Fi 연결을 확인한 경우에만 APK를 다운로드합니다. Wi-Fi + 모바일 데이터를 선택한 경우에만 모바일 데이터를 사용합니다.",
+    releaseHistory:"업데이트 기록", releaseHistoryBody:"업데이트가 게시되면 여기에 출시 정보가 표시됩니다.",
+    installedVersionLabel:"설치된 버전"
+  },
+  ja: {
+    readingVersion:"読み込み中…", unavailableVersion:"利用できません", webBuild:"ウェブ版",
+    newerVersionAvailable:"新しいバージョンがあります", appUpToDate:"アプリは最新です", keepAppCurrent:"HangOwler を最新の状態に保ちましょう",
+    upToDateStatus:"最新です", updateAvailableStatus:"アップデートがあります", installedVersion:"インストール済みバージョン",
+    latestVersion:"最新バージョン", idleStatus:"アップデートを確認して、新しいバージョンがあるか確認してください。",
+    preferencesTitle:"アップデート設定", preferencesBody:"HangOwler の更新確認方法を選択します",
+    automaticChecks:"自動アップデート確認", automaticChecksHint:"アップデートセンターを開いたときに確認",
+    downloadUsing:"ダウンロード方法", wifiOnlyPreference:"Wi-Fi のみ", wifiMobilePreference:"Wi-Fi またはモバイルデータ",
+    wifiOnly:"Wi-Fi のみ", wifiMobile:"Wi-Fi + モバイルデータ", reminders:"アップデート通知",
+    remindersHint:"利用可能なアップデートを通知",
+    networkFootnote:"Wi-Fi のみモードでは、Android が Wi-Fi 接続を確認した場合に APK をダウンロードします。モバイルデータは Wi-Fi + モバイルデータを選択した場合のみ使用します。",
+    releaseHistory:"リリース履歴", releaseHistoryBody:"アップデート公開時にリリースノートがここに表示されます。",
+    installedVersionLabel:"インストール済みバージョン"
+  },
 });
 
 export function currentUpdateCenterText(): UpdateCenterStrings {
