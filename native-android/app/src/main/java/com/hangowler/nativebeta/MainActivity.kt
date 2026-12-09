@@ -1420,6 +1420,11 @@ private fun HangOwlerNativeApp() {
                         onLanguageChange = { next ->
                             appLanguage = next
                             appContext.getSharedPreferences("hangowler_preferences", android.content.Context.MODE_PRIVATE).edit().putString("app_language", next.code).apply()
+                        },
+                        appearanceMode = appearanceMode,
+                        onAppearanceChange = { next ->
+                            appearanceMode = next
+                            preferences.edit().putString("appearance_mode", next.key).apply()
                         }
                     )
                 }
@@ -1446,7 +1451,9 @@ private fun NativePage(
     api: HangOwlerApi,
     callEngine: NativeCallEngine,
     appLanguage: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit
+    onLanguageChange: (AppLanguage) -> Unit,
+    appearanceMode: AppearanceMode,
+    onAppearanceChange: (AppearanceMode) -> Unit
 ) {
     if (account?.isUnauthorized == true) {
         NativeAuthPanel(api, refresh)
@@ -1569,10 +1576,7 @@ private fun NativePage(
             }
             Destination.Calls -> CallsPanel(callEngine, appLanguage, api)
             Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true, openConversation)
-            Destination.Settings -> SettingsPanel(api, refresh, appLanguage, onLanguageChange, appearanceMode, { next ->
-                appearanceMode = next
-                preferences.edit().putString("appearance_mode", next.key).apply()
-            })
+            Destination.Settings -> SettingsPanel(api, refresh, appLanguage, onLanguageChange, appearanceMode, onAppearanceChange)
             Destination.Profile -> ProfilePanel(account, refresh, loading, api)
         }
     }
