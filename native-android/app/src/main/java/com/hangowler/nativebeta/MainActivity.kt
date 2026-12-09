@@ -2161,13 +2161,23 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         val token = signed.json?.optString("idToken").orEmpty()
                                         if (!signed.isSuccess || token.isBlank()) {
                                             error = localizedApiError(signed, activeAppLanguage).ifBlank { appText(appText("Sign-in failed. Check your email and password.", activeAppLanguage), activeAppLanguage) }
-                                        } else if (signed.json?.optBoolean("emailVerified", false) != true) {
-                                            val sent = api.sendVerificationEmail(token)
-                                            if (sent.isSuccess) message = appText(appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", activeAppLanguage), activeAppLanguage)
-                                            else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Your email is not verified and another verification email couldn't be sent.", activeAppLanguage), activeAppLanguage) }
                                         } else {
-                                            val linked = api.signInWithFirebaseIdToken(token)
-                                            if (linked.isSuccess) refresh() else error = localizedApiError(linked, activeAppLanguage)
+                                            // accounts:signInWithPassword does not return emailVerified.
+                                            // Read the authoritative status from accounts:lookup before deciding.
+                                            val accountInfo = api.firebaseAccountInfo(token)
+                                            val firebaseUser = accountInfo.json?.optJSONArray("users")?.optJSONObject(0)
+                                            if (!accountInfo.isSuccess || firebaseUser == null) {
+                                                error = localizedApiError(accountInfo, activeAppLanguage).ifBlank {
+                                                    appText(appText("We couldn't check your email verification status. Please try again.", activeAppLanguage), activeAppLanguage)
+                                                }
+                                            } else if (!firebaseUser.optBoolean("emailVerified", false)) {
+                                                val sent = api.sendVerificationEmail(token)
+                                                if (sent.isSuccess) message = appText(appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", activeAppLanguage), activeAppLanguage)
+                                                else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Your email is not verified and another verification email couldn't be sent.", activeAppLanguage), activeAppLanguage) }
+                                            } else {
+                                                val linked = api.signInWithFirebaseIdToken(token)
+                                                if (linked.isSuccess) refresh() else error = localizedApiError(linked, activeAppLanguage)
+                                            }
                                         }
                                     }
                                 } catch (failure: Exception) {
