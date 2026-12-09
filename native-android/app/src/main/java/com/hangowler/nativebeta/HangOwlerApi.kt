@@ -260,7 +260,7 @@ class HangOwlerApi(
                     }
                     var response: ApiResult? = null
                     var lastFailure: Exception? = null
-                    // Stream directly from the content URI with a fixed 128 KiB buffer.
+                    // Stream directly from the content URI with a bounded 1 MiB buffer.
                     // If a request fails, reopen the URI and seek forward to this part for retry;
                     // large parts are never materialized as a single in-memory byte array.
                     for (attempt in 1..3) {
