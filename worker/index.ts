@@ -616,7 +616,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === "GET" && path === "/api/attachments/storage-status") {
     const configured = Boolean(env.CHAT_ATTACHMENTS);
     const schema = await env.DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('attachment_uploads','attachment_upload_parts','attachments','attachment_storage_budget','attachment_budget_events')"
+      "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('attachment_uploads','attachment_upload_parts','attachments','attachment_storage_budget','attachment_budget_events','attachment_deletion_jobs')"
     ).all<{ name: string }>();
     const requiredTables = ["attachment_uploads", "attachment_upload_parts", "attachments", "attachment_storage_budget", "attachment_budget_events", "attachment_deletion_jobs"];
     const presentTables = new Set((schema.results ?? []).map(row => row.name));
