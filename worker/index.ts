@@ -427,18 +427,46 @@ async function route(request: Request, env: Env): Promise<Response> {
     const budgetDb = env.DB as unknown as AttachmentBudgetDatabase;
     if (!await consumeAttachmentClassBOperation(budgetDb,attachmentId+":download:"+id())) return error("The free cloud download allowance is full. Try again next month.",507);
     try {
-      const object = await requireAttachmentBucket(env.CHAT_ATTACHMENTS).get(attachment.object_key);
+      const requestedRange = request.headers.get("range");
+      let range: { offset: number; length: number } | undefined;
+      let rangeStart = 0;
+      let rangeEnd = attachment.size_bytes - 1;
+      if (requestedRange) {
+        const match = requestedRange.match(/^bytes=(\\d*)-(\\d*)$/);
+        if (!match || (!match[1] && !match[2])) {
+          return new Response(null,{status:416,headers:{"content-range":"bytes */"+attachment.size_bytes,"cache-control":"private, no-store"}});
+        }
+        if (!match[1]) {
+          const suffixLength = Number(match[2]);
+          if (!Number.isSafeInteger(suffixLength) || suffixLength <= 0) {
+            return new Response(null,{status:416,headers:{"content-range":"bytes */"+attachment.size_bytes}});
+          }
+          rangeStart = Math.max(0,attachment.size_bytes-suffixLength);
+        } else {
+          rangeStart = Number(match[1]);
+          if (match[2]) rangeEnd = Number(match[2]);
+        }
+        if (!Number.isSafeInteger(rangeStart) || !Number.isSafeInteger(rangeEnd) ||
+            rangeStart < 0 || rangeStart >= attachment.size_bytes || rangeEnd < rangeStart) {
+          return new Response(null,{status:416,headers:{"content-range":"bytes */"+attachment.size_bytes,"cache-control":"private, no-store"}});
+        }
+        rangeEnd = Math.min(rangeEnd,attachment.size_bytes-1);
+        range = {offset:rangeStart,length:rangeEnd-rangeStart+1};
+      }
+      const object = await requireAttachmentBucket(env.CHAT_ATTACHMENTS).get(attachment.object_key,range ? {range} : undefined);
       if (!object) return error("Attachment content is no longer available.",404);
       const filename = safeAttachmentFilename(attachment.original_name);
-      const fallback = filename.replace(/[^\x20-\x7E]/g,"_").replace(/["\\]/g,"_");
+      const fallback = filename.replace(/[^\\x20-\\x7E]/g,"_").replace(/["\\\\]/g,"_");
       const headers = new Headers({
         "content-type": attachment.mime_type || "application/octet-stream",
-        "content-length": String(object.size),
-        "content-disposition": "attachment; filename=\""+fallback+"\"; filename*=UTF-8''"+encodeURIComponent(filename),
+        "content-length": String(range ? range.length : attachment.size_bytes),
+        "content-disposition": "attachment; filename=\\""+fallback+"\\"; filename*=UTF-8''"+encodeURIComponent(filename),
+        "accept-ranges": "bytes",
         "cache-control": "private, no-store",
         "x-content-type-options": "nosniff"
       });
-      return new Response(object.body,{status:200,headers});
+      if (range) headers.set("content-range","bytes "+rangeStart+"-"+rangeEnd+"/"+attachment.size_bytes);
+      return new Response(object.body,{status:range ? 206 : 200,headers});
     } catch (cause) {
       console.warn("Attachment download failed",cause);
       return error("The attachment could not be downloaded right now.",502);
