@@ -19,6 +19,8 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.io.InputStream
 
+private const val MAX_CLOUD_ATTACHMENT_BYTES = 8L * 1024L * 1024L * 1024L
+
 /**
  * Native transport for the existing HangOwler Worker API.
  * The Worker issues an HttpOnly session cookie after Firebase token verification.
@@ -147,6 +149,7 @@ class HangOwlerApi(
                 }
             }
             if (size <= 0L) return@withContext ApiResult(400, "File size is unavailable or invalid.", null)
+            if (size > MAX_CLOUD_ATTACHMENT_BYTES) return@withContext ApiResult(413, "This file exceeds HangOwler’s current 8 GiB cloud-storage limit.", null)
             val mimeType = resolver.getType(uri) ?: "application/octet-stream"
             val storageStatus = request("/api/attachments/storage-status")
             if (!storageStatus.isSuccess) return@withContext storageStatus
