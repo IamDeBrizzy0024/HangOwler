@@ -1160,6 +1160,14 @@ private fun appText(key: String, language: AppLanguage): String {
         "3–24 letters, numbers or underscores" to listOf("3–24 letters, numbers or underscores", "Herufi, nambari au mistari ya chini 3–24", "3 à 24 lettres, chiffres ou traits de soulignement", "من 3 إلى 24 حرفًا أو رقمًا أو شرطة سفلية", "3 a 24 letras, números ou sublinhados", "De 3 a 24 letras, números o guiones bajos", "3–24 个字母、数字或下划线", "3–24 個字母、數字或底線", "3~24자의 영문자, 숫자 또는 밑줄", "英字・数字・アンダースコアを 3～24 文字"),
     
         "Version" to listOf("Version", "Toleo", "Version", "الإصدار", "Versão", "Versión", "版本", "版本", "버전", "バージョン"),
+    
+        "Incoming" to listOf("Incoming", "Inayoingia", "Entrant", "واردة", "Recebida", "Entrante", "来电", "來電", "수신", "着信"),
+        "Outgoing" to listOf("Outgoing", "Inayotoka", "Sortant", "صادرة", "Realizada", "Saliente", "拨出", "撥出", "발신", "発信"),
+        "Missed" to listOf("Missed", "Iliyokosekana", "Manqué", "فائتة", "Perdida", "Perdida", "未接", "未接", "부재중", "不在着信"),
+        "Completed" to listOf("Completed", "Imekamilika", "Terminé", "مكتملة", "Concluída", "Completada", "已完成", "已完成", "완료", "完了"),
+        "Declined" to listOf("Declined", "Imekataliwa", "Refusé", "مرفوضة", "Recusada", "Rechazada", "已拒绝", "已拒絕", "거절됨", "拒否"),
+        "Busy" to listOf("Busy", "Shughuli", "Occupé", "مشغول", "Ocupado", "Ocupado", "忙碌", "忙碌", "통화 중", "通話中"),
+        "Failed" to listOf("Failed", "Imeshindwa", "Échec", "فشلت", "Falhou", "Fallida", "失败", "失敗", "실패", "失敗"),
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
 }
@@ -1909,7 +1917,16 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                     val media = record.optString("media")
                     val direction = record.optString("direction")
                     val connectedAt = record.optLong("connectedAt", 0L)
-                    val outcome = record.optString("error").ifBlank { if (connectedAt > 0L) "Completed" else "Missed" }
+                    val outcomeKey = when (record.optString("error")) {
+                        "no-answer" -> "Missed"
+                        "rejected" -> "Declined"
+                        "busy" -> "Busy"
+                        "connection-failed" -> "Failed"
+                        else -> if (connectedAt > 0L) "Completed" else "Missed"
+                    }
+                    val directionLabel = appText(if (direction == "incoming") "Incoming" else "Outgoing", LocalAppLanguage.current)
+                    val outcome = appText(outcomeKey, LocalAppLanguage.current)
+                    val mediaLabel = appText(if (media == "video") "Video call" else "Audio call", LocalAppLanguage.current)
                     val endedAt = record.optLong("endedAt")
                     Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(17.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
@@ -1919,7 +1936,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(peerName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
-                                Text(direction + " · " + media + " · " + outcome,
+                                Text(directionLabel + " · " + mediaLabel + " · " + outcome,
                                     color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                             }
                             Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, java.util.Locale.forLanguageTag(appLanguage.code))
