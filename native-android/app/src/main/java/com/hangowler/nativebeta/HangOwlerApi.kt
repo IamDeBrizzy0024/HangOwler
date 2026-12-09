@@ -316,10 +316,20 @@ class HangOwlerApi(
         }
     }
 
-    /** Downloads a cloud attachment to app cache using a streaming copy, never a whole-file byte array. */
+    /** Downloads to durable app-private storage using bounded-memory streaming and an atomic final rename. */
     suspend fun downloadCloudAttachment(attachmentId: String): ApiResult = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
+        var partialFile: java.io.File? = null
         try {
+            val safeId = attachmentId.replace(Regex("[^A-Za-z0-9_-]"), "").take(48)
+            if (safeId.isBlank()) return@withContext ApiResult(400, "Invalid attachment identifier.", null)
+            val directory = java.io.File(appContext.filesDir, "cloud-attachments")
+            if (!directory.exists() && !directory.mkdirs()) {
+                return@withContext ApiResult(500, "Cannot prepare private attachment storage.", null)
+            }
+            val destination = java.io.File(directory, "hangowler-cloud-$safeId")
+            val partial = java.io.File(directory, "hangowler-cloud-$safeId.part")
+            partialFile = partial
             val activeConnection = URL("$baseUrl/api/attachments/$attachmentId/download").openConnection() as HttpURLConnection
             connection = activeConnection
             activeConnection.apply {
@@ -334,27 +344,34 @@ class HangOwlerApi(
                 return@withContext ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
             }
             val mimeType = activeConnection.contentType?.substringBefore(";") ?: "application/octet-stream"
-            val safeId = attachmentId.replace(Regex("[^A-Za-z0-9_-]"), "").take(48)
-            val file = java.io.File(appContext.cacheDir, "hangowler-cloud-$safeId").apply {
-                outputStream().use { output ->
-                    activeConnection.inputStream.use { input ->
-                        val buffer = ByteArray(128 * 1024)
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            if (count == 0) {
-                                val single = input.read()
-                                if (single < 0) break
-                                output.write(single)
-                            } else {
-                                output.write(buffer, 0, count)
-                            }
-                        }
+            val expectedLength = activeConnection.contentLengthLong
+            var copiedBytes = 0L
+            partial.outputStream().buffered(128 * 1024).use { output ->
+                activeConnection.inputStream.use { input ->
+                    val buffer = ByteArray(128 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        if (count == 0) continue
+                        output.write(buffer, 0, count)
+                        copiedBytes += count
                     }
                 }
             }
-            ApiResult(200, "Downloaded", JSONObject().put("path", file.absolutePath).put("mimeType", mimeType))
+            if (expectedLength >= 0L && copiedBytes != expectedLength) {
+                throw java.io.EOFException("Downloaded attachment is incomplete.")
+            }
+            if (destination.exists() && !destination.delete()) {
+                throw java.io.IOException("Cannot replace the previous downloaded attachment.")
+            }
+            if (!partial.renameTo(destination)) {
+                throw java.io.IOException("Cannot save the completed attachment.")
+            }
+            partialFile = null
+            ApiResult(200, "Downloaded", JSONObject().put("path", destination.absolutePath)
+                .put("mimeType", mimeType).put("sizeBytes", copiedBytes))
         } catch (error: Exception) {
+            partialFile?.delete()
             ApiResult(0, error.message ?: "Cloud attachment download failed.", null)
         } finally {
             connection?.disconnect()
