@@ -157,3 +157,18 @@ The adapter is called by the Worker upload, download, finalization-recovery and 
 ## Current outcome
 
 The repository does not increase the legacy 1 MB attachment limit; the old Base64 path remains unchanged. Worker-side resumable multipart endpoints and quota reservations have been added on this feature branch, but they are not available in the app. The migrations are unapplied, `CHAT_ATTACHMENTS` is not provisioned or bound, and web transfer UI, native durable pause/resume/background work, download resume, account-deletion cleanup and end-to-end integrity verification remain outstanding. The SHA-256 value is currently client-supplied and must not be described as verified. No R2 bucket was created and no checkout or paid service was activated. Pentaract is not approved for production integration at this stage.
+
+
+## Verification update — December 10, 2026
+
+The feature branch's latest CI run is now verified successful:
+
+- Workflow run: https://github.com/IamDeBrizzy0024/HangOwler/actions/runs/48432626461
+- Commit: `18c78d96d44f1e05984dfed17390b71d89c86f63` (`Fix native appearance settings state`).
+- Frontend/Worker job passed: frontend and Worker type checks, unit tests, frontend production build, Worker bundle validation, clean-tree Worker build, all D1 migrations against a throwaway local database, and preview-versus-production D1 configuration check.
+- Native Android job passed: package identity verification, debug APK compilation, and artifact upload.
+- Artifact: `hangowler-native-debug-apk` (38,929,503 bytes; artifact ID `16346544644`; expires March 9, 2027).
+
+This verifies that the current feature-branch source builds. It does not mean cloud attachments are enabled or end-to-end tested: the dedicated R2 bucket remains unbound, live D1 migrations remain unapplied, web transfer integration is unfinished, and the stored SHA-256 is client-supplied metadata rather than a server-verified digest. The debug APK is not a signed release build and does not establish that in-app update delivery works.
+
+The earlier statements above that CI was unverified describe the state at the time those notes were written; this dated verification record supersedes those statements for commit `18c78d96d44f1e05984dfed17390b71d89c86f63` only. No production deployment, live database migration, R2 bucket creation, billing activation, or change to `main` occurred as part of this verification.
