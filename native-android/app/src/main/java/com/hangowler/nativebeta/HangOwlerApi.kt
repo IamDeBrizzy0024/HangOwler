@@ -167,6 +167,7 @@ class HangOwlerApi(
                 return@withContext sendMessage(conversationId, messageText, filename, dataUrl)
             }
             val digest = MessageDigest.getInstance("SHA-256")
+            var hashedBytes = 0L
             resolver.openInputStream(uri)?.use { input ->
                 val buffer = ByteArray(128 * 1024)
                 while (true) {
@@ -176,11 +177,19 @@ class HangOwlerApi(
                         val single = input.read()
                         if (single < 0) break
                         digest.update(single.toByte())
+                        hashedBytes++
                     } else {
                         digest.update(buffer, 0, count)
+                        hashedBytes += count
+                    }
+                    if (hashedBytes > size) {
+                        return@withContext ApiResult(409, "The selected file changed while it was being prepared. Please select it again.", null)
                     }
                 }
             } ?: return@withContext ApiResult(400, "Cannot open the selected file.", null)
+            if (hashedBytes != size) {
+                return@withContext ApiResult(409, "The selected file changed or ended before its declared size. Please select it again.", null)
+            }
             val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
             val initialized: ApiResult
             if (!resumeUploadId.isNullOrBlank()) {
