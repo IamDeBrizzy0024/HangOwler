@@ -1671,6 +1671,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
 @Composable
 private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: HangOwlerApi) {
     val state by engine.state.collectAsState()
+    val accountHistoryVersion by engine.accountHistoryVersion.collectAsState()
     val remoteVideoTrack by engine.remoteVideoTrack.collectAsState()
     var accountHistory by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var historyLoading by remember { mutableStateOf(true) }
@@ -1692,11 +1693,8 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
         }
     }
     LaunchedEffect(Unit) { refreshHistory() }
-    LaunchedEffect(state.phase) {
-        if (state.phase == NativeCallPhase.ENDED || state.phase == NativeCallPhase.FAILED) {
-            delay(700)
-            refreshHistory()
-        }
+    LaunchedEffect(accountHistoryVersion) {
+        if (accountHistoryVersion > 0) refreshHistory()
     }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val audio = grants[Manifest.permission.RECORD_AUDIO] == true
