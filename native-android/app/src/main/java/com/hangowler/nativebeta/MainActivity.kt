@@ -1206,22 +1206,22 @@ private fun localizedExceptionError(error: Throwable?, language: AppLanguage): S
     val normalized = message.lowercase()
     return when {
         error is java.net.UnknownHostException || error is java.net.SocketTimeoutException || error is java.io.IOException || normalized.contains("network") || normalized.contains("timed out") || normalized.contains("unable to resolve host") || normalized.contains("connection reset") -> appText(appText("Network request failed. Check your connection and try again.", activeAppLanguage), language)
-        error is SecurityException || normalized.contains("permission denied") -> appText(appText("You don’t have permission to do that.", LocalAppLanguage.current), language)
+        error is SecurityException || normalized.contains("permission denied") -> appText(appText("You don’t have permission to do that.", activeAppLanguage), language)
         normalized.contains("firebase") || normalized.contains("email_exists") || normalized.contains("invalid_email") || normalized.contains("weak_password") || normalized.contains("invalid_login_credentials") || normalized.contains("too_many_attempts") -> localizedServerError(message, language)
-        else -> appText(appText("Something went wrong. Please try again.", LocalAppLanguage.current), language)
+        else -> appText(appText("Something went wrong. Please try again.", activeAppLanguage), language)
     }
 }
 
 private fun localizedApiError(result: ApiResult?, language: AppLanguage): String {
-    if (result == null) return appText(appText("The service is temporarily unavailable. Try again shortly.", LocalAppLanguage.current), language)
+    if (result == null) return appText(appText("The service is temporarily unavailable. Try again shortly.", activeAppLanguage), language)
     return when (result.status) {
-        0 -> appText(appText("Network request failed. Check your connection and try again.", LocalAppLanguage.current), language)
-        401 -> appText(appText("Your session has expired. Sign in again.", LocalAppLanguage.current), language)
-        403 -> appText(appText("You don’t have permission to do that.", LocalAppLanguage.current), language)
-        404 -> appText(appText("This item could not be found. Refresh and try again.", LocalAppLanguage.current), language)
-        408 -> appText(appText("Network request failed. Check your connection and try again.", LocalAppLanguage.current), language)
-        429 -> appText(appText("Too many attempts. Wait a little and try again.", LocalAppLanguage.current), language)
-        in 500..599 -> appText(appText("The service is temporarily unavailable. Try again shortly.", LocalAppLanguage.current), language)
+        0 -> appText(appText("Network request failed. Check your connection and try again.", activeAppLanguage), language)
+        401 -> appText(appText("Your session has expired. Sign in again.", activeAppLanguage), language)
+        403 -> appText(appText("You don’t have permission to do that.", activeAppLanguage), language)
+        404 -> appText(appText("This item could not be found. Refresh and try again.", activeAppLanguage), language)
+        408 -> appText(appText("Network request failed. Check your connection and try again.", activeAppLanguage), language)
+        429 -> appText(appText("Too many attempts. Wait a little and try again.", activeAppLanguage), language)
+        in 500..599 -> appText(appText("The service is temporarily unavailable. Try again shortly.", activeAppLanguage), language)
         else -> localizedServerError(result.errorMessage, language)
     }
 }
@@ -1274,7 +1274,7 @@ private fun HangOwlerNativeApp() {
                     chats = null
                 }
                 if (account?.isSuccess == true && chats?.isSuccess == false) {
-                    loadError = localizedApiError(chats, LocalAppLanguage.current)
+                    loadError = localizedApiError(chats, activeAppLanguage)
                 }
             } catch (error: Exception) {
                 loadError = localizedExceptionError(error, appLanguage)
@@ -1376,19 +1376,19 @@ private fun HangOwlerNativeApp() {
                             )
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    if (callState.phase == NativeCallPhase.INCOMING) appText(appText("Incoming call", LocalAppLanguage.current), appLanguage)
-                                    else appText(appText("Call in progress", LocalAppLanguage.current), appLanguage),
+                                    if (callState.phase == NativeCallPhase.INCOMING) appText(appText("Incoming call", activeAppLanguage), appLanguage)
+                                    else appText(appText("Call in progress", activeAppLanguage), appLanguage),
                                     color = Color.White,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp
                                 )
                                 Text(
-                                    callState.peerName.ifBlank { appText(appText("Tap to open call controls", LocalAppLanguage.current), appLanguage) },
+                                    callState.peerName.ifBlank { appText(appText("Tap to open call controls", activeAppLanguage), appLanguage) },
                                     color = Color.White.copy(alpha = 0.78f),
                                     fontSize = 11.sp
                                 )
                             }
-                            Text(appText(appText("OPEN", LocalAppLanguage.current), LocalAppLanguage.current), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Text(appText(appText("OPEN", activeAppLanguage), activeAppLanguage), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         }
                     }
                 }
@@ -1453,8 +1453,8 @@ private fun NativePage(
         return
     }
     if (account != null && !account.isSuccess) {
-        ErrorPanel(appText(appText("Account unavailable", LocalAppLanguage.current), LocalAppLanguage.current),
-            localizedApiError(account, LocalAppLanguage.current), refresh)
+        ErrorPanel(appText(appText("Account unavailable", activeAppLanguage), activeAppLanguage),
+            localizedApiError(account, activeAppLanguage), refresh)
         return
     }
     if (account?.isSuccess == true && account.usernameRequired) {
@@ -1464,8 +1464,8 @@ private fun NativePage(
     // Keep every destination behind the same account/session gate. This prevents
     // Contacts, Calls, Profile and Settings from rendering half-authenticated states.
     if (account == null) {
-        if (loading) LoadingPanel(appText(appText("Getting things ready", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Connecting securely to your account…", LocalAppLanguage.current), LocalAppLanguage.current))
-        else ErrorPanel(appText(appText("Couldn’t load your account", LocalAppLanguage.current), LocalAppLanguage.current), loadError ?: appText(appText("Check your connection and try again.", LocalAppLanguage.current), LocalAppLanguage.current), refresh)
+        if (loading) LoadingPanel(appText(appText("Getting things ready", activeAppLanguage), activeAppLanguage), appText(appText("Connecting securely to your account…", activeAppLanguage), activeAppLanguage))
+        else ErrorPanel(appText(appText("Couldn’t load your account", activeAppLanguage), activeAppLanguage), loadError ?: appText(appText("Check your connection and try again.", activeAppLanguage), activeAppLanguage), refresh)
         return
     }
     if (account.isUnauthorized) {
@@ -1473,7 +1473,7 @@ private fun NativePage(
         return
     }
     if (!account.isSuccess) {
-        ErrorPanel(appText(appText("Account unavailable", LocalAppLanguage.current), LocalAppLanguage.current), localizedApiError(account, LocalAppLanguage.current), refresh)
+        ErrorPanel(appText(appText("Account unavailable", activeAppLanguage), activeAppLanguage), localizedApiError(account, activeAppLanguage), refresh)
         return
     }
     if (destination == Destination.Chats && openedConversation != null) {
@@ -1494,17 +1494,17 @@ private fun NativePage(
                     shadowElevation = 4.dp
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(appText(appText("H", LocalAppLanguage.current), LocalAppLanguage.current), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                        Text(appText(appText("H", activeAppLanguage), activeAppLanguage), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                     }
                 }
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(appText(appText("HANGOWLER", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.deepPurple, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.7.sp)
-                    Text(appText(appText("Stay close. Hang together.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    Text(appText(appText("HANGOWLER", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.deepPurple, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.7.sp)
+                    Text(appText(appText("Stay close. Hang together.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
                 if (destination == Destination.Chats) {
                     if (channelsOpen) {
-                        TextButton(onClick = closeChannels) { Text(appText(appText("Back to chats", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp) }
+                        TextButton(onClick = closeChannels) { Text(appText(appText("Back to chats", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp) }
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilledTonalButton(
@@ -1512,7 +1512,7 @@ private fun NativePage(
                                 enabled = true,
                                 shape = CircleShape,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                            ) { Text(appText(appText("Channels", LocalAppLanguage.current), appLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                            ) { Text(appText(appText("Channels", activeAppLanguage), appLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                             FilledTonalButton(
                                 onClick = refresh,
                                 enabled = !loading,
@@ -1537,10 +1537,10 @@ private fun NativePage(
                     Text(
                         when (destination) {
                             Destination.Chats -> appText(if (channelsOpen) "Discover and follow HangOwler channels" else "Your conversations, all in one place", appLanguage)
-                            Destination.Calls -> appText(appText("Your calls and recent activity", LocalAppLanguage.current), appLanguage)
-                            Destination.Contacts -> appText(appText("Find people and start connecting", LocalAppLanguage.current), appLanguage)
-                            Destination.Settings -> appText(appText("Make HangOwler feel like yours", LocalAppLanguage.current), appLanguage)
-                            Destination.Profile -> appText(appText("Your identity on HangOwler", LocalAppLanguage.current), appLanguage)
+                            Destination.Calls -> appText(appText("Your calls and recent activity", activeAppLanguage), appLanguage)
+                            Destination.Contacts -> appText(appText("Find people and start connecting", activeAppLanguage), appLanguage)
+                            Destination.Settings -> appText(appText("Make HangOwler feel like yours", activeAppLanguage), appLanguage)
+                            Destination.Profile -> appText(appText("Your identity on HangOwler", activeAppLanguage), appLanguage)
                         },
                         color = LocalOwlPalette.current.muted,
                         fontSize = 12.sp
@@ -1556,14 +1556,14 @@ private fun NativePage(
                     return@Column
                 }
                 when {
-                    account == null && loading -> LoadingPanel(appText(appText("Getting things ready", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Connecting securely to your account…", LocalAppLanguage.current), LocalAppLanguage.current))
-                    account == null -> ErrorPanel(appText(appText("Couldn’t load your account", LocalAppLanguage.current), LocalAppLanguage.current), loadError ?: appText(appText("Check your connection and try again.", LocalAppLanguage.current), LocalAppLanguage.current), refresh)
+                    account == null && loading -> LoadingPanel(appText(appText("Getting things ready", activeAppLanguage), activeAppLanguage), appText(appText("Connecting securely to your account…", activeAppLanguage), activeAppLanguage))
+                    account == null -> ErrorPanel(appText(appText("Couldn’t load your account", activeAppLanguage), activeAppLanguage), loadError ?: appText(appText("Check your connection and try again.", activeAppLanguage), activeAppLanguage), refresh)
                     account.isUnauthorized -> NativeAuthPanel(api, refresh)
-                    !account.isSuccess -> ErrorPanel(appText(appText("Account unavailable", LocalAppLanguage.current), LocalAppLanguage.current), localizedApiError(account, LocalAppLanguage.current), refresh)
+                    !account.isSuccess -> ErrorPanel(appText(appText("Account unavailable", activeAppLanguage), activeAppLanguage), localizedApiError(account, activeAppLanguage), refresh)
                     account.usernameRequired -> UsernameSetupPanel(api, refresh)
-                    chats == null && loading -> LoadingPanel(appText(appText("Loading conversations", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Your account is connected. Getting your chats…", LocalAppLanguage.current), LocalAppLanguage.current))
-                    chats == null -> ErrorPanel(appText(appText("Chats aren’t ready", LocalAppLanguage.current), LocalAppLanguage.current), loadError ?: appText(appText("We couldn’t retrieve your conversations.", LocalAppLanguage.current), LocalAppLanguage.current), refresh)
-                    !chats.isSuccess -> ErrorPanel(appText(appText("Chats unavailable", LocalAppLanguage.current), LocalAppLanguage.current), localizedApiError(chats, LocalAppLanguage.current), refresh)
+                    chats == null && loading -> LoadingPanel(appText(appText("Loading conversations", activeAppLanguage), activeAppLanguage), appText(appText("Your account is connected. Getting your chats…", activeAppLanguage), activeAppLanguage))
+                    chats == null -> ErrorPanel(appText(appText("Chats aren’t ready", activeAppLanguage), activeAppLanguage), loadError ?: appText(appText("We couldn’t retrieve your conversations.", activeAppLanguage), activeAppLanguage), refresh)
+                    !chats.isSuccess -> ErrorPanel(appText(appText("Chats unavailable", activeAppLanguage), activeAppLanguage), localizedApiError(chats, activeAppLanguage), refresh)
                     else -> ConversationList(chats, api, openConversation)
                 }
             }
@@ -1604,20 +1604,20 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(appText(appText("Discover channels", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text(appText(appText("Follow public channels or create your own.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    Text(appText(appText("Discover channels", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(appText(appText("Follow public channels or create your own.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 }
-                FilledTonalButton(onClick = { showCreate = true }, shape = CircleShape) { Text(appText(appText("Create", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                FilledTonalButton(onClick = { showCreate = true }, shape = CircleShape) { Text(appText(appText("Create", activeAppLanguage), activeAppLanguage)) }
             }
             when {
                 channelsResult == null -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = LocalOwlPalette.current.primary)
                 }
-                channelsResult?.isSuccess != true -> ErrorPanel(appText(appText("Channels couldn’t load", LocalAppLanguage.current), LocalAppLanguage.current), localizedApiError(channelsResult, LocalAppLanguage.current) ?: appText(appText("Try again.", LocalAppLanguage.current), LocalAppLanguage.current), reloadChannels)
+                channelsResult?.isSuccess != true -> ErrorPanel(appText(appText("Channels couldn’t load", activeAppLanguage), activeAppLanguage), localizedApiError(channelsResult, activeAppLanguage) ?: appText(appText("Try again.", activeAppLanguage), activeAppLanguage), reloadChannels)
                 else -> {
                     val array = channelsResult?.json?.optJSONArray("channels")
                     if (array == null || array.length() == 0) {
-                        EmptyPanel(appText(appText("No channels yet", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Create a channel or check back later.", LocalAppLanguage.current), LocalAppLanguage.current))
+                        EmptyPanel(appText(appText("No channels yet", activeAppLanguage), activeAppLanguage), appText(appText("Create a channel or check back later.", activeAppLanguage), activeAppLanguage))
                     } else {
                         val rows = remember(channelsResult?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
@@ -1637,25 +1637,25 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                         Spacer(Modifier.width(10.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
-                                            Text(appText(appText("@", LocalAppLanguage.current), LocalAppLanguage.current) + username + " · " + channel.optInt("subscriber_count") + " followers" + if (isPublic) "" else " · Private", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                                            Text(appText(appText("@", activeAppLanguage), activeAppLanguage) + username + " · " + channel.optInt("subscriber_count") + " followers" + if (isPublic) "" else " · Private", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                                         }
                                         if (subscribed) {
                                             TextButton(onClick = {
                                                 selectedChannel = channel
                                                 scope.launch { postsResult = api.channelPosts(id) }
-                                            }) { Text(if (role == "owner" || role == "admin") appText(appText("Manage", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Open", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                                            }) { Text(if (role == "owner" || role == "admin") appText(appText("Manage", activeAppLanguage), activeAppLanguage) else appText(appText("Open", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                                         } else {
                                             TextButton(enabled = !busy, onClick = {
                                                 scope.launch {
                                                     busy = true
                                                      try {
                                                          val followed = api.subscribeChannel(id)
-                                                         if (followed.isSuccess) reloadChannels() else actionError = localizedApiError(followed, LocalAppLanguage.current)
+                                                         if (followed.isSuccess) reloadChannels() else actionError = localizedApiError(followed, activeAppLanguage)
                                                      } catch (failure: Exception) {
-                                                         actionError = localizedExceptionError(failure, LocalAppLanguage.current)
+                                                         actionError = localizedExceptionError(failure, activeAppLanguage)
                                                      } finally { busy = false }
                                                 }
-                                            }) { Text(if (invited) appText(appText("Accept invite", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Follow", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                                            }) { Text(if (invited) appText(appText("Accept invite", activeAppLanguage), activeAppLanguage) else appText(appText("Follow", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                                         }
                                     }
                                 }
@@ -1674,11 +1674,11 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { selectedChannel = null; postsResult = null; reloadChannels() }) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = appText(appText("Back to channels", LocalAppLanguage.current), LocalAppLanguage.current), tint = LocalOwlPalette.current.ink)
+                    Icon(Icons.Filled.ArrowBack, contentDescription = appText(appText("Back to channels", activeAppLanguage), activeAppLanguage), tint = LocalOwlPalette.current.ink)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(channel.optString("title"), color = LocalOwlPalette.current.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(appText(appText("@", LocalAppLanguage.current), LocalAppLanguage.current) + channel.optString("username"), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    Text(appText(appText("@", activeAppLanguage), activeAppLanguage) + channel.optString("username"), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
                 if (role != "owner") {
                     TextButton(enabled = !busy, onClick = {
@@ -1686,12 +1686,12 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                             busy = true
                              try {
                                  val left = api.unsubscribeChannel(channelId)
-                                 if (left.isSuccess) { selectedChannel = null; reloadChannels() } else actionError = localizedApiError(left, LocalAppLanguage.current)
+                                 if (left.isSuccess) { selectedChannel = null; reloadChannels() } else actionError = localizedApiError(left, activeAppLanguage)
                              } catch (failure: Exception) {
-                                 actionError = localizedExceptionError(failure, LocalAppLanguage.current)
+                                 actionError = localizedExceptionError(failure, activeAppLanguage)
                              } finally { busy = false }
                         }
-                    }) { Text(appText(appText("Leave", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    }) { Text(appText(appText("Leave", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                 }
             }
             Text(channel.optString("description"), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
@@ -1701,7 +1701,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                     onValueChange = { inviteUsername = it.trim().removePrefix("@") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text(appText(appText("Invite by username", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                    label = { Text(appText(appText("Invite by username", activeAppLanguage), activeAppLanguage)) },
                     shape = RoundedCornerShape(15.dp),
                     trailingIcon = {
                         TextButton(enabled = inviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
@@ -1709,12 +1709,12 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                 busy = true
                                  try {
                                      val invited = api.inviteToChannel(channelId, inviteUsername.trim())
-                                     if (invited.isSuccess) inviteUsername = "" else actionError = localizedApiError(invited, LocalAppLanguage.current)
+                                     if (invited.isSuccess) inviteUsername = "" else actionError = localizedApiError(invited, activeAppLanguage)
                                  } catch (failure: Exception) {
-                                     actionError = localizedExceptionError(failure, LocalAppLanguage.current)
+                                     actionError = localizedExceptionError(failure, activeAppLanguage)
                                  } finally { busy = false }
                             }
-                        }) { Text(appText(appText("Invite", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                        }) { Text(appText(appText("Invite", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                     }
                 )
                 OutlinedTextField(
@@ -1723,7 +1723,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                     maxLines = 4,
-                    label = { Text(appText(appText("Write a channel post", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                    label = { Text(appText(appText("Write a channel post", activeAppLanguage), activeAppLanguage)) },
                     shape = RoundedCornerShape(15.dp)
                 )
                 Button(enabled = postDraft.isNotBlank() && !busy, onClick = {
@@ -1734,24 +1734,24 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                              if (posted.isSuccess) {
                                  postDraft = ""
                                  postsResult = api.channelPosts(channelId)
-                                 if (postsResult?.isSuccess != true) actionError = localizedApiError(postsResult, LocalAppLanguage.current) ?: appText(appText("Post was published, but the feed couldn't refresh.", LocalAppLanguage.current), LocalAppLanguage.current)
-                             } else actionError = localizedApiError(posted, LocalAppLanguage.current)
+                                 if (postsResult?.isSuccess != true) actionError = localizedApiError(postsResult, activeAppLanguage) ?: appText(appText("Post was published, but the feed couldn't refresh.", activeAppLanguage), activeAppLanguage)
+                             } else actionError = localizedApiError(posted, activeAppLanguage)
                          } catch (failure: Exception) {
-                             actionError = localizedExceptionError(failure, LocalAppLanguage.current)
+                             actionError = localizedExceptionError(failure, activeAppLanguage)
                          } finally { busy = false }
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) appText(appText("Publishing…", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Publish post", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) appText(appText("Publishing…", activeAppLanguage), activeAppLanguage) else appText(appText("Publish post", activeAppLanguage), activeAppLanguage)) }
             }
-            Text(appText(appText("Recent posts", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(appText(appText("Recent posts", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             when {
                 postsResult == null -> CircularProgressIndicator(color = LocalOwlPalette.current.primary, modifier = Modifier.size(22.dp))
-                postsResult?.isSuccess != true -> ErrorPanel(appText(appText("Posts couldn’t load", LocalAppLanguage.current), LocalAppLanguage.current), localizedApiError(postsResult, LocalAppLanguage.current) ?: appText(appText("Try again.", LocalAppLanguage.current), LocalAppLanguage.current), {
+                postsResult?.isSuccess != true -> ErrorPanel(appText(appText("Posts couldn’t load", activeAppLanguage), activeAppLanguage), localizedApiError(postsResult, activeAppLanguage) ?: appText(appText("Try again.", activeAppLanguage), activeAppLanguage), {
                     scope.launch { postsResult = api.channelPosts(channelId) }
                 })
                 else -> {
                     val array = postsResult?.json?.optJSONArray("posts")
                     if (array == null || array.length() == 0) {
-                        EmptyPanel(appText(appText("No posts yet", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("New channel posts will appear here.", LocalAppLanguage.current), LocalAppLanguage.current))
+                        EmptyPanel(appText(appText("No posts yet", activeAppLanguage), activeAppLanguage), appText(appText("New channel posts will appear here.", activeAppLanguage), activeAppLanguage))
                     } else {
                         val posts = remember(postsResult?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
@@ -1774,16 +1774,16 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
     if (showCreate) {
         AlertDialog(
             onDismissRequest = { if (!busy) showCreate = false },
-            title = { Text(appText(appText("Create a channel", LocalAppLanguage.current), LocalAppLanguage.current)) },
+            title = { Text(appText(appText("Create a channel", activeAppLanguage), activeAppLanguage)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(newTitle, { newTitle = it }, label = { Text(appText(appText("Channel name", LocalAppLanguage.current), LocalAppLanguage.current)) }, singleLine = true)
-                    OutlinedTextField(newUsername, { newUsername = it.trim().removePrefix("@") }, label = { Text(appText(appText("Channel username", LocalAppLanguage.current), LocalAppLanguage.current)) }, singleLine = true, leadingIcon = { Text(appText(appText("@", LocalAppLanguage.current), LocalAppLanguage.current)) })
-                    OutlinedTextField(newDescription, { newDescription = it }, label = { Text(appText(appText("Description", LocalAppLanguage.current), LocalAppLanguage.current)) }, minLines = 2, maxLines = 3)
+                    OutlinedTextField(newTitle, { newTitle = it }, label = { Text(appText(appText("Channel name", activeAppLanguage), activeAppLanguage)) }, singleLine = true)
+                    OutlinedTextField(newUsername, { newUsername = it.trim().removePrefix("@") }, label = { Text(appText(appText("Channel username", activeAppLanguage), activeAppLanguage)) }, singleLine = true, leadingIcon = { Text(appText(appText("@", activeAppLanguage), activeAppLanguage)) })
+                    OutlinedTextField(newDescription, { newDescription = it }, label = { Text(appText(appText("Description", activeAppLanguage), activeAppLanguage)) }, minLines = 2, maxLines = 3)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(appText(appText("Public channel", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
-                            Text(if (newChannelPublic) appText(appText("Anyone can discover and follow", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Only invited people can join", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                            Text(appText(appText("Public channel", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
+                            Text(if (newChannelPublic) appText(appText("Anyone can discover and follow", activeAppLanguage), activeAppLanguage) else appText(appText("Only invited people can join", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                         }
                         Switch(checked = newChannelPublic, onCheckedChange = { newChannelPublic = it })
                     }
@@ -1799,11 +1799,11 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                             showCreate = false
                             newTitle = ""; newUsername = ""; newDescription = ""; newChannelPublic = true
                             reloadChannels()
-                        } else actionError = localizedApiError(created, LocalAppLanguage.current)
+                        } else actionError = localizedApiError(created, activeAppLanguage)
                     }
-                }) { Text(if (busy) appText(appText("Creating…", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Create", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                }) { Text(if (busy) appText(appText("Creating…", activeAppLanguage), activeAppLanguage) else appText(appText("Create", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
             },
-            dismissButton = { TextButton(onClick = { showCreate = false }) { Text(appText(appText("Cancel", LocalAppLanguage.current), LocalAppLanguage.current)) } }
+            dismissButton = { TextButton(onClick = { showCreate = false }) { Text(appText(appText("Cancel", activeAppLanguage), activeAppLanguage)) } }
         )
     }
 }
@@ -1848,13 +1848,13 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Call, contentDescription = null, tint = LocalOwlPalette.current.primary)
                 }
-                Text(appText(appText("Your call space", LocalAppLanguage.current), LocalAppLanguage.current), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(appText(appText("Your conversations are where calls begin. Incoming calls appear here while you're using HangOwler.", LocalAppLanguage.current), LocalAppLanguage.current), color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 19.sp)
+                Text(appText(appText("Your call space", activeAppLanguage), activeAppLanguage), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(appText(appText("Your conversations are where calls begin. Incoming calls appear here while you're using HangOwler.", activeAppLanguage), activeAppLanguage), color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 19.sp)
                 if (state.video && state.phase in listOf(
                     NativeCallPhase.CALLING, NativeCallPhase.CONNECTING,
                     NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING
                 )) {
-                    Text(appText(appText("Video", LocalAppLanguage.current), LocalAppLanguage.current), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(appText(appText("Video", activeAppLanguage), activeAppLanguage), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     if (remoteVideoTrack != null) {
                         CallVideoTile(remoteVideoTrack, engine.eglContext, "Other participant", mirror = false)
                     } else {
@@ -1864,7 +1864,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                             shape = RoundedCornerShape(18.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text(appText(appText("Waiting for the other participant’s video…", LocalAppLanguage.current), LocalAppLanguage.current), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                                Text(appText(appText("Waiting for the other participant’s video…", activeAppLanguage), activeAppLanguage), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
                             }
                         }
                     }
@@ -1874,50 +1874,50 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                 }
                 when (state.phase) {
                     NativeCallPhase.INCOMING -> {
-                        Text(appText(if (state.video) "Incoming video call" else "Incoming audio call", LocalAppLanguage.current), color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(appText(if (state.video) "Incoming video call" else "Incoming audio call", activeAppLanguage), color = Color.White, fontWeight = FontWeight.Bold)
                         Text(state.peerName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Button(onClick = {
                                 val required = mutableListOf(Manifest.permission.RECORD_AUDIO)
                                 if (state.video) required.add(Manifest.permission.CAMERA)
                                 permissions.launch(required.toTypedArray())
-                            }, modifier = Modifier.weight(1f)) { Text(appText(appText("Answer", LocalAppLanguage.current), LocalAppLanguage.current)) }
-                            OutlinedButton(onClick = engine::reject, modifier = Modifier.weight(1f)) { Text(appText(appText("Decline", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                            }, modifier = Modifier.weight(1f)) { Text(appText(appText("Answer", activeAppLanguage), activeAppLanguage)) }
+                            OutlinedButton(onClick = engine::reject, modifier = Modifier.weight(1f)) { Text(appText(appText("Decline", activeAppLanguage), activeAppLanguage)) }
                         }
                     }
                     NativeCallPhase.CALLING, NativeCallPhase.CONNECTING, NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING -> {
-                        Text(state.peerName.ifBlank { appText(appText("Call in progress", LocalAppLanguage.current), LocalAppLanguage.current) }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        Text(appText(when (state.phase) { NativeCallPhase.CALLING -> "Calling"; NativeCallPhase.CONNECTING -> "Connecting"; NativeCallPhase.CONNECTED -> "Connected"; NativeCallPhase.RECONNECTING -> "Reconnecting"; else -> "Call in progress" }, LocalAppLanguage.current), color = Color.White.copy(alpha = 0.8f))
+                        Text(state.peerName.ifBlank { appText(appText("Call in progress", activeAppLanguage), activeAppLanguage) }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text(appText(when (state.phase) { NativeCallPhase.CALLING -> "Calling"; NativeCallPhase.CONNECTING -> "Connecting"; NativeCallPhase.CONNECTED -> "Connected"; NativeCallPhase.RECONNECTING -> "Reconnecting"; else -> "Call in progress" }, activeAppLanguage), color = Color.White.copy(alpha = 0.8f))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = engine::toggleMute, modifier = Modifier.weight(1f)) { Text(if (state.muted) appText(appText("Unmute", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Mute", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                            OutlinedButton(onClick = engine::toggleMute, modifier = Modifier.weight(1f)) { Text(if (state.muted) appText(appText("Unmute", activeAppLanguage), activeAppLanguage) else appText(appText("Mute", activeAppLanguage), activeAppLanguage)) }
                             if (state.video) {
-                                OutlinedButton(onClick = engine::toggleCamera, modifier = Modifier.weight(1f)) { Text(if (state.cameraOff) appText(appText("Camera on", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Camera off", LocalAppLanguage.current), LocalAppLanguage.current)) }
-                                OutlinedButton(onClick = engine::switchCamera, modifier = Modifier.weight(1f)) { Text(appText(appText("Flip", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                                OutlinedButton(onClick = engine::toggleCamera, modifier = Modifier.weight(1f)) { Text(if (state.cameraOff) appText(appText("Camera on", activeAppLanguage), activeAppLanguage) else appText(appText("Camera off", activeAppLanguage), activeAppLanguage)) }
+                                OutlinedButton(onClick = engine::switchCamera, modifier = Modifier.weight(1f)) { Text(appText(appText("Flip", activeAppLanguage), activeAppLanguage)) }
                             }
                         }
-                        Button(onClick = engine::endCall, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCE454B))) { Text(appText(appText("End call", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                        Button(onClick = engine::endCall, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCE454B))) { Text(appText(appText("End call", activeAppLanguage), activeAppLanguage)) }
                     }
                     NativeCallPhase.FAILED -> {
-                        Text(state.error ?: appText(appText("The call could not connect.", LocalAppLanguage.current), LocalAppLanguage.current), color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = engine::endCall) { Text(appText(appText("Dismiss", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                        Text(state.error ?: appText(appText("The call could not connect.", activeAppLanguage), activeAppLanguage), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = engine::endCall) { Text(appText(appText("Dismiss", activeAppLanguage), activeAppLanguage)) }
                     }
-                    NativeCallPhase.ENDED -> Text(state.error ?: appText(appText("Call ended", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted)
-                    else -> Text(appText(appText("No active calls", LocalAppLanguage.current), LocalAppLanguage.current), color = Color.White, fontWeight = FontWeight.SemiBold)
+                    NativeCallPhase.ENDED -> Text(state.error ?: appText(appText("Call ended", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted)
+                    else -> Text(appText(appText("No active calls", activeAppLanguage), activeAppLanguage), color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
                 state.error?.takeIf { state.phase != NativeCallPhase.FAILED }?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(appText(appText("Call history", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            TextButton(onClick = refreshHistory, enabled = !historyLoading) { Text(appText(appText("Refresh", LocalAppLanguage.current), LocalAppLanguage.current)) }
+            Text(appText(appText("Call history", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(onClick = refreshHistory, enabled = !historyLoading) { Text(appText(appText("Refresh", activeAppLanguage), activeAppLanguage)) }
         }
         when {
-            historyLoading && accountHistory.isEmpty() -> LoadingPanel(appText(appText("Loading call history", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Syncing your calls from your account…", LocalAppLanguage.current), LocalAppLanguage.current))
-            historyError != null && accountHistory.isEmpty() -> ErrorPanel(appText(appText("Call history unavailable", LocalAppLanguage.current), LocalAppLanguage.current), historyError!!, refreshHistory)
-            accountHistory.isEmpty() -> EmptyPanel(appText(appText("No calls yet", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Your call history will appear here on every device.", LocalAppLanguage.current), LocalAppLanguage.current))
+            historyLoading && accountHistory.isEmpty() -> LoadingPanel(appText(appText("Loading call history", activeAppLanguage), activeAppLanguage), appText(appText("Syncing your calls from your account…", activeAppLanguage), activeAppLanguage))
+            historyError != null && accountHistory.isEmpty() -> ErrorPanel(appText(appText("Call history unavailable", activeAppLanguage), activeAppLanguage), historyError!!, refreshHistory)
+            accountHistory.isEmpty() -> EmptyPanel(appText(appText("No calls yet", activeAppLanguage), activeAppLanguage), appText(appText("Your call history will appear here on every device.", activeAppLanguage), activeAppLanguage))
             else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 accountHistory.forEach { record ->
-                    val peerName = record.optString("peerName").ifBlank { appText(appText("HangOwler user", LocalAppLanguage.current), LocalAppLanguage.current) }
+                    val peerName = record.optString("peerName").ifBlank { appText(appText("HangOwler user", activeAppLanguage), activeAppLanguage) }
                     val media = record.optString("media")
                     val direction = record.optString("direction")
                     val connectedAt = record.optLong("connectedAt", 0L)
@@ -1928,9 +1928,9 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                         "connection-failed" -> "Failed"
                         else -> if (connectedAt > 0L) "Completed" else "Missed"
                     }
-                    val directionLabel = appText(if (direction == "incoming") "Incoming" else "Outgoing", LocalAppLanguage.current)
-                    val outcome = appText(outcomeKey, LocalAppLanguage.current)
-                    val mediaLabel = appText(if (media == "video") "Video call" else "Audio call", LocalAppLanguage.current)
+                    val directionLabel = appText(if (direction == "incoming") "Incoming" else "Outgoing", activeAppLanguage)
+                    val outcome = appText(outcomeKey, activeAppLanguage)
+                    val mediaLabel = appText(if (media == "video") "Video call" else "Audio call", activeAppLanguage)
                     val endedAt = record.optLong("endedAt")
                     Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(17.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
@@ -2045,26 +2045,26 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(if (createAccount) appText(appText("Create your HangOwler account", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Welcome back", LocalAppLanguage.current), LocalAppLanguage.current),
+                Text(if (createAccount) appText(appText("Create your HangOwler account", activeAppLanguage), activeAppLanguage) else appText(appText("Welcome back", activeAppLanguage), activeAppLanguage),
                     color = LocalOwlPalette.current.ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text(appText(appText("Sign in securely with your email. Your email is private and is never your public username.", LocalAppLanguage.current), LocalAppLanguage.current),
+                Text(appText(appText("Sign in securely with your email. Your email is private and is never your public username.", activeAppLanguage), activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                 OutlinedTextField(
                     value = email, onValueChange = { email = it; error = null },
-                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(appText("Email address", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(appText("Email address", activeAppLanguage), activeAppLanguage)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = password, onValueChange = { password = it; error = null },
-                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(appText("Password", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(appText("Password", activeAppLanguage), activeAppLanguage)) },
                     singleLine = true,
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
                                 if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                contentDescription = if (passwordVisible) appText(appText("Hide password", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Show password", LocalAppLanguage.current), LocalAppLanguage.current),
+                                contentDescription = if (passwordVisible) appText(appText("Hide password", activeAppLanguage), activeAppLanguage) else appText(appText("Show password", activeAppLanguage), activeAppLanguage),
                                 tint = LocalOwlPalette.current.muted
                             )
                         }
@@ -2076,9 +2076,9 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 Button(
                     onClick = {
                         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-                            error = appText(appText("Enter a valid email address.", LocalAppLanguage.current), LocalAppLanguage.current)
+                            error = appText(appText("Enter a valid email address.", activeAppLanguage), activeAppLanguage)
                         } else if (password.length < 6) {
-                            error = appText(appText("Password must be at least 6 characters.", LocalAppLanguage.current), LocalAppLanguage.current)
+                            error = appText(appText("Password must be at least 6 characters.", activeAppLanguage), activeAppLanguage)
                         } else {
                             scope.launch {
                                 busy = true; error = null; message = null
@@ -2087,61 +2087,61 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         val created = api.firebaseSignUp(email.trim(), password)
                                         val token = created.json?.optString("idToken").orEmpty()
                                         if (!created.isSuccess || token.isBlank()) {
-                                            error = localizedApiError(created, LocalAppLanguage.current).ifBlank { appText(appText("Account creation failed. Check your details and try again.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                                            error = localizedApiError(created, activeAppLanguage).ifBlank { appText(appText("Account creation failed. Check your details and try again.", activeAppLanguage), activeAppLanguage) }
                                         } else {
                                             val sent = api.sendVerificationEmail(token)
-                                            if (sent.isSuccess) message = appText(appText("Verification email sent. Verify your email, then return here and sign in.", LocalAppLanguage.current), LocalAppLanguage.current)
-                                            else error = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText(appText("Your account was created, but the verification email couldn't be sent. Try signing in to resend it.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                                            if (sent.isSuccess) message = appText(appText("Verification email sent. Verify your email, then return here and sign in.", activeAppLanguage), activeAppLanguage)
+                                            else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Your account was created, but the verification email couldn't be sent. Try signing in to resend it.", activeAppLanguage), activeAppLanguage) }
                                             createAccount = false
                                         }
                                     } else {
                                         val signed = api.firebaseSignIn(email.trim(), password)
                                         val token = signed.json?.optString("idToken").orEmpty()
                                         if (!signed.isSuccess || token.isBlank()) {
-                                            error = localizedApiError(signed, LocalAppLanguage.current).ifBlank { appText(appText("Sign-in failed. Check your email and password.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                                            error = localizedApiError(signed, activeAppLanguage).ifBlank { appText(appText("Sign-in failed. Check your email and password.", activeAppLanguage), activeAppLanguage) }
                                         } else if (signed.json?.optBoolean("emailVerified", false) != true) {
                                             val sent = api.sendVerificationEmail(token)
-                                            if (sent.isSuccess) message = appText(appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", LocalAppLanguage.current), LocalAppLanguage.current)
-                                            else error = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText(appText("Your email is not verified and another verification email couldn't be sent.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                                            if (sent.isSuccess) message = appText(appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", activeAppLanguage), activeAppLanguage)
+                                            else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Your email is not verified and another verification email couldn't be sent.", activeAppLanguage), activeAppLanguage) }
                                         } else {
                                             val linked = api.signInWithFirebaseIdToken(token)
-                                            if (linked.isSuccess) refresh() else error = localizedApiError(linked, LocalAppLanguage.current)
+                                            if (linked.isSuccess) refresh() else error = localizedApiError(linked, activeAppLanguage)
                                         }
                                     }
                                 } catch (failure: Exception) {
-                                    error = localizedExceptionError(failure, LocalAppLanguage.current)
+                                    error = localizedExceptionError(failure, activeAppLanguage)
                                 } finally { busy = false }
                             }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(), enabled = !busy
                 ) {
-                    Text(if (busy) appText(appText("Please wait…", LocalAppLanguage.current), LocalAppLanguage.current) else if (createAccount) appText(appText("Create account", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Sign in", LocalAppLanguage.current), LocalAppLanguage.current))
+                    Text(if (busy) appText(appText("Please wait…", activeAppLanguage), activeAppLanguage) else if (createAccount) appText(appText("Create account", activeAppLanguage), activeAppLanguage) else appText(appText("Sign in", activeAppLanguage), activeAppLanguage))
                 }
                 if (!createAccount) {
                     TextButton(
                         onClick = {
                             if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-                                error = appText(appText("Enter your email address first.", LocalAppLanguage.current), LocalAppLanguage.current)
+                                error = appText(appText("Enter your email address first.", activeAppLanguage), activeAppLanguage)
                             } else {
                                 scope.launch {
                                     busy = true; error = null; message = null
                                     try {
                                         val sent = api.sendPasswordResetEmail(email.trim())
-                                        if (sent.isSuccess) message = appText(appText("Password reset email sent. Check your inbox.", LocalAppLanguage.current), LocalAppLanguage.current)
-                                        else error = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText(appText("Password reset couldn't be requested. Try again.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                                        if (sent.isSuccess) message = appText(appText("Password reset email sent. Check your inbox.", activeAppLanguage), activeAppLanguage)
+                                        else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Password reset couldn't be requested. Try again.", activeAppLanguage), activeAppLanguage) }
                                     } catch (failure: Exception) {
-                                        error = localizedExceptionError(failure, LocalAppLanguage.current)
+                                        error = localizedExceptionError(failure, activeAppLanguage)
                                     } finally { busy = false }
                                 }
                             }
                         },
                         enabled = !busy,
                         modifier = Modifier.align(Alignment.End)
-                    ) { Text(appText(appText("Forgot password?", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    ) { Text(appText(appText("Forgot password?", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                 }
                 TextButton(onClick = { createAccount = !createAccount; error = null; message = null }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(if (createAccount) appText(appText("Already have an account? Sign in", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("New to HangOwler? Create account", LocalAppLanguage.current), LocalAppLanguage.current))
+                    Text(if (createAccount) appText(appText("Already have an account? Sign in", activeAppLanguage), activeAppLanguage) else appText(appText("New to HangOwler? Create account", activeAppLanguage), activeAppLanguage))
                 }
             }
         }
@@ -2190,7 +2190,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
             if (result.isSuccess) {
                 lastSeenVisible = result.json?.optString("lastSeen") != "nobody"
             } else {
-                error = localizedApiError(result, LocalAppLanguage.current).ifBlank { appText(appText("Privacy settings couldn't load.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                error = localizedApiError(result, activeAppLanguage).ifBlank { appText(appText("Privacy settings couldn't load.", activeAppLanguage), activeAppLanguage) }
             }
             privacyLoading = false
         }
@@ -2201,7 +2201,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
             blockError = null
             val result = api.blockedUsers()
             blocksResult = result
-            if (!result.isSuccess) blockError = localizedApiError(result, LocalAppLanguage.current).ifBlank { appText(appText("Blocked users couldn't load.", LocalAppLanguage.current), LocalAppLanguage.current) }
+            if (!result.isSuccess) blockError = localizedApiError(result, activeAppLanguage).ifBlank { appText(appText("Blocked users couldn't load.", activeAppLanguage), activeAppLanguage) }
             blockLoading = false
         }
     }
@@ -2216,19 +2216,19 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(appText(appText("Update Center", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        Text(appText(appText("Orion-inspired app update experience", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                        Text(appText(appText("Update Center", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text(appText(appText("Orion-inspired app update experience", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     }
                     Surface(color = LocalOwlPalette.current.lilac, shape = CircleShape) {
-                        Text("${appText("Version", LocalAppLanguage.current)} $installedVersion", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = LocalOwlPalette.current.deepPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("${appText("Version", activeAppLanguage)} $installedVersion", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = LocalOwlPalette.current.deepPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Text(appText(appText("Automatic update checks, APK downloads, installation and update history will appear here when the native update feed is connected.", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                Text(appText(appText("Native in-app installation is not enabled in this build yet.", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(appText(appText("Automatic update checks, APK downloads, installation and update history will appear here when the native update feed is connected.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Text(appText(appText("Native in-app installation is not enabled in this build yet.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(appText(appText("Remind me later", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(appText(appText("Keep this update reminder preference on this device.", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        Text(appText(appText("Remind me later", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(appText(appText("Keep this update reminder preference on this device.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                     }
                     Switch(checked = remindLater, onCheckedChange = {
                         remindLater = it
@@ -2239,8 +2239,8 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
         }
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText(appText("Notifications", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText(appText("Telegram X-inspired notification controls. These preferences are stored on this device.", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Text(appText(appText("Notifications", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText(appText("Telegram X-inspired notification controls. These preferences are stored on this device.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 @Composable fun NotificationToggle(title: String, detail: String, checked: Boolean, key: String, onChange: (Boolean) -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -2257,38 +2257,38 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 NotificationToggle("Message previews", "Show message text in notifications", notificationPreviews, "previews") { notificationPreviews = it }
                 NotificationToggle("Vibration", "Vibrate for supported alerts", notificationVibration, "vibration") { notificationVibration = it }
                 NotificationToggle("Notification sound", "Use the selected Android notification channel sound", notificationSound, "sound") { notificationSound = it }
-                Text(appText(appText("Owl-hoot sound selection and live push-notification routing still need to be connected.", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp)
+                Text(appText(appText("Owl-hoot sound selection and live push-notification routing still need to be connected.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp)
             }
         }
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText(appText("Appearance", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText(appText("Choose how HangOwler looks on this device.", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Text(appText(appText("Appearance", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText(appText("Choose how HangOwler looks on this device.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppearanceMode.entries.forEach { mode ->
                         FilterChip(
                             selected = appearanceMode == mode,
                             onClick = { onAppearanceChange(mode) },
-                            label = { Text(appText(mode.key, LocalAppLanguage.current), maxLines = 1, fontSize = 11.sp) },
+                            label = { Text(appText(mode.key, activeAppLanguage), maxLines = 1, fontSize = 11.sp) },
                             modifier = Modifier.weight(1f)
                         )
                     }
                 }
-                Text(appText(appText("System default follows your device appearance setting.", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                Text(appText(appText("System default follows your device appearance setting.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
             }
         }
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText(appText("Language", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText(appText("Choose the language used throughout HangOwler.", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Text(appText(appText("Language", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText(appText("Choose the language used throughout HangOwler.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 Box {
                     OutlinedButton(onClick = { languageMenuOpen = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
                         Text(appLanguage.nativeName, modifier = Modifier.weight(1f))
-                        Text(appText(appText("⌄", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary)
+                        Text(appText(appText("⌄", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary)
                     }
                     DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }) {
                         AppLanguage.entries.forEach { option ->
-                            DropdownMenuItem(text = { Text(option.nativeName) }, onClick = { onLanguageChange(option); languageMenuOpen = false }, trailingIcon = { if (option == appLanguage) Text(appText(appText("✓", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) })
+                            DropdownMenuItem(text = { Text(option.nativeName) }, onClick = { onLanguageChange(option); languageMenuOpen = false }, trailingIcon = { if (option == appLanguage) Text(appText(appText("✓", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) })
                         }
                     }
                 }
@@ -2296,21 +2296,21 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
         }
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText(appText("Privacy", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText(appText("Control the activity information other people can see.", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                Text(appText(appText("Privacy", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText(appText("Control the activity information other people can see.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                 when {
                     privacyLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
-                        Text(appText(appText("Loading privacy settings…", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                        Text(appText(appText("Loading privacy settings…", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     }
                     error != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(error.orEmpty(), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
-                        TextButton(onClick = loadPrivacy) { Text(appText(appText("Try again", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                        TextButton(onClick = loadPrivacy) { Text(appText(appText("Try again", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                     }
                     else -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(appText(appText("Show last seen", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
-                            Text(if (lastSeenVisible) appText(appText("Visible to everyone", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Hidden from everyone", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                            Text(appText(appText("Show last seen", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
+                            Text(if (lastSeenVisible) appText(appText("Visible to everyone", activeAppLanguage), activeAppLanguage) else appText(appText("Hidden from everyone", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                         }
                         Switch(checked = lastSeenVisible, enabled = !busy, onCheckedChange = { next ->
                             scope.launch {
@@ -2320,35 +2320,35 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                 val saved = api.setLastSeenVisibility(next)
                                 if (saved.isSuccess) {
                                     lastSeenVisible = next
-                                    info = appText(appText("Privacy setting saved.", LocalAppLanguage.current), LocalAppLanguage.current)
+                                    info = appText(appText("Privacy setting saved.", activeAppLanguage), activeAppLanguage)
                                 } else {
-                                    error = localizedApiError(saved, LocalAppLanguage.current).ifBlank { appText(appText("Your privacy setting couldn't be saved.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                                    error = localizedApiError(saved, activeAppLanguage).ifBlank { appText(appText("Your privacy setting couldn't be saved.", activeAppLanguage), activeAppLanguage) }
                                 }
                                 busy = false
                             }
                         })
                     }
                 }
-                if (busy) Text(appText(appText("Saving…", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                if (busy) Text(appText(appText("Saving…", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 info?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
                 if (error != null && !privacyLoading) Text(error.orEmpty(), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
             }
         }
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText(appText("Blocked users", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText(appText("People you block cannot contact you through HangOwler.", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Text(appText(appText("Blocked users", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText(appText("People you block cannot contact you through HangOwler.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 val blocked = blocksResult?.json?.optJSONArray("blocks")
                 when {
                     blockLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
-                        Text(appText(appText("Loading blocked users…", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                        Text(appText(appText("Loading blocked users…", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     }
                     blocksResult?.isSuccess != true -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(blockError ?: appText(appText(appText("Blocked users couldn't load.", LocalAppLanguage.current), LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
-                        TextButton(onClick = loadBlockedUsers) { Text(appText(appText("Try again", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                        Text(blockError ?: appText(appText(appText("Blocked users couldn't load.", activeAppLanguage), activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        TextButton(onClick = loadBlockedUsers) { Text(appText(appText("Try again", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                     }
-                    blocked == null || blocked.length() == 0 -> Text(appText(appText("You haven't blocked anyone.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                    blocked == null || blocked.length() == 0 -> Text(appText(appText("You haven't blocked anyone.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                     else -> {
                         for (index in 0 until blocked.length()) {
                             val person = blocked.optJSONObject(index) ?: continue
@@ -2369,23 +2369,23 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                             blockError = null
                                             val removed = api.unblockUser(personId)
                                             if (removed.isSuccess) loadBlockedUsers()
-                                            else blockError = localizedApiError(removed, LocalAppLanguage.current).ifBlank { appText(appText("This user couldn't be unblocked.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                                            else blockError = localizedApiError(removed, activeAppLanguage).ifBlank { appText(appText("This user couldn't be unblocked.", activeAppLanguage), activeAppLanguage) }
                                             busy = false
                                         }
                                     }
-                                ) { Text(appText(appText("Unblock", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                                ) { Text(appText(appText("Unblock", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                             }
                         }
                     }
                 }
-                if (busy) Text(appText(appText("Updating…", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                if (busy) Text(appText(appText("Updating…", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 blockError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
             }
         }
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(appText(appText("Account", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText(appText("Sign out of this device. Your HangOwler account will not be deleted.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                Text(appText(appText("Account", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText(appText("Sign out of this device. Your HangOwler account will not be deleted.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                 OutlinedButton(onClick = {
                     scope.launch {
                         busy = true
@@ -2393,18 +2393,18 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         val signedOut = api.logout()
                         busy = false
                         if (signedOut.isSuccess) onSignedOut()
-                        else error = localizedApiError(signedOut, LocalAppLanguage.current).ifBlank { appText(appText("Sign out failed. Please try again.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                        else error = localizedApiError(signedOut, activeAppLanguage).ifBlank { appText(appText("Sign out failed. Please try again.", activeAppLanguage), activeAppLanguage) }
                     }
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
-                    Text(if (busy) appText(appText("Please wait…", LocalAppLanguage.current), appLanguage) else appText(appText("Sign out", LocalAppLanguage.current), appLanguage), color = LocalOwlPalette.current.primary)
+                    Text(if (busy) appText(appText("Please wait…", activeAppLanguage), appLanguage) else appText(appText("Sign out", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.primary)
                 }
                 error?.takeIf { !privacyLoading }?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
             }
         }
         Surface(color = LocalOwlPalette.current.surfaceAlt, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(appText(appText("More settings are on the way", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                Text(appText(appText("Sound and owl-hoot alerts, appearance options and in-app updates aren't available in this native build yet. We'll show them here only when they're ready to use.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp, lineHeight = 18.sp)
+                Text(appText(appText("More settings are on the way", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(appText(appText("Sound and owl-hoot alerts, appearance options and in-app updates aren't available in this native build yet. We'll show them here only when they're ready to use.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
     }
@@ -2455,21 +2455,21 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText(appText("Search chats", LocalAppLanguage.current), LocalAppLanguage.current), tint = LocalOwlPalette.current.muted) },
-            placeholder = { Text(appText(appText("Search chats", LocalAppLanguage.current), LocalAppLanguage.current), fontSize = 13.sp) },
-            trailingIcon = { if (query.isNotBlank()) TextButton(onClick = { query = "" }) { Text(appText(appText("Clear", LocalAppLanguage.current), LocalAppLanguage.current), fontSize = 11.sp) } },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText(appText("Search chats", activeAppLanguage), activeAppLanguage), tint = LocalOwlPalette.current.muted) },
+            placeholder = { Text(appText(appText("Search chats", activeAppLanguage), activeAppLanguage), fontSize = 13.sp) },
+            trailingIcon = { if (query.isNotBlank()) TextButton(onClick = { query = "" }) { Text(appText(appText("Clear", activeAppLanguage), activeAppLanguage), fontSize = 11.sp) } },
             shape = RoundedCornerShape(18.dp)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (if (showArchived) listOf("Archived") else listOf("All", "Private", "Groups", "Favorites")).forEach { option ->
                 FilterChip(selected = if (option == "Favorites") favoritesOnly else filter == option,
                     onClick = { if (option == "Favorites") favoritesOnly = !favoritesOnly else { filter = option; if (option != "Archived") favoritesOnly = false } },
-                    label = { Text(appText(option, LocalAppLanguage.current), fontSize = 12.sp) }, shape = CircleShape)
+                    label = { Text(appText(option, activeAppLanguage), fontSize = 12.sp) }, shape = CircleShape)
             }
         }
         if (!showArchived && folders.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = selectedFolder == null, onClick = { selectedFolder = null }, label = { Text(appText(appText("All folders", LocalAppLanguage.current), LocalAppLanguage.current), fontSize = 11.sp) }, shape = CircleShape)
+                FilterChip(selected = selectedFolder == null, onClick = { selectedFolder = null }, label = { Text(appText(appText("All folders", activeAppLanguage), activeAppLanguage), fontSize = 11.sp) }, shape = CircleShape)
                 folders.forEach { folder ->
                     FilterChip(selected = selectedFolder == folder, onClick = { selectedFolder = if (selectedFolder == folder) null else folder },
                         label = { Text(folder, fontSize = 11.sp) }, shape = CircleShape)
@@ -2477,16 +2477,16 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
             }
         }
         when {
-            conversations.isEmpty() -> EmptyPanel(appText(appText("It’s quiet in here", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Your conversations will show up here. Find someone in Contacts to start a chat.", LocalAppLanguage.current), LocalAppLanguage.current))
-            visible.isEmpty() -> EmptyPanel(appText(if (showArchived) "No archived chats" else "No chats match your search", LocalAppLanguage.current), appText(if (showArchived) "Archived conversations will appear here." else "Try another name or switch the chat filter.", LocalAppLanguage.current))
+            conversations.isEmpty() -> EmptyPanel(appText(appText("It’s quiet in here", activeAppLanguage), activeAppLanguage), appText(appText("Your conversations will show up here. Find someone in Contacts to start a chat.", activeAppLanguage), activeAppLanguage))
+            visible.isEmpty() -> EmptyPanel(appText(if (showArchived) "No archived chats" else "No chats match your search", activeAppLanguage), appText(if (showArchived) "Archived conversations will appear here." else "Try another name or switch the chat filter.", activeAppLanguage))
             else -> LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(appText(if (showArchived) "ARCHIVED" else if (favoritesOnly) "FAVORITES" else selectedFolder ?: "RECENT", LocalAppLanguage.current),
+                        Text(appText(if (showArchived) "ARCHIVED" else if (favoritesOnly) "FAVORITES" else selectedFolder ?: "RECENT", activeAppLanguage),
                             color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp,
                             modifier = Modifier.weight(1f).padding(start = 4.dp, bottom = 3.dp))
                         TextButton(onClick = { showArchived = !showArchived; filter = "All"; favoritesOnly = false; selectedFolder = null }) {
-                            Text(appText(if (showArchived) "Back to chats" else "Archived", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                            Text(appText(if (showArchived) "Back to chats" else "Archived", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
                         }
                     }
                 }
@@ -2519,14 +2519,14 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
         val id = folderDialogConversation!!
         AlertDialog(
             onDismissRequest = { folderDialogConversation = null },
-            title = { Text(appText(appText("Chat folder", LocalAppLanguage.current), LocalAppLanguage.current)) },
+            title = { Text(appText(appText("Chat folder", activeAppLanguage), activeAppLanguage)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = folderDraft, onValueChange = { folderDraft = it.take(32) }, singleLine = true,
-                        label = { Text(appText(appText("Folder name", LocalAppLanguage.current), LocalAppLanguage.current)) },
-                        placeholder = { Text(appText(appText("e.g. Work, Family", LocalAppLanguage.current), LocalAppLanguage.current)) })
+                        label = { Text(appText(appText("Folder name", activeAppLanguage), activeAppLanguage)) },
+                        placeholder = { Text(appText(appText("e.g. Work, Family", activeAppLanguage), activeAppLanguage)) })
                     if (preferences[id]?.optString("folderName")?.let { it.isNotBlank() && it != "null" } == true) {
-                        TextButton(onClick = { folderDraft = "" }) { Text(appText(appText("Remove folder", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                        TextButton(onClick = { folderDraft = "" }) { Text(appText(appText("Remove folder", activeAppLanguage), activeAppLanguage)) }
                     }
                 }
             },
@@ -2542,9 +2542,9 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                         }
                         folderDialogConversation = null
                     }
-                }) { Text(appText(appText("Save", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                }) { Text(appText(appText("Save", activeAppLanguage), activeAppLanguage)) }
             },
-            dismissButton = { TextButton(onClick = { folderDialogConversation = null }) { Text(appText(appText("Cancel", LocalAppLanguage.current), LocalAppLanguage.current)) } }
+            dismissButton = { TextButton(onClick = { folderDialogConversation = null }) { Text(appText(appText("Cancel", activeAppLanguage), activeAppLanguage)) } }
         )
     }
 }
@@ -2575,7 +2575,7 @@ private fun ConversationRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
                     if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 13.sp)
-                    if (isGroup) Text(appText(appText("GROUP", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    if (isGroup) Text(appText(appText("GROUP", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(3.dp))
                 Text(folder ?: preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
@@ -2584,10 +2584,10 @@ private fun ConversationRow(
                         Text(if (favorite) "★" else "☆", color = LocalOwlPalette.current.primary, fontSize = 15.sp)
                     }
                     TextButton(onClick = onFolder, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
-                        Text(appText(appText("Folder", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp)
+                        Text(appText(appText("Folder", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp)
                     }
                     TextButton(onClick = onArchive, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
-                        Text(appText(if (archived) "Unarchive" else "Archive", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp)
+                        Text(appText(if (archived) "Unarchive" else "Archive", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp)
                     }
                 }
             }
@@ -2599,11 +2599,11 @@ private fun ConversationRow(
 private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Boolean, api: HangOwlerApi) {
     val user = account?.json?.optJSONObject("user")
     if (user == null) {
-        if (account == null && loading) LoadingPanel(appText(appText("Loading your profile", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Fetching your account details…", LocalAppLanguage.current), LocalAppLanguage.current))
-        else ErrorPanel(appText(appText("Profile unavailable", LocalAppLanguage.current), LocalAppLanguage.current), localizedApiError(account, LocalAppLanguage.current) ?: appText(appText("Sign in to view your profile.", LocalAppLanguage.current), LocalAppLanguage.current), refresh)
+        if (account == null && loading) LoadingPanel(appText(appText("Loading your profile", activeAppLanguage), activeAppLanguage), appText(appText("Fetching your account details…", activeAppLanguage), activeAppLanguage))
+        else ErrorPanel(appText(appText("Profile unavailable", activeAppLanguage), activeAppLanguage), localizedApiError(account, activeAppLanguage) ?: appText(appText("Sign in to view your profile.", activeAppLanguage), activeAppLanguage), refresh)
         return
     }
-    var displayName by remember(user.toString()) { mutableStateOf(user.optString("displayName").ifBlank { user.optString("username").ifBlank { appText(appText("HangOwler member", LocalAppLanguage.current), LocalAppLanguage.current) } }) }
+    var displayName by remember(user.toString()) { mutableStateOf(user.optString("displayName").ifBlank { user.optString("username").ifBlank { appText(appText("HangOwler member", activeAppLanguage), activeAppLanguage) } }) }
     var bio by remember(user.toString()) { mutableStateOf(user.optString("bio")) }
     var status by remember(user.toString()) { mutableStateOf(user.optString("status", "Online").ifBlank { "Online" }) }
     var saving by remember { mutableStateOf(false) }
@@ -2635,30 +2635,30 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                 ) {
                     Text(displayName.ifBlank { "H" }.take(1).uppercase(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(displayName.ifBlank { appText(appText("HangOwler member", LocalAppLanguage.current), LocalAppLanguage.current) }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(displayName.ifBlank { appText(appText("HangOwler member", activeAppLanguage), activeAppLanguage) }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Surface(color = LocalOwlPalette.current.surface.copy(alpha = 0.14f), shape = CircleShape) {
                     Text("@${user.optString("username", "username-pending")}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(statusColor))
-                    Text(appText(appText("Your email remains private", LocalAppLanguage.current), LocalAppLanguage.current), color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
+                    Text(appText(appText("Your email remains private", activeAppLanguage), activeAppLanguage), color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
                 }
             }
         }
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(19.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(appText(appText("Your details", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText(appText("Keep your public profile up to date.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Text(appText(appText("Your details", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText(appText("Keep your public profile up to date.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 OutlinedTextField(value = displayName, onValueChange = { displayName = it.take(40); notice = null; error = null },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(appText(appText("Display name", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(appText(appText("Display name", activeAppLanguage), activeAppLanguage)) },
                     supportingText = { Text("${displayName.length}/40", color = LocalOwlPalette.current.muted) },
                     shape = RoundedCornerShape(14.dp))
                 OutlinedTextField(value = bio, onValueChange = { bio = it.take(160); notice = null; error = null },
-                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(appText("About you", LocalAppLanguage.current), LocalAppLanguage.current)) }, minLines = 2, maxLines = 4,
+                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(appText("About you", activeAppLanguage), activeAppLanguage)) }, minLines = 2, maxLines = 4,
                     supportingText = { Text("${bio.length}/160", color = LocalOwlPalette.current.muted) },
                     shape = RoundedCornerShape(14.dp))
-                Text(appText(appText("Presence", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
+                Text(appText(appText("Presence", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
                     statuses.forEach { option ->
                         val selected = status.equals(option, ignoreCase = true)
@@ -2687,19 +2687,19 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                         saving = true; error = null; notice = null
                         val saved = api.updateProfile(displayName.trim(), bio.trim(), "public", status)
                         saving = false
-                        if (saved.isSuccess) { notice = appText(appText("Profile saved.", LocalAppLanguage.current), LocalAppLanguage.current); refresh() }
-                        else error = localizedApiError(saved, LocalAppLanguage.current)
+                        if (saved.isSuccess) { notice = appText(appText("Profile saved.", activeAppLanguage), activeAppLanguage); refresh() }
+                        else error = localizedApiError(saved, activeAppLanguage)
                     }
                 }, enabled = !saving && displayName.trim().isNotEmpty() && displayName.trim().length <= 40,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
-                    Text(if (saving) appText(appText("Saving…", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Save changes", LocalAppLanguage.current), LocalAppLanguage.current))
+                    Text(if (saving) appText(appText("Saving…", activeAppLanguage), activeAppLanguage) else appText(appText("Save changes", activeAppLanguage), activeAppLanguage))
                 }
                 error?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
                 notice?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
             }
         }
         TextButton(onClick = refresh, enabled = !loading, modifier = Modifier.align(Alignment.End)) {
-            Text(if (loading) appText(appText("Refreshing…", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Refresh profile", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary)
+            Text(if (loading) appText(appText("Refreshing…", activeAppLanguage), activeAppLanguage) else appText(appText("Refresh profile", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary)
         }
     }
 }
@@ -2711,10 +2711,10 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        StatePanel(appText(appText("Choose your username", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private.", LocalAppLanguage.current), LocalAppLanguage.current))
+        StatePanel(appText(appText("Choose your username", activeAppLanguage), activeAppLanguage), appText(appText("Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private.", activeAppLanguage), activeAppLanguage))
         OutlinedTextField(value = username, onValueChange = { username = it.trim().removePrefix("@"); error = null },
-            modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(appText(appText("Your username", LocalAppLanguage.current), LocalAppLanguage.current)) },
-            leadingIcon = { Text(appText(appText("@", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
+            modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(appText(appText("Your username", activeAppLanguage), activeAppLanguage)) },
+            leadingIcon = { Text(appText(appText("@", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
             shape = RoundedCornerShape(16.dp))
         error?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
         Button(onClick = {
@@ -2724,15 +2724,15 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 try {
                     val result = api.setUsername(username.trim())
                     if (result.isSuccess) refresh()
-                    else error = localizedApiError(result, LocalAppLanguage.current).ifBlank { appText(appText("That username couldn't be saved. Try another one.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                    else error = localizedApiError(result, activeAppLanguage).ifBlank { appText(appText("That username couldn't be saved. Try another one.", activeAppLanguage), activeAppLanguage) }
                 } catch (failure: Exception) {
-                    error = localizedExceptionError(failure, LocalAppLanguage.current)
-                        ?: appText(appText("Username setup failed. Check your connection and try again.", LocalAppLanguage.current), LocalAppLanguage.current)
+                    error = localizedExceptionError(failure, activeAppLanguage)
+                        ?: appText(appText("Username setup failed. Check your connection and try again.", activeAppLanguage), activeAppLanguage)
                 } finally { saving = false }
             }
         }, enabled = !saving && username.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
             modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-            Text(if (saving) appText(appText("Saving…", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Continue", LocalAppLanguage.current), LocalAppLanguage.current))
+            Text(if (saving) appText(appText("Saving…", activeAppLanguage), activeAppLanguage) else appText(appText("Continue", activeAppLanguage), activeAppLanguage))
         }
     }
 }
@@ -2752,7 +2752,7 @@ private fun ErrorPanel(title: String, body: String, retry: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StatePanel(title, body, error = true)
         OutlinedButton(onClick = retry, modifier = Modifier.align(Alignment.End), shape = RoundedCornerShape(14.dp)) {
-            Text(appText(appText("Try again", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary)
+            Text(appText(appText("Try again", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary)
         }
     }
 }
@@ -2881,8 +2881,8 @@ private fun ConversationDetail(
             val shared = api.sharedLocations(conversationId)
             locationRequests = pending.json?.optJSONArray("requests") ?: org.json.JSONArray()
             sharedLocations = shared.json?.optJSONArray("locations") ?: org.json.JSONArray()
-            if (!pending.isSuccess) locationMessage = localizedApiError(pending, LocalAppLanguage.current)
-            else if (!shared.isSuccess) locationMessage = localizedApiError(shared, LocalAppLanguage.current)
+            if (!pending.isSuccess) locationMessage = localizedApiError(pending, activeAppLanguage)
+            else if (!shared.isSuccess) locationMessage = localizedApiError(shared, activeAppLanguage)
             locationBusy = false
         }
     }
@@ -2896,7 +2896,7 @@ private fun ConversationDetail(
                     kotlinx.coroutines.withTimeoutOrNull(20_000L) { fetchCurrentLocation(context) }
                 }.getOrNull()
                 if (current == null) {
-                    locationMessage = appText(appText("Could not get a current location. Check that Location is enabled and try again.", LocalAppLanguage.current), LocalAppLanguage.current)
+                    locationMessage = appText(appText("Could not get a current location. Check that Location is enabled and try again.", activeAppLanguage), activeAppLanguage)
                 } else {
                     val sent = api.publishLocation(conversationId, current.latitude, current.longitude, current.accuracy.toDouble(), 60)
                     if (sent.isSuccess) {
@@ -2904,12 +2904,12 @@ private fun ConversationDetail(
                         context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
                             .edit().putLong(conversationId, myLocationExpiresAt).apply()
                     }
-                    locationMessage = if (sent.isSuccess) appText(appText("Your location is shared for up to 60 minutes.", LocalAppLanguage.current), LocalAppLanguage.current) else localizedApiError(sent, LocalAppLanguage.current)
+                    locationMessage = if (sent.isSuccess) appText(appText("Your location is shared for up to 60 minutes.", activeAppLanguage), activeAppLanguage) else localizedApiError(sent, activeAppLanguage)
                     refreshLocations()
                 }
                 locationBusy = false
             }
-        } else locationMessage = appText(appText("Location permission was declined. No location was shared.", LocalAppLanguage.current), LocalAppLanguage.current)
+        } else locationMessage = appText(appText("Location permission was declined. No location was shared.", activeAppLanguage), activeAppLanguage)
     }
     val startVoiceRecording: () -> Unit = {
         try {
@@ -2932,12 +2932,12 @@ private fun ConversationDetail(
             runCatching { voiceRecorder?.reset(); voiceRecorder?.release() }
             voiceRecorder = null
             recordingVoice = false
-            sendError = appText(appText("Could not start voice recording. Check microphone permission.", LocalAppLanguage.current), LocalAppLanguage.current)
+            sendError = appText(appText("Could not start voice recording. Check microphone permission.", activeAppLanguage), activeAppLanguage)
         }
     }
     val voicePermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startVoiceRecording()
-        else sendError = appText(appText("Microphone permission was declined. No recording was made.", LocalAppLanguage.current), LocalAppLanguage.current)
+        else sendError = appText(appText("Microphone permission was declined. No recording was made.", activeAppLanguage), activeAppLanguage)
     }
     val stopVoiceRecording: () -> Unit = {
         val recorder = voiceRecorder
@@ -2951,7 +2951,7 @@ private fun ConversationDetail(
                 try {
                     val bytes = withContext(Dispatchers.IO) { file.readBytes() }
                     if (bytes.isEmpty() || bytes.size > 1_000_000) {
-                        sendError = appText(appText("Voice messages must be shorter than 1 MB. Please record a shorter message.", LocalAppLanguage.current), LocalAppLanguage.current)
+                        sendError = appText(appText("Voice messages must be shorter than 1 MB. Please record a shorter message.", activeAppLanguage), activeAppLanguage)
                     } else {
                         attachmentName = "Voice message.m4a"
                         attachmentDataUrl = "data:audio/mp4;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
@@ -2959,7 +2959,7 @@ private fun ConversationDetail(
                         draftPreferences.edit().remove(conversationId).apply()
                     }
                 } catch (cause: Exception) {
-                    sendError = appText(appText("Could not prepare this voice message.", LocalAppLanguage.current), LocalAppLanguage.current)
+                    sendError = appText(appText("Could not prepare this voice message.", activeAppLanguage), activeAppLanguage)
                 } finally {
                     file.delete()
                 }
@@ -3012,7 +3012,7 @@ private fun ConversationDetail(
                     attachmentDataUrl = null
                     attachmentProgress = 0f
                 } catch (error: Exception) {
-                    sendError = localizedExceptionError(error, LocalAppLanguage.current)
+                    sendError = localizedExceptionError(error, activeAppLanguage)
                 }
             }
         }
@@ -3024,16 +3024,16 @@ private fun ConversationDetail(
             peerId.isNotBlank() && !isGroup) {
             callEngine.startCall(conversationId, peerId, title, video)
         } else if (!audio || (video && grants[Manifest.permission.CAMERA] != true)) {
-            sendError = appText(appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", LocalAppLanguage.current), LocalAppLanguage.current)
+            sendError = appText(appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", activeAppLanguage), activeAppLanguage)
         }
     }
 
     val requestConversationCall: (Boolean) -> Unit = { video ->
         when {
-            isGroup -> sendError = appText(appText("Voice and video calls are unavailable in group conversations.", LocalAppLanguage.current), LocalAppLanguage.current)
-            peerId.isBlank() || peerLookupError != null -> sendError = appText(appText("Call details are not ready yet. Try again in a moment.", LocalAppLanguage.current), LocalAppLanguage.current)
+            isGroup -> sendError = appText(appText("Voice and video calls are unavailable in group conversations.", activeAppLanguage), activeAppLanguage)
+            peerId.isBlank() || peerLookupError != null -> sendError = appText(appText("Call details are not ready yet. Try again in a moment.", activeAppLanguage), activeAppLanguage)
             callEngine.state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED) ->
-                sendError = appText(appText("A call is already in progress.", LocalAppLanguage.current), LocalAppLanguage.current)
+                sendError = appText(appText("A call is already in progress.", activeAppLanguage), activeAppLanguage)
             else -> {
                 sendError = null
                 callEngine.prepareOutgoing(video)
@@ -3050,7 +3050,7 @@ private fun ConversationDetail(
         try {
             val conversationsResult = api.conversations()
             if (!conversationsResult.isSuccess) {
-                peerLookupError = appText(appText("Call details couldn't load.", LocalAppLanguage.current), LocalAppLanguage.current) + " " + localizedApiError(conversationsResult, LocalAppLanguage.current)
+                peerLookupError = appText(appText("Call details couldn't load.", activeAppLanguage), activeAppLanguage) + " " + localizedApiError(conversationsResult, activeAppLanguage)
             } else {
                 val list = conversationsResult.json?.optJSONArray("conversations")
                 var found = false
@@ -3061,15 +3061,15 @@ private fun ConversationDetail(
                         isGroup = item.optBoolean("is_group", false)
                         peerId = item.optString("peer_id")
                         if (!isGroup && peerId.isBlank()) {
-                            peerLookupError = appText(appText("The other participant couldn't be identified, so calling is unavailable.", LocalAppLanguage.current), LocalAppLanguage.current)
+                            peerLookupError = appText(appText("The other participant couldn't be identified, so calling is unavailable.", activeAppLanguage), activeAppLanguage)
                         }
                         break
                     }
                 }
-                if (!found) peerLookupError = appText(appText("This conversation is no longer available. Refresh your chats and try again.", LocalAppLanguage.current), LocalAppLanguage.current)
+                if (!found) peerLookupError = appText(appText("This conversation is no longer available. Refresh your chats and try again.", activeAppLanguage), activeAppLanguage)
             }
         } catch (error: Exception) {
-            peerLookupError = appText(appText("Call details couldn't load.", LocalAppLanguage.current), LocalAppLanguage.current) + " " + localizedExceptionError(error, LocalAppLanguage.current)
+            peerLookupError = appText(appText("Call details couldn't load.", activeAppLanguage), activeAppLanguage) + " " + localizedExceptionError(error, activeAppLanguage)
         }
     }
 
@@ -3086,7 +3086,7 @@ private fun ConversationDetail(
             Text(peerLookupError!!, color = LocalOwlPalette.current.danger, fontSize = 11.sp,
                 modifier = Modifier.fillMaxWidth().background(LocalOwlPalette.current.surface).padding(horizontal = 16.dp, vertical = 6.dp))
         } else if (isGroup) {
-            Text(appText(appText("Voice and video calls are unavailable in group conversations.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp,
+            Text(appText(appText("Voice and video calls are unavailable in group conversations.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp,
                 modifier = Modifier.fillMaxWidth().background(LocalOwlPalette.current.surface).padding(horizontal = 16.dp, vertical = 6.dp))
         }
         Surface(color = LocalOwlPalette.current.surface, shadowElevation = 1.dp) {
@@ -3095,7 +3095,7 @@ private fun ConversationDetail(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = appText(appText("Back", LocalAppLanguage.current), LocalAppLanguage.current), tint = LocalOwlPalette.current.ink)
+                    Icon(Icons.Filled.ArrowBack, contentDescription = appText(appText("Back", activeAppLanguage), activeAppLanguage), tint = LocalOwlPalette.current.ink)
                 }
                 Box(Modifier.size(38.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
                     Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
@@ -3103,7 +3103,7 @@ private fun ConversationDetail(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
-                    Text(appText(appText("HangOwler conversation", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    Text(appText(appText("HangOwler conversation", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
                 if (!isGroup) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -3117,7 +3117,7 @@ private fun ConversationDetail(
                             border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Call, contentDescription = appText(appText("Audio call", LocalAppLanguage.current), LocalAppLanguage.current), modifier = Modifier.size(19.dp))
+                                Icon(Icons.Filled.Call, contentDescription = appText(appText("Audio call", activeAppLanguage), activeAppLanguage), modifier = Modifier.size(19.dp))
                             }
                         }
                         Surface(
@@ -3129,59 +3129,59 @@ private fun ConversationDetail(
                             shape = CircleShape
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.VideoCall, contentDescription = appText(appText("Video call", LocalAppLanguage.current), LocalAppLanguage.current), modifier = Modifier.size(21.dp))
+                                Icon(Icons.Filled.VideoCall, contentDescription = appText(appText("Video call", activeAppLanguage), activeAppLanguage), modifier = Modifier.size(21.dp))
                             }
                         }
                     }
                 }
                 Box {
                     IconButton(onClick = { conversationMenuExpanded = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = appText(appText("Conversation options", LocalAppLanguage.current), LocalAppLanguage.current), tint = LocalOwlPalette.current.ink)
+                        Icon(Icons.Filled.MoreVert, contentDescription = appText(appText("Conversation options", activeAppLanguage), activeAppLanguage), tint = LocalOwlPalette.current.ink)
                     }
                     DropdownMenu(
                         expanded = conversationMenuExpanded,
                         onDismissRequest = { conversationMenuExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text(appText(appText("Refresh messages", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                            text = { Text(appText(appText("Refresh messages", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 loadMessages()
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text(appText(appText("Mark as read", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                            text = { Text(appText(appText("Mark as read", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 scope.launch {
                                     val marked = api.markConversationRead(conversationId)
-                                    if (!marked.isSuccess) sendError = localizedApiError(marked, LocalAppLanguage.current).ifBlank { appText(appText("Mark as read failed. Try again.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                                    if (!marked.isSuccess) sendError = localizedApiError(marked, activeAppLanguage).ifBlank { appText(appText("Mark as read failed. Try again.", activeAppLanguage), activeAppLanguage) }
                                 }
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text(appText(appText("Clear read status", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                            text = { Text(appText(appText("Clear read status", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 scope.launch {
                                     val cleared = api.clearConversationRead(conversationId)
-                                    if (!cleared.isSuccess) sendError = localizedApiError(cleared, LocalAppLanguage.current).ifBlank { appText(appText("Clear read status failed. Try again.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                                    if (!cleared.isSuccess) sendError = localizedApiError(cleared, activeAppLanguage).ifBlank { appText(appText("Clear read status failed. Try again.", activeAppLanguage), activeAppLanguage) }
                                 }
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text(appText(appText("Mute for 8 hours", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                            text = { Text(appText(appText("Mute for 8 hours", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 scope.launch {
                                     val until = java.time.Instant.now().plusSeconds(8 * 60 * 60L).toString()
                                     val changed = api.updateConversationPreferences(conversationId, mutedUntil = until)
-                                    if (!changed.isSuccess) sendError = localizedApiError(changed, LocalAppLanguage.current)
+                                    if (!changed.isSuccess) sendError = localizedApiError(changed, activeAppLanguage)
                                 }
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text(appText(appText("Polls and quizzes", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                            text = { Text(appText(appText("Polls and quizzes", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 scope.launch {
@@ -3189,12 +3189,12 @@ private fun ConversationDetail(
                                     if (loaded.isSuccess) {
                                         pollRows = loaded.json?.optJSONArray("polls") ?: org.json.JSONArray()
                                         showPollDialog = true
-                                    } else sendError = localizedApiError(loaded, LocalAppLanguage.current)
+                                    } else sendError = localizedApiError(loaded, activeAppLanguage)
                                 }
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text(appText(appText("Scheduled messages", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                            text = { Text(appText(appText("Scheduled messages", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 scope.launch {
@@ -3202,12 +3202,12 @@ private fun ConversationDetail(
                                     if (pending.isSuccess) {
                                         scheduledRows = pending.json?.optJSONArray("scheduledMessages") ?: org.json.JSONArray()
                                         showScheduledList = true
-                                    } else sendError = localizedApiError(pending, LocalAppLanguage.current)
+                                    } else sendError = localizedApiError(pending, activeAppLanguage)
                                 }
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text(appText(appText("Disappearing messages", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                            text = { Text(appText(appText("Disappearing messages", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 showDisappearingDialog = true
@@ -3215,7 +3215,7 @@ private fun ConversationDetail(
                         )
                         if (isGroup) {
                             DropdownMenuItem(
-                                text = { Text(appText(appText("Group members", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                                text = { Text(appText(appText("Group members", activeAppLanguage), activeAppLanguage)) },
                                 onClick = {
                                     conversationMenuExpanded = false
                                     scope.launch {
@@ -3225,7 +3225,7 @@ private fun ConversationDetail(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text(appText(appText("Report group", LocalAppLanguage.current), LocalAppLanguage.current), color = MaterialTheme.colorScheme.error) },
+                                text = { Text(appText(appText("Report group", activeAppLanguage), activeAppLanguage), color = MaterialTheme.colorScheme.error) },
                                 onClick = {
                                     conversationMenuExpanded = false
                                     groupReportReason = ""
@@ -3234,7 +3234,7 @@ private fun ConversationDetail(
                             )
                         }
                         DropdownMenuItem(
-                            text = { Text(appText(appText("Location sharing", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                            text = { Text(appText(appText("Location sharing", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
                                 showLocationDialog = true
@@ -3263,12 +3263,12 @@ private fun ConversationDetail(
                 CircularProgressIndicator(color = LocalOwlPalette.current.primary)
             }
             result?.isSuccess != true -> Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(appText(appText("Messages couldn't load", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold)
-                Text(localizedApiError(result, LocalAppLanguage.current) ?: appText(appText("Try again", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
-                TextButton(onClick = loadMessages) { Text(appText(appText("Retry", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                Text(appText(appText("Messages couldn't load", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold)
+                Text(localizedApiError(result, activeAppLanguage) ?: appText(appText("Try again", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                TextButton(onClick = loadMessages) { Text(appText(appText("Retry", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
             }
             messages == null || messages.length() == 0 -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(appText(appText("Say hello and start the conversation", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                Text(appText(appText("Say hello and start the conversation", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
             }
             else -> {
                 Column(Modifier.weight(1f).fillMaxWidth()) {
@@ -3277,28 +3277,28 @@ private fun ConversationDetail(
                         onValueChange = { messageSearch = it },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
                         singleLine = true,
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText(appText("Search messages", LocalAppLanguage.current), LocalAppLanguage.current), tint = LocalOwlPalette.current.muted) },
-                        placeholder = { Text(appText(appText("Search messages", LocalAppLanguage.current), LocalAppLanguage.current), fontSize = 12.sp) },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText(appText("Search messages", activeAppLanguage), activeAppLanguage), tint = LocalOwlPalette.current.muted) },
+                        placeholder = { Text(appText(appText("Search messages", activeAppLanguage), activeAppLanguage), fontSize = 12.sp) },
                         shape = RoundedCornerShape(16.dp)
                     )
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = !showPinnedOnly,
                             onClick = { showPinnedOnly = false },
-                            label = { Text(appText(appText("All messages", LocalAppLanguage.current), LocalAppLanguage.current), fontSize = 11.sp) },
+                            label = { Text(appText(appText("All messages", activeAppLanguage), activeAppLanguage), fontSize = 11.sp) },
                             shape = CircleShape
                         )
                         FilterChip(
                             selected = showPinnedOnly,
                             onClick = { showPinnedOnly = true },
-                            label = { Text(appText(appText("Pinned", LocalAppLanguage.current), LocalAppLanguage.current), fontSize = 11.sp) },
+                            label = { Text(appText(appText("Pinned", activeAppLanguage), activeAppLanguage), fontSize = 11.sp) },
                             shape = CircleShape
                         )
                     }
                     if (visibleMessages.isEmpty()) {
                         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                             Text(
-                                appText(if (showPinnedOnly) "No pinned messages" else "No messages match your search", LocalAppLanguage.current),
+                                appText(if (showPinnedOnly) "No pinned messages" else "No messages match your search", activeAppLanguage),
                                 color = LocalOwlPalette.current.muted,
                                 fontSize = 13.sp
                             )
@@ -3327,7 +3327,7 @@ private fun ConversationDetail(
                                 ) {
                                     Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
                                         if (message.optString("reply_to_text").isNotBlank()) {
-                                            Text(appText(appText("Replying to: ", LocalAppLanguage.current), LocalAppLanguage.current) + message.optString("reply_to_text").take(90),
+                                            Text(appText(appText("Replying to: ", activeAppLanguage), activeAppLanguage) + message.optString("reply_to_text").take(90),
                                                 color = LocalOwlPalette.current.primary, fontSize = 10.sp, maxLines = 1)
                                         }
                                         val audioData = message.optString("attachment_data_url")
@@ -3362,17 +3362,17 @@ private fun ConversationDetail(
                                                                 playingVoiceId = messageId
                                                             } catch (cause: Exception) {
                                                                 playingVoiceId = null
-                                                                sendError = appText(appText("Could not play this voice message.", LocalAppLanguage.current), LocalAppLanguage.current)
+                                                                sendError = appText(appText("Could not play this voice message.", activeAppLanguage), activeAppLanguage)
                                                             }
                                                         }
                                                     }
                                                 }) {
                                                     Icon(if (playingVoiceId == message.optString("id")) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                                        contentDescription = appText(appText("Play voice message", LocalAppLanguage.current), LocalAppLanguage.current),
+                                                        contentDescription = appText(appText("Play voice message", activeAppLanguage), activeAppLanguage),
                                                         tint = LocalOwlPalette.current.primary)
                                                 }
                                                 Column {
-                                                    Text(appText(appText("Voice message", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                                    Text(appText(appText("Voice message", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                                     Text(message.optString("attachment_name"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                                                 }
                                             }
@@ -3414,12 +3414,12 @@ private fun ConversationDetail(
                                                             sendError = "Could not open this attachment. Install a compatible app and try again."
                                                         }
                                                     }
-                                                }) { Text(appText("Open", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
+                                                }) { Text(appText("Open", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
                                                 TextButton(onClick = {
                                                     val suggestedName = message.optString("attachment_name").substringAfterLast("/").take(100).ifBlank { "attachment" }
                                                     pendingAttachmentSave = suggestedName to audioData
                                                     attachmentSaveLauncher.launch(suggestedName)
-                                                }) { Text(appText("Save", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
+                                                }) { Text(appText("Save", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
                                             }
                                         } else if (message.optString("attachment_id").isNotBlank()) {
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -3444,18 +3444,18 @@ private fun ConversationDetail(
                                                             } catch (cause: Exception) {
                                                                 sendError = "Downloaded, but no compatible app could open this file."
                                                             }
-                                                        } else sendError = localizedApiError(downloaded, LocalAppLanguage.current)
+                                                        } else sendError = localizedApiError(downloaded, activeAppLanguage)
                                                     }
-                                                }) { Text(appText("Download", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
+                                                }) { Text(appText("Download", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp) }
                                             }
                                         } else {
                                             Text(bubbleText, color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
                                         }
                                         if (message.optString("edited_at").isNotBlank()) {
-                                            Text(appText(appText("Edited", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                                            Text(appText(appText("Edited", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
                                         }
                                         if (message.optString("pinned_at").isNotBlank()) {
-                                            Text(appText(appText("Pinned", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                                            Text(appText(appText("Pinned", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
                                         }
                                     }
                                 }
@@ -3480,7 +3480,7 @@ private fun ConversationDetail(
                                                         scope.launch {
                                                             val changed = api.reactToMessage(conversationId, message.optString("id"), emoji)
                                                             if (changed.isSuccess) loadMessages()
-                                                            else sendError = localizedApiError(changed, LocalAppLanguage.current)
+                                                            else sendError = localizedApiError(changed, activeAppLanguage)
                                                         }
                                                     }
                                                 ) {
@@ -3495,16 +3495,16 @@ private fun ConversationDetail(
                                     onDismissRequest = { messageMenuExpanded = false; selectedMessage = null }
                                 ) {
                                     DropdownMenuItem(
-                                        text = { Text(appText(appText("Copy text", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                                        text = { Text(appText(appText("Copy text", activeAppLanguage), activeAppLanguage)) },
                                         onClick = {
                                             val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(appText("HangOwler message", LocalAppLanguage.current), bubbleText))
+                                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(appText("HangOwler message", activeAppLanguage), bubbleText))
                                             messageMenuExpanded = false
                                             selectedMessage = null
                                         }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text(appText(appText("Forward", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                                        text = { Text(appText(appText("Forward", activeAppLanguage), activeAppLanguage)) },
                                         onClick = {
                                             messageMenuExpanded = false
                                             forwardError = null
@@ -3514,25 +3514,25 @@ private fun ConversationDetail(
                                                     forwardTargets = targets.json?.optJSONArray("conversations") ?: org.json.JSONArray()
                                                     showForwardDialog = true
                                                 } else {
-                                                    sendError = localizedApiError(targets, LocalAppLanguage.current)
+                                                    sendError = localizedApiError(targets, activeAppLanguage)
                                                 }
                                             }
                                         }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text(appText(appText("Share message", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                                        text = { Text(appText(appText("Share message", activeAppLanguage), activeAppLanguage)) },
                                         onClick = {
                                             val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                                                 type = "text/plain"
                                                 putExtra(android.content.Intent.EXTRA_TEXT, bubbleText)
                                             }
-                                            context.startActivity(android.content.Intent.createChooser(shareIntent, appText(appText("Share message", LocalAppLanguage.current), LocalAppLanguage.current)))
+                                            context.startActivity(android.content.Intent.createChooser(shareIntent, appText(appText("Share message", activeAppLanguage), activeAppLanguage)))
                                             messageMenuExpanded = false
                                             selectedMessage = null
                                         }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text(appText(appText("Reply", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                                        text = { Text(appText(appText("Reply", activeAppLanguage), activeAppLanguage)) },
                                         onClick = {
                                             replyToMessageId = message.optString("id")
                                             replyToText = bubbleText.take(100)
@@ -3548,26 +3548,26 @@ private fun ConversationDetail(
                                                 scope.launch {
                                                     val changed = api.reactToMessage(conversationId, message.optString("id"), emoji)
                                                     if (changed.isSuccess) loadMessages()
-                                                    else sendError = localizedApiError(changed, LocalAppLanguage.current).ifBlank { appText(appText("Message action failed. Try again.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                                                    else sendError = localizedApiError(changed, activeAppLanguage).ifBlank { appText(appText("Message action failed. Try again.", activeAppLanguage), activeAppLanguage) }
                                                 }
                                                 selectedMessage = null
                                             }
                                         )
                                     }
                                     DropdownMenuItem(
-                                        text = { Text(if (message.optString("pinned_at").isBlank()) appText(appText("Pin message", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Unpin message", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                                        text = { Text(if (message.optString("pinned_at").isBlank()) appText(appText("Pin message", activeAppLanguage), activeAppLanguage) else appText(appText("Unpin message", activeAppLanguage), activeAppLanguage)) },
                                         onClick = {
                                             messageMenuExpanded = false
                                             scope.launch {
                                                 val changed = api.pinMessage(conversationId, message.optString("id"), message.optString("pinned_at").isBlank())
-                                                if (changed.isSuccess) loadMessages() else sendError = localizedApiError(changed, LocalAppLanguage.current)
+                                                if (changed.isSuccess) loadMessages() else sendError = localizedApiError(changed, activeAppLanguage)
                                             }
                                             selectedMessage = null
                                         }
                                     )
                                     if (mine) {
                                         DropdownMenuItem(
-                                            text = { Text(appText(appText("Edit message", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                                            text = { Text(appText(appText("Edit message", activeAppLanguage), activeAppLanguage)) },
                                             onClick = {
                                                 editText = message.optString("text")
                                                 editingMessageId = message.optString("id")
@@ -3577,12 +3577,12 @@ private fun ConversationDetail(
                                             }
                                         )
                                         DropdownMenuItem(
-                                            text = { Text(appText(appText("Delete message", LocalAppLanguage.current), LocalAppLanguage.current), color = MaterialTheme.colorScheme.error) },
+                                            text = { Text(appText(appText("Delete message", activeAppLanguage), activeAppLanguage), color = MaterialTheme.colorScheme.error) },
                                             onClick = {
                                                 messageMenuExpanded = false
                                                 scope.launch {
                                                     val changed = api.deleteMessage(conversationId, message.optString("id"))
-                                                    if (changed.isSuccess) loadMessages() else sendError = localizedApiError(changed, LocalAppLanguage.current)
+                                                    if (changed.isSuccess) loadMessages() else sendError = localizedApiError(changed, activeAppLanguage)
                                                 }
                                                 selectedMessage = null
                                             }
@@ -3605,11 +3605,11 @@ private fun ConversationDetail(
                 if (replyToMessageId != null) {
                     Row(Modifier.fillMaxWidth().padding(start = 6.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(appText(appText("Replying to", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(appText(appText("Replying to", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             Text(replyToText.orEmpty(), color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
                         }
                         TextButton(onClick = { replyToMessageId = null; replyToText = null }) {
-                            Text(appText(appText("Cancel", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                            Text(appText(appText("Cancel", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
                         }
                     }
                 }
@@ -3617,7 +3617,7 @@ private fun ConversationDetail(
                     Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(LocalOwlPalette.current.danger))
                         Spacer(Modifier.width(8.dp))
-                        Text(appText(appText("Recording voice message… Tap the microphone to finish.", LocalAppLanguage.current), LocalAppLanguage.current),
+                        Text(appText(appText("Recording voice message… Tap the microphone to finish.", activeAppLanguage), activeAppLanguage),
                             color = LocalOwlPalette.current.danger, fontSize = 11.sp)
                     }
                 }
@@ -3639,12 +3639,12 @@ private fun ConversationDetail(
                                 .remove("attachment_upload_name_$conversationId")
                                 .apply()
                         }) {
-                            Text(appText(appText("Remove", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                            Text(appText(appText("Remove", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
                         }
                     }
                     if (sending && attachmentUri != null) {
                         Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
-                            Text("${appText("Uploading", LocalAppLanguage.current)} ${(attachmentProgress * 100).toInt()}%", color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                            Text("${appText("Uploading", activeAppLanguage)} ${(attachmentProgress * 100).toInt()}%", color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                             Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(LocalOwlPalette.current.line)) {
                                 Box(Modifier.fillMaxWidth(attachmentProgress.coerceIn(0f, 1f)).fillMaxHeight().background(LocalOwlPalette.current.primary))
                             }
@@ -3653,14 +3653,14 @@ private fun ConversationDetail(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { attachmentPicker.launch(arrayOf("*/*")) }, enabled = !sending) {
-                        Icon(Icons.Filled.AttachFile, contentDescription = appText(appText("Attach file", LocalAppLanguage.current), LocalAppLanguage.current), tint = LocalOwlPalette.current.primary)
+                        Icon(Icons.Filled.AttachFile, contentDescription = appText(appText("Attach file", activeAppLanguage), activeAppLanguage), tint = LocalOwlPalette.current.primary)
                     }
                     IconButton(onClick = {
                         if (recordingVoice) stopVoiceRecording()
                         else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startVoiceRecording()
                         else voicePermissions.launch(Manifest.permission.RECORD_AUDIO)
                     }, enabled = !sending && attachmentDataUrl == null && attachmentUri == null) {
-                        Icon(Icons.Filled.Mic, contentDescription = appText(if (recordingVoice) "Stop recording" else "Record voice message", LocalAppLanguage.current),
+                        Icon(Icons.Filled.Mic, contentDescription = appText(if (recordingVoice) "Stop recording" else "Record voice message", activeAppLanguage),
                             tint = if (recordingVoice) LocalOwlPalette.current.danger else LocalOwlPalette.current.primary)
                     }
                     OutlinedTextField(
@@ -3671,7 +3671,7 @@ private fun ConversationDetail(
                             sendError = null
                         },
                         modifier = Modifier.weight(1f),
-                        placeholder = { Text(appText(appText("Write a message…", LocalAppLanguage.current), LocalAppLanguage.current), fontSize = 13.sp) },
+                        placeholder = { Text(appText(appText("Write a message…", activeAppLanguage), activeAppLanguage), fontSize = 13.sp) },
                         shape = RoundedCornerShape(22.dp),
                         maxLines = 4,
                         colors = OutlinedTextFieldDefaults.colors(
@@ -3686,12 +3686,12 @@ private fun ConversationDetail(
                                 .format(java.util.Date(System.currentTimeMillis() + 5 * 60 * 1000))
                             showScheduleDialog = true
                         }, enabled = !sending) {
-                            Text(appText(appText("Schedule", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                            Text(appText(appText("Schedule", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
                         }
                     }
                     Box {
                         IconButton(onClick = { emojiMenuExpanded = true }) {
-                            Icon(Icons.Filled.EmojiEmotions, contentDescription = appText(appText("Insert emoji", LocalAppLanguage.current), LocalAppLanguage.current), tint = LocalOwlPalette.current.primary)
+                            Icon(Icons.Filled.EmojiEmotions, contentDescription = appText(appText("Insert emoji", activeAppLanguage), activeAppLanguage), tint = LocalOwlPalette.current.primary)
                         }
                         DropdownMenu(
                             expanded = emojiMenuExpanded,
@@ -3750,7 +3750,7 @@ private fun ConversationDetail(
                                             .remove("attachment_upload_name_$conversationId")
                                             .apply()
                                     }
-                                    sendError = localizedApiError(sent, LocalAppLanguage.current).ifBlank { appText(appText("Message action failed. Try again.", LocalAppLanguage.current), LocalAppLanguage.current) }
+                                    sendError = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Message action failed. Try again.", activeAppLanguage), activeAppLanguage) }
                                 }
                                 sending = false
                             }
@@ -3762,7 +3762,7 @@ private fun ConversationDetail(
                         if (sending) CircularProgressIndicator(Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
                         else Icon(
                             Icons.Filled.Send,
-                            contentDescription = appText(appText("Send message", LocalAppLanguage.current), LocalAppLanguage.current),
+                            contentDescription = appText(appText("Send message", activeAppLanguage), activeAppLanguage),
                             tint = if (draft.isNotBlank() || attachmentDataUrl != null || attachmentUri != null) Color.White else LocalOwlPalette.current.muted
                         )
                     }
@@ -3773,29 +3773,29 @@ private fun ConversationDetail(
     if (showLocationDialog) {
         AlertDialog(
             onDismissRequest = { if (!locationBusy) showLocationDialog = false },
-            title = { Text(appText(appText("Location sharing", LocalAppLanguage.current), LocalAppLanguage.current)) },
+            title = { Text(appText(appText("Location sharing", activeAppLanguage), activeAppLanguage)) },
             text = {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(appText(appText("Your location is never shared until you request access, a recipient approves, and you choose to share. You can stop sharing at any time.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text(appText(appText("Your location is never shared until you request access, a recipient approves, and you choose to share. You can stop sharing at any time.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp, lineHeight = 18.sp)
                     OutlinedButton(
                         onClick = {
                             locationBusy = true
                             scope.launch {
                                 val requested = api.requestLocationConsent(conversationId)
-                                locationMessage = if (requested.isSuccess) appText(appText("Request sent. Wait for at least one recipient to approve before sharing.", LocalAppLanguage.current), LocalAppLanguage.current) else localizedApiError(requested, LocalAppLanguage.current)
+                                locationMessage = if (requested.isSuccess) appText(appText("Request sent. Wait for at least one recipient to approve before sharing.", activeAppLanguage), activeAppLanguage) else localizedApiError(requested, activeAppLanguage)
                                 refreshLocations()
                             }
                         },
                         enabled = !locationBusy,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(appText(appText("Request permission from this chat", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
-                    Text(appText(appText("Requests waiting for your decision", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    ) { Text(appText(appText("Request permission from this chat", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
+                    Text(appText(appText("Requests waiting for your decision", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     val requests = locationRequests
                     if (requests == null || requests.length() == 0) {
-                        Text(appText(appText("No pending requests.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                        Text(appText(appText("No pending requests.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     } else {
                         for (index in 0 until requests.length()) {
                             val request = requests.optJSONObject(index) ?: continue
@@ -3809,30 +3809,30 @@ private fun ConversationDetail(
                                             onClick = {
                                                 scope.launch {
                                                     val decided = api.decideLocationRequest(conversationId, ownerId, false)
-                                                    locationMessage = if (decided.isSuccess) appText(appText("Request declined.", LocalAppLanguage.current), LocalAppLanguage.current) else localizedApiError(decided, LocalAppLanguage.current)
+                                                    locationMessage = if (decided.isSuccess) appText(appText("Request declined.", activeAppLanguage), activeAppLanguage) else localizedApiError(decided, activeAppLanguage)
                                                     refreshLocations()
                                                 }
                                             },
                                             enabled = !locationBusy,
                                             modifier = Modifier.weight(1f)
-                                        ) { Text(appText(appText("Decline", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted) }
+                                        ) { Text(appText(appText("Decline", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted) }
                                         Button(
                                             onClick = {
                                                 scope.launch {
                                                     val decided = api.decideLocationRequest(conversationId, ownerId, true)
-                                                    locationMessage = if (decided.isSuccess) appText(appText("Approved. Their location will appear here if they choose to share.", LocalAppLanguage.current), LocalAppLanguage.current) else localizedApiError(decided, LocalAppLanguage.current)
+                                                    locationMessage = if (decided.isSuccess) appText(appText("Approved. Their location will appear here if they choose to share.", activeAppLanguage), activeAppLanguage) else localizedApiError(decided, activeAppLanguage)
                                                     refreshLocations()
                                                 }
                                             },
                                             enabled = !locationBusy,
                                             modifier = Modifier.weight(1f)
-                                        ) { Text(appText(appText("Approve", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                                        ) { Text(appText(appText("Approve", activeAppLanguage), activeAppLanguage)) }
                                     }
                                 }
                             }
                         }
                     }
-                    Text(appText(appText("Your sharing", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(appText(appText("Your sharing", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Button(
                         onClick = {
                             locationPermissions.launch(arrayOf(
@@ -3842,7 +3842,7 @@ private fun ConversationDetail(
                         },
                         enabled = !locationBusy,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (locationBusy) appText(appText("Please wait…", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Share my current location", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                    ) { Text(if (locationBusy) appText(appText("Please wait…", activeAppLanguage), activeAppLanguage) else appText(appText("Share my current location", activeAppLanguage), activeAppLanguage)) }
                     if (myLocationExpiresAt > System.currentTimeMillis()) {
                         OutlinedButton(
                             onClick = {
@@ -3854,52 +3854,52 @@ private fun ConversationDetail(
                                         context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
                                             .edit().remove(conversationId).apply()
                                     }
-                                    locationMessage = if (stopped.isSuccess) appText(appText("Location sharing stopped.", LocalAppLanguage.current), LocalAppLanguage.current) else localizedApiError(stopped, LocalAppLanguage.current)
+                                    locationMessage = if (stopped.isSuccess) appText(appText("Location sharing stopped.", activeAppLanguage), activeAppLanguage) else localizedApiError(stopped, activeAppLanguage)
                                     refreshLocations()
                                 }
                             },
                             enabled = !locationBusy,
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text(appText(appText("Stop sharing my location", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                        ) { Text(appText(appText("Stop sharing my location", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                     }
-                    Text(appText(appText("Locations shared with you", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(appText(appText("Locations shared with you", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     val locations = sharedLocations
                     if (locations == null || locations.length() == 0) {
-                        Text(appText(appText("No active shared locations.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                        Text(appText(appText("No active shared locations.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     } else {
                         for (index in 0 until locations.length()) {
                             val shared = locations.optJSONObject(index) ?: continue
                             val name = shared.optString("display_name").ifBlank { shared.optString("public_username", "HangOwler user") }
                             Text(name + " is sharing a location with you.", color = LocalOwlPalette.current.ink, fontSize = 12.sp)
-                            Text(appText(appText("Coordinates: ", LocalAppLanguage.current), LocalAppLanguage.current) + shared.optDouble("latitude") + ", " + shared.optDouble("longitude"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                            Text(appText(appText("Coordinates: ", activeAppLanguage), activeAppLanguage) + shared.optDouble("latitude") + ", " + shared.optDouble("longitude"), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                         }
                     }
-                    locationMessage?.let { status -> Text(status, color = if (status in listOf(appText(appText("Your location is shared for up to 60 minutes.", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Approved. Their location will appear here if they choose to share.", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Location sharing stopped.", LocalAppLanguage.current), LocalAppLanguage.current))) OwlGreen else LocalOwlPalette.current.danger, fontSize = 11.sp) }
+                    locationMessage?.let { status -> Text(status, color = if (status in listOf(appText(appText("Your location is shared for up to 60 minutes.", activeAppLanguage), activeAppLanguage), appText(appText("Approved. Their location will appear here if they choose to share.", activeAppLanguage), activeAppLanguage), appText(appText("Location sharing stopped.", activeAppLanguage), activeAppLanguage))) OwlGreen else LocalOwlPalette.current.danger, fontSize = 11.sp) }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { refreshLocations() }, enabled = !locationBusy) { Text(appText(appText("Refresh", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                TextButton(onClick = { refreshLocations() }, enabled = !locationBusy) { Text(appText(appText("Refresh", activeAppLanguage), activeAppLanguage)) }
             },
             dismissButton = {
-                TextButton(onClick = { showLocationDialog = false }, enabled = !locationBusy) { Text(appText(appText("Close", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                TextButton(onClick = { showLocationDialog = false }, enabled = !locationBusy) { Text(appText(appText("Close", activeAppLanguage), activeAppLanguage)) }
             }
         )
     }
     if (showDisappearingDialog) {
         AlertDialog(
             onDismissRequest = { showDisappearingDialog = false },
-            title = { Text(appText(appText("Disappearing messages", LocalAppLanguage.current), LocalAppLanguage.current)) },
+            title = { Text(appText(appText("Disappearing messages", activeAppLanguage), activeAppLanguage)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(appText(appText("Choose how long new messages remain in this conversation.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                    Text(appText(appText("Choose how long new messages remain in this conversation.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                     listOf(0 to "Off", 3600 to "1 hour", 86400 to "1 day", 604800 to "7 days").forEach { (seconds, label) ->
                         OutlinedButton(
                             onClick = {
                                 showDisappearingDialog = false
                                 scope.launch {
                                     val changed = api.setDisappearingMessages(conversationId, seconds)
-                                    if (!changed.isSuccess) sendError = localizedApiError(changed, LocalAppLanguage.current).ifBlank { appText(appText("Message action failed. Try again.", LocalAppLanguage.current), LocalAppLanguage.current) }
-                                    else sendError = appText(appText("Disappearing messages updated:", LocalAppLanguage.current), LocalAppLanguage.current) + " " + appText(label, LocalAppLanguage.current)
+                                    if (!changed.isSuccess) sendError = localizedApiError(changed, activeAppLanguage).ifBlank { appText(appText("Message action failed. Try again.", activeAppLanguage), activeAppLanguage) }
+                                    else sendError = appText(appText("Disappearing messages updated:", activeAppLanguage), activeAppLanguage) + " " + appText(label, activeAppLanguage)
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -3909,7 +3909,7 @@ private fun ConversationDetail(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showDisappearingDialog = false }) { Text(appText(appText("Close", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                TextButton(onClick = { showDisappearingDialog = false }) { Text(appText(appText("Close", activeAppLanguage), activeAppLanguage)) }
             }
         )
     }
@@ -3918,7 +3918,7 @@ private fun ConversationDetail(
         val canInvite = groupMembersResult?.json?.optBoolean("canInvite") == true
         AlertDialog(
             onDismissRequest = { showGroupMembers = false },
-            title = { Text(appText(appText("Group members", LocalAppLanguage.current), LocalAppLanguage.current)) },
+            title = { Text(appText(appText("Group members", activeAppLanguage), activeAppLanguage)) },
             text = {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
@@ -3926,9 +3926,9 @@ private fun ConversationDetail(
                 ) {
                     when {
                         groupMembersResult == null -> CircularProgressIndicator(color = LocalOwlPalette.current.primary)
-                        groupMembersResult?.isSuccess != true -> Text(localizedApiError(groupMembersResult, LocalAppLanguage.current) ?: appText(appText("Members could not load.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        groupMembersResult?.isSuccess != true -> Text(localizedApiError(groupMembersResult, activeAppLanguage) ?: appText(appText("Members could not load.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
                         else -> {
-                            Text("${members?.length() ?: 0} / 250 " + appText(appText("participants", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                            Text("${members?.length() ?: 0} / 250 " + appText(appText("participants", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                             for (index in 0 until (members?.length() ?: 0)) {
                                 val member = members?.optJSONObject(index) ?: continue
                                 val name = member.optString("displayName").ifBlank { member.optString("username", "HangOwler user") }
@@ -3950,15 +3950,15 @@ private fun ConversationDetail(
                                     onValueChange = { groupInviteUsername = it.trim().removePrefix("@").take(24) },
                                     modifier = Modifier.fillMaxWidth(),
                                     singleLine = true,
-                                    label = { Text(appText(appText("Invite username", LocalAppLanguage.current), LocalAppLanguage.current)) },
-                                    supportingText = { Text("${groupInviteUsername.length}/24 · " + appText(appText("3–24 letters, numbers or underscores", LocalAppLanguage.current), LocalAppLanguage.current)) },
-                                    leadingIcon = { Text(appText(appText("@", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) },
+                                    label = { Text(appText(appText("Invite username", activeAppLanguage), activeAppLanguage)) },
+                                    supportingText = { Text("${groupInviteUsername.length}/24 · " + appText(appText("3–24 letters, numbers or underscores", activeAppLanguage), activeAppLanguage)) },
+                                    leadingIcon = { Text(appText(appText("@", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) },
                                     enabled = !invitingGroupMember
                                 )
                                 if (invitingGroupMember) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         CircularProgressIndicator(Modifier.size(16.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
-                                        Text(appText(appText("Sending invitation…", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                                        Text(appText(appText("Sending invitation…", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                                     }
                                 }
                             }
@@ -3978,33 +3978,33 @@ private fun ConversationDetail(
                                     if (invited.isSuccess) {
                                         groupInviteUsername = ""
                                         groupMembersResult = api.groupMembers(conversationId)
-                                        if (!groupMembersResult!!.isSuccess) sendError = localizedApiError(groupMembersResult, LocalAppLanguage.current)
-                                    } else sendError = localizedApiError(invited, LocalAppLanguage.current)
+                                        if (!groupMembersResult!!.isSuccess) sendError = localizedApiError(groupMembersResult, activeAppLanguage)
+                                    } else sendError = localizedApiError(invited, activeAppLanguage)
                                 } finally {
                                     invitingGroupMember = false
                                 }
                             }
                         }
-                    ) { Text(appText(appText("Invite", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    ) { Text(appText(appText("Invite", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                 }
             },
-            dismissButton = { TextButton(onClick = { showGroupMembers = false }) { Text(appText(appText("Close", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted) } }
+            dismissButton = { TextButton(onClick = { showGroupMembers = false }) { Text(appText(appText("Close", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted) } }
         )
     }
     if (showGroupReport) {
         AlertDialog(
             onDismissRequest = { showGroupReport = false },
-            title = { Text(appText(appText("Report group", LocalAppLanguage.current), LocalAppLanguage.current)) },
+            title = { Text(appText(appText("Report group", activeAppLanguage), activeAppLanguage)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(appText(appText("Tell us why this group should be reviewed.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    Text(appText(appText("Tell us why this group should be reviewed.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     OutlinedTextField(
                         value = groupReportReason,
                         onValueChange = { groupReportReason = it.take(1000) },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3,
                         maxLines = 5,
-                        label = { Text(appText(appText("Reason", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                        label = { Text(appText(appText("Reason", activeAppLanguage), activeAppLanguage)) }
                     )
                 }
             },
@@ -4016,25 +4016,25 @@ private fun ConversationDetail(
                             val reported = api.reportGroup(conversationId, groupReportReason.trim())
                             if (reported.isSuccess) {
                                 showGroupReport = false
-                                sendError = appText(appText("Group report submitted.", LocalAppLanguage.current), LocalAppLanguage.current)
-                            } else sendError = localizedApiError(reported, LocalAppLanguage.current)
+                                sendError = appText(appText("Group report submitted.", activeAppLanguage), activeAppLanguage)
+                            } else sendError = localizedApiError(reported, activeAppLanguage)
                         }
                     }
-                ) { Text(appText(appText("Submit report", LocalAppLanguage.current), LocalAppLanguage.current), color = MaterialTheme.colorScheme.error) }
+                ) { Text(appText(appText("Submit report", activeAppLanguage), activeAppLanguage), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { showGroupReport = false }) { Text(appText(appText("Cancel", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted) } }
+            dismissButton = { TextButton(onClick = { showGroupReport = false }) { Text(appText(appText("Cancel", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted) } }
         )
     }
     if (showScheduledList) {
         val rows = scheduledRows
         AlertDialog(
             onDismissRequest = { showScheduledList = false },
-            title = { Text(appText(appText("Scheduled messages", LocalAppLanguage.current), LocalAppLanguage.current)) },
+            title = { Text(appText(appText("Scheduled messages", activeAppLanguage), activeAppLanguage)) },
             text = {
                 Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (rows == null || rows.length() == 0) {
-                        Text(appText(appText("No scheduled messages", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted)
+                        Text(appText(appText("No scheduled messages", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted)
                     } else {
                         for (index in 0 until rows.length()) {
                             val item = rows.optJSONObject(index) ?: continue
@@ -4047,28 +4047,28 @@ private fun ConversationDetail(
                                         if (cancelled.isSuccess) {
                                             val refreshed = api.scheduledMessages(conversationId)
                                             scheduledRows = refreshed.json?.optJSONArray("scheduledMessages") ?: org.json.JSONArray()
-                                        } else sendError = localizedApiError(cancelled, LocalAppLanguage.current)
+                                        } else sendError = localizedApiError(cancelled, activeAppLanguage)
                                     }
-                                }) { Text(appText(appText("Cancel scheduled message", LocalAppLanguage.current), LocalAppLanguage.current), color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
+                                }) { Text(appText(appText("Cancel scheduled message", activeAppLanguage), activeAppLanguage), color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
                             }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showScheduledList = false }) { Text(appText(appText("Close", LocalAppLanguage.current), LocalAppLanguage.current)) } }
+            confirmButton = { TextButton(onClick = { showScheduledList = false }) { Text(appText(appText("Close", activeAppLanguage), activeAppLanguage)) } }
         )
     }
     if (showScheduleDialog) {
         AlertDialog(
             onDismissRequest = { if (!schedulingMessage) showScheduleDialog = false },
-            title = { Text(appText(appText("Schedule message", LocalAppLanguage.current), LocalAppLanguage.current)) },
+            title = { Text(appText(appText("Schedule message", activeAppLanguage), activeAppLanguage)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(appText(appText("Choose a local date and time. Scheduled messages are sent when HangOwler's server reaches that time.", LocalAppLanguage.current), LocalAppLanguage.current),
+                    Text(appText(appText("Choose a local date and time. Scheduled messages are sent when HangOwler's server reaches that time.", activeAppLanguage), activeAppLanguage),
                         color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     OutlinedTextField(value = scheduleAtDraft, onValueChange = { scheduleAtDraft = it },
-                        label = { Text(appText(appText("Date and time", LocalAppLanguage.current), LocalAppLanguage.current)) },
-                        placeholder = { Text(appText("YYYY-MM-DD HH:MM", LocalAppLanguage.current)) }, singleLine = true)
+                        label = { Text(appText(appText("Date and time", activeAppLanguage), activeAppLanguage)) },
+                        placeholder = { Text(appText("YYYY-MM-DD HH:MM", activeAppLanguage)) }, singleLine = true)
                     if (!scheduleError.isNullOrBlank()) Text(scheduleError!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                 }
             },
@@ -4078,9 +4078,9 @@ private fun ConversationDetail(
                         java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { isLenient = false }.parse(scheduleAtDraft.trim())
                     } catch (_: Exception) { null }
                     if (parsed == null) {
-                        scheduleError = appText(appText("Enter date and time as YYYY-MM-DD HH:MM.", LocalAppLanguage.current), LocalAppLanguage.current)
+                        scheduleError = appText(appText("Enter date and time as YYYY-MM-DD HH:MM.", activeAppLanguage), activeAppLanguage)
                     } else if (parsed.time < System.currentTimeMillis() + 60_000L || parsed.time > System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1000) {
-                        scheduleError = appText(appText("Choose a time at least one minute from now and within 30 days.", LocalAppLanguage.current), LocalAppLanguage.current)
+                        scheduleError = appText(appText("Choose a time at least one minute from now and within 30 days.", activeAppLanguage), activeAppLanguage)
                     } else {
                         schedulingMessage = true
                         scope.launch {
@@ -4091,29 +4091,29 @@ private fun ConversationDetail(
                                 draft = ""
                                 draftPreferences.edit().remove(conversationId).apply()
                                 showScheduleDialog = false
-                                sendError = appText(appText("Message scheduled.", LocalAppLanguage.current), LocalAppLanguage.current)
-                            } else scheduleError = localizedApiError(scheduled, LocalAppLanguage.current)
+                                sendError = appText(appText("Message scheduled.", activeAppLanguage), activeAppLanguage)
+                            } else scheduleError = localizedApiError(scheduled, activeAppLanguage)
                         }
                     }
-                }) { Text(if (schedulingMessage) appText(appText("Scheduling…", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Schedule", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                }) { Text(if (schedulingMessage) appText(appText("Scheduling…", activeAppLanguage), activeAppLanguage) else appText(appText("Schedule", activeAppLanguage), activeAppLanguage)) }
             },
-            dismissButton = { TextButton(onClick = { showScheduleDialog = false }) { Text(appText(appText("Cancel", LocalAppLanguage.current), LocalAppLanguage.current)) } }
+            dismissButton = { TextButton(onClick = { showScheduleDialog = false }) { Text(appText(appText("Cancel", activeAppLanguage), activeAppLanguage)) } }
         )
     }
     if (showPollDialog) {
         val rows = pollRows
         AlertDialog(
             onDismissRequest = { showPollDialog = false },
-            title = { Text(appText(appText("Polls and quizzes", LocalAppLanguage.current), LocalAppLanguage.current)) },
+            title = { Text(appText(appText("Polls and quizzes", activeAppLanguage), activeAppLanguage)) },
             text = {
                 Column(Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     TextButton(onClick = {
                         pollQuestion = ""; pollOptions = listOf("", ""); pollIsQuiz = false
                         pollCorrectIndex = 0; pollExplanation = ""; pollError = null
                         showPollDialog = false; showCreatePollDialog = true
-                    }) { Text(appText(appText("Create poll or quiz", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    }) { Text(appText(appText("Create poll or quiz", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                     if (rows == null || rows.length() == 0) {
-                        Text(appText(appText("No polls yet", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted)
+                        Text(appText(appText("No polls yet", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted)
                     } else {
                         for (index in 0 until rows.length()) {
                             val poll = rows.optJSONObject(index) ?: continue
@@ -4126,7 +4126,7 @@ private fun ConversationDetail(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(poll.optString("question"), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold,
                                         fontSize = 14.sp, modifier = Modifier.weight(1f))
-                                    Text(appText(if (isQuiz) "QUIZ" else "POLL", LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    Text(appText(if (isQuiz) "QUIZ" else "POLL", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
                                 for (optionIndex in 0 until options.length()) {
                                     val option = options.optJSONObject(optionIndex) ?: continue
@@ -4142,7 +4142,7 @@ private fun ConversationDetail(
                                                 if (voted.isSuccess) {
                                                     val refreshed = api.conversationPolls(conversationId)
                                                     if (refreshed.isSuccess) pollRows = refreshed.json?.optJSONArray("polls") ?: org.json.JSONArray()
-                                                } else pollError = localizedApiError(voted, LocalAppLanguage.current)
+                                                } else pollError = localizedApiError(voted, activeAppLanguage)
                                             }
                                         }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(if (selected) "●" else "○", color = LocalOwlPalette.current.primary, fontSize = 13.sp)
@@ -4151,10 +4151,10 @@ private fun ConversationDetail(
                                         if (myVote != null) Text(percent.toString() + "% (" + votes + ")", color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                                     }
                                     if (isQuiz && myVote != null && optionId == poll.optString("correctOptionId")) {
-                                        Text(appText(appText("Correct answer", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontSize = 10.sp)
+                                        Text(appText(appText("Correct answer", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 10.sp)
                                     }
                                 }
-                                Text(appText(if (myVote == null) "Tap an option to vote" else "Total votes", LocalAppLanguage.current) +
+                                Text(appText(if (myVote == null) "Tap an option to vote" else "Total votes", activeAppLanguage) +
                                     if (myVote == null) "" else ": " + total, color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                                 if (isQuiz && myVote != null && poll.optString("explanation").isNotBlank() && poll.optString("explanation") != "null") {
                                     Text(poll.optString("explanation"), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
@@ -4165,38 +4165,38 @@ private fun ConversationDetail(
                     if (!pollError.isNullOrBlank()) Text(pollError!!, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
                 }
             },
-            confirmButton = { TextButton(onClick = { showPollDialog = false }) { Text(appText(appText("Close", LocalAppLanguage.current), LocalAppLanguage.current)) } }
+            confirmButton = { TextButton(onClick = { showPollDialog = false }) { Text(appText(appText("Close", activeAppLanguage), activeAppLanguage)) } }
         )
     }
     if (showCreatePollDialog) {
         AlertDialog(
             onDismissRequest = { if (!pollBusy) showCreatePollDialog = false },
-            title = { Text(appText(appText("Create poll or quiz", LocalAppLanguage.current), LocalAppLanguage.current)) },
+            title = { Text(appText(appText("Create poll or quiz", activeAppLanguage), activeAppLanguage)) },
             text = {
                 Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = pollQuestion, onValueChange = { pollQuestion = it.take(300) },
-                        label = { Text(appText(appText("Question", LocalAppLanguage.current), LocalAppLanguage.current)) }, modifier = Modifier.fillMaxWidth())
+                        label = { Text(appText(appText("Question", activeAppLanguage), activeAppLanguage)) }, modifier = Modifier.fillMaxWidth())
                     pollOptions.forEachIndexed { optionIndex, value ->
                         OutlinedTextField(value = value, onValueChange = { changed ->
                             pollOptions = pollOptions.toMutableList().also { it[optionIndex] = changed.take(120) }
-                        }, label = { Text(appText(appText("Option", LocalAppLanguage.current), LocalAppLanguage.current) + " " + (optionIndex + 1)) },
+                        }, label = { Text(appText(appText("Option", activeAppLanguage), activeAppLanguage) + " " + (optionIndex + 1)) },
                             singleLine = true, modifier = Modifier.fillMaxWidth())
                         if (pollIsQuiz) TextButton(onClick = { pollCorrectIndex = optionIndex }) {
-                            Text(if (pollCorrectIndex == optionIndex) "● " + appText(appText("Correct answer", LocalAppLanguage.current), LocalAppLanguage.current) else "○ " + appText(appText("Set as correct", LocalAppLanguage.current), LocalAppLanguage.current),
+                            Text(if (pollCorrectIndex == optionIndex) "● " + appText(appText("Correct answer", activeAppLanguage), activeAppLanguage) else "○ " + appText(appText("Set as correct", activeAppLanguage), activeAppLanguage),
                                 color = LocalOwlPalette.current.primary, fontSize = 10.sp)
                         }
                     }
                     Row {
-                        TextButton(enabled = pollOptions.size < 10, onClick = { pollOptions = pollOptions + "" }) { Text(appText(appText("Add option", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                        TextButton(enabled = pollOptions.size < 10, onClick = { pollOptions = pollOptions + "" }) { Text(appText(appText("Add option", activeAppLanguage), activeAppLanguage)) }
                         TextButton(enabled = pollOptions.size > 2, onClick = {
                             pollOptions = pollOptions.dropLast(1)
                             if (pollCorrectIndex >= pollOptions.size) pollCorrectIndex = pollOptions.lastIndex
-                        }) { Text(appText(appText("Remove option", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                        }) { Text(appText(appText("Remove option", activeAppLanguage), activeAppLanguage)) }
                     }
                     FilterChip(selected = pollIsQuiz, onClick = { pollIsQuiz = !pollIsQuiz },
-                        label = { Text(appText(appText("Make this a quiz", LocalAppLanguage.current), LocalAppLanguage.current)) }, shape = CircleShape)
+                        label = { Text(appText(appText("Make this a quiz", activeAppLanguage), activeAppLanguage)) }, shape = CircleShape)
                     if (pollIsQuiz) OutlinedTextField(value = pollExplanation, onValueChange = { pollExplanation = it.take(500) },
-                        label = { Text(appText(appText("Explanation (optional)", LocalAppLanguage.current), LocalAppLanguage.current)) }, modifier = Modifier.fillMaxWidth())
+                        label = { Text(appText(appText("Explanation (optional)", activeAppLanguage), activeAppLanguage)) }, modifier = Modifier.fillMaxWidth())
                     if (!pollError.isNullOrBlank()) Text(pollError!!, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
                 }
             },
@@ -4204,9 +4204,9 @@ private fun ConversationDetail(
                 TextButton(enabled = !pollBusy, onClick = {
                     val cleaned = pollOptions.map { it.trim() }
                     when {
-                        pollQuestion.isBlank() -> pollError = appText(appText("Enter a question.", LocalAppLanguage.current), LocalAppLanguage.current)
-                        cleaned.any { it.isBlank() } || cleaned.distinctBy { it.lowercase() }.size != cleaned.size -> pollError = appText(appText("Add unique, non-empty options.", LocalAppLanguage.current), LocalAppLanguage.current)
-                        pollIsQuiz && pollCorrectIndex !in cleaned.indices -> pollError = appText(appText("Choose the correct quiz answer.", LocalAppLanguage.current), LocalAppLanguage.current)
+                        pollQuestion.isBlank() -> pollError = appText(appText("Enter a question.", activeAppLanguage), activeAppLanguage)
+                        cleaned.any { it.isBlank() } || cleaned.distinctBy { it.lowercase() }.size != cleaned.size -> pollError = appText(appText("Add unique, non-empty options.", activeAppLanguage), activeAppLanguage)
+                        pollIsQuiz && pollCorrectIndex !in cleaned.indices -> pollError = appText(appText("Choose the correct quiz answer.", activeAppLanguage), activeAppLanguage)
                         else -> {
                             pollBusy = true; pollError = null
                             scope.launch {
@@ -4216,31 +4216,31 @@ private fun ConversationDetail(
                                     val refreshed = api.conversationPolls(conversationId)
                                     if (refreshed.isSuccess) pollRows = refreshed.json?.optJSONArray("polls") ?: org.json.JSONArray()
                                     showCreatePollDialog = false; showPollDialog = true
-                                } else pollError = localizedApiError(created, LocalAppLanguage.current)
+                                } else pollError = localizedApiError(created, activeAppLanguage)
                             }
                         }
                     }
-                }) { Text(if (pollBusy) appText(appText("Creating…", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Create", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                }) { Text(if (pollBusy) appText(appText("Creating…", activeAppLanguage), activeAppLanguage) else appText(appText("Create", activeAppLanguage), activeAppLanguage)) }
             },
-            dismissButton = { TextButton(enabled = !pollBusy, onClick = { showCreatePollDialog = false }) { Text(appText(appText("Cancel", LocalAppLanguage.current), LocalAppLanguage.current)) } }
+            dismissButton = { TextButton(enabled = !pollBusy, onClick = { showCreatePollDialog = false }) { Text(appText(appText("Cancel", activeAppLanguage), activeAppLanguage)) } }
         )
     }
     if (showForwardDialog) {
         val targets = forwardTargets
         AlertDialog(
             onDismissRequest = { if (!forwardingMessage) showForwardDialog = false },
-            title = { Text(appText(appText("Forward message", LocalAppLanguage.current), LocalAppLanguage.current)) },
+            title = { Text(appText(appText("Forward message", activeAppLanguage), activeAppLanguage)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (!forwardError.isNullOrBlank()) Text(forwardError!!, color = MaterialTheme.colorScheme.error)
                     if (targets == null || targets.length() == 0) {
-                        Text(appText(appText("No conversations available.", LocalAppLanguage.current), LocalAppLanguage.current))
+                        Text(appText(appText("No conversations available.", activeAppLanguage), activeAppLanguage))
                     } else {
                         for (index in 0 until targets.length()) {
                             val target = targets.optJSONObject(index) ?: continue
                             val targetId = target.optString("id")
                             if (targetId.isBlank() || targetId == conversationId) continue
-                            val targetTitle = target.optString("title").ifBlank { appText(appText("HangOwler conversation", LocalAppLanguage.current), LocalAppLanguage.current) }
+                            val targetTitle = target.optString("title").ifBlank { appText(appText("HangOwler conversation", activeAppLanguage), activeAppLanguage) }
                             TextButton(
                                 enabled = !forwardingMessage,
                                 onClick = {
@@ -4255,7 +4255,7 @@ private fun ConversationDetail(
                                                 selectedMessage = null
                                                 loadMessages()
                                             } else {
-                                                forwardError = localizedApiError(forwarded, LocalAppLanguage.current)
+                                                forwardError = localizedApiError(forwarded, activeAppLanguage)
                                             }
                                         }
                                     }
@@ -4269,7 +4269,7 @@ private fun ConversationDetail(
             },
             confirmButton = {
                 TextButton(onClick = { showForwardDialog = false; selectedMessage = null }) {
-                    Text(appText(appText("Close", LocalAppLanguage.current), LocalAppLanguage.current))
+                    Text(appText(appText("Close", activeAppLanguage), activeAppLanguage))
                 }
             }
         )
@@ -4278,7 +4278,7 @@ private fun ConversationDetail(
     if (showEditDialog && editingMessageId != null) {
         AlertDialog(
             onDismissRequest = { showEditDialog = false; editingMessageId = null },
-            title = { Text(appText(appText("Edit message", LocalAppLanguage.current), LocalAppLanguage.current)) },
+            title = { Text(appText(appText("Edit message", activeAppLanguage), activeAppLanguage)) },
             text = {
                 OutlinedTextField(
                     value = editText,
@@ -4299,13 +4299,13 @@ private fun ConversationDetail(
                                 showEditDialog = false
                                 editingMessageId = null
                                 loadMessages()
-                            } else sendError = localizedApiError(changed, LocalAppLanguage.current)
+                            } else sendError = localizedApiError(changed, activeAppLanguage)
                         }
                     }
-                ) { Text(appText(appText("Save", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                ) { Text(appText(appText("Save", activeAppLanguage), activeAppLanguage)) }
             },
             dismissButton = {
-                TextButton(onClick = { showEditDialog = false; editingMessageId = null }) { Text(appText(appText("Cancel", LocalAppLanguage.current), LocalAppLanguage.current)) }
+                TextButton(onClick = { showEditDialog = false; editingMessageId = null }) { Text(appText(appText("Cancel", activeAppLanguage), activeAppLanguage)) }
             }
         )
     }
@@ -4348,8 +4348,8 @@ private fun ContactsPanel(
             border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText(appText("Find someone new", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(appText(appText("Search using their public HangOwler username.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Text(appText(appText("Find someone new", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(appText(appText("Search using their public HangOwler username.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = query,
@@ -4357,7 +4357,7 @@ private fun ContactsPanel(
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         shape = RoundedCornerShape(17.dp),
-                        placeholder = { Text(appText(appText("@username", LocalAppLanguage.current), LocalAppLanguage.current), fontSize = 13.sp) },
+                        placeholder = { Text(appText(appText("@username", activeAppLanguage), activeAppLanguage), fontSize = 13.sp) },
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = LocalOwlPalette.current.muted) }
                     )
                     Spacer(Modifier.width(8.dp))
@@ -4368,7 +4368,7 @@ private fun ContactsPanel(
                         contentPadding = PaddingValues(horizontal = 15.dp, vertical = 15.dp)
                     ) {
                         if (searching) CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp)
-                        else Text(appText(appText("Find", LocalAppLanguage.current), LocalAppLanguage.current), fontWeight = FontWeight.SemiBold)
+                        else Text(appText(appText("Find", activeAppLanguage), activeAppLanguage), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -4382,22 +4382,22 @@ private fun ContactsPanel(
         ) {
             Icon(Icons.Filled.GroupAdd, contentDescription = null)
             Spacer(Modifier.width(9.dp))
-            Text(appText(appText("Create a group", LocalAppLanguage.current), LocalAppLanguage.current), fontWeight = FontWeight.SemiBold)
+            Text(appText(appText("Create a group", activeAppLanguage), activeAppLanguage), fontWeight = FontWeight.SemiBold)
         }
         if (!signedIn) {
             Spacer(Modifier.height(12.dp))
-            EmptyPanel(appText(appText("Sign in to find people", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Your contacts and HangOwler user search will appear after you sign in.", LocalAppLanguage.current), LocalAppLanguage.current))
+            EmptyPanel(appText(appText("Sign in to find people", activeAppLanguage), activeAppLanguage), appText(appText("Your contacts and HangOwler user search will appear after you sign in.", activeAppLanguage), activeAppLanguage))
         } else if (result == null) {
             Spacer(Modifier.height(22.dp))
-            EmptyPanel(appText(appText("Find your people", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Search by a public HangOwler username. Email addresses are never used as public usernames.", LocalAppLanguage.current), LocalAppLanguage.current))
+            EmptyPanel(appText(appText("Find your people", activeAppLanguage), activeAppLanguage), appText(appText("Search by a public HangOwler username. Email addresses are never used as public usernames.", activeAppLanguage), activeAppLanguage))
         } else if (result?.isSuccess != true) {
-            ErrorPanel(appText(appText("Search failed", LocalAppLanguage.current), LocalAppLanguage.current), localizedApiError(result, LocalAppLanguage.current) ?: appText(appText("Try again.", LocalAppLanguage.current), LocalAppLanguage.current), search)
+            ErrorPanel(appText(appText("Search failed", activeAppLanguage), activeAppLanguage), localizedApiError(result, activeAppLanguage) ?: appText(appText("Try again.", activeAppLanguage), activeAppLanguage), search)
         } else {
             val array = result?.json?.optJSONArray("users")
                 ?: result?.json?.optJSONArray("results")
             if (array == null || array.length() == 0) {
                 Spacer(Modifier.height(20.dp))
-                EmptyPanel(appText(appText("No users found", LocalAppLanguage.current), LocalAppLanguage.current), appText(appText("Try another username. Only discoverable HangOwler accounts appear here.", LocalAppLanguage.current), LocalAppLanguage.current))
+                EmptyPanel(appText(appText("No users found", activeAppLanguage), activeAppLanguage), appText(appText("Try another username. Only discoverable HangOwler accounts appear here.", activeAppLanguage), activeAppLanguage))
             } else {
                 val users = remember(result?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
                 LazyColumn(
@@ -4406,7 +4406,7 @@ private fun ContactsPanel(
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     item {
-                        Text(appText(appText("HANGOWLER USERS", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+                        Text(appText(appText("HANGOWLER USERS", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
                             modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
                     }
                     items(users) { user ->
@@ -4434,27 +4434,27 @@ private fun ContactsPanel(
                                             val conversation = created.json?.optJSONObject("conversation")
                                             val id = conversation?.optString("id").orEmpty()
                                             if (id.isNotBlank()) openConversation(id, displayName)
-                                            else actionError = appText(appText("Chat created, but its conversation ID was missing.", LocalAppLanguage.current), LocalAppLanguage.current)
-                                        } else actionError = localizedApiError(created, LocalAppLanguage.current)
+                                            else actionError = appText(appText("Chat created, but its conversation ID was missing.", activeAppLanguage), activeAppLanguage)
+                                        } else actionError = localizedApiError(created, activeAppLanguage)
                                     }
-                                }) { Icon(Icons.Filled.Chat, contentDescription = appText(appText("Message contact", LocalAppLanguage.current), LocalAppLanguage.current) + " $displayName", tint = LocalOwlPalette.current.primary) }
+                                }) { Icon(Icons.Filled.Chat, contentDescription = appText(appText("Message contact", activeAppLanguage), activeAppLanguage) + " $displayName", tint = LocalOwlPalette.current.primary) }
                                 Box {
                                     IconButton(onClick = { userMenuExpanded = true }) {
-                                        Icon(Icons.Filled.MoreVert, contentDescription = appText(appText("More contact actions", LocalAppLanguage.current), LocalAppLanguage.current) + " $displayName", tint = LocalOwlPalette.current.muted)
+                                        Icon(Icons.Filled.MoreVert, contentDescription = appText(appText("More contact actions", activeAppLanguage), activeAppLanguage) + " $displayName", tint = LocalOwlPalette.current.muted)
                                     }
                                     DropdownMenu(
                                         expanded = userMenuExpanded,
                                         onDismissRequest = { userMenuExpanded = false }
                                     ) {
                                         DropdownMenuItem(
-                                            text = { Text(appText(appText("Block user", LocalAppLanguage.current), LocalAppLanguage.current), color = MaterialTheme.colorScheme.error) },
+                                            text = { Text(appText(appText("Block user", activeAppLanguage), activeAppLanguage), color = MaterialTheme.colorScheme.error) },
                                             onClick = {
                                                 userMenuExpanded = false
                                                 scope.launch {
                                                     busy = true
                                                     val blocked = api.blockUser(userId)
                                                     if (blocked.isSuccess) result = api.searchUsers(query.trim())
-                                                    else actionError = localizedApiError(blocked, LocalAppLanguage.current)
+                                                    else actionError = localizedApiError(blocked, activeAppLanguage)
                                                     busy = false
                                                 }
                                             },
@@ -4474,26 +4474,26 @@ private fun ContactsPanel(
     if (creatingGroup) {
         AlertDialog(
             onDismissRequest = { if (!busy) creatingGroup = false },
-            title = { Text(if (createdGroupId == null) appText(appText("Create a group", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Invite group members", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold) },
+            title = { Text(if (createdGroupId == null) appText(appText("Create a group", activeAppLanguage), activeAppLanguage) else appText(appText("Invite group members", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (createdGroupId == null) {
-                        Text(appText(appText("Choose a group name. You can invite members next. Groups support up to 250 participants.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                        Text(appText(appText("Choose a group name. You can invite members next. Groups support up to 250 participants.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                         OutlinedTextField(value = groupTitle, onValueChange = { groupTitle = it.take(60); actionError = null },
-                            singleLine = true, label = { Text(appText(appText("Group name", LocalAppLanguage.current), LocalAppLanguage.current)) },
+                            singleLine = true, label = { Text(appText(appText("Group name", activeAppLanguage), activeAppLanguage)) },
                             supportingText = { Text("${groupTitle.length}/60", color = LocalOwlPalette.current.muted) },
                             shape = RoundedCornerShape(14.dp))
                     } else {
-                        Text(appText(appText("Invite people by their public HangOwler username. You can add more members later, up to 250 participants.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                        Text(appText(appText("Invite people by their public HangOwler username. You can add more members later, up to 250 participants.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                         OutlinedTextField(
                             value = inviteUsername,
                             onValueChange = { inviteUsername = it.trim().removePrefix("@").take(24); actionError = null },
                             singleLine = true,
-                            label = { Text(appText(appText("Member username", LocalAppLanguage.current), LocalAppLanguage.current)) },
-                            leadingIcon = { Text(appText(appText("@", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
+                            label = { Text(appText(appText("Member username", activeAppLanguage), activeAppLanguage)) },
+                            leadingIcon = { Text(appText(appText("@", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
                             shape = RoundedCornerShape(14.dp)
                         )
-                        Text(appText(appText("You can also finish now and invite members later.", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        Text(appText(appText("You can also finish now and invite members later.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                     }
                     actionError?.let {
                         Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp, lineHeight = 17.sp)
@@ -4512,13 +4512,13 @@ private fun ContactsPanel(
                                      val conversation = created.json?.optJSONObject("conversation")
                                      val id = conversation?.optString("id").orEmpty()
                                      if (id.isNotBlank()) createdGroupId = id
-                                     else actionError = appText(appText("Group created, but its ID was missing.", LocalAppLanguage.current), LocalAppLanguage.current)
-                                 } else actionError = localizedApiError(created, LocalAppLanguage.current)
+                                     else actionError = appText(appText("Group created, but its ID was missing.", activeAppLanguage), activeAppLanguage)
+                                 } else actionError = localizedApiError(created, activeAppLanguage)
                              } catch (failure: Exception) {
-                                 actionError = localizedExceptionError(failure, LocalAppLanguage.current)
+                                 actionError = localizedExceptionError(failure, activeAppLanguage)
                              } finally { busy = false }
                         }
-                    }) { Text(if (busy) appText(appText("Creating…", LocalAppLanguage.current), LocalAppLanguage.current) else appText(appText("Create group", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    }) { Text(if (busy) appText(appText("Creating…", activeAppLanguage), activeAppLanguage) else appText(appText("Create group", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                 } else {
                     TextButton(enabled = inviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
                         scope.launch {
@@ -4527,17 +4527,17 @@ private fun ContactsPanel(
                              try {
                                  val invited = api.inviteToGroup(createdGroupId!!, inviteUsername.trim())
                                  if (invited.isSuccess) inviteUsername = ""
-                                 else actionError = localizedApiError(invited, LocalAppLanguage.current)
+                                 else actionError = localizedApiError(invited, activeAppLanguage)
                              } catch (failure: Exception) {
-                                 actionError = localizedExceptionError(failure, LocalAppLanguage.current)
+                                 actionError = localizedExceptionError(failure, activeAppLanguage)
                              } finally { busy = false }
                         }
-                    }) { Text(if (busy) appText(appText("Inviting…", LocalAppLanguage.current), LocalAppLanguage.current) else "Invite", color = LocalOwlPalette.current.primary) }
+                    }) { Text(if (busy) appText(appText("Inviting…", activeAppLanguage), activeAppLanguage) else "Invite", color = LocalOwlPalette.current.primary) }
                     TextButton(enabled = !busy, onClick = {
                         val id = createdGroupId!!
                         creatingGroup = false
                         openConversation(id, groupTitle.trim())
-                    }) { Text(appText(appText("Done", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.primary) }
+                    }) { Text(appText(appText("Done", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                 }
             },
             dismissButton = { TextButton(enabled = !busy, onClick = {
@@ -4546,7 +4546,7 @@ private fun ContactsPanel(
                     creatingGroup = false
                     openConversation(id, groupTitle.trim())
                 } else creatingGroup = false
-            }) { Text(if (createdGroupId == null) "Cancel" else appText(appText("Finish later", LocalAppLanguage.current), LocalAppLanguage.current), color = LocalOwlPalette.current.muted) } }
+            }) { Text(if (createdGroupId == null) "Cancel" else appText(appText("Finish later", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted) } }
         )
     }
 }
