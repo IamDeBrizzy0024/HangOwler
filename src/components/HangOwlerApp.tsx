@@ -1358,6 +1358,8 @@ export function HangOwlerApp() {
     });
     window.localStorage.removeItem("hangowler_token");
     window.localStorage.removeItem("hangowler_state_v1");
+    window.localStorage.removeItem("hangowler_call_history");
+    setCallHistory([]);
     setConversations([]);
     setAuthToken("");
     setUserId("");
@@ -1387,9 +1389,9 @@ export function HangOwlerApp() {
   // Voice and video calling are enabled in Preview and the beta app.
   const callsEnabled = true;
   const [callState, setCallState] = useState<CallState>(() => callController.getState());
-  const [callHistory, setCallHistory] = useState<CallHistoryEntry[]>(() => {
-    try { const saved = JSON.parse(window.localStorage.getItem("hangowler_call_history") || "[]"); return Array.isArray(saved) ? saved.filter((item: any) => item && typeof item.callId === "string" && typeof item.conversationId === "string" && typeof item.peerId === "string").slice(0,100) : []; } catch { return []; }
-  });
+  const [callHistory, setCallHistory] = useState<CallHistoryEntry[]>([]);
+  const [callHistoryLoading, setCallHistoryLoading] = useState(false);
+  const [callHistoryError, setCallHistoryError] = useState("");
   const [callHistoryFilter, setCallHistoryFilter] = useState<CallHistoryFilter>("all");
   const callStartTimes = useRef<Record<string,number>>({});
   const lastLoggedCall = useRef<string | null>(null);
@@ -1419,9 +1421,36 @@ export function HangOwlerApp() {
     const endedAt = Date.now();
     const entry: CallHistoryEntry = { callId, conversationId: callState.conversationId, peerId: callState.peerId, peerName: callState.peerName, media: callState.media, direction: callState.direction, startedAt: callStartTimes.current[callId] ?? callState.connectedAt ?? endedAt, endedAt, connectedAt: callState.connectedAt, error: callState.error };
     setCallHistory(previous => [entry, ...previous.filter(item => item.callId !== callId)].slice(0,100));
+    setCallHistoryError("");
+    void api("/api/calls/history", { method: "POST", body: JSON.stringify(entry) })
+      .catch(error => setCallHistoryError(error instanceof Error ? error.message : "Call history could not be saved to your account."));
     delete callStartTimes.current[callId];
   }, [callState]);
-  useEffect(() => { try { window.localStorage.setItem("hangowler_call_history", JSON.stringify(callHistory)); } catch { /* device storage may be unavailable */ } }, [callHistory]);
+
+  // Call history is account data, not browser-local data. Load it after the verified
+  // session is restored so it is identical on the web app and native APK.
+  useEffect(() => {
+    if (!profile.isAuthenticated || !userId) {
+      setCallHistory([]);
+      setCallHistoryError("");
+      setCallHistoryLoading(false);
+      return;
+    }
+    let active = true;
+    setCallHistoryLoading(true);
+    setCallHistoryError("");
+    void api("/api/calls/history")
+      .then(data => {
+        if (!active) return;
+        setCallHistory(Array.isArray(data.calls) ? data.calls.slice(0,100) : []);
+      })
+      .catch(error => {
+        if (!active) return;
+        setCallHistoryError(error instanceof Error ? error.message : "Could not load your account call history.");
+      })
+      .finally(() => { if (active) setCallHistoryLoading(false); });
+    return () => { active = false; };
+  }, [profile.isAuthenticated, userId]);
   useEffect(() => {
     document.documentElement.lang = authLanguage;
     document.documentElement.dir = authLanguage === "ar" ? "rtl" : "ltr";
@@ -1779,8 +1808,12 @@ export function HangOwlerApp() {
             </div>
             <section className="calls-history-empty" aria-label={appText.calls}>
               <div className="calls-history-section">{appText.allCalls}</div>
-              {callHistory.filter(item => callHistoryFilter === "all" || (callHistoryFilter === "missed" ? item.direction === "incoming" && item.connectedAt === null : item.connectedAt !== null)).length === 0
-                ? <p className="calls-note">{callT.startCallBody}</p>
+              {callHistoryLoading
+                ? <p className="calls-note" role="status">Loading your call history…</p>
+                : callHistoryError && callHistory.length === 0
+                  ? <p className="calls-note" role="alert">{callHistoryError}</p>
+                  : callHistory.filter(item => callHistoryFilter === "all" || (callHistoryFilter === "missed" ? item.direction === "incoming" && item.connectedAt === null : item.connectedAt !== null)).length === 0
+                ? <p className="calls-note">{callHistoryError || "No call history yet. Your calls will appear here on every device."}</p>
                 : <ul className="calls-people">{callHistory.filter(item => callHistoryFilter === "all" || (callHistoryFilter === "missed" ? item.direction === "incoming" && item.connectedAt === null : item.connectedAt !== null)).map(item => (
                   <li key={item.callId} className="calls-person calls-person-history">
                     <span className="calls-person-avatar" aria-hidden="true">{(item.peerName.trim().charAt(0) || "?").toUpperCase()}</span>
