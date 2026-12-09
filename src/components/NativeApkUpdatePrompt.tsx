@@ -7,7 +7,6 @@ export function NativeApkUpdatePrompt() {
   const t = currentUpdateText();
   const [update, setUpdate] = useState<AvailableApkUpdate | null>(null);
   const [message, setMessage] = useState("");
-  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -15,7 +14,6 @@ export function NativeApkUpdatePrompt() {
     const check = async () => {
       if (!active || checkingNow || !shouldShowUpdateReminders()) return;
       checkingNow = true;
-      setChecking(true);
       try {
         const available = await checkNativeApkUpdate();
         if (active && shouldShowUpdateReminders() && available) setUpdate(available);
@@ -23,7 +21,6 @@ export function NativeApkUpdatePrompt() {
         if (active && shouldShowUpdateReminders()) setMessage(error instanceof Error ? error.message : t.checkFailed);
       } finally {
         checkingNow = false;
-        if (active) setChecking(false);
       }
     };
     const onVisible = () => { if (document.visibilityState === "visible") void check(); };
