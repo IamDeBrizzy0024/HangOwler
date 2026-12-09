@@ -1,5 +1,5 @@
 // Call-screen strings use the shared HangOwler language registry.
-import { resolveAppLanguage, withLanguageFallback, type AppLanguage } from "./language";
+import { resolveAppLanguage, withLanguageFallback, type AppLanguage } from "./language.ts";
 export type CallLanguage = AppLanguage;
 export const CALL_KEYS = ["voiceCall", "videoCall", "calling", "incomingVoice", "incomingVideo", "accept", "decline", "hangUp", "mute", "unmute", "cameraOff", "cameraOn", "switchCamera", "connecting", "reconnecting", "callEnded", "startCallTitle", "startCallBody", "noPrivateChats", "callsNote", "remoteCameraOff", "localVideo", "remoteVideo", "dismiss", "err_permission-denied", "err_no-device", "err_device-busy", "err_insecure", "err_unsupported", "err_offline", "err_no-answer", "err_rejected", "err_busy", "err_connection-failed", "err_signalling-failed", "err_peer-left"] as const;
 export type CallTextKey = typeof CALL_KEYS[number];
