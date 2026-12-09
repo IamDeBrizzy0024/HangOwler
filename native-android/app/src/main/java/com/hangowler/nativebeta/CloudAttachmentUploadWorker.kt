@@ -6,11 +6,23 @@ import android.app.NotificationManager
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.content.pm.ServiceInfo
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import androidx.work.Constraints
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkInfo
+import androidx.work.BackoffPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.lifecycle.Observer
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 import org.json.JSONObject
 
 /**
@@ -43,7 +55,10 @@ class CloudAttachmentUploadWorker(
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .build()
-        setForeground(ForegroundInfo(NOTIFICATION_ID, notification))
+        val foreground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else ForegroundInfo(NOTIFICATION_ID, notification)
+        setForeground(foreground)
 
         val uri = runCatching { Uri.parse(uriText) }.getOrNull()
             ?: return Result.failure(output("The selected file reference is invalid.", 400))
@@ -93,5 +108,54 @@ class CloudAttachmentUploadWorker(
         const val KEY_MESSAGE = "message_text"
         private const val PREFS = "hangowler_attachment_work"
         private const val NOTIFICATION_ID = 7412
+    }
+}
+
+
+/** Enqueues the upload independently of the chat screen and observes its durable WorkManager state. */
+object CloudAttachmentUpload {
+    suspend fun enqueueAndAwait(
+        context: Context,
+        conversationId: String,
+        uri: Uri,
+        messageText: String,
+        onProgress: (Long, Long) -> Unit
+    ): ApiResult = suspendCancellableCoroutine { continuation ->
+        val request = OneTimeWorkRequestBuilder<CloudAttachmentUploadWorker>()
+            .setInputData(
+                Data.Builder()
+                    .putString(CloudAttachmentUploadWorker.KEY_CONVERSATION, conversationId)
+                    .putString(CloudAttachmentUploadWorker.KEY_URI, uri.toString())
+                    .putString(CloudAttachmentUploadWorker.KEY_MESSAGE, messageText)
+                    .build()
+            )
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .build()
+        val workManager = WorkManager.getInstance(context.applicationContext)
+        val observer = Observer<WorkInfo> { info ->
+            if (!continuation.isActive || info == null) return@Observer
+            val progress = info.progress
+            onProgress(progress.getLong("uploaded", 0L), progress.getLong("total", 0L))
+            when (info.state) {
+                WorkInfo.State.SUCCEEDED, WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
+                    val data = info.outputData
+                    val status = data.getInt("status", if (info.state == WorkInfo.State.SUCCEEDED) 200 else 500)
+                    val raw = data.getString("raw").orEmpty()
+                    val jsonText = data.getString("json")
+                    val parsed = runCatching { jsonText?.let { org.json.JSONObject(it) } }.getOrNull()
+                    val result = ApiResult(status, raw, parsed)
+                    if (continuation.isActive) continuation.resume(result)
+                    workManager.getWorkInfoByIdLiveData(request.id).removeObserver(this@Observer)
+                }
+                else -> Unit
+            }
+        }
+        workManager.getWorkInfoByIdLiveData(request.id).observeForever(observer)
+        continuation.invokeOnCancellation {
+            workManager.getWorkInfoByIdLiveData(request.id).removeObserver(observer)
+            // Deliberately do not cancel the WorkRequest: the transfer must survive leaving the chat.
+        }
+        workManager.enqueue(request)
     }
 }
