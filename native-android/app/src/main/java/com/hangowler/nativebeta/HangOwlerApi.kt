@@ -340,6 +340,8 @@ class HangOwlerApi(
             }
             val code = activeConnection.responseCode
             if (code !in 200..299) {
+                partial.delete()
+                partialFile = null
                 val text = activeConnection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
                 return@withContext ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
             }
