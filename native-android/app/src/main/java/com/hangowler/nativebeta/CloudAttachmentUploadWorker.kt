@@ -22,6 +22,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.lifecycle.Observer
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.TimeUnit
+import java.security.MessageDigest
 import kotlin.coroutines.resume
 import org.json.JSONObject
 
@@ -63,7 +64,12 @@ class CloudAttachmentUploadWorker(
         val uri = runCatching { Uri.parse(uriText) }.getOrNull()
             ?: return Result.failure(output("The selected file reference is invalid.", 400))
         val preferences = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val uploadIdKey = "upload_id_$id"
+        // Stable across WorkManager retries and a fresh enqueue after the app is reopened.
+        // Do not key server resumability to WorkRequest UUID: every new request gets a new UUID.
+        val stableKey = MessageDigest.getInstance("SHA-256")
+            .digest((conversationId + "\n" + uriText).toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val uploadIdKey = "upload_id_$stableKey"
         val resumeId = preferences.getString(uploadIdKey, null)
         val api = HangOwlerApi(applicationContext)
         val uploaded = api.uploadCloudAttachment(
