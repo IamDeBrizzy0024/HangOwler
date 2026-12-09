@@ -2243,6 +2243,12 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     var notificationVibration by remember { mutableStateOf(notificationPrefs.getBoolean("vibration", true)) }
     var notificationSound by remember { mutableStateOf(notificationPrefs.getBoolean("sound", true)) }
     var remindLater by remember { mutableStateOf(notificationPrefs.getBoolean("update_remind_later", false)) }
+    var updateState by remember { mutableStateOf("Not checked yet") }
+    var updateRelease by remember { mutableStateOf<OrionRelease?>(null) }
+    var updateBusy by remember { mutableStateOf(false) }
+    var updateProgress by remember { mutableIntStateOf(0) }
+    var updateError by remember { mutableStateOf<String?>(null) }
+    var updateWifiOnly by remember { mutableStateOf(notificationPrefs.getBoolean("update_wifi_only", true)) }
     val installedVersion = remember(settingsContext) {
         runCatching {
             @Suppress("DEPRECATION")
@@ -2295,12 +2301,87 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         Text("${appText("Version", activeAppLanguage)} $installedVersion", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = LocalOwlPalette.current.deepPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Text(appText(appText("Automatic update checks, APK downloads, installation and update history will appear here when the native update feed is connected.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                Text(appText(appText("Native in-app installation is not enabled in this build yet.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(updateState, color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                updateRelease?.let { release ->
+                    Text("Version ${release.versionName} is available", color = LocalOwlPalette.current.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    if (release.releaseNotes.isNotBlank()) Text(release.releaseNotes, color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                }
+                if (updateBusy) {
+                    LinearProgressIndicator(progress = { updateProgress / 100f }, modifier = Modifier.fillMaxWidth())
+                    Text(if (updateProgress == 0) "Preparing secure download…" else "Downloading update: $updateProgress%", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                }
+                updateError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        enabled = !updateBusy,
+                        onClick = {
+                            scope.launch {
+                                updateBusy = true
+                                updateError = null
+                                try {
+                                    when (val result = OrionUpdateEngine.check(settingsContext)) {
+                                        is OrionCheck.Available -> {
+                                            updateRelease = result.release
+                                            updateState = "A verified nativebeta update is ready."
+                                        }
+                                        OrionCheck.Current -> {
+                                            updateRelease = null
+                                            updateState = "HangOwler is up to date."
+                                        }
+                                        OrionCheck.NotPublished -> {
+                                            updateRelease = null
+                                            updateState = "No nativebeta release has been published yet."
+                                        }
+                                    }
+                                } catch (failure: Exception) {
+                                    updateError = failure.message ?: "Could not check for updates."
+                                } finally { updateBusy = false }
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Check for updates") }
+                    if (updateRelease != null) {
+                        Button(
+                            enabled = !updateBusy,
+                            onClick = {
+                                val release = updateRelease ?: return@Button
+                                if (!OrionUpdateEngine.canInstallPackages(settingsContext)) {
+                                    OrionUpdateEngine.requestInstallPermission(settingsContext)
+                                    updateState = "Allow HangOwler to install updates, then tap Install again."
+                                } else {
+                                    scope.launch {
+                                        updateBusy = true
+                                        updateProgress = 0
+                                        updateError = null
+                                        try {
+                                            OrionUpdateEngine.downloadAndInstall(settingsContext, release, updateWifiOnly) { value ->
+                                                updateProgress = value
+                                            }
+                                            updateState = "Verified APK downloaded. Android installer opened."
+                                        } catch (failure: Exception) {
+                                            updateError = failure.message ?: "Could not install the update."
+                                        } finally { updateBusy = false }
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Install") }
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(appText(appText("Remind me later", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(appText(appText("Keep this update reminder preference on this device.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        Text("Wi-Fi only downloads", color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text("Avoid mobile-data charges when downloading APK updates.", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = updateWifiOnly, onCheckedChange = {
+                        updateWifiOnly = it
+                        notificationPrefs.edit().putBoolean("update_wifi_only", it).apply()
+                    })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Remind me later", color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text("Keep this update reminder preference on this device.", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                     }
                     Switch(checked = remindLater, onCheckedChange = {
                         remindLater = it
