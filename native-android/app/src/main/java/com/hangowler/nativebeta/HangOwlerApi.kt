@@ -18,6 +18,11 @@ import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.io.InputStream
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.MediaType.Companion.toMediaType
+import okio.BufferedSink
 
 private const val MAX_CLOUD_ATTACHMENT_BYTES = 8L * 1024L * 1024L * 1024L
 private const val ATTACHMENT_IO_BUFFER_BYTES = 1024 * 1024
@@ -53,6 +58,16 @@ class HangOwlerApi(
 ) {
     private val appContext = context.applicationContext
     @Volatile private var sessionCookie: String? = SessionVault.read(appContext)
+    // Reuse TLS connections between multipart parts; OkHttp negotiates HTTP/2 when supported.
+    // Automatic body replay is disabled because content-URI streams are one-shot.
+    private val attachmentHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .writeTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
+            .retryOnConnectionFailure(false)
+            .build()
+    }
 
     suspend fun signInWithFirebaseIdToken(idToken: String): ApiResult =
         request("/api/auth/firebase", "POST", JSONObject().put("idToken", idToken))
@@ -283,7 +298,6 @@ class HangOwlerApi(
                     // If a request fails, reopen the URI and seek forward to this part for retry;
                     // large parts are never materialized as a single in-memory byte array.
                     for (attempt in 1..3) {
-                        var connection: HttpURLConnection? = null
                         var attemptInput: java.io.InputStream? = null
                         try {
                             if (attempt == 1) {
@@ -295,41 +309,42 @@ class HangOwlerApi(
                                     ?: throw java.io.IOException("Cannot reopen the selected file.")
                                 skipAttachmentBytes(attemptInput, partOffset, transferBuffer)
                             }
-                            connection = (URL("$baseUrl/api/attachments/uploads/$uploadId/parts/$partNumber").openConnection() as HttpURLConnection).apply {
-                                requestMethod = "PUT"
-                                connectTimeout = 30_000
-                                readTimeout = 120_000
-                                doOutput = true
-                                setFixedLengthStreamingMode(partLength)
-                                setRequestProperty("Content-Type", "application/octet-stream")
-                                setRequestProperty("Content-Length", partLength.toString())
-                                sessionCookie?.let { setRequestProperty("Cookie", it) }
-                            }
-                            connection.outputStream.use { output ->
-                                var remaining = partLength
-                                while (remaining > 0) {
-                                    val count = attemptInput!!.read(transferBuffer, 0, minOf(transferBuffer.size, remaining))
-                                    if (count < 0) throw java.io.EOFException("The selected file changed or ended during upload.")
-                                    if (count == 0) continue
-                                    output.write(transferBuffer, 0, count)
-                                    remaining -= count
+                            val bodyInput = attemptInput
+                                ?: throw java.io.IOException("Cannot open the selected file.")
+                            val requestBody = object : RequestBody() {
+                                override fun contentType() = "application/octet-stream".toMediaType()
+                                override fun contentLength() = partLength.toLong()
+                                override fun writeTo(sink: BufferedSink) {
+                                    var remaining = partLength
+                                    while (remaining > 0) {
+                                        val count = bodyInput.read(transferBuffer, 0, minOf(transferBuffer.size, remaining))
+                                        if (count < 0) throw java.io.EOFException("The selected file changed or ended during upload.")
+                                        if (count == 0) continue
+                                        sink.write(transferBuffer, 0, count)
+                                        remaining -= count
+                                    }
                                 }
                             }
-                            val code = connection.responseCode
-                            val text = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                                ?.bufferedReader()?.use { it.readText() }.orEmpty()
-                            val result = ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
+                            val requestBuilder = Request.Builder()
+                                .url("$baseUrl/api/attachments/uploads/$uploadId/parts/$partNumber")
+                                .put(requestBody)
+                                .header("Content-Type", "application/octet-stream")
+                                .header("Content-Length", partLength.toString())
+                            sessionCookie?.let { requestBuilder.header("Cookie", it) }
+                            val result = attachmentHttpClient.newCall(requestBuilder.build()).execute().use { http ->
+                                val text = http.body?.string().orEmpty()
+                                ApiResult(http.code, text, runCatching { JSONObject(text) }.getOrNull())
+                            }
                             response = result
                             if (result.isSuccess) {
                                 source = attemptInput
                                 attemptInput = null
                                 break
                             }
-                            if (code in 400..499) break
+                            if (result.status in 400..499) break
                         } catch (failure: Exception) {
                             lastFailure = failure
                         } finally {
-                            connection?.disconnect()
                             attemptInput?.close()
                             if (attemptInput === source) source = null
                         }
