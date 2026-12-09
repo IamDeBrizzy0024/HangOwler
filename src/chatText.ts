@@ -1,4 +1,4 @@
-import { withLanguageFallback, type AppLanguage } from "./language";
+import { withLanguageFallback } from "./language";
 
 export type ChatStrings = {
   reportGroup: string; clearChat: string; exportChat: string; addToList: string; leaveGroup: string;
