@@ -198,9 +198,9 @@ class HangOwlerApi(
                 // transparently start a fresh session instead of making the user reselect
                 // the same file and manually retry.
                 val savedExpiry = resumed.json?.optString("expiresAt").orEmpty()
-                val sessionExpired = savedExpiry.isNotBlank() &&
+                val sessionExpired = resumed.json?.optString("status") == "expired" || (savedExpiry.isNotBlank() &&
                     runCatching { java.time.Instant.parse(savedExpiry).toEpochMilli() <= System.currentTimeMillis() }
-                        .getOrDefault(false)
+                        .getOrDefault(false))
                 initialized = if (resumed.status == 404 || (resumed.isSuccess && sessionExpired)) {
                     request("/api/attachments/uploads", "POST",
                         JSONObject().put("conversationId", conversationId).put("filename", filename)
