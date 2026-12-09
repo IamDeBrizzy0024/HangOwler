@@ -1168,6 +1168,8 @@ private fun appText(key: String, language: AppLanguage): String {
         "Declined" to listOf("Declined", "Imekataliwa", "Refusé", "مرفوضة", "Recusada", "Rechazada", "已拒绝", "已拒絕", "거절됨", "拒否"),
         "Busy" to listOf("Busy", "Shughuli", "Occupé", "مشغول", "Ocupado", "Ocupado", "忙碌", "忙碌", "통화 중", "通話中"),
         "Failed" to listOf("Failed", "Imeshindwa", "Échec", "فشلت", "Falhou", "Fallida", "失败", "失敗", "실패", "失敗"),
+    
+        "YYYY-MM-DD HH:MM" to listOf("YYYY-MM-DD HH:MM", "YYYY-MM-DD HH:MM", "YYYY-MM-DD HH:MM", "YYYY-MM-DD HH:MM", "YYYY-MM-DD HH:MM", "YYYY-MM-DD HH:MM", "YYYY-MM-DD HH:MM", "YYYY-MM-DD HH:MM", "YYYY-MM-DD HH:MM", "YYYY-MM-DD HH:MM"),
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
 }
@@ -4064,7 +4066,7 @@ private fun ConversationDetail(
                         color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     OutlinedTextField(value = scheduleAtDraft, onValueChange = { scheduleAtDraft = it },
                         label = { Text(appText(appText("Date and time", LocalAppLanguage.current), LocalAppLanguage.current)) },
-                        placeholder = { Text("2026-12-09 18:30") }, singleLine = true)
+                        placeholder = { Text(appText("YYYY-MM-DD HH:MM", LocalAppLanguage.current)) }, singleLine = true)
                     if (!scheduleError.isNullOrBlank()) Text(scheduleError!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                 }
             },
