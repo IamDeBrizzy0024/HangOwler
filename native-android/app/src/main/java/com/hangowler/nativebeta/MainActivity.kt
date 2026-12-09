@@ -1158,6 +1158,8 @@ private fun appText(key: String, language: AppLanguage): String {
         "HangOwler message" to listOf("HangOwler message", "Ujumbe wa HangOwler", "Message HangOwler", "رسالة HangOwler", "Mensagem HangOwler", "Mensaje de HangOwler", "HangOwler 消息", "HangOwler 訊息", "HangOwler 메시지", "HangOwler メッセージ"),
         "Uploading" to listOf("Uploading", "Inapakia", "Envoi en cours", "جارٍ الرفع", "Enviando", "Subiendo", "正在上传", "正在上傳", "업로드 중", "アップロード中"),
         "3–24 letters, numbers or underscores" to listOf("3–24 letters, numbers or underscores", "Herufi, nambari au mistari ya chini 3–24", "3 à 24 lettres, chiffres ou traits de soulignement", "من 3 إلى 24 حرفًا أو رقمًا أو شرطة سفلية", "3 a 24 letras, números ou sublinhados", "De 3 a 24 letras, números o guiones bajos", "3–24 个字母、数字或下划线", "3–24 個字母、數字或底線", "3~24자의 영문자, 숫자 또는 밑줄", "英字・数字・アンダースコアを 3～24 文字"),
+    
+        "Version" to listOf("Version", "Toleo", "Version", "الإصدار", "Versão", "Versión", "版本", "版本", "버전", "バージョン"),
     )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
 }
