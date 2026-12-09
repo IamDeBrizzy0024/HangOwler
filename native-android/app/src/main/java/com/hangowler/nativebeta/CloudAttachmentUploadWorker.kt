@@ -36,10 +36,15 @@ class CloudAttachmentUploadWorker(
     override suspend fun doWork(): Result {
         val conversationId = inputData.getString(KEY_CONVERSATION).orEmpty()
         val uriText = inputData.getString(KEY_URI).orEmpty()
-        val messageText = inputData.getString(KEY_MESSAGE).orEmpty()
-        if (conversationId.isBlank() || uriText.isBlank()) {
+        val messageRef = inputData.getString(KEY_MESSAGE_REF).orEmpty()
+        if (conversationId.isBlank() || uriText.isBlank() || messageRef.isBlank()) {
             return Result.failure(output("Invalid background upload request.", 400))
         }
+        val preferences = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // WorkManager Data is limited to 10 KiB. Keep potentially long chat text in
+        // app-private preferences and pass only a short reference through WorkManager.
+        val messageText = preferences.getString(messageRef, null)
+            ?: return Result.failure(output("The pending attachment message could not be restored.", 400))
 
         val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val notificationId = NOTIFICATION_ID + (id.hashCode() and 0x0FFFFFFF)
@@ -63,7 +68,6 @@ class CloudAttachmentUploadWorker(
 
         val uri = runCatching { Uri.parse(uriText) }.getOrNull()
             ?: return Result.failure(output("The selected file reference is invalid.", 400))
-        val preferences = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         // Stable across WorkManager retries and a fresh enqueue after the app is reopened.
         // Do not key server resumability to WorkRequest UUID: every new request gets a new UUID.
         val stableKey = MessageDigest.getInstance("SHA-256")
@@ -93,7 +97,7 @@ class CloudAttachmentUploadWorker(
             }
         )
         if (uploaded.isSuccess) {
-            preferences.edit().remove(uploadIdKey).apply()
+            preferences.edit().remove(uploadIdKey).remove(messageRef).apply()
             notificationManager.cancel(notificationId)
             return Result.success(output(uploaded.raw, uploaded.status, uploaded.json?.toString()))
         }
@@ -104,6 +108,7 @@ class CloudAttachmentUploadWorker(
         if (uploaded.status == 404 || uploaded.status == 409) {
             preferences.edit().remove(uploadIdKey).apply()
         }
+        preferences.edit().remove(messageRef).apply()
         notificationManager.cancel(notificationId)
         return Result.failure(output(uploaded.raw.ifBlank { uploaded.errorMessage }, uploaded.status, uploaded.json?.toString()))
     }
@@ -115,7 +120,7 @@ class CloudAttachmentUploadWorker(
     companion object {
         const val KEY_CONVERSATION = "conversation_id"
         const val KEY_URI = "content_uri"
-        const val KEY_MESSAGE = "message_text"
+        const val KEY_MESSAGE_REF = "message_ref"
         private const val PREFS = "hangowler_attachment_work"
         private const val NOTIFICATION_ID = 7412
     }
@@ -131,12 +136,17 @@ object CloudAttachmentUpload {
         messageText: String,
         onProgress: (Long, Long) -> Unit
     ): ApiResult = suspendCancellableCoroutine { continuation ->
+        val requestId = java.util.UUID.randomUUID()
+        val messageRef = "message_$requestId"
+        val preferences = context.applicationContext.getSharedPreferences("hangowler_attachment_work", Context.MODE_PRIVATE)
+        preferences.edit().putString(messageRef, messageText).apply()
         val request = OneTimeWorkRequestBuilder<CloudAttachmentUploadWorker>()
+            .setId(requestId)
             .setInputData(
                 Data.Builder()
                     .putString(CloudAttachmentUploadWorker.KEY_CONVERSATION, conversationId)
                     .putString(CloudAttachmentUploadWorker.KEY_URI, uri.toString())
-                    .putString(CloudAttachmentUploadWorker.KEY_MESSAGE, messageText)
+                    .putString(CloudAttachmentUploadWorker.KEY_MESSAGE_REF, messageRef)
                     .build()
             )
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
