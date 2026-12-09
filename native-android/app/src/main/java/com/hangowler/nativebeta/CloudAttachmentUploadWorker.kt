@@ -18,7 +18,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkInfo
 import androidx.work.BackoffPolicy
-import androidx.work.ExistingWorkPolicy
 import androidx.lifecycle.Observer
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.TimeUnit
@@ -100,6 +99,10 @@ class CloudAttachmentUploadWorker(
         val retryable = uploaded.status == 0 || uploaded.status == 408 ||
             uploaded.status == 429 || uploaded.status >= 500
         if (retryable && runAttemptCount < 8) return Result.retry()
+        // A missing/mismatched server session must not poison every later user retry.
+        if (uploaded.status == 404 || uploaded.status == 409) {
+            preferences.edit().remove(uploadIdKey).apply()
+        }
         notificationManager.cancel(NOTIFICATION_ID)
         return Result.failure(output(uploaded.raw.ifBlank { uploaded.errorMessage }, uploaded.status, uploaded.json?.toString()))
     }
