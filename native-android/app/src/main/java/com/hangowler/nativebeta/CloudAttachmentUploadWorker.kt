@@ -163,7 +163,7 @@ object CloudAttachmentUpload {
             .build()
         val workManager = WorkManager.getInstance(context.applicationContext)
         val workInfo = workManager.getWorkInfoByIdLiveData(request.id)
-        lateinit var observer: Observer<WorkInfo>
+        lateinit var observer: Observer<WorkInfo?>
         observer = Observer { info ->
             if (!continuation.isActive || info == null) return@Observer
             val progress = info.progress
