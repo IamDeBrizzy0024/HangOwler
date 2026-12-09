@@ -1307,6 +1307,15 @@ private fun NativePage(
     appLanguage: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit
 ) {
+    if (account?.isUnauthorized == true) {
+        NativeAuthPanel(api, refresh)
+        return
+    }
+    if (account != null && !account.isSuccess) {
+        ErrorPanel(appText("Account unavailable", LocalAppLanguage.current),
+            localizedApiError(account, LocalAppLanguage.current), refresh)
+        return
+    }
     if (account?.isSuccess == true && account.usernameRequired) {
         UsernameSetupPanel(api, refresh)
         return
@@ -2446,7 +2455,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
         else ErrorPanel(appText("Profile unavailable", LocalAppLanguage.current), localizedApiError(account, LocalAppLanguage.current) ?: appText("Sign in to view your profile.", LocalAppLanguage.current), refresh)
         return
     }
-    var displayName by remember(user.toString()) { mutableStateOf(user.optString("displayName")) }
+    var displayName by remember(user.toString()) { mutableStateOf(user.optString("displayName").ifBlank { user.optString("username").ifBlank { appText("HangOwler member", LocalAppLanguage.current) } }) }
     var bio by remember(user.toString()) { mutableStateOf(user.optString("bio")) }
     var status by remember(user.toString()) { mutableStateOf(user.optString("status", "Online").ifBlank { "Online" }) }
     var saving by remember { mutableStateOf(false) }
