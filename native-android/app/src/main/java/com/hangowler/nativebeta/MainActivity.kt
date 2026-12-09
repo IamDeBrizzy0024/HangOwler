@@ -1320,33 +1320,37 @@ private fun HangOwlerNativeApp() {
         ) {
         Scaffold(
             containerColor = LocalOwlPalette.current.canvas,
+            // Authentication and account-setup screens must not expose the app's
+            // primary navigation. Show it only after a valid account is ready.
             bottomBar = {
-                NavigationBar(
-                    containerColor = LocalOwlPalette.current.surface,
-                    tonalElevation = 0.dp,
-                    windowInsets = NavigationBarDefaults.windowInsets
-                ) {
-                    Destination.entries.forEach { destination ->
-                        val icon = when (destination) {
-                            Destination.Chats -> Icons.Filled.Chat
-                            Destination.Calls -> Icons.Filled.Call
-                            Destination.Contacts -> Icons.Filled.Contacts
-                            Destination.Settings -> Icons.Filled.Settings
-                            Destination.Profile -> Icons.Filled.Person
-                        }
-                        NavigationBarItem(
-                            selected = selected == destination,
-                            onClick = { selected = destination },
-                            icon = { Icon(icon, contentDescription = appText(destination.label, appLanguage)) },
-                            label = { Text(appText(destination.label, appLanguage), fontSize = 11.sp, fontWeight = if (selected == destination) FontWeight.SemiBold else FontWeight.Medium) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = LocalOwlPalette.current.primary,
-                                selectedTextColor = LocalOwlPalette.current.primary,
-                                unselectedIconColor = LocalOwlPalette.current.muted,
-                                unselectedTextColor = LocalOwlPalette.current.muted,
-                                indicatorColor = LocalOwlPalette.current.lilac
+                if (account?.isSuccess == true && !account.usernameRequired) {
+                    NavigationBar(
+                        containerColor = LocalOwlPalette.current.surface,
+                        tonalElevation = 0.dp,
+                        windowInsets = NavigationBarDefaults.windowInsets
+                    ) {
+                        Destination.entries.forEach { destination ->
+                            val icon = when (destination) {
+                                Destination.Chats -> Icons.Filled.Chat
+                                Destination.Calls -> Icons.Filled.Call
+                                Destination.Contacts -> Icons.Filled.Contacts
+                                Destination.Settings -> Icons.Filled.Settings
+                                Destination.Profile -> Icons.Filled.Person
+                            }
+                            NavigationBarItem(
+                                selected = selected == destination,
+                                onClick = { selected = destination },
+                                icon = { Icon(icon, contentDescription = appText(destination.label, appLanguage)) },
+                                label = { Text(appText(destination.label, appLanguage), fontSize = 11.sp, fontWeight = if (selected == destination) FontWeight.SemiBold else FontWeight.Medium) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = LocalOwlPalette.current.primary,
+                                    selectedTextColor = LocalOwlPalette.current.primary,
+                                    unselectedIconColor = LocalOwlPalette.current.muted,
+                                    unselectedTextColor = LocalOwlPalette.current.muted,
+                                    indicatorColor = LocalOwlPalette.current.lilac
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }
