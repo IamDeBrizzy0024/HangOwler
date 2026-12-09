@@ -42,6 +42,7 @@ class CloudAttachmentUploadWorker(
         }
 
         val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationId = NOTIFICATION_ID + (id.hashCode() and 0x0FFFFFFF)
         val channelId = "hangowler_attachment_uploads"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             notificationManager.createNotificationChannel(
@@ -56,8 +57,8 @@ class CloudAttachmentUploadWorker(
             .setOnlyAlertOnce(true)
             .build()
         val foreground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else ForegroundInfo(NOTIFICATION_ID, notification)
+            ForegroundInfo(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else ForegroundInfo(notificationId, notification)
         setForeground(foreground)
 
         val uri = runCatching { Uri.parse(uriText) }.getOrNull()
@@ -88,12 +89,12 @@ class CloudAttachmentUploadWorker(
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
                     .build()
-                notificationManager.notify(NOTIFICATION_ID, updated)
+                notificationManager.notify(notificationId, updated)
             }
         )
         if (uploaded.isSuccess) {
             preferences.edit().remove(uploadIdKey).apply()
-            notificationManager.cancel(NOTIFICATION_ID)
+            notificationManager.cancel(notificationId)
             return Result.success(output(uploaded.raw, uploaded.status, uploaded.json?.toString()))
         }
         val retryable = uploaded.status == 0 || uploaded.status == 408 ||
