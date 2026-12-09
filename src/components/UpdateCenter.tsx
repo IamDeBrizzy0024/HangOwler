@@ -13,7 +13,7 @@ export function UpdateCenter({ onBack }: Props) {
   const t = currentUpdateText();
   const labels = currentUpdateCenterText();
   const native = Capacitor.isNativePlatform();
-  const [version, setVersion] = useState(native ? labels.readingVersion : (typeof __BUILD_ID__ === "string" ? __BUILD_ID__ : labels.webBuild);
+  const [version, setVersion] = useState(native ? labels.readingVersion : (typeof __BUILD_ID__ === "string" ? __BUILD_ID__ : labels.webBuild));
   const [update, setUpdate] = useState<AvailableApkUpdate | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [autoCheck, setAutoCheck] = useState(true);
@@ -78,7 +78,7 @@ export function UpdateCenter({ onBack }: Props) {
     <section className="settings-card update-hero">
       <div className="update-app-mark" aria-hidden="true">H</div>
       <div className="update-app-copy"><h2>HangOwler</h2><p>{status === "available" ? labels.newerVersionAvailable : status === "current" ? labels.appUpToDate : labels.keepAppCurrent}</p></div>
-      <span className={"update-status-pill " + (status === "current" ? "is-current" : status === "available" ? "is-available" : "")}>{status === "current" ? "labels.upToDateStatus" : status === "available" ? labels.updateAvailableStatus : " "}</span>
+      <span className={"update-status-pill " + (status === "current" ? "is-current" : status === "available" ? "is-available" : "")}>{status === "current" ? labels.upToDateStatus : status === "available" ? labels.updateAvailableStatus : " "}</span>
       <div className="update-version-row"><span>{labels.installedVersion}</span><strong>{version}</strong></div>
       {update && <div className="update-version-row"><span>{labels.latestVersion}</span><strong>{update.versionName}</strong></div>}
       <p className="update-status-message" role="status" aria-live="polite">{statusText}</p>
