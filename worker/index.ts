@@ -270,7 +270,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if ((request.method === "GET" || request.method === "HEAD") && path === "/api/app-update/apk") {
     const apk = await readUpdateObject(env, "latest.apk");
     if (!apk) return error("No beta APK has been published.", 404);
-    return new Response(request.method === "HEAD" ? null : apk, { headers: { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-beta.apk"', "cache-control": "no-store", ...SECURITY_HEADERS } });
+        "content-disposition": "attachment; filename=\""+fallback+"\"; filename*=UTF-8''"+encodeURIComponent(filename),
   }
   // Nativebeta has a separate feed and object keys from the legacy Capacitor beta.
   // Never let com.hangowler.nativebeta download the legacy com.hangowler.beta APK.
@@ -432,7 +432,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       let rangeStart = 0;
       let rangeEnd = attachment.size_bytes - 1;
       if (requestedRange) {
-        const match = requestedRange.match(/^bytes=(\\d*)-(\\d*)$/);
+        const match = requestedRange.match(/^bytes=(\d*)-(\d*)$/);
         if (!match || (!match[1] && !match[2])) {
           return new Response(null,{status:416,headers:{"content-range":"bytes */"+attachment.size_bytes,"cache-control":"private, no-store"}});
         }
@@ -456,7 +456,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const object = await requireAttachmentBucket(env.CHAT_ATTACHMENTS).get(attachment.object_key,range ? {range} : undefined);
       if (!object) return error("Attachment content is no longer available.",404);
       const filename = safeAttachmentFilename(attachment.original_name);
-      const fallback = filename.replace(/[^\\x20-\\x7E]/g,"_").replace(/["\\\\]/g,"_");
+      const fallback = filename.replace(/[^\x20-\x7E]/g,"_").replace(/["\\]/g,"_");
       const headers = new Headers({
         "content-type": attachment.mime_type || "application/octet-stream",
         "content-length": String(range ? range.length : attachment.size_bytes),
