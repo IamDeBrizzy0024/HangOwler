@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { currentUpdateText } from "../updateText";
 import { checkNativeApkUpdate, installNativeApkUpdate, type AvailableApkUpdate } from "../nativeApkUpdater";
+import { shouldShowUpdateReminders, UPDATE_PREFERENCES_EVENT } from "../updatePreferences";
 
 export function NativeApkUpdatePrompt() {
   const t = currentUpdateText();
@@ -10,20 +11,38 @@ export function NativeApkUpdatePrompt() {
 
   useEffect(() => {
     let active = true;
+    let checkingNow = false;
     const check = async () => {
-      if (checking) return;
+      if (!active || checkingNow || !shouldShowUpdateReminders()) return;
+      checkingNow = true;
       setChecking(true);
       try {
         const available = await checkNativeApkUpdate();
-        if (active && available) setUpdate(available);
+        if (active && shouldShowUpdateReminders() && available) setUpdate(available);
       } catch (error) {
-        if (active) setMessage(error instanceof Error ? error.message : t.checkFailed);
-      } finally { if (active) setChecking(false); }
+        if (active && shouldShowUpdateReminders()) setMessage(error instanceof Error ? error.message : t.checkFailed);
+      } finally {
+        checkingNow = false;
+        if (active) setChecking(false);
+      }
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") void check(); };
+    const onPreferencesChanged = () => {
+      if (!shouldShowUpdateReminders()) {
+        setUpdate(null);
+        setMessage("");
+      } else {
+        void check();
+      }
     };
     void check();
-    const onVisible = () => { if (document.visibilityState === "visible") void check(); };
     document.addEventListener("visibilitychange", onVisible);
-    return () => { active = false; document.removeEventListener("visibilitychange", onVisible); };
+    window.addEventListener(UPDATE_PREFERENCES_EVENT, onPreferencesChanged);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener(UPDATE_PREFERENCES_EVENT, onPreferencesChanged);
+    };
   }, []);
 
   if (!update) return null;
