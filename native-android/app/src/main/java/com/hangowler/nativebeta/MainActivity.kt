@@ -861,6 +861,8 @@ private fun appText(key: String, language: AppLanguage): String {
         "Call in progress" to listOf("Call in progress", "Simu inaendelea", "Appel en cours", "المكالمة جارية", "Chamada em curso", "Llamada en curso", "通话进行中", "通話進行中", "통화 중", "通話中"),
         "Tap to open call controls" to listOf("Tap to open call controls", "Gusa kufungua vidhibiti vya simu", "Touchez pour ouvrir les commandes d’appel", "اضغط لفتح عناصر التحكم بالمكالمة", "Toque para abrir os controlos da chamada", "Toca para abrir los controles de llamada", "点按以打开通话控制", "點選以開啟通話控制", "눌러 통화 제어 열기", "タップして通話コントロールを開く"),
         "Something went wrong. Please try again." to listOf("Something went wrong. Please try again.", "Hitilafu imetokea. Tafadhali jaribu tena.", "Une erreur s’est produite. Veuillez réessayer.", "حدث خطأ ما. يُرجى المحاولة مرة أخرى.", "Ocorreu um erro. Tente novamente.", "Algo salió mal. Inténtalo de nuevo.", "发生错误，请重试。", "發生錯誤，請再試一次。", "문제가 발생했습니다. 다시 시도해 주세요.", "問題が発生しました。もう一度お試しください。"),
+        "We couldn't check your email verification status. Please try again." to listOf("We couldn't check your email verification status. Please try again.", "Hatukuweza kuangalia hali ya uthibitishaji wa barua pepe yako. Tafadhali jaribu tena.", "Nous n’avons pas pu vérifier l’état de validation de votre adresse e-mail. Veuillez réessayer.", "تعذّر علينا التحقق من حالة تأكيد بريدك الإلكتروني. يُرجى المحاولة مرة أخرى.", "Não foi possível verificar o estado de confirmação do teu e-mail. Tenta novamente.", "No pudimos comprobar el estado de verificación de tu correo. Inténtalo de nuevo.", "无法检查你的电子邮件验证状态。请重试。", "無法確認你的電子郵件驗證狀態。請再試一次。", "이메일 인증 상태를 확인할 수 없습니다. 다시 시도해 주세요.", "メールアドレスの確認状態を確認できませんでした。もう一度お試しください。"),
+        "HangOwler" to listOf("HangOwler", "HangOwler", "HangOwler", "HangOwler", "HangOwler", "HangOwler", "HangOwler", "HangOwler", "HangOwler", "HangOwler"),
         "OPEN" to listOf("OPEN", "FUNGUA", "OUVRIR", "فتح", "ABRIR", "ABRIR", "打开", "開啟", "열기", "開く"),
         "Archived" to listOf("Archived", "Yaliyohifadhiwa", "Archivées", "المؤرشفة", "Arquivadas", "Archivados", "已归档", "已封存", "보관됨", "アーカイブ"),
         "Favorites" to listOf("Favorites", "Vipendwa", "Favoris", "المفضلة", "Favoritos", "Favoritos", "收藏", "收藏", "즐겨찾기", "お気に入り"),
@@ -1477,7 +1479,7 @@ private fun HangOwlerStartupSplash() {
         )
         Spacer(Modifier.height(22.dp))
         Text(
-            "HangOwler",
+            appText("HangOwler", appLanguage),
             color = palette.ink,
             fontSize = 29.sp,
             fontWeight = FontWeight.Bold,
