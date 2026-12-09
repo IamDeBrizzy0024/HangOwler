@@ -51,7 +51,7 @@ test("a catalogue without its fallback language is rejected", () => {
 
 test("all four added web languages have complete main navigation and settings catalogues", () => {
   for (const language of ["zh-CN", "zh-TW", "ko", "ja"] as const) {
-    assert.equal(Object.keys(APP_TRANSLATIONS_ASIAN[language] ?? {}).length, 154, language);
+    assert.equal(Object.keys(APP_TRANSLATIONS_ASIAN[language] ?? {}).length, 156, language);
     assert.equal(Object.keys(AUTH_TRANSLATIONS_ASIAN[language] ?? {}).length, 26, language);
     assert.equal(Object.keys(AUTH_EXTRA_ASIAN[language] ?? {}).length, 6, language);
     assert.equal(Object.keys(CHANNEL_TRANSLATIONS_ASIAN[language] ?? {}).length, 28, language);
