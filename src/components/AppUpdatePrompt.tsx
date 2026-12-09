@@ -49,7 +49,7 @@ export function AppUpdatePrompt() {
     navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
 
     const checkForUpdates = () => {
-      if (document.visibilityState === "visible") { current?.update().catch(() => {}); void checkForAppUpdate(); }
+      if (shouldShowUpdateReminders() && document.visibilityState === "visible") { current?.update().catch(() => {}); void checkForAppUpdate(); }
     };
     const onCheck = (event: Event) => {
       if (shouldShowUpdateReminders() && (event as CustomEvent<{ available?: boolean }>).detail?.available) { setStale(true); setDismissed(false); }
