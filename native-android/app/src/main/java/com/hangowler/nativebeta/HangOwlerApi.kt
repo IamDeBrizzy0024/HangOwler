@@ -23,6 +23,25 @@ private const val MAX_CLOUD_ATTACHMENT_BYTES = 8L * 1024L * 1024L * 1024L
 private const val ATTACHMENT_IO_BUFFER_BYTES = 1024 * 1024
 
 /**
+ * Advance an attachment stream efficiently when its provider supports skipping/seeking.
+ * Pipe-backed and other non-seekable providers safely fall back to bounded reads.
+ */
+private fun skipAttachmentBytes(input: InputStream, byteCount: Long, buffer: ByteArray) {
+    var remaining = byteCount
+    while (remaining > 0L) {
+        val skipped = input.skip(remaining)
+        if (skipped > 0L) {
+            remaining -= skipped
+        } else {
+            val count = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+            if (count < 0) throw java.io.EOFException("The selected file changed or ended while resuming upload.")
+            if (count == 0) continue
+            remaining -= count
+        }
+    }
+}
+
+/**
  * Native transport for the existing HangOwler Worker API.
  * The Worker issues an HttpOnly session cookie after Firebase token verification.
  * The cookie is persisted encrypted with an Android Keystore-backed AES-GCM key.
@@ -249,12 +268,10 @@ class HangOwlerApi(
                     val partLength = minOf(chunkSize.toLong(), size - (partNumber - 1L) * chunkSize).toInt()
                     val partOffset = (partNumber - 1L) * chunkSize
                     if (receivedParts[partNumber] == partLength) {
-                        var remaining = partLength
-                        while (remaining > 0) {
-                            val count = source!!.read(transferBuffer, 0, minOf(transferBuffer.size, remaining))
-                            if (count < 0) return@withContext ApiResult(400, "The selected file changed or ended during upload.", JSONObject().put("uploadId", uploadId))
-                            if (count == 0) continue
-                            remaining -= count
+                        try {
+                            skipAttachmentBytes(source!!, partLength.toLong(), transferBuffer)
+                        } catch (_: java.io.EOFException) {
+                            return@withContext ApiResult(400, "The selected file changed or ended during upload.", JSONObject().put("uploadId", uploadId))
                         }
                         sent += partLength
                         onProgress(sent, size)
@@ -276,13 +293,7 @@ class HangOwlerApi(
                                 source = null
                                 attemptInput = resolver.openInputStream(uri)
                                     ?: throw java.io.IOException("Cannot reopen the selected file.")
-                                var skipRemaining = partOffset
-                                while (skipRemaining > 0) {
-                                    val count = attemptInput.read(transferBuffer, 0, minOf(transferBuffer.size.toLong(), skipRemaining).toInt())
-                                    if (count < 0) throw java.io.EOFException("The selected file changed or ended during retry.")
-                                    if (count == 0) continue
-                                    skipRemaining -= count
-                                }
+                                skipAttachmentBytes(attemptInput, partOffset, transferBuffer)
                             }
                             connection = (URL("$baseUrl/api/attachments/uploads/$uploadId/parts/$partNumber").openConnection() as HttpURLConnection).apply {
                                 requestMethod = "PUT"
