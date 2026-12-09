@@ -20,6 +20,7 @@ import java.security.MessageDigest
 import java.io.InputStream
 
 private const val MAX_CLOUD_ATTACHMENT_BYTES = 8L * 1024L * 1024L * 1024L
+private const val ATTACHMENT_IO_BUFFER_BYTES = 1024 * 1024
 
 /**
  * Native transport for the existing HangOwler Worker API.
@@ -169,7 +170,7 @@ class HangOwlerApi(
             val digest = MessageDigest.getInstance("SHA-256")
             var hashedBytes = 0L
             resolver.openInputStream(uri)?.use { input ->
-                val buffer = ByteArray(128 * 1024)
+                val buffer = ByteArray(ATTACHMENT_IO_BUFFER_BYTES)
                 while (true) {
                     val count = input.read(buffer)
                     if (count < 0) break
@@ -246,7 +247,7 @@ class HangOwlerApi(
                     val partOffset = (partNumber - 1L) * chunkSize
                     if (receivedParts[partNumber] == partLength) {
                         var remaining = partLength
-                        val discard = ByteArray(128 * 1024)
+                        val discard = ByteArray(ATTACHMENT_IO_BUFFER_BYTES)
                         while (remaining > 0) {
                             val count = source!!.read(discard, 0, minOf(discard.size, remaining))
                             if (count < 0) return@withContext ApiResult(400, "The selected file changed or ended during upload.", JSONObject().put("uploadId", uploadId))
@@ -274,7 +275,7 @@ class HangOwlerApi(
                                 attemptInput = resolver.openInputStream(uri)
                                     ?: throw java.io.IOException("Cannot reopen the selected file.")
                                 var skipRemaining = partOffset
-                                val skipBuffer = ByteArray(128 * 1024)
+                                val skipBuffer = ByteArray(ATTACHMENT_IO_BUFFER_BYTES)
                                 while (skipRemaining > 0) {
                                     val count = attemptInput.read(skipBuffer, 0, minOf(skipBuffer.size.toLong(), skipRemaining).toInt())
                                     if (count < 0) throw java.io.EOFException("The selected file changed or ended during retry.")
@@ -293,7 +294,7 @@ class HangOwlerApi(
                                 sessionCookie?.let { setRequestProperty("Cookie", it) }
                             }
                             connection.outputStream.use { output ->
-                                val buffer = ByteArray(128 * 1024)
+                                val buffer = ByteArray(ATTACHMENT_IO_BUFFER_BYTES)
                                 var remaining = partLength
                                 while (remaining > 0) {
                                     val count = attemptInput!!.read(buffer, 0, minOf(buffer.size, remaining))
@@ -410,9 +411,9 @@ class HangOwlerApi(
             val mimeType = activeConnection.contentType?.substringBefore(";") ?: "application/octet-stream"
             val expectedSegmentLength = activeConnection.contentLengthLong
             var receivedBytes = 0L
-            java.io.FileOutputStream(partial, append).buffered(128 * 1024).use { output ->
+            java.io.FileOutputStream(partial, append).buffered(ATTACHMENT_IO_BUFFER_BYTES).use { output ->
                 activeConnection.inputStream.use { input ->
-                    val buffer = ByteArray(128 * 1024)
+                    val buffer = ByteArray(ATTACHMENT_IO_BUFFER_BYTES)
                     while (true) {
                         val count = input.read(buffer)
                         if (count < 0) break
