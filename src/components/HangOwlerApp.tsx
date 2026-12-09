@@ -41,6 +41,12 @@ type FilterType = "all" | "private" | "group" | "archived";
 type SettingsSubView = "menu" | "notifications" | "privacy" | "appearance" | "language" | "advanced" | "support" | "updates";
 type CallHistoryEntry = { callId:string; conversationId:string; peerId:string; peerName:string; media:"audio"|"video"; direction:"incoming"|"outgoing"; startedAt:number; endedAt:number; connectedAt:number|null; error:string|null };
 type CallHistoryFilter = "all" | "missed" | "recent";
+class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
 function decodeVapidKey(value: string): Uint8Array {
   const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4);
   return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
@@ -348,9 +354,9 @@ export function HangOwlerApp() {
       setAuthToken("");
       setUserId("");
       setProfile(prev => ({ ...prev, isAuthenticated: false }));
-      throw new Error("Your sign-in session is missing or has expired. Please sign in again.");
+      throw new ApiError("Your sign-in session is missing or has expired. Please sign in again.", 401);
     }
-    if (!response.ok) throw new Error(data.error || "Request failed. Please try again.");
+    if (!response.ok) throw new ApiError(data.error || "Request failed. Please try again.", response.status);
     return data;
   }
 
@@ -476,20 +482,62 @@ export function HangOwlerApp() {
     setDataLoadError("");
     try {
       const data = await api("/api/conversations");
-      if (!Array.isArray(data.conversations)) throw new Error("The server returned an invalid conversations response.");
+      if (!Array.isArray(data.conversations)) throw new ApiError("The server returned an invalid conversations response.", 502);
+
+      let messageHistoryFailures = 0;
       const remote = await Promise.all(data.conversations.map(async (item: { id: string; title: string; is_group: number; peer_id?: string | null; last_message?: string }) => {
-        if (!item?.id) throw new Error("A conversation record is missing its ID.");
-        const messagesData = await api(`/api/conversations/${item.id}/messages`);
-        if (!Array.isArray(messagesData.messages)) throw new Error("The server returned invalid messages for a conversation.");
-        let clearedAt = "";
-        try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[item.id] ?? ""; } catch { /* ignore damaged local cache */ }
-        const visibleMessages = messagesData.messages.filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
-        const messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null; reply_to_message_id?:string|null; reply_to_text?:string|null; reply_to_sender_id?:string|null }) => ({ id: m.id, sender: m.sender_id === currentUserId ? "me" as const : "them" as const, text: m.text, timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: m.attachment_name ?? undefined, attachmentDataUrl: m.attachment_data_url ?? undefined, readByCount: Number(m.read_by_count ?? 0), editedAt:m.edited_at ?? undefined, deletedAt:m.deleted_at ?? undefined, pinnedAt:m.pinned_at ?? undefined, expiresAt:(m as {expires_at?:string|null}).expires_at ?? undefined, reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [], replyToMessageId:m.reply_to_message_id ?? undefined, replyToText:m.reply_to_text ?? undefined, replyToSenderId:m.reply_to_sender_id ?? undefined }));
-        const latest = visibleMessages[visibleMessages.length - 1];
-        return { id: item.id, title: item.title, isGroup: !!item.is_group, peerId: item.peer_id ?? undefined, lastMessage: latest?.text || latest?.attachment_name || "No messages yet", messages };
+        if (!item?.id) throw new ApiError("A conversation record is missing its ID.", 502);
+
+        let messages: Conversation["messages"] = [];
+        let lastMessage = item.last_message || "No messages yet";
+        try {
+          const messagesData = await api(`/api/conversations/${item.id}/messages`);
+          if (!Array.isArray(messagesData.messages)) throw new ApiError("The server returned invalid messages for a conversation.", 502);
+          let clearedAt = "";
+          try { clearedAt = (JSON.parse(window.localStorage.getItem("hangowler_cleared_chats") || "{}") as Record<string,string>)[item.id] ?? ""; } catch { /* ignore damaged local cache */ }
+          const visibleMessages = messagesData.messages.filter((m: {created_at:string}) => !clearedAt || Date.parse(m.created_at) > Date.parse(clearedAt));
+          messages = visibleMessages.map((m: { id: string; text: string; created_at: string; sender_id: string; attachment_name?: string|null; attachment_data_url?: string|null; read_by_count?: number; edited_at?:string|null; deleted_at?:string|null; pinned_at?:string|null; reactions?:string|null; reply_to_message_id?:string|null; reply_to_text?:string|null; reply_to_sender_id?:string|null }) => ({
+            id: m.id,
+            sender: m.sender_id === currentUserId ? "me" as const : "them" as const,
+            text: m.text,
+            timestamp: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            attachmentName: m.attachment_name ?? undefined,
+            attachmentDataUrl: m.attachment_data_url ?? undefined,
+            readByCount: Number(m.read_by_count ?? 0),
+            editedAt: m.edited_at ?? undefined,
+            deletedAt: m.deleted_at ?? undefined,
+            pinnedAt: m.pinned_at ?? undefined,
+            expiresAt: (m as {expires_at?:string|null}).expires_at ?? undefined,
+            reactions: typeof m.reactions === "string" ? JSON.parse(m.reactions) : [],
+            replyToMessageId: m.reply_to_message_id ?? undefined,
+            replyToText: m.reply_to_text ?? undefined,
+            replyToSenderId: m.reply_to_sender_id ?? undefined,
+          }));
+          const latest = visibleMessages[visibleMessages.length - 1];
+          lastMessage = latest?.text || latest?.attachment_name || "No messages yet";
+        } catch (error) {
+          // A single broken message-history request must not hide every conversation.
+          // Authentication failures still abort the load so an expired session is not masked.
+          if (error instanceof ApiError && error.status === 401) throw error;
+          messageHistoryFailures += 1;
+        }
+
+        return {
+          id: item.id,
+          title: item.title,
+          isGroup: !!item.is_group,
+          peerId: item.peer_id ?? undefined,
+          lastMessage,
+          messages,
+        };
       }));
+
       setConversations(remote);
-      setDataLoadError("");
+      if (messageHistoryFailures > 0) {
+        setDataLoadError(`${messageHistoryFailures} conversation(s) loaded, but some message history could not be loaded. Retry to try again.`);
+      } else {
+        setDataLoadError("");
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : "HangOwler could not load your conversations and messages.";
       setDataLoadError(message);
