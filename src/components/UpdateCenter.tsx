@@ -3,11 +3,11 @@ import { Capacitor } from "@capacitor/core";
 import { checkForAppUpdate } from "../appUpdate";
 import { checkNativeApkUpdate, getInstalledNativeVersion, installNativeApkUpdate, type AvailableApkUpdate } from "../nativeApkUpdater";
 import { currentUpdateCenterText, currentUpdateText } from "../updateText";
+import { notifyUpdatePreferencesChanged, readUpdatePreferences, UPDATE_PREFERENCES_KEY } from "../updatePreferences";
 
 type Props = { onBack: () => void };
 type Status = "idle" | "checking" | "current" | "available" | "error" | "downloading" | "permission" | "confirm";
 
-const PREF_KEY = "hangowler_update_preferences_v1";
 
 export function UpdateCenter({ onBack }: Props) {
   const t = currentUpdateText();
@@ -21,18 +21,17 @@ export function UpdateCenter({ onBack }: Props) {
   const [reminder, setReminder] = useState(true);
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(PREF_KEY) || "{}") as { autoCheck?: boolean; network?: "wifi" | "any"; reminder?: boolean };
-      if (typeof saved.autoCheck === "boolean") setAutoCheck(saved.autoCheck);
-      if (saved.network === "wifi" || saved.network === "any") setNetwork(saved.network);
-      if (typeof saved.reminder === "boolean") setReminder(saved.reminder);
-    } catch { /* use safe defaults */ }
+    const saved = readUpdatePreferences();
+    setAutoCheck(saved.autoCheck);
+    setNetwork(saved.network);
+    setReminder(saved.reminder);
     if (native) void getInstalledNativeVersion().then(v => setVersion(v.versionName + " (" + v.versionCode + ")")).catch(() => setVersion(labels.unavailableVersion));
   }, [native]);
 
   const savePrefs = (next: { autoCheck: boolean; network: "wifi" | "any"; reminder: boolean }) => {
     setAutoCheck(next.autoCheck); setNetwork(next.network); setReminder(next.reminder);
-    try { localStorage.setItem(PREF_KEY, JSON.stringify(next)); } catch { /* storage may be unavailable */ }
+    try { localStorage.setItem(UPDATE_PREFERENCES_KEY, JSON.stringify(next)); } catch { /* storage may be unavailable */ }
+    notifyUpdatePreferencesChanged();
   };
 
   const check = useCallback(async () => {
