@@ -44,7 +44,10 @@ class CloudAttachmentUploadWorker(
         // WorkManager Data is limited to 10 KiB. Keep potentially long chat text in
         // app-private preferences and pass only a short reference through WorkManager.
         val messageText = preferences.getString(messageRef, null)
-            ?: return Result.failure(output("The pending attachment message could not be restored.", 400))
+            ?: run {
+                preferences.edit().remove(messageRef).apply()
+                return Result.failure(output("The pending attachment message could not be restored.", 400))
+            }
 
         val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val notificationId = NOTIFICATION_ID + (id.hashCode() and 0x0FFFFFFF)
@@ -67,7 +70,10 @@ class CloudAttachmentUploadWorker(
         setForeground(foreground)
 
         val uri = runCatching { Uri.parse(uriText) }.getOrNull()
-            ?: return Result.failure(output("The selected file reference is invalid.", 400))
+            ?: run {
+                preferences.edit().remove(messageRef).apply()
+                return Result.failure(output("The selected file reference is invalid.", 400))
+            }
         // Stable across WorkManager retries and a fresh enqueue after the app is reopened.
         // Do not key server resumability to WorkRequest UUID: every new request gets a new UUID.
         val stableKey = MessageDigest.getInstance("SHA-256")
@@ -139,7 +145,10 @@ object CloudAttachmentUpload {
         val requestId = java.util.UUID.randomUUID()
         val messageRef = "message_$requestId"
         val preferences = context.applicationContext.getSharedPreferences("hangowler_attachment_work", Context.MODE_PRIVATE)
-        preferences.edit().putString(messageRef, messageText).apply()
+        if (!preferences.edit().putString(messageRef, messageText).commit()) {
+            continuation.resume(ApiResult(500, "Could not save the attachment message for background upload.", null))
+            return@suspendCancellableCoroutine
+        }
         val request = OneTimeWorkRequestBuilder<CloudAttachmentUploadWorker>()
             .setId(requestId)
             .setInputData(
