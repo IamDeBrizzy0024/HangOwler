@@ -104,7 +104,7 @@ class CloudAttachmentUploadWorker(
         if (uploaded.status == 404 || uploaded.status == 409) {
             preferences.edit().remove(uploadIdKey).apply()
         }
-        notificationManager.cancel(NOTIFICATION_ID)
+        notificationManager.cancel(notificationId)
         return Result.failure(output(uploaded.raw.ifBlank { uploaded.errorMessage }, uploaded.status, uploaded.json?.toString()))
     }
 
