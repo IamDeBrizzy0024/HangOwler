@@ -1,7 +1,7 @@
 name: Apply HangOwler Preview D1 migrations
 on:
   push:
-    branches: [test/firebase-auth-verification]
+    branches: [test/firebase-auth-verification, feature/large-file-transfer-evaluation]
     paths:
       - "migrations/**"
       - "wrangler.preview-migrations.jsonc"
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   migrate-preview:
-    if: github.ref == 'refs/heads/test/firebase-auth-verification'
+    if: github.ref == 'refs/heads/test/firebase-auth-verification' || github.ref == 'refs/heads/feature/large-file-transfer-evaluation'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,9 +61,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          RESULT=$(npx wrangler d1 execute PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc --command "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('firebase_identities','channels','channel_subscribers','channel_posts','scheduled_messages','polls','poll_options','poll_votes');")
+          RESULT=$(npx wrangler d1 execute PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc --command "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('firebase_identities','channels','channel_subscribers','channel_posts','scheduled_messages','polls','poll_options','poll_votes','call_history');")
           printf '%s\n' "$RESULT"
-          for table in firebase_identities channels channel_subscribers channel_posts scheduled_messages polls poll_options poll_votes; do printf '%s' "$RESULT" | grep -q "$table" || { echo "::error::Missing Preview table $table"; exit 1; }; done
+          for table in firebase_identities channels channel_subscribers channel_posts scheduled_messages polls poll_options poll_votes call_history; do printf '%s' "$RESULT" | grep -q "$table" || { echo "::error::Missing Preview table $table"; exit 1; }; done
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: "316ef76f207f29f188b160485f538f9f"
