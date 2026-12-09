@@ -2805,9 +2805,9 @@ private fun ConversationDetail(
             scope.launch {
                 try {
                     sendError = null
-                    runCatching {
-                        context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
+                    // WorkManager may run after this screen/process is gone; require the
+                    // document provider's persisted read grant instead of silently ignoring failure.
+                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     val displayName = context.contentResolver.query(
                         uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
                     )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
