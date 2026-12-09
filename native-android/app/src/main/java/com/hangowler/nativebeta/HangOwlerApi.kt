@@ -136,6 +136,22 @@ class HangOwlerApi(
         request("/api/conversations/$conversationId/call-signal", "POST",
             JSONObject().put("targetId", targetId).put("signal", signal))
 
+    suspend fun callHistory(): ApiResult = request("/api/calls/history")
+
+    suspend fun saveCallHistory(
+        callId: String, conversationId: String, peerId: String, media: String,
+        direction: String, startedAt: Long, connectedAt: Long?, endedAt: Long, error: String? = null
+    ): ApiResult = request("/api/calls/history", "POST", JSONObject()
+        .put("callId", callId)
+        .put("conversationId", conversationId)
+        .put("peerId", peerId)
+        .put("media", media)
+        .put("direction", direction)
+        .put("startedAt", startedAt)
+        .put("connectedAt", connectedAt ?: JSONObject.NULL)
+        .put("endedAt", endedAt)
+        .put("error", error ?: JSONObject.NULL))
+
     fun callInboxUrl(): String = baseUrl.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") + "/api/calls/live"
     fun sessionCookieHeader(): String? = sessionCookie
 
