@@ -330,6 +330,7 @@ class HangOwlerApi(
             val destination = java.io.File(directory, "hangowler-cloud-$safeId")
             val partial = java.io.File(directory, "hangowler-cloud-$safeId.part")
             partialFile = partial
+            val resumeOffset = if (partial.isFile) partial.length() else 0L
             val activeConnection = URL("$baseUrl/api/attachments/$safeId/download").openConnection() as HttpURLConnection
             connection = activeConnection
             activeConnection.apply {
@@ -337,18 +338,39 @@ class HangOwlerApi(
                 connectTimeout = 15_000
                 readTimeout = 120_000
                 sessionCookie?.let { setRequestProperty("Cookie", it) }
+                if (resumeOffset > 0L) setRequestProperty("Range", "bytes=$resumeOffset-")
             }
             val code = activeConnection.responseCode
             if (code !in 200..299) {
-                partial.delete()
-                partialFile = null
                 val text = activeConnection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
                 return@withContext ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
             }
+            val append: Boolean
+            val expectedTotal: Long
+            if (code == HttpURLConnection.HTTP_PARTIAL) {
+                val rangeHeader = activeConnection.getHeaderField("Content-Range")
+                val range = Regex("^bytes (\\d+)-(\\d+)/(\\d+)$").matchEntire(rangeHeader.orEmpty())
+                    ?: throw java.io.IOException("Server returned an invalid byte range.")
+                val rangeStart = range.groupValues[1].toLong()
+                val rangeEnd = range.groupValues[2].toLong()
+                expectedTotal = range.groupValues[3].toLong()
+                if (rangeStart != resumeOffset || rangeEnd < rangeStart || rangeEnd >= expectedTotal) {
+                    throw java.io.IOException("Server returned a mismatched byte range.")
+                }
+                append = true
+            } else {
+                // A server that does not honor Range must restart from byte zero, never append
+                // a full response to an existing partial file.
+                append = false
+                expectedTotal = activeConnection.contentLengthLong
+                if (partial.exists() && !partial.delete()) {
+                    throw java.io.IOException("Cannot restart the incomplete attachment download.")
+                }
+            }
             val mimeType = activeConnection.contentType?.substringBefore(";") ?: "application/octet-stream"
-            val expectedLength = activeConnection.contentLengthLong
-            var copiedBytes = 0L
-            partial.outputStream().buffered(128 * 1024).use { output ->
+            val expectedSegmentLength = activeConnection.contentLengthLong
+            var receivedBytes = 0L
+            java.io.FileOutputStream(partial, append).buffered(128 * 1024).use { output ->
                 activeConnection.inputStream.use { input ->
                     val buffer = ByteArray(128 * 1024)
                     while (true) {
@@ -356,16 +378,17 @@ class HangOwlerApi(
                         if (count < 0) break
                         if (count == 0) continue
                         output.write(buffer, 0, count)
-                        copiedBytes += count
+                        receivedBytes += count
                     }
                 }
             }
-            if (expectedLength >= 0L && copiedBytes != expectedLength) {
-                throw java.io.EOFException("Downloaded attachment is incomplete.")
+            if (expectedSegmentLength >= 0L && receivedBytes != expectedSegmentLength) {
+                throw java.io.EOFException("Downloaded attachment segment is incomplete; it can be resumed.")
             }
-            // POSIX rename within the same private directory atomically replaces an existing
-            // destination. A crash cannot leave the previous complete download deleted while
-            // the new .part file is still waiting to be renamed.
+            if (expectedTotal >= 0L && partial.length() != expectedTotal) {
+                throw java.io.EOFException("Downloaded attachment is incomplete; it can be resumed.")
+            }
+            // Same-directory POSIX rename atomically publishes the completed private file.
             try {
                 android.system.Os.rename(partial.absolutePath, destination.absolutePath)
             } catch (error: Exception) {
@@ -373,9 +396,9 @@ class HangOwlerApi(
             }
             partialFile = null
             ApiResult(200, "Downloaded", JSONObject().put("path", destination.absolutePath)
-                .put("mimeType", mimeType).put("sizeBytes", copiedBytes))
+                .put("mimeType", mimeType).put("sizeBytes", partial.length().takeIf { it > 0L } ?: destination.length()))
         } catch (error: Exception) {
-            partialFile?.delete()
+            // Keep the .part file: the next attempt resumes from its current byte length.
             ApiResult(0, error.message ?: "Cloud attachment download failed.", null)
         } finally {
             connection?.disconnect()
