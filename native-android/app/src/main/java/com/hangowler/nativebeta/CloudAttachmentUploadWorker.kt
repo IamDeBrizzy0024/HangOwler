@@ -133,7 +133,9 @@ object CloudAttachmentUpload {
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
         val workManager = WorkManager.getInstance(context.applicationContext)
-        val observer = Observer<WorkInfo> { info ->
+        val workInfo = workManager.getWorkInfoByIdLiveData(request.id)
+        lateinit var observer: Observer<WorkInfo>
+        observer = Observer { info ->
             if (!continuation.isActive || info == null) return@Observer
             val progress = info.progress
             onProgress(progress.getLong("uploaded", 0L), progress.getLong("total", 0L))
@@ -146,14 +148,14 @@ object CloudAttachmentUpload {
                     val parsed = runCatching { jsonText?.let { org.json.JSONObject(it) } }.getOrNull()
                     val result = ApiResult(status, raw, parsed)
                     if (continuation.isActive) continuation.resume(result)
-                    workManager.getWorkInfoByIdLiveData(request.id).removeObserver(this@Observer)
+                    workInfo.removeObserver(observer)
                 }
                 else -> Unit
             }
         }
-        workManager.getWorkInfoByIdLiveData(request.id).observeForever(observer)
+        workInfo.observeForever(observer)
         continuation.invokeOnCancellation {
-            workManager.getWorkInfoByIdLiveData(request.id).removeObserver(observer)
+            workInfo.removeObserver(observer)
             // Deliberately do not cancel the WorkRequest: the transfer must survive leaving the chat.
         }
         workManager.enqueue(request)
