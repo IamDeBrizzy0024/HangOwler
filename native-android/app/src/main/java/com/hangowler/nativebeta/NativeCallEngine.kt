@@ -78,6 +78,7 @@ class NativeCallEngine(
     private var ringTimeout: Job? = null
     private var iceRecoveryJob: Job? = null
     private var callStartedAt: Long = 0L
+    private var callConnectedAt: Long? = null
     private var callDirection: String = "outgoing"
     private val _history = MutableStateFlow(loadHistory())
     val history: StateFlow<List<NativeCallRecord>> = _history
@@ -96,8 +97,29 @@ class NativeCallEngine(
 
     private fun saveHistory(outcome: String) {
         if (callStartedAt == 0L) return
+        val endedAt = System.currentTimeMillis()
         val record = NativeCallRecord(_state.value.peerName.ifBlank { "HangOwler user" },
-            if (currentVideo) "Video" else "Audio", callDirection, outcome, System.currentTimeMillis())
+            if (currentVideo) "Video" else "Audio", callDirection, outcome, endedAt)
+        val savedCallId = callId
+        val savedConversationId = conversationId
+        val savedPeerId = remoteId
+        val savedStartedAt = callStartedAt
+        val savedConnectedAt = callConnectedAt
+        val savedMedia = if (currentVideo) "video" else "audio"
+        val savedError = when (outcome) {
+            "No answer" -> "no-answer"
+            "Declined" -> "rejected"
+            "Busy" -> "busy"
+            "Completed" -> null
+            else -> "connection-failed"
+        }
+        if (!savedCallId.isNullOrBlank() && !savedConversationId.isNullOrBlank() && !savedPeerId.isNullOrBlank()) {
+            scope.launch {
+                val result = api.saveCallHistory(savedCallId, savedConversationId, savedPeerId, savedMedia,
+                    callDirection, savedStartedAt, savedConnectedAt, endedAt, savedError)
+                if (!result.isSuccess) android.util.Log.w("HangOwlerCalls", "Account call history save failed: ${result.errorMessage}")
+            }
+        }
         val updated = (listOf(record) + _history.value).take(100)
         _history.value = updated
         val array = org.json.JSONArray()
@@ -107,6 +129,7 @@ class NativeCallEngine(
         }
         app.getSharedPreferences("hangowler_call_history", Context.MODE_PRIVATE).edit().putString("records", array.toString()).apply()
         callStartedAt = 0L
+        callConnectedAt = null
     }
 
     private fun startRinging() {
@@ -238,6 +261,7 @@ class NativeCallEngine(
             override fun onIceConnectionChange(state: PeerConnection.IceConnectionState) {
                 when (state) {
                     PeerConnection.IceConnectionState.CONNECTED, PeerConnection.IceConnectionState.COMPLETED -> {
+                        if (callConnectedAt == null) callConnectedAt = System.currentTimeMillis()
                         iceRecoveryJob?.cancel(); iceRecoveryJob = null
                         _state.value = _state.value.copy(phase = NativeCallPhase.CONNECTED, error = null)
                     }
@@ -292,7 +316,7 @@ class NativeCallEngine(
     fun startCall(conversation: String, peer: String, name: String, video: Boolean) {
         if (_state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) return
         conversationId = conversation; remoteId = peer; currentVideo = video; callId = java.util.UUID.randomUUID().toString()
-        callStartedAt = System.currentTimeMillis(); callDirection = "outgoing"
+        callStartedAt = System.currentTimeMillis(); callConnectedAt = null; callDirection = "outgoing"
         _state.value = NativeCallState(NativeCallPhase.CALLING, conversation, peer, name, video)
         scope.launch {
             try {
@@ -362,7 +386,7 @@ class NativeCallEngine(
             remoteId = packet.optString("senderId")
             callId = signal.optString("callId")
             pendingOffer = signal
-            callStartedAt = System.currentTimeMillis(); callDirection = "incoming"
+            callStartedAt = System.currentTimeMillis(); callConnectedAt = null; callDirection = "incoming"
             currentVideo = signal.optString("media") == "video"
             _state.value = NativeCallState(NativeCallPhase.INCOMING, conversationId, remoteId,
                 packet.optString("senderName", "HangOwler user"), currentVideo)
