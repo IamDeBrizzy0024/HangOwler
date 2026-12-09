@@ -82,6 +82,8 @@ class NativeCallEngine(
     private var callDirection: String = "outgoing"
     private val _history = MutableStateFlow(loadHistory())
     val history: StateFlow<List<NativeCallRecord>> = _history
+    private val _accountHistoryVersion = MutableStateFlow(0)
+    val accountHistoryVersion: StateFlow<Int> = _accountHistoryVersion
 
 
     private fun loadHistory(): List<NativeCallRecord> {
@@ -118,7 +120,8 @@ class NativeCallEngine(
             scope.launch {
                 val result = api.saveCallHistory(savedCallId, savedConversationId, savedPeerId, savedMedia,
                     savedDirection, savedStartedAt, savedConnectedAt, endedAt, savedError)
-                if (!result.isSuccess) android.util.Log.w("HangOwlerCalls", "Account call history save failed: ${result.errorMessage}")
+                if (result.isSuccess) _accountHistoryVersion.value += 1
+                else android.util.Log.w("HangOwlerCalls", "Account call history save failed: ${result.errorMessage}")
             }
         }
         val updated = (listOf(record) + _history.value).take(100)
