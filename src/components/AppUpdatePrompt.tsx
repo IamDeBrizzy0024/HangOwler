@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { APP_UPDATE_EVENT, checkForAppUpdate } from "../appUpdate";
 import { currentUpdateText } from "../updateText";
+import { shouldShowUpdateReminders, UPDATE_PREFERENCES_EVENT } from "../updatePreferences";
 
 export function AppUpdatePrompt() {
   const t = currentUpdateText();
@@ -17,7 +18,7 @@ export function AppUpdatePrompt() {
     let current: ServiceWorkerRegistration | null = null;
 
     const showIfWaiting = (reg: ServiceWorkerRegistration) => {
-      if (active && reg.waiting && navigator.serviceWorker.controller) {
+      if (active && shouldShowUpdateReminders() && reg.waiting && navigator.serviceWorker.controller) {
         setRegistration(reg);
         setUpdateReady(true);
         setDismissed(false);
@@ -51,9 +52,20 @@ export function AppUpdatePrompt() {
       if (document.visibilityState === "visible") { current?.update().catch(() => {}); void checkForAppUpdate(); }
     };
     const onCheck = (event: Event) => {
-      if ((event as CustomEvent<{ available?: boolean }>).detail?.available) { setStale(true); setDismissed(false); }
+      if (shouldShowUpdateReminders() && (event as CustomEvent<{ available?: boolean }>).detail?.available) { setStale(true); setDismissed(false); }
+    };
+    const onPreferencesChanged = () => {
+      if (!shouldShowUpdateReminders()) {
+        setStale(false);
+        setUpdateReady(false);
+        setDismissed(true);
+        return;
+      }
+      if (current) showIfWaiting(current);
+      checkForUpdates();
     };
     window.addEventListener(APP_UPDATE_EVENT, onCheck);
+    window.addEventListener(UPDATE_PREFERENCES_EVENT, onPreferencesChanged);
     checkForUpdates();
     const onVisible = () => checkForUpdates();
     document.addEventListener("visibilitychange", onVisible);
@@ -62,6 +74,7 @@ export function AppUpdatePrompt() {
     return () => {
       active = false;
       window.removeEventListener(APP_UPDATE_EVENT, onCheck);
+      window.removeEventListener(UPDATE_PREFERENCES_EVENT, onPreferencesChanged);
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
       navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
