@@ -618,11 +618,12 @@ async function route(request: Request, env: Env): Promise<Response> {
     const schema = await env.DB.prepare(
       "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('attachment_uploads','attachment_upload_parts','attachments','attachment_storage_budget','attachment_budget_events')"
     ).all<{ name: string }>();
-    const requiredTables = ["attachment_uploads", "attachment_upload_parts", "attachments", "attachment_storage_budget", "attachment_budget_events"];
+    const requiredTables = ["attachment_uploads", "attachment_upload_parts", "attachments", "attachment_storage_budget", "attachment_budget_events", "attachment_deletion_jobs"];
     const presentTables = new Set((schema.results ?? []).map(row => row.name));
     const migrationReady = await cloudAttachmentSchemaReady(env.DB);
+    const available = configured && migrationReady;
     return json({
-      available: false,
+      available,
       provider: "cloudflare-r2",
       configured,
       migrationReady,
@@ -632,7 +633,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         ? "Cloud file storage is not configured. Existing chat attachments remain unchanged."
         : !migrationReady
           ? "The dedicated bucket is bound, but attachment database migrations are incomplete."
-          : "Worker transfer endpoints are implemented, but client integration and end-to-end release verification are not ready."
+          : "Cloud storage is configured and its required database schema is present. Transfer release still requires end-to-end verification."
     });
   }
 
