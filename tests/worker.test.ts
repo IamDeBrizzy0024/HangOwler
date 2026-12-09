@@ -91,6 +91,65 @@ test("garbage and expired tokens are rejected with 401", async () => {
   assert.equal((await call(env, "/api/auth/me", { headers: { cookie: `__Host-hangowler_session=${expired}` } })).status, 401);
 });
 
+
+test("call history is account-scoped and returns peer-relative direction", async () => {
+  const peerId = "22222222-2222-4222-8222-222222222222";
+  const db = fakeDb([
+    userRule,
+    { match: /FROM call_history h JOIN users u/, all: () => [{
+      callId: "0123456789abcdef01234567", conversationId: "33333333-3333-4333-8333-333333333333",
+      peerId, peerName: "Friend", media: "video", startedAt: "2026-12-01T10:00:00.000Z",
+      connectedAt: "2026-12-01T10:00:03.000Z", endedAt: "2026-12-01T10:02:00.000Z",
+      error: null, direction: "incoming"
+    }] }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/calls/history", await authed());
+  assert.equal(response.status, 200);
+  const data = await response.json() as { calls: Array<{peerId:string;peerName:string;direction:string;media:string;connectedAt:number|null}> };
+  assert.equal(data.calls.length, 1);
+  assert.equal(data.calls[0].peerId, peerId);
+  assert.equal(data.calls[0].peerName, "Friend");
+  assert.equal(data.calls[0].direction, "incoming");
+  assert.equal(data.calls[0].media, "video");
+  assert.equal(typeof data.calls[0].connectedAt, "number");
+});
+
+test("call history writes require two members of the same conversation and valid timestamps", async () => {
+  const peerId = "22222222-2222-4222-8222-222222222222";
+  const conversationId = "33333333-3333-4333-8333-333333333333";
+  const db = fakeDb([
+    userRule,
+    { match: /FROM conversation_members WHERE conversation_id=\? AND user_id=\?/, first: () => ({ ok: 1 }) },
+    { match: /INSERT OR IGNORE INTO call_history/, run: () => {} }
+  ]);
+  const { env } = makeEnv(db);
+  const start = Date.now() - 60_000;
+  const response = await call(env, "/api/calls/history", await authed({
+    method: "POST",
+    body: JSON.stringify({
+      callId: "0123456789abcdef01234567", conversationId, peerId,
+      media: "audio", direction: "outgoing", startedAt: start,
+      connectedAt: start + 2_000, endedAt: start + 30_000, error: null
+    })
+  }));
+  assert.equal(response.status, 201);
+  const write = db.writes.find(item => item.sql.includes("INSERT OR IGNORE INTO call_history"));
+  assert.ok(write);
+  assert.equal(write.args[2], owl.id);
+  assert.equal(write.args[3], peerId);
+
+  const invalid = await call(env, "/api/calls/history", await authed({
+    method: "POST",
+    body: JSON.stringify({
+      callId: "bad", conversationId, peerId, media: "audio",
+      direction: "outgoing", startedAt: start, connectedAt: null,
+      endedAt: start - 1, error: null
+    })
+  }));
+  assert.equal(invalid.status, 400);
+});
+
 test("/api/auth/me returns the public profile and never leaks password material", async () => {
   const { env } = makeEnv(fakeDb([userRule]));
   const response = await call(env, "/api/auth/me", await authed());
