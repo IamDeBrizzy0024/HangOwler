@@ -341,6 +341,21 @@ class HangOwlerApi(
                 if (resumeOffset > 0L) setRequestProperty("Range", "bytes=$resumeOffset-")
             }
             val code = activeConnection.responseCode
+            if (code == 416 && resumeOffset > 0L) {
+                val unsatisfiedRange = activeConnection.getHeaderField("Content-Range")
+                val totalMatch = Regex("^bytes \\*/(\\d+)$").matchEntire(unsatisfiedRange.orEmpty())
+                val total = totalMatch?.groupValues?.get(1)?.toLongOrNull()
+                if (total != null && total == resumeOffset && partial.isFile) {
+                    // The previous attempt may have received every byte but been interrupted
+                    // before publishing the completed file. Finalize that already-complete part.
+                    android.system.Os.rename(partial.absolutePath, destination.absolutePath)
+                    partialFile = null
+                    return@withContext ApiResult(200, "Downloaded", JSONObject()
+                        .put("path", destination.absolutePath)
+                        .put("mimeType", "application/octet-stream")
+                        .put("sizeBytes", destination.length()))
+                }
+            }
             if (code !in 200..299) {
                 val text = activeConnection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
                 return@withContext ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
