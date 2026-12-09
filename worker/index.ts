@@ -1078,7 +1078,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ blocked: false });
   }
   if (path === "/api/conversation-prefs" && request.method === "GET") {
-    const rows = await env.DB.prepare("SELECT conversation_id AS conversationId, muted_until AS mutedUntil, archived, is_favorite AS isFavorite, folder_name AS folderName FROM conversation_prefs WHERE user_id = ?").bind(user!.id).all<{conversationId:string;mutedUntil:string|null;archived:number}>();
+    const rows = await env.DB.prepare("SELECT conversation_id AS conversationId, muted_until AS mutedUntil, archived, is_favorite AS isFavorite, folder_name AS folderName FROM conversation_prefs WHERE user_id = ?").bind(user!.id).all<{conversationId:string;mutedUntil:string|null;archived:number;isFavorite:number;folderName:string|null}>();
     return json({ prefs: (rows.results ?? []).map(row => ({ conversationId: row.conversationId, mutedUntil: row.mutedUntil, archived: row.archived === 1, isFavorite: row.isFavorite === 1, folderName: row.folderName })) });
   }
   const prefsMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/prefs$/i);
@@ -1087,7 +1087,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
     const input = await body(request);
-    const current = await env.DB.prepare("SELECT muted_until AS mutedUntil, archived, is_favorite AS isFavorite, folder_name AS folderName FROM conversation_prefs WHERE user_id = ? AND conversation_id = ?").bind(user!.id, conversationId).first<{mutedUntil:string|null;archived:number}>();
+    const current = await env.DB.prepare("SELECT muted_until AS mutedUntil, archived, is_favorite AS isFavorite, folder_name AS folderName FROM conversation_prefs WHERE user_id = ? AND conversation_id = ?").bind(user!.id, conversationId).first<{mutedUntil:string|null;archived:number;isFavorite:number;folderName:string|null}>();
     let mutedUntil = current?.mutedUntil ?? null;
     let archived = current?.archived === 1;
     let isFavorite = current?.isFavorite === 1;
@@ -1322,7 +1322,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const rawOptions = Array.isArray(input?.options) ? input.options : [];
       const options = rawOptions.map((value: unknown)=>typeof value==="string"?value.trim():"").filter((value: string)=>value.length>0);
       const isQuiz = input?.isQuiz === true;
-      const correctIndex = Number.isInteger(input?.correctIndex) ? Number(input.correctIndex) : -1;
+      const correctIndex = input && Number.isInteger(input.correctIndex) ? Number(input.correctIndex) : -1;
       const explanation = typeof input?.explanation === "string" ? input.explanation.trim().slice(0,500) : "";
       if (!question || question.length>300) return error("Enter a question of up to 300 characters.");
       if (options.length<2 || options.length>10 || options.some((option: string)=>option.length>120)) return error("Add between 2 and 10 options, each up to 120 characters.");
