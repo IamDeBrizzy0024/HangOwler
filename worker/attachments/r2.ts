@@ -32,7 +32,7 @@ export interface AttachmentR2Bucket {
     httpMetadata?: { contentType?: string; contentDisposition?: string };
   }): Promise<AttachmentR2MultipartUpload>;
   resumeMultipartUpload(key: string, uploadId: string): AttachmentR2MultipartUpload;
-  get(key: string): Promise<AttachmentR2Object | null>;
+  get(key: string, options?: { range?: { offset: number; length: number } }): Promise<AttachmentR2Object | null>;
   delete(key: string): Promise<void>;
 }
 
