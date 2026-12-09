@@ -51,6 +51,8 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
+    // Persistent, retryable uploads that continue when the chat screen is backgrounded.
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
     // Native WebRTC media engine and OkHttp WebSocket transport for call signalling.
     implementation("io.github.webrtc-sdk:android:125.6422.07")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
