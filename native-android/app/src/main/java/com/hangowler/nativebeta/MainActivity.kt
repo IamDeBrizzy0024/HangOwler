@@ -2086,7 +2086,33 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
     val state by engine.state.collectAsState()
     val accountHistoryVersion by engine.accountHistoryVersion.collectAsState()
     val remoteVideoTrack by engine.remoteVideoTrack.collectAsState()
+    val localHistory by engine.history.collectAsState()
     var accountHistory by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    val displayedHistory = remember(accountHistory, localHistory) {
+        val remoteKeys = accountHistory.map { record ->
+            listOf(record.optString("media"), record.optString("direction"), record.optLong("endedAt").toString()).joinToString("|")
+        }.toSet()
+        val localRows = localHistory.map { record ->
+            val media = if (record.media.equals("video", ignoreCase = true)) "video" else "audio"
+            val outcome = record.outcome.lowercase()
+            JSONObject()
+                .put("peerName", record.peerName)
+                .put("media", media)
+                .put("direction", record.direction)
+                .put("connectedAt", if (outcome == "completed") record.endedAt else 0L)
+                .put("endedAt", record.endedAt)
+                .put("error", when (outcome) {
+                    "no answer" -> "no-answer"
+                    "declined" -> "rejected"
+                    "busy" -> "busy"
+                    "completed" -> JSONObject.NULL
+                    else -> "connection-failed"
+                })
+        }.filterNot { record ->
+            listOf(record.optString("media"), record.optString("direction"), record.optLong("endedAt").toString()).joinToString("|") in remoteKeys
+        }
+        (accountHistory + localRows).sortedByDescending { it.optLong("endedAt") }
+    }
     var historyLoading by remember { mutableStateOf(true) }
     var historyError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -2184,11 +2210,15 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
             TextButton(onClick = refreshHistory, enabled = !historyLoading) { Text(appText(appText("Refresh", activeAppLanguage), activeAppLanguage)) }
         }
         when {
-            historyLoading && accountHistory.isEmpty() -> LoadingPanel(appText(appText("Loading call history", activeAppLanguage), activeAppLanguage), appText(appText("Syncing your calls from your account…", activeAppLanguage), activeAppLanguage))
-            historyError != null && accountHistory.isEmpty() -> ErrorPanel(appText(appText("Call history unavailable", activeAppLanguage), activeAppLanguage), historyError!!, refreshHistory)
-            accountHistory.isEmpty() -> EmptyPanel(appText(appText("No calls yet", activeAppLanguage), activeAppLanguage), appText(appText("Your call history will appear here on every device.", activeAppLanguage), activeAppLanguage))
+            historyLoading && displayedHistory.isEmpty() -> LoadingPanel(appText(appText("Loading call history", activeAppLanguage), activeAppLanguage), appText(appText("Syncing your calls from your account…", activeAppLanguage), activeAppLanguage))
+            historyError != null && displayedHistory.isEmpty() -> ErrorPanel(appText(appText("Call history unavailable", activeAppLanguage), activeAppLanguage), historyError!!, refreshHistory)
+            displayedHistory.isEmpty() -> EmptyPanel(appText(appText("No calls yet", activeAppLanguage), activeAppLanguage), appText(appText("Your call history will appear here on every device.", activeAppLanguage), activeAppLanguage))
             else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                accountHistory.forEach { record ->
+                if (historyError != null) {
+                    Text(appText("Showing saved on-device call history. Account sync is unavailable.", activeAppLanguage),
+                        color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                }
+                displayedHistory.forEach { record ->
                     val peerName = record.optString("peerName").ifBlank { appText(appText("HangOwler user", activeAppLanguage), activeAppLanguage) }
                     val media = record.optString("media")
                     val direction = record.optString("direction")
