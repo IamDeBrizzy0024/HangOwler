@@ -194,6 +194,13 @@ class NativeCallEngine(
         }
     }
 
+    private fun cancelIncomingCallNotification() {
+        runCatching {
+            (app.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
+                .cancel(callId.hashCode())
+        }
+    }
+
     private fun stopRinging() {
         runCatching { ringtone?.stop() }
         ringtone = null
@@ -421,6 +428,7 @@ class NativeCallEngine(
 
     fun accept() {
         val offer = pendingOffer ?: return
+        cancelIncomingCallNotification()
         stopRinging()
         scope.launch {
             try {
@@ -588,7 +596,7 @@ class NativeCallEngine(
             }
         })
     }
-    fun reject() { stopRinging(); sendSignal(JSONObject().put("type", "reject").put("callId", callId)); saveHistory("Declined"); finish(NativeCallPhase.ENDED, null) }
+    fun reject() { cancelIncomingCallNotification(); stopRinging(); sendSignal(JSONObject().put("type", "reject").put("callId", callId)); saveHistory("Declined"); finish(NativeCallPhase.ENDED, null) }
     fun endCall() {
         sendSignal(JSONObject().put("type", "hangup").put("callId", callId))
         // A call is completed only after ICE connected; hanging up while calling or
@@ -598,6 +606,7 @@ class NativeCallEngine(
     }
     private fun fail(message: String) { saveHistory("Failed"); finish(NativeCallPhase.FAILED, message) }
     private fun finish(phase: NativeCallPhase, message: String?) {
+        cancelIncomingCallNotification()
         stopRinging()
         ringTimeout?.cancel(); ringTimeout = null
         iceRecoveryJob?.cancel(); iceRecoveryJob = null
