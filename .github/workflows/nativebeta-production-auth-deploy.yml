@@ -69,6 +69,10 @@ jobs:
           npx wrangler d1 migrations list hangowler-db --remote --config wrangler.jsonc 2>&1 | tee "$RUNNER_TEMP/d1-migrations.txt"
           echo "Read-only production table inventory:"
           npx wrangler d1 execute hangowler-db --remote --config wrangler.jsonc --command "SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;" 2>&1 | tee "$RUNNER_TEMP/d1-schema.txt"
+          echo "Read-only production index inventory:"
+          npx wrangler d1 execute hangowler-db --remote --config wrangler.jsonc --command "SELECT name, tbl_name, sql FROM sqlite_master WHERE type='index' AND sql IS NOT NULL ORDER BY name;" 2>&1 | tee "$RUNNER_TEMP/d1-indexes.txt"
+          echo "Read-only aggregate counts (no account content):"
+          npx wrangler d1 execute hangowler-db --remote --config wrangler.jsonc --command "SELECT 'users' AS table_name, COUNT(*) AS row_count FROM users UNION ALL SELECT 'conversations', COUNT(*) FROM conversations UNION ALL SELECT 'conversation_members', COUNT(*) FROM conversation_members UNION ALL SELECT 'messages', COUNT(*) FROM messages;" 2>&1 | tee "$RUNNER_TEMP/d1-row-counts.txt"
           echo "::error::Production migration history is not aligned with this branch. No migrations or Worker deployment were performed. Reconcile the live schema and migration ledger before enabling deployment."
           exit 1
       - name: Apply only the required Firebase identity migration
