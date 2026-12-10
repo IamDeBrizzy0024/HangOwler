@@ -139,6 +139,23 @@ test("Firebase email and Google sign-in persist refresh tokens for session recov
   assert.ok(activity.includes("api.rememberFirebaseRefreshToken(firebaseRefreshToken)"));
   assert.ok(activity.includes('api.rememberFirebaseRefreshToken(signed.json?.optString("refreshToken").orEmpty())'));
 });
+test("call ringtone is independent and signed-out devices stop showing FCM alerts", () => {
+  assert.ok(notifications.includes("fun callSoundMode(context: Context)"));
+  assert.ok(notifications.includes('getString("call_sound_choice", SOUND_OWL)'));
+  assert.ok(notifications.includes("fun rememberFcmToken(context: Context, token: String)"));
+  assert.ok(notifications.includes("fun savedFcmToken(context: Context): String?"));
+  assert.ok(api.includes("HangOwlerNotifications.savedFcmToken(appContext)"));
+  assert.ok(api.includes("unregisterFcmToken(fcmToken)"));
+  assert.ok(api.includes("HangOwlerNotifications.clearFcmToken(appContext)"));
+  assert.ok(activity.includes("HangOwlerNotifications.callSoundMode"));
+  assert.ok(activity.includes('notificationPrefs.getString("call_sound_choice"'));
+  assert.ok(activity.includes('NotificationToggle("Notification sound", "For message notifications only"'));
+  assert.ok(activity.includes('Text(appText("Call ringtone", activeAppLanguage)'));
+  assert.ok(callEngine.includes("HangOwlerNotifications.callSoundMode(app)"));
+  assert.ok(messaging.includes("HangOwlerNotifications.callSoundMode(this)"));
+  assert.ok(messaging.includes("HangOwlerNotifications.rememberFcmToken(applicationContext, token)"));
+  assert.ok(messaging.includes("HangOwlerApi(applicationContext).sessionCookieHeader().isNullOrBlank()"));
+});
 test("incoming calls persist offline offers and wake Android through FCM", () => {
   assert.ok(callInvitationsMigration.includes("CREATE TABLE IF NOT EXISTS call_invitations"));
   assert.ok(worker.includes('path === "/api/calls/pending"'));
