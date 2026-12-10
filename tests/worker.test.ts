@@ -1125,3 +1125,21 @@ test("legacy Orion APK HEAD reports manifest size without opening KV chunks", as
   assert.equal(response.body, null);
   assert.equal(chunkReads, 0);
 });
+
+
+test("NativeBeta Orion APK HEAD uses R2 metadata without opening the APK body", async () => {
+  let bodyRead = false;
+  const bucket = {
+    head: async (key: string) => key === "nativebeta-latest.apk" ? { size: 1234 } : null,
+    get: async (_key: string) => {
+      bodyRead = true;
+      return { body: new Response("apk").body!, text: async () => "apk" };
+    }
+  };
+  const { env } = makeEnv(fakeDb(), { APP_UPDATES: bucket });
+  const response = await call(env, "/api/nativebeta/app-update/apk", { method: "HEAD" });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-length"), "1234");
+  assert.equal(response.body, null);
+  assert.equal(bodyRead, false);
+});

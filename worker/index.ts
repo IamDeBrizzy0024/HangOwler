@@ -25,11 +25,12 @@ interface Env {
   CHAT_ATTACHMENTS?: AttachmentR2Bucket;
 }
 interface R2ObjectLike { body: ReadableStream<Uint8Array>; text(): Promise<string>; }
+interface R2ObjectHeadLike { size: number; }
 interface KVNamespaceLike {
   get(key: string, type: "stream"): Promise<ReadableStream<Uint8Array> | null>;
   get(key: string, type: "text"): Promise<string | null>;
 }
-interface R2BucketLike { get(key: string): Promise<R2ObjectLike | null>; }
+interface R2BucketLike { get(key: string): Promise<R2ObjectLike | null>; head(key: string): Promise<R2ObjectHeadLike | null>; }
 interface DurableObjectNamespaceLike { idFromName(name: string): unknown; get(id: unknown): { fetch(input: Request | string, init?: RequestInit): Promise<Response> }; }
 interface DurableObjectStateLike { acceptWebSocket(socket: WebSocket, tags?: string[]): void; getWebSockets(tag?: string): WebSocket[]; getTags?(socket: WebSocket): string[]; }
 
