@@ -97,23 +97,23 @@ jobs:
                   if not isinstance(value, str) or not value:
                       raise SystemExit("EAS keystore metadata is incomplete.")
                   print(f"::add-mask::{value}")
-                  shell.write(f"export {key}={shlex.quote(value)}\\n")
+                  shell.write(f"export {key}={shlex.quote(value)}\n")
           os.chmod(shell_file, 0o600)
           with env_file.open("a", encoding="utf-8") as env:
               for key, value in values.items():
                   delimiter = "NATIVEBETA_" + uuid.uuid4().hex
                   while delimiter in value:
                       delimiter = "NATIVEBETA_" + uuid.uuid4().hex
-                  env.write(f"{key}<<{delimiter}\\n{value}\\n{delimiter}\\n")
+                  env.write(f"{key}<<{delimiter}\n{value}\n{delimiter}\n")
           PY
           source "$RUNNER_TEMP/nativebeta-signing/signing-env.sh"
           CERT_OUTPUT=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS")
-          ACTUAL=$(printf '%s\\n' "$CERT_OUTPUT" | sed -n 's/.*SHA256: //p' | head -1)
-          ACTUAL_SHA1=$(printf '%s\\n' "$CERT_OUTPUT" | sed -n 's/.*SHA1: //p' | head -1)
+          ACTUAL=$(printf '%s\n' "$CERT_OUTPUT" | sed -n 's/.*SHA256: //p' | head -1)
+          ACTUAL_SHA1=$(printf '%s\n' "$CERT_OUTPUT" | sed -n 's/.*SHA1: //p' | head -1)
           NORMAL_ACTUAL=$(printf '%s' "$ACTUAL" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           NORMAL_EXPECTED=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           test -n "$NORMAL_ACTUAL" && test "$NORMAL_ACTUAL" = "$NORMAL_EXPECTED" || { echo "::error::Downloaded EAS key does not match the verified EAS release certificate."; exit 1; }
-          EXPECTED_SHA1=$(python3 - <<'PY'
+          EXPECTED_SHA1=$(python3 - <<'PY_SHA1'
           import json
           with open("native-android/app/google-services.json", encoding="utf-8") as f:
               data = json.load(f)
@@ -126,12 +126,12 @@ jobs:
                           print(android.get("certificate_hash", ""))
                           raise SystemExit(0)
           raise SystemExit("Firebase Android OAuth client for com.hangowler.beta is missing.")
-          PY
+          PY_SHA1
           )
           NORMAL_SHA1=$(printf '%s' "$ACTUAL_SHA1" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           NORMAL_EXPECTED_SHA1=$(printf '%s' "$EXPECTED_SHA1" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           test -n "$NORMAL_SHA1" && test "$NORMAL_SHA1" = "$NORMAL_EXPECTED_SHA1" || { echo "::error::EAS signing certificate SHA-1 does not match the Firebase Android OAuth client. Add the correct SHA-1 in Firebase and download the updated google-services.json."; exit 1; }
-          keytool -certreq -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_ALIAS -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          keytool -certreq -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null
           echo "Verified existing EAS signing identity and Firebase Android OAuth certificate for com.hangowler.beta."
 
       - name: Set NativeBeta version
