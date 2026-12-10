@@ -1,10 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { ChatRoom } from "../worker/index.ts";
+import worker, { ChatRoom, DEFAULT_FIREBASE_API_KEY } from "../worker/index.ts";
 import { signToken, toBase64Url, verifyToken } from "../worker/auth.ts";
 
 const SECRET = "worker-test-secret";
 const PROJECT = "nightowler-15dd5";
+
+test("Worker Firebase fallback API key matches the NativeBeta google-services project", () => {
+  assert.equal(DEFAULT_FIREBASE_API_KEY, "AIzaSyBLjRp-lu3hIV7YYppku_adgNWURmSzhRQ");
+});
 const encoder = new TextEncoder();
 const b64 = (value: unknown) => toBase64Url(encoder.encode(JSON.stringify(value)));
 const idTokenFor = (project: string) => `${b64({ alg: "RS256" })}.${b64({ aud: project, iss: `https://securetoken.google.com/${project}` })}.sig`;
