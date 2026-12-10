@@ -251,7 +251,7 @@ test("Firebase-linked accounts can sign in with public username without exposing
     });
     assert.equal(response.status, 200);
     const data = await response.json() as { user: { username: string }; idToken: string; refreshToken: string };
-    assert.equal(data.user.username, owl.username);
+    assert.equal(data.user.username, "owl_one");
     assert.equal(data.idToken, "firebase-id-token");
     assert.equal(data.refreshToken, "rotated-refresh-token");
     assert.equal(firebaseCalls.length, 2);
