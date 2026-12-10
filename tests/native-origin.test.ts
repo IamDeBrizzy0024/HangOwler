@@ -56,6 +56,11 @@ test("NativeBeta launcher uses the supplied owl artwork on adaptive and legacy A
   }
 });
 
+test("Firebase session restoration serializes rotating refresh-token recovery", () => {
+  assert.ok(api.includes("private val sessionRestoreMutex = Mutex()"));
+  assert.ok(api.includes("sessionRestoreMutex.withLock"));
+  assert.ok(api.includes("if (!sessionCookie.isNullOrBlank()) return@withLock true"));
+});
 test("legacy Capacitor APK updater uses the production Worker, not the isolated test Worker", () => {
   const updater = readFileSync(new URL("../src/nativeApkUpdater.ts", import.meta.url), "utf8");
   assert.match(updater, /https:\\/\\/hangowler\\.iamdebrizzy\\.workers\\.dev\\/api\\/app-update/);
