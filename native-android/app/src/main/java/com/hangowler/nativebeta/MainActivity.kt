@@ -2820,6 +2820,11 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 else notificationPrefs.getString("sound_choice", HangOwlerNotifications.SOUND_OWL) ?: HangOwlerNotifications.SOUND_OWL
         )
     }
+    LaunchedEffect(Unit) {
+        if (!notificationPrefs.contains("call_sound_choice")) {
+            notificationPrefs.edit().putString("call_sound_choice", callSoundChoice).apply()
+        }
+    }
     var remindLater by remember { mutableStateOf(notificationPrefs.getBoolean("update_remind_later", false)) }
     var updateState by remember { mutableStateOf("Not checked yet") }
     var updateRelease by remember { mutableStateOf<OrionRelease?>(null) }
