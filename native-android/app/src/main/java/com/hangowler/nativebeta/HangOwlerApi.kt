@@ -153,7 +153,13 @@ class HangOwlerApi(
         signInWithFirebaseIdToken(refreshed).isSuccess
     }
 
-    private val firebaseApiKey = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE"
+    // Always use the API key generated from this Android app's google-services.json.
+    // A separately hard-coded key drifted from the Firebase project config and caused
+    // native password sign-in, Google token exchange, and refresh-token restoration to fail.
+    private val firebaseApiKey: String
+        get() = appContext.getString(R.string.google_api_key).also { key ->
+            check(key.isNotBlank()) { "Firebase Android API key is missing from google-services.json." }
+        }
 
     suspend fun firebaseSignUp(email: String, password: String): ApiResult =
         firebaseAuthRequest("accounts:signUp", JSONObject().put("email", email.trim()).put("password", password).put("returnSecureToken", true))
