@@ -144,6 +144,12 @@ class HangOwlerApi(
         }
     }
 
+    suspend fun registerFcmToken(token: String): ApiResult =
+        request("/api/push/fcm/register", "POST", JSONObject().put("token", token))
+
+    suspend fun unregisterFcmToken(token: String? = null): ApiResult =
+        request("/api/push/fcm/unregister", "POST", JSONObject().apply { if (!token.isNullOrBlank()) put("token", token) })
+
     suspend fun currentUser(): ApiResult = request("/api/auth/me")
     suspend fun setUsername(username: String): ApiResult =
         request("/api/profile/username", "PATCH", JSONObject().put("username", username))
