@@ -218,6 +218,9 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-fund
+          # The legacy Capacitor web shell imports these packages, but they are
+          # intentionally optional and installed separately by the validation job.
+          npm install --no-save --package-lock=false --ignore-scripts --legacy-peer-deps @capacitor/core@7 @capacitor-firebase/authentication@7.2.0
           VITE_API_BASE_URL=https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev npm run build
           npx wrangler deploy --config wrangler.nativebeta-test.jsonc
 
