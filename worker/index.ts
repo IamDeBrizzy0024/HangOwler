@@ -1266,26 +1266,29 @@ async function route(request: Request, env: Env): Promise<Response> {
     const signal = cleanCallSignal(input?.signal);
     if (!signal) return error("Invalid call signal.", 400);
     if (JSON.stringify(signal).length > 16000) return error("Call signal is too large.", 413);
+    const signalType = typeof signal.type === "string" ? signal.type : "";
+    const signalCallId = typeof signal.callId === "string" ? signal.callId : "";
+    const signalMedia = signal.media === "video" ? "video" : "audio";
 
     const conversation = await env.DB.prepare("SELECT is_group FROM conversations WHERE id=?").bind(conversationId).first<{is_group:number}>();
-    if (signal.type === "offer" && (!conversation || conversation.is_group !== 0)) {
+    if (signalType === "offer" && (!conversation || conversation.is_group !== 0)) {
       return error("Voice and video calls are only available in private conversations.", 403);
     }
 
-    if (signal.type === "offer") {
+    if (signalType === "offer") {
       const expiresAt = new Date(Date.now() + 45_000).toISOString();
       await env.DB.prepare(
         "INSERT OR IGNORE INTO call_invitations (call_id,conversation_id,caller_id,recipient_id,caller_name,media,offer_json,status,created_at,expires_at,updated_at) " +
         "VALUES (?,?,?,?,?,?,?,'pending',?,?,?)"
       ).bind(
-        signal.callId, conversationId, user!.id, targetId, user!.display_name,
-        signal.media, JSON.stringify(signal), now(), expiresAt, now()
+        signalCallId, conversationId, user!.id, targetId, user!.display_name,
+        signalMedia, JSON.stringify(signal), now(), expiresAt, now()
       ).run();
-    } else if (["answer","reject","hangup","busy"].includes(signal.type)) {
-      const status = signal.type === "answer" ? "accepted" : "resolved";
+    } else if (["answer","reject","hangup","busy"].includes(signalType)) {
+      const status = signalType === "answer" ? "accepted" : "resolved";
       await env.DB.prepare(
         "UPDATE call_invitations SET status=?,updated_at=? WHERE call_id=? AND status='pending' AND (recipient_id=? OR caller_id=?)"
-      ).bind(status, now(), signal.callId, user!.id, user!.id).run();
+      ).bind(status, now(), signalCallId, user!.id, user!.id).run();
     }
 
     const payload = JSON.stringify({ kind: "call-signal", conversationId, senderId: user!.id, senderName: user!.display_name, targetId, signal });
@@ -1301,14 +1304,14 @@ async function route(request: Request, env: Env): Promise<Response> {
     };
     let delivered = await deliver(\`inbox:\${targetId}\`);
     if (delivered === 0) delivered = await deliver(conversationId);
-    if (signal.type === "offer" && delivered === 0) {
+    if (signalType === "offer" && delivered === 0) {
       try {
-        await sendFcmIncomingCallPush(env, targetId, conversationId, signal.callId, user!.id, user!.display_name, signal.media);
+        await sendFcmIncomingCallPush(env, targetId, conversationId, signalCallId, user!.id, user!.display_name, signalMedia);
       } catch (pushError) {
         console.warn("Incoming-call push could not be sent:", pushError);
       }
     }
-    return json({ sent: true, delivered, pushAttempted: signal.type === "offer" && delivered === 0 });
+    return json({ sent: true, delivered, pushAttempted: signalType === "offer" && delivered === 0 });
   }
 
   if (path === "/api/calls/pending" && request.method === "GET") {
