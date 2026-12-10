@@ -988,3 +988,59 @@ test("NativeBeta release is bridged to the legacy Capacitor updater for the firs
   assert.equal(await nativeApk.text(), apkPayload);
   assert.equal(await legacyApk.text(), apkPayload);
 });
+
+test("NativeBeta Orion APK HEAD reports the exact manifest size without streaming the APK body", async () => {
+  const payload = "nativebeta-head-check";
+  const manifest = JSON.stringify({
+    versionCode: 140,
+    versionName: "2.0.140",
+    sha256: "e".repeat(64),
+    sizeBytes: payload.length,
+    apkStorage: "kv-chunks",
+    apkKeyPrefix: "nativebeta-release-140",
+    chunkCount: 1,
+    chunkSizeBytes: payload.length
+  });
+  let chunkReads = 0;
+  const kv = {
+    get: async (key: string, type: "stream" | "text") => {
+      if (type === "text") return key === "nativebeta-latest.json" ? manifest : null;
+      if (key === "nativebeta-release-140-part-0000") {
+        chunkReads += 1;
+        return new Response(payload).body;
+      }
+      return null;
+    }
+  };
+  const { env } = makeEnv(fakeDb(), { APP_UPDATES_KV: kv });
+  const response = await call(env, "/api/nativebeta/app-update/apk", { method: "HEAD" });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-length"), String(payload.length));
+  assert.equal(response.body, null);
+  assert.equal(chunkReads, 0);
+});
+
+test("NativeBeta Orion fails a streamed APK download when a published KV chunk is missing", async () => {
+  const first = "first-chunk";
+  const manifest = JSON.stringify({
+    versionCode: 141,
+    versionName: "2.0.141",
+    sha256: "f".repeat(64),
+    sizeBytes: first.length + 5,
+    apkStorage: "kv-chunks",
+    apkKeyPrefix: "nativebeta-release-141",
+    chunkCount: 2,
+    chunkSizeBytes: first.length
+  });
+  const kv = {
+    get: async (key: string, type: "stream" | "text") => {
+      if (type === "text") return key === "nativebeta-latest.json" ? manifest : null;
+      if (key === "nativebeta-release-141-part-0000") return new Response(first).body;
+      return null;
+    }
+  };
+  const { env } = makeEnv(fakeDb(), { APP_UPDATES_KV: kv });
+  const response = await call(env, "/api/nativebeta/app-update/apk");
+  assert.equal(response.status, 200);
+  await assert.rejects(async () => await response.arrayBuffer(), /chunk is missing/i);
+});
