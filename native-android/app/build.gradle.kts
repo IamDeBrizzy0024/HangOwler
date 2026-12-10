@@ -18,7 +18,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.hangowler.nativebeta"
+        applicationId = "com.hangowler.beta"
         minSdk = 24
         targetSdk = 35
         versionCode = (System.getenv("HANGOWLER_VERSION_CODE") ?: "1").toInt()
