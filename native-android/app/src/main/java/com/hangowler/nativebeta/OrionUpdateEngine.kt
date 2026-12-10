@@ -32,7 +32,7 @@ sealed class OrionCheck {
 }
 
 object OrionUpdateEngine {
-    private const val BASE_URL = "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev"
+    private const val BASE_URL = "https://hangowler.iamdebrizzy.workers.dev"
     private const val UPDATE_FEED = "$BASE_URL/api/nativebeta/app-update"
     private const val APK_FEED = "$BASE_URL/api/nativebeta/app-update/apk"
 
