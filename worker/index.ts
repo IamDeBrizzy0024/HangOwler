@@ -1304,14 +1304,17 @@ async function route(request: Request, env: Env): Promise<Response> {
     };
     let delivered = await deliver(\`inbox:\${targetId}\`);
     if (delivered === 0) delivered = await deliver(conversationId);
-    if (signalType === "offer" && delivered === 0) {
+    if (signalType === "offer") {
+      // Send a high-priority data push even when a socket exists: Android may suspend
+      // the process while the Durable Object still reports the socket as connected.
+      // The native service suppresses the notification if the live call UI already rang.
       try {
         await sendFcmIncomingCallPush(env, targetId, conversationId, signalCallId, user!.id, user!.display_name, signalMedia);
       } catch (pushError) {
         console.warn("Incoming-call push could not be sent:", pushError);
       }
     }
-    return json({ sent: true, delivered, pushAttempted: signalType === "offer" && delivered === 0 });
+    return json({ sent: true, delivered, pushAttempted: signalType === "offer" });
   }
 
   if (path === "/api/calls/pending" && request.method === "GET") {
