@@ -1,0 +1,20 @@
+name: NativeBeta Actions runner diagnostic
+
+on:
+  push:
+    branches:
+      - nativebeta-2.0
+
+permissions:
+  contents: read
+
+jobs:
+  runner-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm runner and branch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/nativebeta-2.0"
+          echo "NativeBeta branch runner is available."
