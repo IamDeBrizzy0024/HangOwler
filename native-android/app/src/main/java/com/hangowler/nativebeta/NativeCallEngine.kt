@@ -401,6 +401,7 @@ class NativeCallEngine(
         if (_state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) return
         conversationId = conversation; remoteId = peer; currentVideo = video; callId = java.util.UUID.randomUUID().toString()
         NativeCallRuntime.activeCallId = callId
+        NativeCallForegroundService.start(app, callId.orEmpty(), name, video)
         callStartedAt = System.currentTimeMillis(); callConnectedAt = null; callDirection = "outgoing"
         _state.value = NativeCallState(NativeCallPhase.CALLING, conversation, peer, name, video)
         scope.launch {
@@ -431,9 +432,11 @@ class NativeCallEngine(
         val offer = pendingOffer ?: return
         cancelIncomingCallNotification()
         stopRinging()
+        currentVideo = offer.optString("media") == "video"
+        NativeCallRuntime.activeCallId = callId
+        NativeCallForegroundService.start(app, callId.orEmpty(), _state.value.peerName, currentVideo)
         scope.launch {
             try {
-                currentVideo = offer.optString("media") == "video"
                 buildMedia(currentVideo); buildPeer()
                 pc?.setRemoteDescription(object : SdpObserver {
                     override fun onSetSuccess() {
@@ -621,6 +624,7 @@ class NativeCallEngine(
         cameraEnumerator = null; activeCameraName = null
         pendingCandidates.clear(); pendingOffer = null
         callId?.takeIf { it.isNotBlank() }?.let { NativeCallRuntime.markFinished(it) }
+        NativeCallForegroundService.stop(app)
         (app.getSystemService(Context.AUDIO_SERVICE) as AudioManager).apply {
             isSpeakerphoneOn = false; mode = AudioManager.MODE_NORMAL
         }

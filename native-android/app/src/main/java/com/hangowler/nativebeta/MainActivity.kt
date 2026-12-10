@@ -131,28 +131,21 @@ private enum class AppearanceMode(val key: String) {
 }
 
 class MainActivity : ComponentActivity() {
+    private val notificationIntentState = mutableStateOf<Intent?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(247, 245, 252)
         window.navigationBarColor = android.graphics.Color.rgb(255, 255, 255)
         OrionUpdateScheduler.schedule(this)
-        setContent { HangOwlerNativeApp() }
+        setContent { HangOwlerNativeApp(notificationIntentState.value) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        // Recreating the Activity disposes the in-memory WebRTC engine. Preserve an active
-        // call; notification navigation can be retried after the call ends.
-        if (NativeCallRuntime.activeCallId.isNullOrBlank()) {
-            recreate()
-        } else {
-            android.widget.Toast.makeText(
-                this,
-                "Finish the active call before opening another notification.",
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
-        }
+        // Update Compose navigation in place. Recreating the Activity disposes the WebRTC engine.
+        notificationIntentState.value = intent
     }
 }
 
@@ -1453,9 +1446,9 @@ private enum class Destination(val label: String) {
 }
 
 @Composable
-private fun HangOwlerNativeApp() {
+private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
     val appContext = LocalContext.current
-    val launchIntent = (appContext as? Activity)?.intent
+    val launchIntent = notificationIntent ?: (appContext as? Activity)?.intent
     var selected by remember {
         mutableStateOf(if (launchIntent?.hasExtra(HangOwlerMessagingService.EXTRA_CALL_ID) == true) Destination.Calls else Destination.Chats)
     }
@@ -1475,6 +1468,19 @@ private fun HangOwlerNativeApp() {
             else launchIntent?.getStringExtra(HangOwlerMessagingService.EXTRA_CONVERSATION_ID)
                 ?.takeIf { it.isNotBlank() }?.let { it to "Conversation" }
         )
+    }
+    LaunchedEffect(notificationIntent) {
+        val updatedIntent = notificationIntent ?: return@LaunchedEffect
+        if (updatedIntent.hasExtra(HangOwlerMessagingService.EXTRA_CALL_ID)) {
+            selected = Destination.Calls
+            openedConversation = null
+        } else {
+            val conversationId = updatedIntent.getStringExtra(HangOwlerMessagingService.EXTRA_CONVERSATION_ID).orEmpty()
+            if (conversationId.isNotBlank()) {
+                selected = Destination.Chats
+                openedConversation = conversationId to "Conversation"
+            }
+        }
     }
     var channelsOpen by remember { mutableStateOf(false) }
     val api = remember(appContext) { HangOwlerApi(appContext) }

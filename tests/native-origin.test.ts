@@ -196,11 +196,14 @@ test("NativeBeta requests Android 13+ notification permission after sign-in", ()
 });
 
 
-test("active native calls survive notification taps without Activity recreation", () => {
+test("notification taps update Compose navigation without recreating the WebRTC Activity", () => {
+  assert.ok(activity.includes("private val notificationIntentState = mutableStateOf<Intent?>(null)"));
+  assert.ok(activity.includes("HangOwlerNativeApp(notificationIntentState.value)"));
+  assert.ok(activity.includes("notificationIntentState.value = intent"));
+  assert.ok(activity.includes("LaunchedEffect(notificationIntent)"));
+  assert.ok(!activity.includes("Finish the active call before opening another notification."));
   assert.ok(callEngine.includes("NativeCallRuntime.activeCallId = callId"));
   assert.ok(callEngine.includes("NativeCallRuntime.markFinished(it)"));
-  assert.ok(activity.includes("if (NativeCallRuntime.activeCallId.isNullOrBlank())"));
-  assert.ok(activity.includes("Finish the active call before opening another notification."));
 });
 
 test("cloud attachment downloads verify the stored SHA-256 before publishing files", () => {
@@ -214,4 +217,24 @@ test("cloud attachment downloads verify the stored SHA-256 before publishing fil
   assert.equal(api.split("sha256FileMatches(partial, expectedSha256)").length - 1, 2);
   assert.ok(integrity.includes("MessageDigest.isEqual"));
   assert.ok(integrity.includes("file.inputStream().buffered"));
+});
+
+
+test("native calls use microphone and camera foreground-service types", () => {
+  const manifest = readFileSync(
+    new URL("../native-android/app/src/main/AndroidManifest.xml", import.meta.url),
+    "utf8",
+  );
+  const service = readFileSync(
+    new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/NativeCallForegroundService.kt", import.meta.url),
+    "utf8",
+  );
+  assert.ok(manifest.includes("FOREGROUND_SERVICE_MICROPHONE"));
+  assert.ok(manifest.includes("FOREGROUND_SERVICE_CAMERA"));
+  assert.ok(manifest.includes('android:foregroundServiceType="microphone|camera"'));
+  assert.ok(callEngine.includes("NativeCallForegroundService.start(app, callId.orEmpty(), name, video)"));
+  assert.ok(callEngine.includes("NativeCallForegroundService.stop(app)"));
+  assert.ok(service.includes("ServiceCompat.startForeground"));
+  assert.ok(service.includes("FOREGROUND_SERVICE_TYPE_MICROPHONE"));
+  assert.ok(service.includes("FOREGROUND_SERVICE_TYPE_CAMERA"));
 });
