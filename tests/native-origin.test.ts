@@ -25,3 +25,14 @@ test("native client never sends the worker Origin to Google's Identity Toolkit",
   assert.ok(start > 0 && end > start);
   assert.doesNotMatch(api.slice(start, end), /Origin/);
 });
+
+test("native API and Orion updater target the production Worker, not the isolated test Worker", () => {
+  assert.doesNotMatch(api, /test-firebase-auth-verification-hangowler/);
+  const updater = readFileSync(
+    new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/OrionUpdateEngine.kt", import.meta.url),
+    "utf8",
+  );
+  assert.match(api, /https:\\/\\/hangowler\\.iamdebrizzy\\.workers\\.dev/);
+  assert.match(updater, /https:\\/\\/hangowler\\.iamdebrizzy\\.workers\\.dev/);
+  assert.doesNotMatch(updater, /test-firebase-auth-verification-hangowler/);
+});
