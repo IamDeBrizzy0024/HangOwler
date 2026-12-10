@@ -160,6 +160,9 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Clear" to listOf("Clear","Futa","Effacer","مسح","Limpar","Borrar","清除","清除","지우기","クリア"),
         "All" to listOf("All","Yote","Tout","الكل","Todas","Todos","全部","全部","전체","すべて"),
         "Private" to listOf("Private","Binafsi","Privées","خاصة","Privadas","Privados","私聊","私人","개인","プライベート"),
+        "Public" to listOf("Public","Wazi","Public","عام","Público","Público","公开","公開","공개","公開"),
+        "Profile visibility" to listOf("Profile visibility","Mwonekano wa wasifu","Visibilité du profil","ظهور الملف الشخصي","Visibilidade do perfil","Visibilidad del perfil","个人资料可见性","個人資料可見度","프로필 공개 범위","プロフィールの公開範囲"),
+        "Choose who can discover your profile." to listOf("Choose who can discover your profile.","Chagua watu wanaoweza kugundua wasifu wako.","Choisissez qui peut découvrir votre profil.","اختر من يمكنه العثور على ملفك الشخصي.","Escolha quem pode descobrir o seu perfil.","Elige quién puede encontrar tu perfil.","选择谁可以发现你的个人资料。","選擇誰可以找到你的個人資料。","내 프로필을 찾을 수 있는 사람을 선택하세요.","プロフィールを見つけられる相手を選択してください。"),
         "Groups" to listOf("Groups","Vikundi","Groupes","المجموعات","Grupos","Grupos","群组","群組","그룹","グループ"),
         "No chats match your search" to listOf("No chats match your search","Hakuna mazungumzo yanayolingana na utafutaji wako","Aucune discussion ne correspond à votre recherche","لا توجد محادثات تطابق بحثك","Nenhuma conversa corresponde à tua pesquisa","Ningún chat coincide con tu búsqueda","没有符合搜索条件的聊天","沒有符合搜尋條件的聊天","검색과 일치하는 채팅이 없습니다","検索に一致するチャットはありません"),
         "Try another name or switch the chat filter." to listOf("Try another name or switch the chat filter.","Jaribu jina lingine au badilisha kichujio cha mazungumzo.","Essayez un autre nom ou changez le filtre des discussions.","جرّب اسمًا آخر أو غيّر عامل تصفية المحادثات.","Experimenta outro nome ou muda o filtro de conversas.","Prueba otro nombre o cambia el filtro de chats.","试试其他名称或切换聊天筛选条件。","試試其他名稱或切換聊天篩選條件。","다른 이름을 입력하거나 채팅 필터를 변경하세요.","別の名前を試すか、チャットフィルターを変更してください。"),
@@ -3138,6 +3141,9 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
     var displayName by remember(user.toString()) { mutableStateOf(user.optString("displayName").ifBlank { user.optString("username").ifBlank { appText(appText("HangOwler member", activeAppLanguage), activeAppLanguage) } }) }
     var bio by remember(user.toString()) { mutableStateOf(user.optString("bio")) }
     var status by remember(user.toString()) { mutableStateOf(user.optString("status", "Online").ifBlank { "Online" }) }
+    var profileVisibility by remember(user.toString()) {
+        mutableStateOf(user.optString("profileVisibility", "public").ifBlank { "public" })
+    }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -3190,6 +3196,19 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                     modifier = Modifier.fillMaxWidth(), label = { Text(appText(appText("About you", activeAppLanguage), activeAppLanguage)) }, minLines = 2, maxLines = 4,
                     supportingText = { Text("${bio.length}/160", color = LocalOwlPalette.current.muted) },
                     shape = RoundedCornerShape(14.dp))
+                Text(appText("Profile visibility", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
+                Text(appText("Choose who can discover your profile.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf("public", "private").forEach { visibility ->
+                        FilterChip(
+                            selected = profileVisibility == visibility,
+                            onClick = { profileVisibility = visibility; notice = null; error = null },
+                            label = { Text(appText(if (visibility == "public") "Public" else "Private", activeAppLanguage), fontSize = 12.sp) },
+                            modifier = Modifier.weight(1f),
+                            shape = CircleShape
+                        )
+                    }
+                }
                 Text(appText(appText("Presence", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
                     statuses.forEach { option ->
@@ -3217,7 +3236,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                 Button(onClick = {
                     scope.launch {
                         saving = true; error = null; notice = null
-                        val saved = api.updateProfile(displayName.trim(), bio.trim(), "public", status)
+                        val saved = api.updateProfile(displayName.trim(), bio.trim(), profileVisibility, status)
                         saving = false
                         if (saved.isSuccess) { notice = appText(appText("Profile saved.", activeAppLanguage), activeAppLanguage); refresh() }
                         else error = localizedApiError(saved, activeAppLanguage)
