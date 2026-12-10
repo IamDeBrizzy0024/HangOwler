@@ -156,7 +156,7 @@ class NativeCallEngine(
         val prefs = HangOwlerNotifications.prefs(app)
         // The "Call alerts" switch in Settings turns incoming-call ringing and vibration off.
         if (!prefs.getBoolean("calls", true)) return
-        val mode = HangOwlerNotifications.soundMode(app)
+        val mode = HangOwlerNotifications.callSoundMode(app)
         runCatching {
             if (mode != HangOwlerNotifications.SOUND_MUTE && ringtone?.isPlaying != true) {
                 val uri = if (mode == HangOwlerNotifications.SOUND_OWL) {
