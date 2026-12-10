@@ -1697,7 +1697,8 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                             modifier = Modifier.height(72.dp),
                             containerColor = Color.Transparent,
                             tonalElevation = 0.dp,
-                            windowInsets = WindowInsets(0, 0, 0, 0)
+                            // Keep Android gesture/navigation-bar insets so the pill never overlaps system controls.
+                            windowInsets = NavigationBarDefaults.windowInsets
                         ) {
                             Destination.entries.forEach { destination ->
                                 val icon = when (destination) {
@@ -1721,7 +1722,7 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                                             Icon(icon, contentDescription = appText(destination.label, appLanguage))
                                         }
                                     },
-                                    label = { Text(appText(destination.label, appLanguage), fontSize = 10.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium, maxLines = 1) },
+                                    label = { Text(appText(destination.label, appLanguage), fontSize = 10.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                                     alwaysShowLabel = true,
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = LocalOwlPalette.current.primary,
