@@ -63,7 +63,7 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
             getSharedPreferences("hangowler_preferences", MODE_PRIVATE).getString("app_language", "en") ?: "en"
         )
         val localizedTitle = appText(if (media == "video") "Incoming video call" else "Incoming audio call", language)
-        val shownBody = if (prefs.getBoolean("previews", true)) body else localizedTitle
+        val shownBody = if (prefs.getBoolean("previews", true)) body else appText("HangOwler", language)
         val launch = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(EXTRA_CALL_ID, callId)
