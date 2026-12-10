@@ -1979,7 +1979,7 @@ private fun NativePage(
                 }
             }
             Destination.Calls -> when {
-                account == null && loading -> LoadingPanel(appText(appText("Loading your call history", activeAppLanguage), activeAppLanguage), appText(appText("Checking your secure account session…", activeAppLanguage), activeAppLanguage))
+                account == null && loading -> LoadingPanel(appText(appText("Loading conversations", activeAppLanguage), activeAppLanguage), appText(appText("Your account is connected. Getting your chats…", activeAppLanguage), activeAppLanguage))
                 account == null -> ErrorPanel(appText(appText("Couldn’t load your account", activeAppLanguage), activeAppLanguage), loadError ?: appText(appText("Check your connection and try again.", activeAppLanguage), activeAppLanguage), refresh)
                 account.isUnauthorized -> NativeAuthPanel(api, refresh)
                 !account.isSuccess -> ErrorPanel(appText(appText("Account unavailable", activeAppLanguage), activeAppLanguage), localizedApiError(account, activeAppLanguage), refresh)
