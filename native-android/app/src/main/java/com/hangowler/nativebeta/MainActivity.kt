@@ -2567,9 +2567,11 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                     val googleIdToken = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(googleCredential.data).idToken
                                     val signedIn = api.firebaseSignInWithGoogle(googleIdToken)
                                     val firebaseToken = signedIn.json?.optString("idToken").orEmpty()
+                                    val firebaseRefreshToken = signedIn.json?.optString("refreshToken").orEmpty()
                                     if (!signedIn.isSuccess || firebaseToken.isBlank()) {
                                         error = localizedAuthFailure("Google token exchange", signedIn, activeAppLanguage)
                                     } else {
+                                        api.rememberFirebaseRefreshToken(firebaseRefreshToken)
                                         val linked = api.signInWithFirebaseIdToken(firebaseToken)
                                         if (!linked.isSuccess) {
                                             error = localizedAuthFailure("HangOwler account link", linked, activeAppLanguage)
@@ -2697,6 +2699,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                                     if (sent.isSuccess) message = appText(appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", activeAppLanguage), activeAppLanguage)
                                                     else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Your email is not verified and another verification email couldn't be sent.", activeAppLanguage), activeAppLanguage) }
                                                 } else {
+                                                    api.rememberFirebaseRefreshToken(signed.json?.optString("refreshToken").orEmpty())
                                                     val linked = api.signInWithFirebaseIdToken(token)
                                                     if (linked.isSuccess) {
                                                         val pendingUsername = authPreferences.getString("pending_signup_username", null)
