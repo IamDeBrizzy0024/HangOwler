@@ -2852,13 +2852,15 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 }
                 OutlinedTextField(
                     value = email, onValueChange = { email = it; error = null },
-                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(if (createAccount) "Email address" else "Email or username", activeAppLanguage)) },\n                    shape = RoundedCornerShape(17.dp),
+                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(if (createAccount) "Email address" else "Email or username", activeAppLanguage)) },
+                    shape = RoundedCornerShape(17.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = if (createAccount) KeyboardType.Email else KeyboardType.Text),
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = password, onValueChange = { password = it; error = null },
-                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(appText("Password", activeAppLanguage), activeAppLanguage)) },\n                    shape = RoundedCornerShape(17.dp),
+                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(appText("Password", activeAppLanguage), activeAppLanguage)) },
+                    shape = RoundedCornerShape(17.dp),
                     singleLine = true,
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
