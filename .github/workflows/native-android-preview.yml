@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: nativebeta-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   assemble:
     if: github.ref == 'refs/heads/nativebeta-2.0'
