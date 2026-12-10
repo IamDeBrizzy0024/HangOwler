@@ -20,6 +20,8 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import com.google.firebase.FirebaseApp
+import com.google.firebase.messaging.FirebaseMessaging
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import android.location.Location
@@ -1296,6 +1298,17 @@ private fun HangOwlerNativeApp() {
     val sessionReady = account?.isSuccess == true && account?.usernameRequired != true
     LaunchedEffect(sessionReady) {
         if (sessionReady) {
+            // FCM is enabled only after a native Firebase app config for
+            // com.hangowler.nativebeta is installed. Keep auth usable without it.
+            if (FirebaseApp.getApps(appContext).isNotEmpty()) {
+                FirebaseMessaging.getInstance().token
+                    .addOnSuccessListener { token ->
+                        if (token.isNotBlank()) scope.launch { api.registerFcmToken(token) }
+                    }
+                    .addOnFailureListener { error ->
+                        android.util.Log.w("HangOwlerPush", "FCM token unavailable; check native Firebase configuration.", error)
+                    }
+            }
             callEngine.startInbox()
             if (Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
