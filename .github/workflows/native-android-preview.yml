@@ -51,19 +51,19 @@ jobs:
           grep -F 'applicationId = "com.hangowler.nativebeta"' app/build.gradle.kts
           grep -F 'package com.hangowler.nativebeta' app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
 
-      - name: Configure NEW NativeBeta release signing key
+      - name: Configure dedicated NativeBeta 2.0 release signing key
         if: env.BUILD_TYPE == 'release'
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.NATIVEBETA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NATIVEBETA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NATIVEBETA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NATIVEBETA_KEY_PASSWORD }}
           EXPECTED_CERT_SHA256: E8:92:F1:28:8A:97:15:55:BD:87:12:E9:05:23:32:12:7B:E3:04:62:86:81:AF:9D:B9:86:74:3D:BC:2D:08:96
         run: |
           set -euo pipefail
           for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD EXPECTED_CERT_SHA256; do
             if [ -z "${!name:-}" ]; then
-              echo "::error::Missing required NativeBeta signing secret: $name."
+              echo "::error::Missing required dedicated NativeBeta signing secret: $name. Configure NATIVEBETA_KEYSTORE_BASE64, NATIVEBETA_KEYSTORE_PASSWORD, NATIVEBETA_KEY_ALIAS and NATIVEBETA_KEY_PASSWORD in GitHub Actions secrets."
               exit 1
             fi
           done
