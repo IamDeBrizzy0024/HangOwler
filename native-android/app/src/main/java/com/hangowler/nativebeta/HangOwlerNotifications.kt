@@ -27,7 +27,17 @@ object HangOwlerNotifications {
 
     fun prefs(context: Context): SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Effective sound mode: the master "sound" switch wins, otherwise the chosen sound. */
+    fun rememberFcmToken(context: Context, token: String) {
+        if (token.isNotBlank()) prefs(context).edit().putString("fcm_token", token).apply()
+    }
+
+    fun savedFcmToken(context: Context): String? = prefs(context).getString("fcm_token", null)
+
+    fun clearFcmToken(context: Context) {
+        prefs(context).edit().remove("fcm_token").apply()
+    }
+
+    /** Effective message sound mode; independent from incoming-call ringtone. */
     fun soundMode(context: Context): String {
         val p = prefs(context)
         if (!p.getBoolean("sound", true)) return SOUND_MUTE
@@ -35,6 +45,13 @@ object HangOwlerNotifications {
             SOUND_SYSTEM -> SOUND_SYSTEM
             else -> SOUND_OWL
         }
+    }
+
+    /** Incoming-call ringtone; message notification sound settings do not affect this. */
+    fun callSoundMode(context: Context): String = when (prefs(context).getString("call_sound_choice", SOUND_OWL)) {
+        SOUND_SYSTEM -> SOUND_SYSTEM
+        SOUND_MUTE -> SOUND_MUTE
+        else -> SOUND_OWL
     }
 
     fun vibrationEnabled(context: Context): Boolean = prefs(context).getBoolean("vibration", true)
@@ -91,7 +108,7 @@ object HangOwlerNotifications {
 
     /** Incoming-call channel uses the selected owl/system ringtone and call vibration pattern. */
     fun callChannelId(context: Context): String {
-        val mode = soundMode(context)
+        val mode = callSoundMode(context)
         val vibrate = vibrationEnabled(context)
         val id = "hangowler_calls_${mode}_${if (vibrate) "vib" else "novib"}"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
