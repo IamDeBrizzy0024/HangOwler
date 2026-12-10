@@ -74,18 +74,43 @@ jobs:
           echo "HANGOWLER_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "HANGOWLER_VERSION_NAME=2.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
+      - name: Verify Gradle project and compile native sources
+        working-directory: native-android
+        run: |
+          set -euo pipefail
+          gradle --version
+          gradle --no-daemon :app:tasks --all >/dev/null
+          gradle --no-daemon :app:testDebugUnitTest
+
       - name: Build NativeBeta APK
         working-directory: native-android
         env:
           BUILD_TYPE: ${{ inputs.build_type }}
         run: |
+          set -euo pipefail
           if [ "$BUILD_TYPE" = "release" ]; then
             gradle --no-daemon :app:assembleRelease
           else
             gradle --no-daemon :app:assembleDebug
           fi
 
-      - name: Verify release signature and package
+      - name: Verify APK package and version
+        working-directory: native-android
+        env:
+          BUILD_TYPE: ${{ inputs.build_type }}
+        run: |
+          set -euo pipefail
+          if [ "$BUILD_TYPE" = "release" ]; then
+            APK=app/build/outputs/apk/release/app-release.apk
+          else
+            APK=app/build/outputs/apk/debug/app-debug.apk
+          fi
+          test -s "$APK"
+          BADGING=$(aapt dump badging "$APK")
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.hangowler.nativebeta' versionCode='"
+          printf '%s\n' "$BADGING" | grep -F "versionName='2.0.$GITHUB_RUN_NUMBER'"
+
+      - name: Verify NEW release signature
         if: inputs.build_type == 'release'
         working-directory: native-android
         run: |
@@ -95,13 +120,10 @@ jobs:
           ACTUAL=$(apksigner verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | tr -d ':' | tr '[:upper:]' '[:lower:]' | sort -u)
           EXPECTED=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           test "$ACTUAL" = "$EXPECTED" || { echo "::error::APK does not match the configured NEW NativeBeta signing certificate."; exit 1; }
-          aapt dump badging "$APK" | grep -F "package: name='com.hangowler.nativebeta'"
 
       - name: Upload NativeBeta APK
         uses: actions/upload-artifact@v4
         with:
           name: NativeBeta-2.0-${{ inputs.build_type }}-${{ github.run_number }}
-          path: |
-            native-android/app/build/outputs/apk/debug/app-debug.apk
-            native-android/app/build/outputs/apk/release/app-release.apk
+          path: native-android/app/build/outputs/apk/${{ inputs.build_type == 'release' && 'release/app-release.apk' || 'debug/app-debug.apk' }}
           if-no-files-found: error
