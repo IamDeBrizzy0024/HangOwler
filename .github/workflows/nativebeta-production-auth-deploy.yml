@@ -1,0 +1,114 @@
+name: NativeBeta production Firebase auth deployment
+on:
+  push:
+    branches: [nativebeta-2.0]
+    paths:
+      - ".github/workflows/nativebeta-production-auth-deploy.yml"
+      - "worker/**"
+      - "migrations/0002_firebase_identities.sql"
+      - "wrangler.jsonc"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hangowler-nativebeta-production-auth
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/nativebeta-2.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: nativebeta-2.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Require Cloudflare production credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not configured. No production change was made."
+            exit 1
+          fi
+      - name: Verify this branch targets the approved production database
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const config = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8").replace(/^\s*\/\/.*$/gm, ""));
+          const db = config.d1_databases?.find(x => x.binding === "DB");
+          if (config.name !== "hangowler" || db?.database_id !== "18586ca8-72fd-4a6d-8deb-2d0dbb37b901" || db?.database_name !== "hangowler-db") {
+            throw new Error("Production Worker/D1 identity mismatch; refusing deployment.");
+          }
+          console.log("NativeBeta config points to the expected HangOwler production D1 database.");
+          NODE
+      - name: Install locked dependencies
+        run: npm ci --no-fund
+      - name: Type-check and run automated tests
+        run: |
+          npm run typecheck
+          npm test
+      - name: Build frontend and validate Worker bundle
+        run: |
+          npm run build
+          npx wrangler deploy --dry-run --config wrangler.jsonc
+      - name: Inspect production migration state and refuse unrelated migrations
+        id: migration
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler d1 migrations list hangowler-db --remote --config wrangler.jsonc 2>&1 | tee "$RUNNER_TEMP/d1-migrations.txt"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const output = fs.readFileSync(process.env.RUNNER_TEMP + "/d1-migrations.txt", "utf8");
+          const pending = [...output.matchAll(/^\s*(\d{4}_[A-Za-z0-9_.-]+\.sql)\s*$/gm)].map(x => x[1]);
+          const expected = "0002_firebase_identities.sql";
+          if (pending.length === 0) {
+            console.log("No pending D1 migrations. The Firebase identity table is expected to be present already.");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "apply_migration=false\n");
+          } else if (pending.length === 1 && pending[0] === expected) {
+            console.log("Only the required Firebase identity migration is pending.");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "apply_migration=true\n");
+          } else {
+            console.error("Refusing production deployment. Pending migrations are not limited to the Firebase identity migration:", pending);
+            process.exit(1);
+          }
+          NODE
+      - name: Apply only the required Firebase identity migration
+        if: steps.migration.outputs.apply_migration == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler d1 migrations apply hangowler-db --remote --config wrangler.jsonc
+      - name: Confirm production has no pending migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx wrangler d1 migrations list hangowler-db --remote --config wrangler.jsonc 2>&1 | tee "$RUNNER_TEMP/d1-migrations-after.txt"
+          if grep -Eq '^\s*000[0-9]_[A-Za-z0-9_.-]+\.sql\s*$' "$RUNNER_TEMP/d1-migrations-after.txt"; then
+            echo "::error::Production still has unapplied migrations. Worker deployment blocked."
+            exit 1
+          fi
+      - name: Deploy NativeBeta Worker to production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy --config wrangler.jsonc
+      - name: Verify production Worker health endpoint
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            if curl --fail --silent --show-error https://hangowler.iamdebrizzy.workers.dev/api/health; then
+              echo
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Production health check failed after deployment."
+          exit 1
