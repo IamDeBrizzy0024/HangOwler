@@ -28,12 +28,14 @@ concurrency:
 
 jobs:
   assemble:
+    # This workflow is release/debug-dispatch only. Push validation is handled by nativebeta-validation.yml.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       # Pushes produce a debug preview. A signed release is an explicit manual action
       # and remains gated on verification of the original installed-app signing key.
-      BUILD_TYPE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.build_type || 'release' }}
+      BUILD_TYPE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.build_type || 'debug' }}
     steps:
       - name: Verify NativeBeta branch
         run: |
