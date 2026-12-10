@@ -2906,6 +2906,32 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     LaunchedEffect(Unit) {
         loadPrivacy()
         loadBlockedUsers()
+        // Check the native release feed whenever Settings is opened so the
+        // Update Center is useful without requiring a separate first tap.
+        updateBusy = true
+        updateError = null
+        try {
+            when (val result = OrionUpdateEngine.check(settingsContext)) {
+                is OrionCheck.Available -> {
+                    updateRelease = result.release
+                    updateState = "A verified nativebeta update is ready."
+                }
+                OrionCheck.Current -> {
+                    updateRelease = null
+                    updateState = "HangOwler is up to date."
+                }
+                OrionCheck.NotPublished -> {
+                    updateRelease = null
+                    updateState = "No nativebeta release has been published yet."
+                }
+            }
+        } catch (failure: Exception) {
+            updateRelease = null
+            updateError = failure.message ?: "Could not check for updates."
+            updateState = "Update check failed. Check your connection and try again."
+        } finally {
+            updateBusy = false
+        }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2938,6 +2964,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                 updateBusy = true
                                 updateError = null
                                 try {
+                                    updateRelease = null
                                     when (val result = OrionUpdateEngine.check(settingsContext)) {
                                         is OrionCheck.Available -> {
                                             updateRelease = result.release
