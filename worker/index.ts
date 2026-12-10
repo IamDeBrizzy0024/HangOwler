@@ -14,6 +14,9 @@ interface Env {
   /** Public Firebase web API key; defaults to the project key below. Not a secret. */
   FIREBASE_API_KEY?: string;
   FIREBASE_PROJECT_ID?: string;
+  /** Cloudflare Realtime TURN key credentials; secrets stay in the Worker. */
+  TURN_KEY_ID?: string;
+  TURN_KEY_API_TOKEN?: string;
   CHAT_ROOMS: DurableObjectNamespaceLike;
   /** Beta update feed storage: Workers KV (free tier). R2 is optional and used only if bound. */
   APP_UPDATES_KV?: KVNamespaceLike;
@@ -680,6 +683,27 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
 
   if (request.method === "GET" && path === "/api/auth/me") return json({ user: publicUser(user!), usernameRequired: !validUsername(user!.public_username) });
+
+
+  // Generate short-lived TURN credentials only for authenticated accounts.
+  // The long-lived TURN key never leaves this Worker.
+  if (request.method === "GET" && path === "/api/calls/turn-credentials") {
+    if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return error("TURN relay is not configured yet.", 503);
+    const turnResponse = await fetch(
+      "https://rtc.live.cloudflare.com/v1/turn/keys/" + encodeURIComponent(env.TURN_KEY_ID) + "/credentials/generate-ice-servers",
+      { method: "POST", headers: { authorization: "Bearer " + env.TURN_KEY_API_TOKEN, "content-type": "application/json" }, body: JSON.stringify({ ttl: 86400 }) },
+    );
+    if (!turnResponse.ok) {
+      console.error("Cloudflare TURN credential generation failed:", turnResponse.status);
+      return error("TURN relay credentials could not be generated.", 502);
+    }
+    const payload = await turnResponse.json() as { iceServers?: Array<{urls?:string|string[];username?:string;credential?:string}> };
+    const iceServers = (payload.iceServers ?? []).filter(server =>
+      (typeof server.urls === "string" && server.urls.length > 0) || (Array.isArray(server.urls) && server.urls.length > 0)
+    );
+    if (!iceServers.length) return error("TURN relay returned no ICE servers.", 502);
+    return json({ iceServers, expiresIn: 86400 }, 200, { "cache-control": "no-store" });
+  }
 
   // Account-scoped call history. Store one call row and derive each participant's
   // incoming/outgoing direction from caller_id/recipient_id on reads.
