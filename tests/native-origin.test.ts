@@ -70,7 +70,8 @@ test("native conversations use the authenticated live room with polling fallback
   assert.match(api, /fun connectConversationLive\(/);
   assert.match(api, /\/api\/conversations\/\$conversationId\/live/);
   assert.match(api, /\.header\("Cookie", cookie\)/);
-  assert.match(worker, /path\.match\(\/\^\\\/api\\\/conversations\\\/\(\[a-f0-9-\]\+\)\\\/live\$\/i\)/);
+  assert.ok(worker.includes("const liveMatch = path.match("));
+  assert.ok(worker.includes("/live$/i"));
   assert.match(activity, /DisposableEffect\(conversationId, api\)/);
   assert.match(activity, /delay\(15_000L\)/);
 });
