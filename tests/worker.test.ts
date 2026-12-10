@@ -933,7 +933,7 @@ test("nativebeta Orion rejects invalid chunk manifests", async () => {
 });
 
 test("nativebeta Orion update feed is isolated from the legacy Capacitor APK feed", async () => {
-  const nativeManifest = JSON.stringify({ versionCode: 12, versionName: "1.0.12-nativebeta", sha256: "a".repeat(64), releaseNotes: "Nativebeta release" });
+  const nativeManifest = JSON.stringify({ versionCode: 12, versionName: "1.0.12-nativebeta", sha256: "a".repeat(64), sizeBytes: 14, releaseNotes: "Nativebeta release" });
   const kv = {
     get: async (key: string, type: "stream" | "text") => {
       if (type === "text") return key === "nativebeta-latest.json" ? nativeManifest : null;
