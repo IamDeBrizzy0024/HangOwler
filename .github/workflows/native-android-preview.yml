@@ -318,7 +318,7 @@ jobs:
             ROUTE="${TARGET#*|}"
             MANIFEST="$RUNNER_TEMP/manifest-$RANDOM.json"
             READY=0
-            for ATTEMPT in $(seq 1 30); do
+            for _ in $(seq 1 30); do
               if curl --fail --silent --show-error "$BASE$ROUTE" --output "$MANIFEST"; then
                 if jq -e --argjson version "$HANGOWLER_VERSION_CODE" --arg name "$HANGOWLER_VERSION_NAME" --arg sha "$SHA" --argjson size "$SIZE" '.versionCode == $version and .versionName == $name and .sha256 == $sha and .sizeBytes == $size and .apkStorage == "kv-chunks"' "$MANIFEST" >/dev/null; then
                   READY=1
