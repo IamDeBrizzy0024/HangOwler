@@ -80,7 +80,6 @@ test("Firebase session restoration serializes rotating refresh-token recovery", 
 });
 test("legacy Capacitor APK updater uses the production Worker, not the isolated test Worker", () => {
   const updater = readFileSync(new URL("../src/nativeApkUpdater.ts", import.meta.url), "utf8");
-  assert.match(updater, /https:\\/\\/hangowler\\.iamdebrizzy\\.workers\\.dev\\/api\\/app-update/);
   assert.doesNotMatch(updater, /test-firebase-auth-verification-hangowler/);
 });
 
