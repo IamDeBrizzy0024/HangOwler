@@ -1443,8 +1443,11 @@ private enum class Destination(val label: String) {
 
 @Composable
 private fun HangOwlerNativeApp() {
-    var selected by remember { mutableStateOf(Destination.Chats) }
     val appContext = LocalContext.current
+    val launchIntent = (appContext as? Activity)?.intent
+    var selected by remember {
+        mutableStateOf(if (launchIntent?.hasExtra(HangOwlerMessagingService.EXTRA_CALL_ID) == true) Destination.Calls else Destination.Chats)
+    }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val preferences = remember(appContext) { appContext.getSharedPreferences("hangowler_preferences", android.content.Context.MODE_PRIVATE) }
     var appLanguage by remember { mutableStateOf(AppLanguage.fromCode(preferences.getString("app_language", "en") ?: "en")) }
@@ -1457,7 +1460,8 @@ private fun HangOwlerNativeApp() {
     val palette = if (darkTheme) OwlDarkPalette else OwlLightPalette
     var openedConversation by remember {
         mutableStateOf(
-            (appContext as? Activity)?.intent?.getStringExtra(HangOwlerMessagingService.EXTRA_CONVERSATION_ID)
+            if (launchIntent?.hasExtra(HangOwlerMessagingService.EXTRA_CALL_ID) == true) null
+            else launchIntent?.getStringExtra(HangOwlerMessagingService.EXTRA_CONVERSATION_ID)
                 ?.takeIf { it.isNotBlank() }?.let { it to "Conversation" }
         )
     }
