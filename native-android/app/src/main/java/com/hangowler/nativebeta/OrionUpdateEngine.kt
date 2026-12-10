@@ -102,6 +102,17 @@ object OrionUpdateEngine {
 
     suspend fun downloadAndInstall(context: Context, release: OrionRelease, wifiOnly: Boolean,
                                    onProgress: (Int) -> Unit): Unit = withContext(Dispatchers.IO) {
+        // Revalidate the release at install time as well as at check time. A saved
+        // update prompt can outlive an app restart or a newer installed version.
+        if (context.packageName != "com.hangowler.beta") {
+            throw SecurityException("This updater is only for com.hangowler.beta.")
+        }
+        if (release.versionCode <= 0 || release.versionCode <= installedVersion(context).first ||
+            release.versionName.isBlank() ||
+            !release.sha256.matches(Regex("[a-fA-F0-9]{64}")) ||
+            release.sizeBytes <= 0L || release.sizeBytes > MAX_APK_BYTES) {
+            throw SecurityException("This Orion update is invalid or is no longer newer than the installed app.")
+        }
         if (wifiOnly && !isOnWifi(context)) throw IllegalStateException("Wi-Fi only is enabled. Connect to Wi-Fi or change the download preference.")
         val apk = File(context.cacheDir, "orion-hangowler-${release.versionCode}.apk")
         val connection = (URL(APK_FEED).openConnection() as HttpURLConnection)
