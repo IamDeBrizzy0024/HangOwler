@@ -2415,7 +2415,10 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         } else {
                                             // Keep the chosen public username on this device until the
                                             // verified Firebase identity is linked to the HangOwler account.
-                                            authPreferences.edit().putString("pending_signup_username", username.trim()).apply()
+                                            authPreferences.edit()
+                                                .putString("pending_signup_username", username.trim())
+                                                .putString("pending_signup_email", email.trim())
+                                                .apply()
                                             val sent = api.sendVerificationEmail(token)
                                             if (sent.isSuccess) message = appText(appText("Verification email sent. Verify your email, then return here and sign in.", activeAppLanguage), activeAppLanguage)
                                             else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Your account was created, but the verification email couldn't be sent. Try signing in to resend it.", activeAppLanguage), activeAppLanguage) }
@@ -2455,13 +2458,28 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                                     val linked = api.signInWithFirebaseIdToken(token)
                                                     if (linked.isSuccess) {
                                                         val pendingUsername = authPreferences.getString("pending_signup_username", null)
-                                                        if (linked.usernameRequired && !pendingUsername.isNullOrBlank()) {
+                                                        val pendingEmail = authPreferences.getString("pending_signup_email", null)
+                                                        val signedInEmail = firebaseUser.optString("email")
+                                                        // A username chosen during signup belongs only to that exact
+                                                        // Firebase email. Never apply a stale choice to another account.
+                                                        val pendingSignupMatches = !pendingEmail.isNullOrBlank() &&
+                                                            pendingEmail.equals(signedInEmail, ignoreCase = true)
+                                                        if (linked.usernameRequired && !pendingUsername.isNullOrBlank() && pendingSignupMatches) {
                                                             val usernameSaved = api.setUsername(pendingUsername)
                                                             if (usernameSaved.isSuccess) {
-                                                                authPreferences.edit().remove("pending_signup_username").apply()
+                                                                authPreferences.edit()
+                                                                    .remove("pending_signup_username")
+                                                                    .remove("pending_signup_email")
+                                                                    .apply()
+                                                            } else {
+                                                                error = localizedApiError(usernameSaved, activeAppLanguage)
+                                                                    .ifBlank { appText(appText("Your account is linked, but your username couldn't be saved. Choose it again to continue.", activeAppLanguage), activeAppLanguage) }
                                                             }
-                                                        } else if (!linked.usernameRequired) {
-                                                            authPreferences.edit().remove("pending_signup_username").apply()
+                                                        } else if (!linked.usernameRequired && pendingSignupMatches) {
+                                                            authPreferences.edit()
+                                                                .remove("pending_signup_username")
+                                                                .remove("pending_signup_email")
+                                                                .apply()
                                                         }
                                                         refresh()
                                                     } else error = localizedApiError(linked, activeAppLanguage)
