@@ -55,8 +55,9 @@ private fun skipAttachmentBytes(input: InputStream, byteCount: Long, buffer: Byt
 /**
  * Native transport for the existing HangOwler Worker API.
  * The Worker issues an HttpOnly session cookie after Firebase token verification.
- * The cookie is persisted encrypted with an Android Keystore-backed AES-GCM key.
- * Firebase refresh-token restoration and lifecycle recovery remain separate work.
+ * The cookie and Firebase refresh token are persisted encrypted with an Android
+ * Keystore-backed AES-GCM key. Expired Worker sessions are silently restored and
+ * the original API request is retried once.
  */
 class HangOwlerApi(
     context: Context,
