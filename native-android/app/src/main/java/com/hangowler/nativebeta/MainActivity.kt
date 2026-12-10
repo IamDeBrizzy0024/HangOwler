@@ -1471,7 +1471,10 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
     }
     LaunchedEffect(notificationIntent) {
         val updatedIntent = notificationIntent ?: return@LaunchedEffect
-        if (updatedIntent.hasExtra(HangOwlerMessagingService.EXTRA_CALL_ID)) {
+        if (updatedIntent.getBooleanExtra(OrionUpdateCheckWorker.EXTRA_OPEN_UPDATE_CENTER, false)) {
+            selected = Destination.Settings
+            openedConversation = null
+        } else if (updatedIntent.hasExtra(HangOwlerMessagingService.EXTRA_CALL_ID)) {
             selected = Destination.Calls
             openedConversation = null
         } else {
