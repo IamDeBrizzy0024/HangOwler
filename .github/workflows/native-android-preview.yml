@@ -142,8 +142,8 @@ jobs:
           )
           NORMAL_SHA1=$(printf '%s' "$ACTUAL_SHA1" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           NORMAL_EXPECTED_SHA1=$(printf '%s' "$EXPECTED_SHA1" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          echo "Original HangOwler release certificate SHA-256 expected: $EXPECTED_CERT_SHA256
-Downloaded EAS signing certificate SHA-256: $ACTUAL"
+          echo "Original HangOwler release certificate SHA-256 expected: $EXPECTED_CERT_SHA256"
+          echo "Downloaded EAS signing certificate SHA-256: $ACTUAL"
           echo "EAS signing certificate SHA-1: $ACTUAL_SHA1"
           echo "Firebase Android OAuth certificate SHA-1: $EXPECTED_SHA1"
           test -n "$NORMAL_SHA1" && test "$NORMAL_SHA1" = "$NORMAL_EXPECTED_SHA1" || { echo "::error::EAS signing certificate SHA-1 does not match the Firebase Android OAuth client. Do not replace the original Firebase OAuth fingerprint. Restore the original signing key in EAS, then rerun this workflow."; exit 1; }
