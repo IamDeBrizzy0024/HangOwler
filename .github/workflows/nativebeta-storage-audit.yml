@@ -23,14 +23,16 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --no-fund
-      - name: Inspect Cloudflare R2 access without modifying resources
+      - name: Require working Cloudflare R2 access
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          set -uo pipefail
-          if ! npx wrangler r2 bucket list --config wrangler.jsonc; then
-            echo "::warning::The configured Cloudflare token cannot list R2 buckets. R2 access remains unverified."
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is missing; R2 storage cannot be verified."
+            exit 1
           fi
+          npx wrangler r2 bucket list --config wrangler.jsonc
       - name: List Worker secret names only (never read secret values)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
