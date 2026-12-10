@@ -932,6 +932,24 @@ test("nativebeta Orion rejects invalid chunk manifests", async () => {
   assert.equal((await call(env, "/api/nativebeta/app-update")).status, 503);
 });
 
+test("nativebeta Orion rejects missing or unsafe APK sizes", async () => {
+  for (const size of [undefined, 0, -1, 1024 * 1024 * 1024 + 1, Number.MAX_SAFE_INTEGER + 1]) {
+    const manifestValue: Record<string, unknown> = {
+      versionCode: 132,
+      versionName: "2.0.132",
+      sha256: "d".repeat(64)
+    };
+    if (size !== undefined) manifestValue.sizeBytes = size;
+    const nativeManifest = JSON.stringify(manifestValue);
+    const kv = {
+      get: async (key: string, type: "stream" | "text") =>
+        type === "text" && key === "nativebeta-latest.json" ? nativeManifest : null
+    };
+    const { env } = makeEnv(fakeDb(), { APP_UPDATES_KV: kv });
+    assert.equal((await call(env, "/api/nativebeta/app-update")).status, 503);
+  }
+});
+
 test("nativebeta Orion update feed is isolated from the legacy Capacitor APK feed", async () => {
   const nativeManifest = JSON.stringify({ versionCode: 12, versionName: "1.0.12-nativebeta", sha256: "a".repeat(64), sizeBytes: 14, releaseNotes: "Nativebeta release" });
   const kv = {
