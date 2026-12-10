@@ -960,6 +960,9 @@ internal fun appText(key: String, language: AppLanguage): String {
         else -> emptyMap()
     }
     val common = mapOf(
+        "Speaker" to listOf("Speaker", "Spika", "Haut-parleur", "مكبر الصوت", "Altifalante", "Altavoz", "扬声器", "揚聲器", "스피커", "スピーカー"),
+        "Earpiece" to listOf("Earpiece", "Kipokea sauti", "Écouteur", "سماعة الأذن", "Auricular", "Auricular", "听筒", "聽筒", "수화기", "受話口"),
+        "Speaker routing isn't available on this device." to listOf("Speaker routing isn't available on this device.", "Uelekezaji wa sauti kwenye spika haupatikani kwenye kifaa hiki.", "Le routage vers le haut-parleur n’est pas disponible sur cet appareil.", "توجيه الصوت إلى مكبر الصوت غير متاح على هذا الجهاز.", "O encaminhamento para o altifalante não está disponível neste dispositivo.", "El enrutamiento al altavoz no está disponible en este dispositivo.", "此设备不支持扬声器音频路由。", "此裝置不支援揚聲器音訊路由。", "이 기기에서는 스피커 오디오 라우팅을 사용할 수 없습니다.", "この端末ではスピーカーへの音声切り替えを利用できません。"),
         "H" to listOf("H", "H", "H", "H", "H", "H", "H", "H", "H", "H"),
         "Incoming call" to listOf("Incoming call", "Simu inayoingia", "Appel entrant", "مكالمة واردة", "Chamada recebida", "Llamada entrante", "来电", "來電", "수신 전화", "着信"),
         "Call in progress" to listOf("Call in progress", "Simu inaendelea", "Appel en cours", "المكالمة جارية", "Chamada em curso", "Llamada en curso", "通话进行中", "通話進行中", "통화 중", "通話中"),
@@ -2511,11 +2514,40 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                     NativeCallPhase.CALLING, NativeCallPhase.CONNECTING, NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING -> {
                         Text(state.peerName.ifBlank { appText(appText("Call in progress", activeAppLanguage), activeAppLanguage) }, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         Text(appText(when (state.phase) { NativeCallPhase.CALLING -> "Calling"; NativeCallPhase.CONNECTING -> "Connecting"; NativeCallPhase.CONNECTED -> "Connected"; NativeCallPhase.RECONNECTING -> "Reconnecting"; else -> "Call in progress" }, activeAppLanguage), color = Color.White.copy(alpha = 0.8f))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = engine::toggleMute, modifier = Modifier.weight(1f)) { Text(if (state.muted) appText(appText("Unmute", activeAppLanguage), activeAppLanguage) else appText(appText("Mute", activeAppLanguage), activeAppLanguage)) }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = engine::toggleMute,
+                                    modifier = Modifier.weight(1f),
+                                    shape = CircleShape
+                                ) {
+                                    Text(if (state.muted) appText(appText("Unmute", activeAppLanguage), activeAppLanguage) else appText(appText("Mute", activeAppLanguage), activeAppLanguage))
+                                }
+                                OutlinedButton(
+                                    onClick = engine::toggleSpeaker,
+                                    modifier = Modifier.weight(1f),
+                                    shape = CircleShape
+                                ) {
+                                    Text(appText(if (state.speakerOn) "Earpiece" else "Speaker", activeAppLanguage))
+                                }
+                            }
                             if (state.video) {
-                                OutlinedButton(onClick = engine::toggleCamera, modifier = Modifier.weight(1f)) { Text(if (state.cameraOff) appText(appText("Camera on", activeAppLanguage), activeAppLanguage) else appText(appText("Camera off", activeAppLanguage), activeAppLanguage)) }
-                                OutlinedButton(onClick = engine::switchCamera, modifier = Modifier.weight(1f)) { Text(appText(appText("Flip", activeAppLanguage), activeAppLanguage)) }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = engine::toggleCamera,
+                                        modifier = Modifier.weight(1f),
+                                        shape = CircleShape
+                                    ) {
+                                        Text(if (state.cameraOff) appText(appText("Camera on", activeAppLanguage), activeAppLanguage) else appText(appText("Camera off", activeAppLanguage), activeAppLanguage))
+                                    }
+                                    OutlinedButton(
+                                        onClick = engine::switchCamera,
+                                        modifier = Modifier.weight(1f),
+                                        shape = CircleShape
+                                    ) {
+                                        Text(appText(appText("Flip", activeAppLanguage), activeAppLanguage))
+                                    }
+                                }
                             }
                         }
                         Button(onClick = engine::endCall, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFCE454B))) { Text(appText(appText("End call", activeAppLanguage), activeAppLanguage)) }
