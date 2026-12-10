@@ -154,7 +154,7 @@ object OrionUpdateEngine {
      */
     private fun verifyNativeBetaPackageAndSigner(context: Context, apk: File, release: OrionRelease) {
         if (context.packageName != "com.hangowler.beta") {
-            throw SecurityException("This updater is only for com.hangowler.nativebeta.")
+            throw SecurityException("This updater is only for com.hangowler.beta.")
         }
         val flags = if (Build.VERSION.SDK_INT >= 28) {
             android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
