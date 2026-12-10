@@ -1202,6 +1202,17 @@ private fun appText(key: String, language: AppLanguage): String {
         "Uploading" to listOf("Uploading", "Inapakia", "Envoi en cours", "جارٍ الرفع", "Enviando", "Subiendo", "正在上传", "正在上傳", "업로드 중", "アップロード中"),
         "3–24 letters, numbers or underscores" to listOf("3–24 letters, numbers or underscores", "Herufi, nambari au mistari ya chini 3–24", "3 à 24 lettres, chiffres ou traits de soulignement", "من 3 إلى 24 حرفًا أو رقمًا أو شرطة سفلية", "3 a 24 letras, números ou sublinhados", "De 3 a 24 letras, números o guiones bajos", "3–24 个字母、数字或下划线", "3–24 個字母、數字或底線", "3~24자의 영문자, 숫자 또는 밑줄", "英字・数字・アンダースコアを 3～24 文字"),
     
+        "HangOwler update available" to listOf("HangOwler update available", "Sasisho la HangOwler linapatikana", "Mise à jour HangOwler disponible", "يتوفر تحديث لـ HangOwler", "Atualização do HangOwler disponível", "Actualización de HangOwler disponible", "HangOwler 有可用更新", "HangOwler 有可用更新", "HangOwler 업데이트 사용 가능", "HangOwler のアップデートがあります"),
+        "Update now" to listOf("Update now", "Sasisha sasa", "Mettre à jour", "التحديث الآن", "Atualizar agora", "Actualizar ahora", "立即更新", "立即更新", "지금 업데이트", "今すぐ更新"),
+        "Later" to listOf("Later", "Baadaye", "Plus tard", "لاحقًا", "Mais tarde", "Más tarde", "稍后", "稍後", "나중에", "後で"),
+        "Version %s is ready." to listOf("Version %s is ready.", "Toleo la %s liko tayari.", "La version %s est prête.", "الإصدار %s جاهز.", "A versão %s está pronta.", "La versión %s está lista.", "版本 %s 已就绪。", "版本 %s 已準備就緒。", "버전 %s 설치 준비가 완료되었습니다.", "バージョン %s の準備ができました。"),
+        "Version %s is available" to listOf("Version %s is available", "Toleo la %s linapatikana", "La version %s est disponible", "الإصدار %s متاح", "A versão %s está disponível", "La versión %s está disponible", "版本 %s 可用", "版本 %s 可用", "버전 %s 사용 가능", "バージョン %s が利用可能です"),
+        "Preparing secure download…" to listOf("Preparing secure download…", "Inaandaa upakuaji salama…", "Préparation du téléchargement sécurisé…", "جارٍ تجهيز التنزيل الآمن…", "A preparar a transferência segura…", "Preparando la descarga segura…", "正在准备安全下载…", "正在準備安全下載…", "안전한 다운로드를 준비하는 중…", "安全なダウンロードを準備中…"),
+        "Downloading: %s%" to listOf("Downloading: %s%", "Inapakua: %s%", "Téléchargement : %s%", "جارٍ التنزيل: %s%", "A transferir: %s%", "Descargando: %s%", "正在下载：%s%", "正在下載：%s%", "다운로드 중: %s%", "ダウンロード中: %s%"),
+        "Allow HangOwler to install updates, return here, then tap Update now again." to listOf("Allow HangOwler to install updates, return here, then tap Update now again.", "Ruhusu HangOwler kusakinisha masasisho, rudi hapa, kisha gusa Sasisha sasa tena.", "Autorisez HangOwler à installer les mises à jour, revenez ici, puis touchez de nouveau Mettre à jour.", "اسمح لـ HangOwler بتثبيت التحديثات، ثم عد إلى هنا واضغط على «التحديث الآن» مرة أخرى.", "Permita que o HangOwler instale atualizações, volte aqui e toque novamente em Atualizar agora.", "Permite que HangOwler instale actualizaciones, vuelve aquí y toca Actualizar ahora otra vez.", "请允许 HangOwler 安装更新，返回此处后再次点按“立即更新”。", "請允許 HangOwler 安裝更新，返回此處後再次點選「立即更新」。", "HangOwler가 업데이트를 설치하도록 허용한 뒤 이 화면으로 돌아와 ‘지금 업데이트’를 다시 누르세요.", "HangOwler によるアップデートのインストールを許可し、ここに戻って「今すぐ更新」をもう一度タップしてください。"),
+        "Allow HangOwler to install updates, then tap Install again." to listOf("Allow HangOwler to install updates, then tap Install again.", "Ruhusu HangOwler kusakinisha masasisho, kisha gusa Sakinisha tena.", "Autorisez HangOwler à installer les mises à jour, puis touchez de nouveau Installer.", "اسمح لـ HangOwler بتثبيت التحديثات ثم اضغط على «تثبيت» مرة أخرى.", "Permita que o HangOwler instale atualizações e toque novamente em Instalar.", "Permite que HangOwler instale actualizaciones y toca Instalar otra vez.", "请允许 HangOwler 安装更新，然后再次点按“安装”。", "請允許 HangOwler 安裝更新，然後再次點選「安裝」。", "HangOwler가 업데이트를 설치하도록 허용한 뒤 ‘설치’를 다시 누르세요.", "HangOwler によるアップデートのインストールを許可してから、「インストール」をもう一度タップしてください。"),
+        "Could not download the update." to listOf("Could not download the update.", "Imeshindikana kupakua sasisho.", "Impossible de télécharger la mise à jour.", "تعذّر تنزيل التحديث.", "Não foi possível transferir a atualização.", "No se pudo descargar la actualización.", "无法下载更新。", "無法下載更新。", "업데이트를 다운로드하지 못했습니다.", "アップデートをダウンロードできませんでした。"),
+        "Choose a username with 3–24 letters, numbers or underscores." to listOf("Choose a username with 3–24 letters, numbers or underscores.", "Chagua jina la mtumiaji lenye herufi, nambari au mistari ya chini 3–24.", "Choisissez un nom d’utilisateur de 3 à 24 lettres, chiffres ou traits de soulignement.", "اختر اسم مستخدم من 3 إلى 24 حرفًا أو رقمًا أو شرطة سفلية.", "Escolha um nome de utilizador com 3–24 letras, números ou sublinhados.", "Elige un nombre de usuario de 3 a 24 letras, números o guiones bajos.", "请选择 3–24 个字母、数字或下划线组成的用户名。", "請選擇由 3–24 個字母、數字或底線組成的使用者名稱。", "영문자, 숫자 또는 밑줄 3–24자로 된 사용자 이름을 선택하세요.", "3〜24 文字の英数字またはアンダースコアでユーザー名を設定してください。"),
         "Version" to listOf("Version", "Toleo", "Version", "الإصدار", "Versão", "Versión", "版本", "版本", "버전", "バージョン"),
     
         "Incoming" to listOf("Incoming", "Inayoingia", "Entrant", "واردة", "Recebida", "Entrante", "来电", "來電", "수신", "着信"),
@@ -1536,17 +1547,17 @@ private fun HangOwlerNativeApp() {
                     val release = orionRelease!!
                     AlertDialog(
                         onDismissRequest = { if (!orionDownloadBusy) showOrionPrompt = false },
-                        title = { Text("HangOwler update available") },
+                        title = { Text(appText("HangOwler update available", activeAppLanguage)) },
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Version ${release.versionName} is ready.")
+                                Text(appText("Version %s is ready.", activeAppLanguage).replace("%s", release.versionName))
                                 if (release.releaseNotes.isNotBlank()) Text(release.releaseNotes)
                                 if (orionDownloadBusy) {
                                     LinearProgressIndicator(
                                         progress = orionDownloadProgress / 100f,
                                         modifier = Modifier.fillMaxWidth()
                                     )
-                                    Text(if (orionDownloadProgress == 0) "Preparing secure download…" else "Downloading: ${orionDownloadProgress}%")
+                                    Text(if (orionDownloadProgress == 0) appText("Preparing secure download…", activeAppLanguage) else appText("Downloading: %s%", activeAppLanguage).replace("%s", orionDownloadProgress.toString()))
                                 }
                                 orionUpdateError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                             }
@@ -1557,7 +1568,7 @@ private fun HangOwlerNativeApp() {
                                 onClick = {
                                     if (!OrionUpdateEngine.canInstallPackages(appContext)) {
                                         OrionUpdateEngine.requestInstallPermission(appContext)
-                                        orionUpdateError = "Allow HangOwler to install updates, return here, then tap Update now again."
+                                        orionUpdateError = appText("Allow HangOwler to install updates, return here, then tap Update now again.", activeAppLanguage)
                                     } else {
                                         scope.launch {
                                             orionDownloadBusy = true
@@ -1569,20 +1580,20 @@ private fun HangOwlerNativeApp() {
                                                 }
                                                 showOrionPrompt = false
                                             } catch (failure: Exception) {
-                                                orionUpdateError = failure.message ?: "Could not download the update."
+                                                orionUpdateError = failure.message ?: appText("Could not download the update.", activeAppLanguage)
                                             } finally {
                                                 orionDownloadBusy = false
                                             }
                                         }
                                     }
                                 }
-                            ) { Text("Update now") }
+                            ) { Text(appText("Update now", activeAppLanguage)) }
                         },
                         dismissButton = {
                             TextButton(
                                 enabled = !orionDownloadBusy,
                                 onClick = { showOrionPrompt = false }
-                            ) { Text("Later") }
+                            ) { Text(appText("Later", activeAppLanguage)) }
                         }
                     )
                 }
@@ -2336,7 +2347,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 Button(
                     onClick = {
                         if (createAccount && !username.matches(Regex("^[A-Za-z0-9_]{3,24}$"))) {
-                            error = appText(appText("Choose a username with 3–24 letters, numbers or underscores.", activeAppLanguage), activeAppLanguage)
+                            error = appText("Choose a username with 3–24 letters, numbers or underscores.", activeAppLanguage)
                         } else if (email.trim().isBlank() || (createAccount && !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches())) {
                             error = if (createAccount) appText(appText("Enter a valid email address.", activeAppLanguage), activeAppLanguage)
                                 else appText(appText("Enter your email address or old username.", activeAppLanguage), activeAppLanguage)
@@ -2531,12 +2542,12 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 }
                 Text(updateState, color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 updateRelease?.let { release ->
-                    Text("Version ${release.versionName} is available", color = LocalOwlPalette.current.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(appText("Version %s is available", activeAppLanguage).replace("%s", release.versionName), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     if (release.releaseNotes.isNotBlank()) Text(release.releaseNotes, color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 }
                 if (updateBusy) {
                     LinearProgressIndicator(progress = updateProgress / 100f, modifier = Modifier.fillMaxWidth())
-                    Text(if (updateProgress == 0) "Preparing secure download…" else "Downloading update: $updateProgress%", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    Text(if (updateProgress == 0) appText("Preparing secure download…", activeAppLanguage) else appText("Downloading: %s%", activeAppLanguage).replace("%s", updateProgress.toString()), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
                 updateError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -2575,7 +2586,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                 val release = updateRelease ?: return@Button
                                 if (!OrionUpdateEngine.canInstallPackages(settingsContext)) {
                                     OrionUpdateEngine.requestInstallPermission(settingsContext)
-                                    updateState = "Allow HangOwler to install updates, then tap Install again."
+                                    updateState = appText("Allow HangOwler to install updates, then tap Install again.", activeAppLanguage)
                                 } else {
                                     scope.launch {
                                         updateBusy = true
