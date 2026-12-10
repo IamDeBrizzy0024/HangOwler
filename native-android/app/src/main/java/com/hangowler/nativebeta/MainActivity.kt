@@ -233,6 +233,7 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Channels" to listOf("Channels","Chaneli","Chaînes","القنوات","Canais","Canales"),
         "Refresh" to listOf("Refresh","Onyesha upya","Actualiser","تحديث","Atualizar","Actualizar"),
         "Syncing…" to listOf("Syncing…","Inasawazisha…","Synchronisation…","جارٍ المزامنة…","A sincronizar…","Sincronizando…")
+        "@username" to listOf("@username", "@jina", "@nomutilisateur", "@اسم_المستخدم", "@utilizador", "@usuario", "@用户名", "@使用者名稱", "@사용자이름", "@ユーザー名"),
     )
     val additional = when (language) {
         AppLanguage.ChineseSimplified -> mapOf(
