@@ -133,6 +133,13 @@ class MainActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.rgb(255, 255, 255)
         setContent { HangOwlerNativeApp() }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // Recreate Compose state so a notification tap routes into its conversation.
+        recreate()
+    }
 }
 
 private val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.English }
@@ -1280,7 +1287,12 @@ private fun HangOwlerNativeApp() {
         AppearanceMode.Dark -> true
     }
     val palette = if (darkTheme) OwlDarkPalette else OwlLightPalette
-    var openedConversation by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var openedConversation by remember {
+        mutableStateOf(
+            (appContext as? Activity)?.intent?.getStringExtra(HangOwlerMessagingService.EXTRA_CONVERSATION_ID)
+                ?.takeIf { it.isNotBlank() }?.let { it to "Conversation" }
+        )
+    }
     var channelsOpen by remember { mutableStateOf(false) }
     val api = remember(appContext) { HangOwlerApi(appContext) }
     var account by remember { mutableStateOf<ApiResult?>(null) }
