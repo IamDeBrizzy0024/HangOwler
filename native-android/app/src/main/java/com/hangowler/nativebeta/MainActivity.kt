@@ -2348,7 +2348,17 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         error = localizedAuthFailure("Google token exchange", signedIn, activeAppLanguage)
                                     } else {
                                         val linked = api.signInWithFirebaseIdToken(firebaseToken)
-                                        if (linked.isSuccess) refresh() else error = localizedAuthFailure("HangOwler account link", linked, activeAppLanguage)
+                                        if (!linked.isSuccess) {
+                                            error = localizedAuthFailure("HangOwler account link", linked, activeAppLanguage)
+                                        } else if (linked.usernameRequired) {
+                                            if (createAccount && username.matches(Regex("^[A-Za-z0-9_]{3,24}$"))) {
+                                                val usernameSaved = api.setUsername(username.trim())
+                                                if (usernameSaved.isSuccess) refresh()
+                                                else error = localizedAuthFailure("Saving HangOwler username", usernameSaved, activeAppLanguage)
+                                            } else {
+                                                error = appText("This Google account needs a HangOwler username. Choose Create account, enter a username, and continue with Google again.", activeAppLanguage)
+                                            }
+                                        } else refresh()
                                     }
                                 } else {
                                     error = appText(appText("Google sign-in could not be completed. Try again.", activeAppLanguage), activeAppLanguage)
