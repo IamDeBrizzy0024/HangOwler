@@ -432,6 +432,10 @@ class NativeCallEngine(
     }
 
     fun accept() {
+        // Only the first acceptance of an incoming call may initialize media. This
+        // also makes rapid/double taps harmless while Android permissions and WebRTC
+        // callbacks are completing.
+        if (_state.value.phase != NativeCallPhase.INCOMING) return
         val offer = pendingOffer ?: return
         // Acceptance must cancel the unanswered-call timer immediately. Media and
         // WebRTC setup are asynchronous and can legitimately take several seconds.
@@ -440,6 +444,9 @@ class NativeCallEngine(
         ringTimeout = null
         cancelIncomingCallNotification()
         stopRinging()
+        // Move out of INCOMING synchronously so a second tap cannot create another
+        // peer connection or media capture session for the same call.
+        _state.value = _state.value.copy(phase = NativeCallPhase.CONNECTING)
         currentVideo = offer.optString("media") == "video"
         NativeCallRuntime.activeCallId = callId
         if (!NativeCallForegroundService.start(app, callId.orEmpty(), _state.value.peerName, currentVideo)) {
