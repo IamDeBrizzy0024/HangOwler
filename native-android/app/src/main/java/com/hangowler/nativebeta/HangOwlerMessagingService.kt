@@ -43,7 +43,6 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
         val conversationId = data["conversationId"].orEmpty()
         if (data["kind"] == "call-incoming") {
             showIncomingCallNotification(
-                title,
                 body,
                 conversationId,
                 data["callId"].orEmpty(),
@@ -56,7 +55,7 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
         showNotification(title, body, conversationId, messageId, data["isGroup"] == "true" || data["kind"] == "group")
     }
 
-    private fun showIncomingCallNotification(title: String, body: String, conversationId: String, callId: String, callerName: String, media: String) {
+    private fun showIncomingCallNotification(body: String, conversationId: String, callId: String, callerName: String, media: String) {
         if (callId.isBlank() || NativeCallRuntime.shouldSuppressNotification(callId)) return
         val prefs = HangOwlerNotifications.prefs(this)
         if (!prefs.getBoolean("calls", true)) return
