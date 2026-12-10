@@ -88,4 +88,44 @@ object HangOwlerNotifications {
         }
         return id
     }
+
+    /** Incoming-call channel uses the selected owl/system ringtone and call vibration pattern. */
+    fun callChannelId(context: Context): String {
+        val mode = soundMode(context)
+        val vibrate = vibrationEnabled(context)
+        val id = "hangowler_calls_${mode}_${if (vibrate) "vib" else "novib"}"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (manager.getNotificationChannel(id) == null) {
+                val name = when (mode) {
+                    SOUND_OWL -> "HangOwler incoming calls (owl hoot)"
+                    SOUND_SYSTEM -> "HangOwler incoming calls (system ringtone)"
+                    else -> "HangOwler incoming calls (silent)"
+                }
+                val channel = NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Incoming HangOwler audio and video calls"
+                    enableVibration(vibrate)
+                    if (vibrate) vibrationPattern = longArrayOf(0, 800, 500, 800, 500)
+                    val uri = when (mode) {
+                        SOUND_OWL -> owlRingUri(context)
+                        SOUND_SYSTEM -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                        else -> null
+                    }
+                    if (uri == null) {
+                        setSound(null, null)
+                    } else {
+                        setSound(
+                            uri,
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build()
+                        )
+                    }
+                }
+                manager.createNotificationChannel(channel)
+            }
+        }
+        return id
+    }
 }
