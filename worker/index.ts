@@ -1287,7 +1287,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     } else if (["answer","reject","hangup","busy"].includes(signalType)) {
       const status = signalType === "answer" ? "accepted" : "resolved";
       await env.DB.prepare(
-        "UPDATE call_invitations SET status=?,updated_at=? WHERE call_id=? AND status='pending' AND (recipient_id=? OR caller_id=?)"
+        "UPDATE call_invitations SET status=?,updated_at=? WHERE call_id=? AND status IN ('pending','accepted') AND (recipient_id=? OR caller_id=?)"
       ).bind(status, now(), signalCallId, user!.id, user!.id).run();
     }
 
