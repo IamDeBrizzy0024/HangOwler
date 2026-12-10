@@ -351,6 +351,37 @@ function nativeApkChunksStream(env: Env, prefix: string, count: number): Readabl
   });
 }
 
+async function authRateLimitHash(secret: string, scope: string, value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(`${secret}:${scope}:${value}`);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** D1-backed per-username and per-IP throttling for password authentication. */
+async function consumeUsernameLoginLimit(env: Env, username: string, ip: string): Promise<boolean> {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const windowSeconds = 15 * 60;
+  const blockedUntil = timestamp + windowSeconds;
+  const keys = [
+    await authRateLimitHash(env.JWT_SECRET, "username", username),
+    await authRateLimitHash(env.JWT_SECRET, "ip", ip)
+  ];
+  for (const key of keys) {
+    await env.DB.prepare(`
+      INSERT INTO auth_login_attempts (key_hash, window_started_at, attempts, blocked_until)
+      VALUES (?, ?, 1, 0)
+      ON CONFLICT(key_hash) DO UPDATE SET
+        attempts = CASE WHEN auth_login_attempts.window_started_at <= ? THEN 1 ELSE auth_login_attempts.attempts + 1 END,
+        blocked_until = CASE WHEN auth_login_attempts.window_started_at <= ? THEN 0
+          WHEN auth_login_attempts.attempts + 1 >= 8 THEN ? ELSE auth_login_attempts.blocked_until END,
+        window_started_at = CASE WHEN auth_login_attempts.window_started_at <= ? THEN ? ELSE auth_login_attempts.window_started_at END
+    `).bind(key, timestamp, timestamp - windowSeconds, timestamp - windowSeconds, blockedUntil, timestamp - windowSeconds, timestamp).run();
+    const row = await env.DB.prepare("SELECT blocked_until FROM auth_login_attempts WHERE key_hash = ?").bind(key).first<{ blocked_until: number }>();
+    if (Number(row?.blocked_until ?? 0) > timestamp) return false;
+  }
+  return true;
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -503,6 +534,62 @@ async function route(request: Request, env: Env): Promise<Response> {
       }
     }
     return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username) }, 200, { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
+  }
+
+  if (request.method === "POST" && path === "/api/auth/username-login") {
+    const input = await body(request);
+    const username = typeof input?.username === "string" ? input.username.trim().replace(/^@/, "").toLowerCase() : "";
+    const password = typeof input?.password === "string" ? input.password : "";
+    if (!/^[a-z0-9_]{3,24}$/.test(username) || !password || password.length > 1024) {
+      return error("Incorrect username or password.", 401);
+    }
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    if (!await consumeUsernameLoginLimit(env, username, ip)) {
+      return error("Too many sign-in attempts. Please wait 15 minutes and try again.", 429);
+    }
+    const identity = await env.DB.prepare(`
+      SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash,
+             u.password_salt, u.bio, u.profile_visibility, u.status, u.created_at,
+             f.firebase_uid, f.email, f.provider
+      FROM users u JOIN firebase_identities f ON f.user_id = u.id
+      WHERE lower(u.public_username) = ?
+    `).bind(username).first<UserRow & { firebase_uid: string; email: string; provider: string }>();
+    if (!identity?.firebase_uid || !identity.email) return error("Incorrect username or password.", 401);
+
+    const firebaseKey = env.FIREBASE_API_KEY || DEFAULT_FIREBASE_API_KEY;
+    let passwordResponse: Response;
+    try {
+      passwordResponse = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${firebaseKey}`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: identity.email, password, returnSecureToken: true })
+      });
+    } catch {
+      return error("Sign-in is temporarily unavailable. Please try again.", 503);
+    }
+    if (!passwordResponse.ok) return error("Incorrect username or password.", 401);
+    const credentials = await passwordResponse.json().catch(() => null) as { localId?: string; idToken?: string; refreshToken?: string } | null;
+    if (!credentials?.idToken || !credentials.refreshToken || credentials.localId !== identity.firebase_uid) {
+      return error("Incorrect username or password.", 401);
+    }
+
+    let lookup: Response;
+    try {
+      lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseKey}`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ idToken: credentials.idToken })
+      });
+    } catch {
+      return error("Sign-in is temporarily unavailable. Please try again.", 503);
+    }
+    const verified = lookup.ok ? await lookup.json().catch(() => null) as { users?: Array<{ localId?: string; emailVerified?: boolean }> } | null : null;
+    const firebaseUser = verified?.users?.[0];
+    if (!firebaseUser || firebaseUser.localId !== identity.firebase_uid || firebaseUser.emailVerified !== true) {
+      return error("Incorrect username or password.", 401);
+    }
+    const { firebase_uid: _firebaseUid, email: _email, provider: _provider, ...user } = identity;
+    return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username),
+      idToken: credentials.idToken, refreshToken: credentials.refreshToken }, 200,
+      { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
   }
 
   if (request.method === "POST" && path === "/api/auth/register") {
