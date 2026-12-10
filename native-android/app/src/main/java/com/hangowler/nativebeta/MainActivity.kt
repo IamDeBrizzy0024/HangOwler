@@ -1507,7 +1507,7 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
     var orionDownloadBusy by remember { mutableStateOf(false) }
     var orionDownloadProgress by remember { mutableStateOf(0) }
     var orionUpdateError by remember { mutableStateOf<String?>(null) }
-    val orionWifiOnly = remember(orionPrefs) { orionPrefs.getBoolean("update_wifi_only", true) }
+    // Read this preference when a download starts so Settings changes apply immediately.
     val callEngine = remember(appContext) { NativeCallEngine(appContext, api, scope) }
     val callState by callEngine.state.collectAsState()
     val hasActiveCall = callState.phase in listOf(
@@ -1777,7 +1777,10 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                                             orionDownloadProgress = 0
                                             orionUpdateError = null
                                             try {
-                                                OrionUpdateEngine.downloadAndInstall(appContext, release, orionWifiOnly) { value ->
+                                                OrionUpdateEngine.downloadAndInstall(
+                                                    appContext, release,
+                                                    orionPrefs.getBoolean("update_wifi_only", true)
+                                                ) { value ->
                                                     scope.launch { orionDownloadProgress = value }
                                                 }
                                                 showOrionPrompt = false
