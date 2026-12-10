@@ -1571,7 +1571,12 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
         }
     }
 
-    LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(Unit) {
+        // Register the periodic Orion check as well as the immediate launch check.
+        // Without this call, the worker exists but is never scheduled, so background update alerts never run.
+        OrionUpdateScheduler.schedule(appContext)
+        refresh()
+    }
     // Refresh account state whenever a secondary destination is opened. This keeps Profile,
     // Contacts and Settings from rendering stale/null account data after a long background stay.
     LaunchedEffect(selected) {
