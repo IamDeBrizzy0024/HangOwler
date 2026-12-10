@@ -2383,11 +2383,13 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         } else if (linked.usernameRequired) {
                                             if (createAccount && username.matches(Regex("^[A-Za-z0-9_]{3,24}$"))) {
                                                 val usernameSaved = api.setUsername(username.trim())
-                                                if (usernameSaved.isSuccess) refresh()
-                                                else error = localizedAuthFailure("Saving HangOwler username", usernameSaved, activeAppLanguage)
-                                            } else {
-                                                error = appText("This Google account needs a HangOwler username. Choose Create account, enter a username, and continue with Google again.", activeAppLanguage)
+                                                if (!usernameSaved.isSuccess) {
+                                                    error = localizedAuthFailure("Saving HangOwler username", usernameSaved, activeAppLanguage)
+                                                }
                                             }
+                                            // If no username was supplied or saving failed, refresh opens
+                                            // UsernameSetupPanel so the person can finish without repeating Google sign-in.
+                                            refresh()
                                         } else refresh()
                                     }
                                 } else {
