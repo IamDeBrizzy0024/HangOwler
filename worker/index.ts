@@ -356,7 +356,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (env.APP_UPDATES_KV) {
       const updateText = await env.APP_UPDATES_KV.get("nativebeta-latest.json", "text");
       if (updateText) {
-        const metadata = JSON.parse(updateText.replace(/^\uFEFF/, "").trim()) as Record<string, unknown>;
+        let metadata: Record<string, unknown>;
+        try { metadata = JSON.parse(updateText.replace(/^\uFEFF/, "").trim()) as Record<string, unknown>; }
+        catch { return error("Published nativebeta update metadata is invalid.", 503); }
         if (metadata.apkStorage === "kv-chunks") {
           if (!isNativeApkChunkManifest(metadata)) return error("Published nativebeta APK chunk metadata is invalid.", 503);
           const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number);
