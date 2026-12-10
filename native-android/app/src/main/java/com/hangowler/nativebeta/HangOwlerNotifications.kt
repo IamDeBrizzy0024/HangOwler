@@ -48,10 +48,17 @@ object HangOwlerNotifications {
     }
 
     /** Incoming-call ringtone; message notification sound settings do not affect this. */
-    fun callSoundMode(context: Context): String = when (prefs(context).getString("call_sound_choice", SOUND_OWL)) {
-        SOUND_SYSTEM -> SOUND_SYSTEM
-        SOUND_MUTE -> SOUND_MUTE
-        else -> SOUND_OWL
+    fun callSoundMode(context: Context): String {
+        val p = prefs(context)
+        // Preserve the previous shared sound choice for existing installs, then keep
+        // message and call sounds independent after the user changes the ringtone.
+        val selected = p.getString("call_sound_choice", null)
+            ?: if (!p.getBoolean("sound", true)) SOUND_MUTE else p.getString("sound_choice", SOUND_OWL)
+        return when (selected) {
+            SOUND_SYSTEM -> SOUND_SYSTEM
+            SOUND_MUTE -> SOUND_MUTE
+            else -> SOUND_OWL
+        }
     }
 
     fun vibrationEnabled(context: Context): Boolean = prefs(context).getBoolean("vibration", true)
