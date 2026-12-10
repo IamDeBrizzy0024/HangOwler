@@ -3246,7 +3246,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 Text(appText(appText("Language", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(appText(appText("Choose the language used throughout HangOwler.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 Box {
-                    OutlinedButton(onClick = { languageMenuOpen = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                    OutlinedButton(onClick = { languageMenuOpen = true }, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
                         Text(appLanguage.nativeName, modifier = Modifier.weight(1f))
                         Text(appText(appText("⌄", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary)
                     }
@@ -4874,7 +4874,7 @@ private fun ConversationDetail(
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = CircleShape
                         ) { Text(label, color = LocalOwlPalette.current.primary) }
                     }
                 }
