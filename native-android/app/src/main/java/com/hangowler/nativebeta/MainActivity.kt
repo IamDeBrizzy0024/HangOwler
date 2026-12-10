@@ -1265,6 +1265,7 @@ private enum class Destination(val label: String) {
 private fun HangOwlerNativeApp() {
     var selected by remember { mutableStateOf(Destination.Chats) }
     val appContext = LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val preferences = remember(appContext) { appContext.getSharedPreferences("hangowler_preferences", android.content.Context.MODE_PRIVATE) }
     var appLanguage by remember { mutableStateOf(AppLanguage.fromCode(preferences.getString("app_language", "en") ?: "en")) }
     var appearanceMode by remember { mutableStateOf(AppearanceMode.fromKey(preferences.getString("appearance_mode", "System default") ?: "System default")) }
@@ -1291,7 +1292,13 @@ private fun HangOwlerNativeApp() {
     )
     val sessionReady = account?.isSuccess == true && account?.usernameRequired != true
     LaunchedEffect(sessionReady) {
-        if (sessionReady) callEngine.startInbox() else callEngine.stopInbox()
+        if (sessionReady) {
+            callEngine.startInbox()
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        } else callEngine.stopInbox()
     }
     DisposableEffect(callEngine) { onDispose { callEngine.destroy() } }
 
