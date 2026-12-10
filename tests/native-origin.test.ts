@@ -72,3 +72,13 @@ test("NativeBeta preserves legacy pre-Firebase account login", () => {
   assert.match(activity, /api\.legacySignIn\(identifier, password\)/);
   assert.match(activity, /Email or username/);
 });
+test("NativeBeta requests Android 13+ notification permission after sign-in", () => {
+  const manifest = readFileSync(new URL("../native-android/app/src/main/AndroidManifest.xml", import.meta.url), "utf8");
+  const activity = readFileSync(
+    new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt", import.meta.url),
+    "utf8",
+  );
+  assert.match(manifest, /android\.permission\.POST_NOTIFICATIONS/);
+  assert.match(activity, /RequestPermission\(\)/);
+  assert.match(activity, /notificationPermissionLauncher\.launch\(Manifest\.permission\.POST_NOTIFICATIONS\)/);
+});
