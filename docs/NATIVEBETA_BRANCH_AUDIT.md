@@ -58,7 +58,7 @@ No old branch was wholesale-merged over NativeBeta. The older Capacitor APK work
 
 ### Worker and repository validation
 
-Run: [NativeBeta Worker and database validation #?](https://github.com/IamDeBrizzy0024/HangOwler/actions/runs/48460853195)
+Run: [NativeBeta Worker and database validation #9](https://github.com/IamDeBrizzy0024/HangOwler/actions/runs/48460853195)
 
 All steps passed:
 - TypeScript type-check for frontend and Worker.
