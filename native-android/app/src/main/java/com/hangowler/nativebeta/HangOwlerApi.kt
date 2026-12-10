@@ -903,7 +903,8 @@ class HangOwlerApi(
         if (!firstAttempt.isUnauthorized ||
             path == "/api/auth/firebase" ||
             path == "/api/auth/logout" ||
-            path == "/api/auth/login") return firstAttempt
+            path == "/api/auth/login" ||
+            path == "/api/auth/username-login") return firstAttempt
         if (!restoreFirebaseSession()) return firstAttempt
         return requestOnce(path, method, payload)
     }
