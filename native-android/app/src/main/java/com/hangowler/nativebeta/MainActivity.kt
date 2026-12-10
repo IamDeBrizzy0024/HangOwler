@@ -2362,16 +2362,25 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
     val refreshHistory: () -> Unit = {
         scope.launch {
             historyLoading = true
-            val result = api.callHistory()
-            if (result.isSuccess) {
-                val rows = result.json?.optJSONArray("calls")
-                accountHistory = if (rows == null) emptyList() else
-                    (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
-                historyError = null
-            } else {
-                historyError = localizedApiError(result, appLanguage)
+            historyError = null
+            try {
+                val result = api.callHistory()
+                if (result.isSuccess) {
+                    val rows = result.json?.optJSONArray("calls")
+                    accountHistory = if (rows == null) emptyList() else
+                        (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                    historyError = null
+                } else {
+                    historyError = localizedApiError(result, appLanguage)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                historyError = localizedExceptionError(failure, appLanguage)
+                    ?: appText("Call history couldn't load. Check your connection and try again.", appLanguage)
+            } finally {
+                historyLoading = false
             }
-            historyLoading = false
         }
     }
     LaunchedEffect(Unit) { refreshHistory() }
@@ -2415,17 +2424,26 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
     }
     LaunchedEffect(Unit) {
         candidatesLoading = true
-        val result = api.conversations()
-        if (result.isSuccess) {
-            val rows = result.json?.optJSONArray("conversations")
-            callCandidates = if (rows == null) emptyList() else
-                (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
-                    .filter { !it.optBoolean("is_group", false) && it.optString("peer_id").isNotBlank() }
-            candidatesError = null
-        } else {
-            candidatesError = localizedApiError(result, appLanguage)
+        candidatesError = null
+        try {
+            val result = api.conversations()
+            if (result.isSuccess) {
+                val rows = result.json?.optJSONArray("conversations")
+                callCandidates = if (rows == null) emptyList() else
+                    (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                        .filter { !it.optBoolean("is_group", false) && it.optString("peer_id").isNotBlank() }
+                candidatesError = null
+            } else {
+                candidatesError = localizedApiError(result, appLanguage)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            candidatesError = localizedExceptionError(failure, appLanguage)
+                ?: appText("Your contacts for calling couldn't load. Try again.", appLanguage)
+        } finally {
+            candidatesLoading = false
         }
-        candidatesLoading = false
     }
     val startOutgoingCall: (JSONObject, Boolean) -> Unit = { target, video ->
         if (state.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) {
