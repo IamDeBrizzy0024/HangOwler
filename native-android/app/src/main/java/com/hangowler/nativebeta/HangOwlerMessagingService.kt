@@ -1,7 +1,5 @@
 package com.hangowler.nativebeta
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -44,23 +42,19 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
             ?: return
         val conversationId = data["conversationId"].orEmpty()
         val messageId = data["messageId"].orEmpty()
-        showNotification(title, body, conversationId, messageId)
+        showNotification(title, body, conversationId, messageId, data["isGroup"] == "true" || data["kind"] == "group")
     }
 
-    private fun showNotification(title: String, body: String, conversationId: String, messageId: String) {
-        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_ID,
-                    "HangOwler messages",
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = "New messages and conversation activity"
-                    enableVibration(true)
-                }
-            )
-        }
+    private fun showNotification(title: String, body: String, conversationId: String, messageId: String, isGroup: Boolean) {
+        val prefs = HangOwlerNotifications.prefs(this)
+        // Respect the person's Settings: private-chat and group alerts can be switched off.
+        if (!prefs.getBoolean(if (isGroup) "groups" else "messages", true)) return
+        val language = AppLanguage.fromCode(
+            getSharedPreferences("hangowler_preferences", MODE_PRIVATE).getString("app_language", "en") ?: "en"
+        )
+        val showPreview = prefs.getBoolean("previews", true)
+        val shownBody = if (showPreview) body else appText("New message", language)
+        val channelId = HangOwlerNotifications.messageChannelId(this)
 
         val launch = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -73,16 +67,21 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
             launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
             .setContentTitle(title.take(80))
-            .setContentText(body.take(240))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body.take(1000)))
+            .setContentText(shownBody.take(240))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(shownBody.take(1000)))
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .build()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            // Before Android 8 there are no channels, so apply sound and vibration per notification.
+            HangOwlerNotifications.notificationSoundUri(this)?.let { builder.setSound(it) }
+            if (HangOwlerNotifications.vibrationEnabled(this)) builder.setVibrate(longArrayOf(0, 250, 120, 250))
+        }
+        val notification = builder.build()
         val id = (conversationId + messageId).hashCode().let { if (it == 0) 1 else it }
         runCatching { NotificationManagerCompat.from(this).notify(id, notification) }
             .onFailure { android.util.Log.w(TAG, "Unable to display incoming message notification.", it) }
@@ -91,7 +90,6 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
     companion object {
         const val EXTRA_CONVERSATION_ID = "hangowler.conversation_id"
         const val EXTRA_MESSAGE_ID = "hangowler.message_id"
-        private const val CHANNEL_ID = "hangowler_messages"
         private const val TAG = "HangOwlerPush"
     }
 }

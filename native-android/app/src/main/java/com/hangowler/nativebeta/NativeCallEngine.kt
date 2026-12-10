@@ -137,13 +137,30 @@ class NativeCallEngine(
     }
 
     private fun startRinging() {
+        val prefs = HangOwlerNotifications.prefs(app)
+        // The "Call alerts" switch in Settings turns incoming-call ringing and vibration off.
+        if (!prefs.getBoolean("calls", true)) return
+        val mode = HangOwlerNotifications.soundMode(app)
         runCatching {
-            if (ringtone?.isPlaying != true) {
-                val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-                ringtone = uri?.let { RingtoneManager.getRingtone(app, it) }
-                ringtone?.play()
+            if (mode != HangOwlerNotifications.SOUND_MUTE && ringtone?.isPlaying != true) {
+                val uri = if (mode == HangOwlerNotifications.SOUND_OWL) {
+                    HangOwlerNotifications.owlRingUri(app)
+                } else {
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                }
+                ringtone = uri?.let { RingtoneManager.getRingtone(app, it) }?.also { tone ->
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        tone.isLooping = true
+                        tone.audioAttributes = android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    }
+                    tone.play()
+                }
             }
         }
+        if (!HangOwlerNotifications.vibrationEnabled(app)) return
         runCatching {
             val deviceVibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 app.getSystemService(VibratorManager::class.java)?.defaultVibrator

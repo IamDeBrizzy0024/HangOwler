@@ -146,14 +146,14 @@ class MainActivity : ComponentActivity() {
 private val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.English }
 @Volatile private var activeAppLanguage: AppLanguage = AppLanguage.English
 
-private enum class AppLanguage(val code: String, val nativeName: String) {
+internal enum class AppLanguage(val code: String, val nativeName: String) {
     English("en", "English"), Kiswahili("sw", "Kiswahili"), French("fr", "Français"),
     Arabic("ar", "العربية"), Portuguese("pt", "Português"), Spanish("es", "Español"),
     ChineseSimplified("zh-CN", "简体中文（中国大陆）"),
     ChineseTraditionalTaiwan("zh-TW", "繁體中文（台灣）"), Korean("ko", "한국어"), Japanese("ja", "日本語");
     companion object { fun fromCode(code: String) = entries.firstOrNull { it.code == code } ?: English }
 }
-private fun appText(key: String, language: AppLanguage): String {
+internal fun appText(key: String, language: AppLanguage): String {
     val t = mapOf(
         "Chats" to listOf("Chats","Mazungumzo","Discussions","المحادثات","Conversas","Chats"),
         "Search chats" to listOf("Search chats","Tafuta mazungumzo","Rechercher des discussions","البحث في المحادثات","Pesquisar conversas","Buscar chats","搜索聊天","搜尋聊天","채팅 검색","チャットを検索"),
@@ -1213,6 +1213,10 @@ private fun appText(key: String, language: AppLanguage): String {
         "Allow HangOwler to install updates, then tap Install again." to listOf("Allow HangOwler to install updates, then tap Install again.", "Ruhusu HangOwler kusakinisha masasisho, kisha gusa Sakinisha tena.", "Autorisez HangOwler à installer les mises à jour, puis touchez de nouveau Installer.", "اسمح لـ HangOwler بتثبيت التحديثات ثم اضغط على «تثبيت» مرة أخرى.", "Permita que o HangOwler instale atualizações e toque novamente em Instalar.", "Permite que HangOwler instale actualizaciones y toca Instalar otra vez.", "请允许 HangOwler 安装更新，然后再次点按“安装”。", "請允許 HangOwler 安裝更新，然後再次點選「安裝」。", "HangOwler가 업데이트를 설치하도록 허용한 뒤 ‘설치’를 다시 누르세요.", "HangOwler によるアップデートのインストールを許可してから、「インストール」をもう一度タップしてください。"),
         "Could not download the update." to listOf("Could not download the update.", "Imeshindikana kupakua sasisho.", "Impossible de télécharger la mise à jour.", "تعذّر تنزيل التحديث.", "Não foi possível transferir a atualização.", "No se pudo descargar la actualización.", "无法下载更新。", "無法下載更新。", "업데이트를 다운로드하지 못했습니다.", "アップデートをダウンロードできませんでした。"),
         "Choose a username with 3–24 letters, numbers or underscores." to listOf("Choose a username with 3–24 letters, numbers or underscores.", "Chagua jina la mtumiaji lenye herufi, nambari au mistari ya chini 3–24.", "Choisissez un nom d’utilisateur de 3 à 24 lettres, chiffres ou traits de soulignement.", "اختر اسم مستخدم من 3 إلى 24 حرفًا أو رقمًا أو شرطة سفلية.", "Escolha um nome de utilizador com 3–24 letras, números ou sublinhados.", "Elige un nombre de usuario de 3 a 24 letras, números o guiones bajos.", "请选择 3–24 个字母、数字或下划线组成的用户名。", "請選擇由 3–24 個字母、數字或底線組成的使用者名稱。", "영문자, 숫자 또는 밑줄 3–24자로 된 사용자 이름을 선택하세요.", "3〜24 文字の英数字またはアンダースコアでユーザー名を設定してください。"),
+        "Alert sound" to listOf("Alert sound", "Sauti ya arifa", "Son d’alerte", "صوت التنبيه", "Som de alerta", "Sonido de alerta", "提示音", "提示音", "알림음", "通知音"),
+        "Owl hoot" to listOf("Owl hoot", "Mlio wa bundi", "Hululement de hibou", "نعيق البومة", "Pio de coruja", "Ulular de búho", "猫头鹰叫声", "貓頭鷹叫聲", "부엉이 소리", "フクロウの鳴き声"),
+        "Used for message notifications and incoming-call ringing. Turn off Notification sound to silence both." to listOf("Used for message notifications and incoming-call ringing. Turn off Notification sound to silence both.", "Hutumika kwa arifa za ujumbe na mlio wa simu zinazoingia. Zima Sauti ya arifa ili kunyamazisha vyote viwili.", "Utilisé pour les notifications de messages et la sonnerie des appels entrants. Désactivez le son des notifications pour couper les deux.", "يُستخدم لإشعارات الرسائل ورنين المكالمات الواردة. أوقف صوت الإشعارات لكتم الاثنين.", "Usado nas notificações de mensagens e no toque de chamadas recebidas. Desative o som de notificação para silenciar ambos.", "Se usa para las notificaciones de mensajes y el tono de las llamadas entrantes. Desactiva el sonido de notificación para silenciar ambos.", "用于消息通知和来电铃声。关闭“通知声音”即可同时静音。", "用於訊息通知和來電鈴聲。關閉「通知聲音」即可同時靜音。", "메시지 알림과 수신 전화 벨소리에 사용됩니다. 알림 소리를 끄면 둘 다 무음이 됩니다.", "メッセージ通知と着信音に使われます。「通知音」をオフにすると両方が消音になります。"),
+        "New message" to listOf("New message", "Ujumbe mpya", "Nouveau message", "رسالة جديدة", "Nova mensagem", "Mensaje nuevo", "新消息", "新訊息", "새 메시지", "新着メッセージ"),
         "Version" to listOf("Version", "Toleo", "Version", "الإصدار", "Versão", "Versión", "版本", "版本", "버전", "バージョン"),
     
         "Incoming" to listOf("Incoming", "Inayoingia", "Entrant", "واردة", "Recebida", "Entrante", "来电", "來電", "수신", "着信"),
@@ -2481,6 +2485,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     var notificationPreviews by remember { mutableStateOf(notificationPrefs.getBoolean("previews", true)) }
     var notificationVibration by remember { mutableStateOf(notificationPrefs.getBoolean("vibration", true)) }
     var notificationSound by remember { mutableStateOf(notificationPrefs.getBoolean("sound", true)) }
+    var soundChoice by remember { mutableStateOf(notificationPrefs.getString("sound_choice", HangOwlerNotifications.SOUND_OWL) ?: HangOwlerNotifications.SOUND_OWL) }
     var remindLater by remember { mutableStateOf(notificationPrefs.getBoolean("update_remind_later", false)) }
     var updateState by remember { mutableStateOf("Not checked yet") }
     var updateRelease by remember { mutableStateOf<OrionRelease?>(null) }
@@ -2649,7 +2654,22 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 NotificationToggle("Message previews", "Show message text in notifications", notificationPreviews, "previews") { notificationPreviews = it }
                 NotificationToggle("Vibration", "Vibrate for supported alerts", notificationVibration, "vibration") { notificationVibration = it }
                 NotificationToggle("Notification sound", "Use the selected Android notification channel sound", notificationSound, "sound") { notificationSound = it }
-                Text(appText(appText("Owl-hoot sound selection and live push-notification routing still need to be connected.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp)
+                Text(appText("Alert sound", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(HangOwlerNotifications.SOUND_OWL to "Owl hoot", HangOwlerNotifications.SOUND_SYSTEM to "System default").forEach { (value, label) ->
+                        FilterChip(
+                            selected = soundChoice == value,
+                            enabled = notificationSound,
+                            onClick = {
+                                soundChoice = value
+                                notificationPrefs.edit().putString("sound_choice", value).apply()
+                            },
+                            label = { Text(appText(label, activeAppLanguage), maxLines = 1, fontSize = 12.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                Text(appText("Used for message notifications and incoming-call ringing. Turn off Notification sound to silence both.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
             }
         }
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
@@ -2791,12 +2811,6 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                     Text(if (busy) appText(appText("Please wait…", activeAppLanguage), appLanguage) else appText(appText("Sign out", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.primary)
                 }
                 error?.takeIf { !privacyLoading }?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
-            }
-        }
-        Surface(color = LocalOwlPalette.current.surfaceAlt, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(appText(appText("More settings are on the way", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                Text(appText(appText("Sound and owl-hoot alerts, appearance options and in-app updates aren't available in this native build yet. We'll show them here only when they're ready to use.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
     }

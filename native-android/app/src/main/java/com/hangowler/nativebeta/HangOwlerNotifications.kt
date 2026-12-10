@@ -1,0 +1,91 @@
+package com.hangowler.nativebeta
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.SharedPreferences
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
+
+/**
+ * Single source of truth for notification preferences, the HangOwler owl-hoot sounds and the
+ * Android notification channels that carry them.
+ *
+ * Android freezes a channel's sound and vibration after creation, so each combination of
+ * (sound choice, vibration) gets its own channel id. The id is derived from the saved Settings
+ * preferences every time a notification is posted, which makes Settings changes take effect
+ * immediately without asking the person to edit channel settings by hand.
+ */
+object HangOwlerNotifications {
+    const val PREFS = "hangowler_notification_preferences"
+    const val SOUND_OWL = "owl"
+    const val SOUND_SYSTEM = "system"
+    const val SOUND_MUTE = "mute"
+    private const val LEGACY_CHANNEL_ID = "hangowler_messages"
+
+    fun prefs(context: Context): SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** Effective sound mode: the master "sound" switch wins, otherwise the chosen sound. */
+    fun soundMode(context: Context): String {
+        val p = prefs(context)
+        if (!p.getBoolean("sound", true)) return SOUND_MUTE
+        return when (p.getString("sound_choice", SOUND_OWL)) {
+            SOUND_SYSTEM -> SOUND_SYSTEM
+            else -> SOUND_OWL
+        }
+    }
+
+    fun vibrationEnabled(context: Context): Boolean = prefs(context).getBoolean("vibration", true)
+
+    fun owlNotificationUri(context: Context): Uri =
+        Uri.parse("android.resource://${context.packageName}/${R.raw.owl_hoot}")
+
+    fun owlRingUri(context: Context): Uri =
+        Uri.parse("android.resource://${context.packageName}/${R.raw.owl_hoot_ring}")
+
+    /** Sound URI for a notification in the current mode, or null when muted. */
+    fun notificationSoundUri(context: Context): Uri? = when (soundMode(context)) {
+        SOUND_OWL -> owlNotificationUri(context)
+        SOUND_SYSTEM -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        else -> null
+    }
+
+    /** Creates (if needed) and returns the message channel matching the saved preferences. */
+    fun messageChannelId(context: Context): String {
+        val mode = soundMode(context)
+        val vibrate = vibrationEnabled(context)
+        val id = "hangowler_messages_${mode}_${if (vibrate) "vib" else "novib"}"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            runCatching { manager.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
+            if (manager.getNotificationChannel(id) == null) {
+                val name = when (mode) {
+                    SOUND_OWL -> "HangOwler messages (owl hoot)"
+                    SOUND_SYSTEM -> "HangOwler messages (system sound)"
+                    else -> "HangOwler messages (silent)"
+                }
+                val channel = NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "New messages and conversation activity"
+                    enableVibration(vibrate)
+                    if (vibrate) vibrationPattern = longArrayOf(0, 250, 120, 250)
+                    val uri = notificationSoundUri(context)
+                    if (uri == null) {
+                        setSound(null, null)
+                    } else {
+                        setSound(
+                            uri,
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build()
+                        )
+                    }
+                }
+                manager.createNotificationChannel(channel)
+            }
+        }
+        return id
+    }
+}
