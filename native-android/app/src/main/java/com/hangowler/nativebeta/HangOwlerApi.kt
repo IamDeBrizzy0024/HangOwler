@@ -238,6 +238,7 @@ class HangOwlerApi(
             JSONObject().put("targetId", targetId).put("signal", signal))
 
     suspend fun callHistory(): ApiResult = request("/api/calls/history")
+    suspend fun pendingCallInvitations(): ApiResult = request("/api/calls/pending")
 
     /** Fetches short-lived ICE server credentials; the TURN master secret remains server-side. */
     suspend fun turnIceServers(): ApiResult = request("/api/calls/turn-credentials")
