@@ -35,6 +35,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.DisposableEffect
@@ -1514,6 +1515,10 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
         }
     }
     var channelsOpen by remember { mutableStateOf(false) }
+    BackHandler(enabled = openedConversation != null || channelsOpen) {
+        if (openedConversation != null) openedConversation = null
+        else channelsOpen = false
+    }
     val api = remember(appContext) { HangOwlerApi(appContext) }
     var account by remember { mutableStateOf<ApiResult?>(null) }
     var chats by remember { mutableStateOf<ApiResult?>(null) }
@@ -2378,7 +2383,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                 throw cancelled
             } catch (failure: Exception) {
                 historyError = localizedExceptionError(failure, appLanguage)
-                    ?: appText("Call history couldn't load. Check your connection and try again.", appLanguage)
+                    ?: appText("Check your connection and try again.", appLanguage)
             } finally {
                 historyLoading = false
             }
@@ -2441,7 +2446,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
             throw cancelled
         } catch (failure: Exception) {
             candidatesError = localizedExceptionError(failure, appLanguage)
-                ?: appText("Your contacts for calling couldn't load. Try again.", appLanguage)
+                ?: appText("Check your connection and try again.", appLanguage)
         } finally {
             candidatesLoading = false
         }
@@ -2735,10 +2740,10 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     .background(LocalOwlPalette.current.deepPurple),
                 contentAlignment = Alignment.Center
             ) {
-                Text("H", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+                Text(appText("H", activeAppLanguage), color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
             }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("HangOwler", color = LocalOwlPalette.current.ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(appText("HangOwler", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 Text(
                     appText("Your conversations, all in one place", activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 12.sp
@@ -3805,7 +3810,7 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     Text("@", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(appText("One last step", activeAppLanguage), color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(appText("Choose your username", activeAppLanguage), color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Text(appText("Choose your username", activeAppLanguage), color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 }
             }
@@ -3817,7 +3822,7 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
         ) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                 Text(
-                    appText("Your username is how people find and recognize you on HangOwler. Your email address stays private.",
+                    appText("Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private.",
                         activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 13.sp, lineHeight = 19.sp
                 )
