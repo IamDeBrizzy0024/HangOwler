@@ -174,6 +174,53 @@ async function sendFcmConversationPushes(env: Env, conversationId: string, sende
   }));
 }
 
+
+async function sendFcmIncomingCallPush(
+  env: Env,
+  recipientId: string,
+  conversationId: string,
+  callId: string,
+  callerId: string,
+  callerName: string,
+  media: "audio" | "video",
+): Promise<void> {
+  const devices = await env.DB.prepare("SELECT id,token FROM fcm_device_tokens WHERE user_id=?")
+    .bind(recipientId).all<{id:string;token:string}>();
+  if (!devices.results?.length) return;
+  if (!env.FCM_SERVICE_ACCOUNT_JSON) {
+    console.warn("FCM service account is not configured; incoming-call push delivery is pending.");
+    return;
+  }
+  const account = JSON.parse(env.FCM_SERVICE_ACCOUNT_JSON) as {project_id?:string};
+  if (!account.project_id) return;
+  const accessToken = await getFcmAccessToken(env);
+  const title = media === "video" ? "Incoming video call" : "Incoming audio call";
+  const body = callerName + " is calling you";
+  await Promise.all(devices.results.map(async device => {
+    const response = await fetch("https://fcm.googleapis.com/v1/projects/" + account.project_id + "/messages:send", {
+      method: "POST",
+      headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          token: device.token,
+          android: { priority: "HIGH", ttl: "45s" },
+          data: { kind: "call-incoming", title, body, conversationId, callId, callerId, callerName, media },
+        },
+      }),
+    });
+    if (response.status === 404 || response.status === 400) {
+      const result = await response.clone().json().catch(() => ({})) as {error?:{details?:Array<{errorCode?:string}>}};
+      if (response.status === 404 || JSON.stringify(result).includes("UNREGISTERED")) {
+        await env.DB.prepare("DELETE FROM fcm_device_tokens WHERE id=?").bind(device.id).run();
+      } else {
+        console.warn("FCM rejected an incoming-call notification:", response.status);
+      }
+    } else if (!response.ok) {
+      console.warn("FCM incoming-call delivery failed:", response.status, await response.text());
+    }
+  }));
+}
+
 async function sendUserPush(env: Env, userId: string, title: string, messageText: string, url: string, tag: string): Promise<void> {
   const fcmDelivery = (async () => {
     const devices = await env.DB.prepare("SELECT id,token FROM fcm_device_tokens WHERE user_id=?").bind(userId).all<{id:string;token:string}>();
@@ -1219,6 +1266,28 @@ async function route(request: Request, env: Env): Promise<Response> {
     const signal = cleanCallSignal(input?.signal);
     if (!signal) return error("Invalid call signal.", 400);
     if (JSON.stringify(signal).length > 16000) return error("Call signal is too large.", 413);
+
+    const conversation = await env.DB.prepare("SELECT is_group FROM conversations WHERE id=?").bind(conversationId).first<{is_group:number}>();
+    if (signal.type === "offer" && (!conversation || conversation.is_group !== 0)) {
+      return error("Voice and video calls are only available in private conversations.", 403);
+    }
+
+    if (signal.type === "offer") {
+      const expiresAt = new Date(Date.now() + 45_000).toISOString();
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO call_invitations (call_id,conversation_id,caller_id,recipient_id,caller_name,media,offer_json,status,created_at,expires_at,updated_at) " +
+        "VALUES (?,?,?,?,?,?,?,'pending',?,?,?)"
+      ).bind(
+        signal.callId, conversationId, user!.id, targetId, user!.display_name,
+        signal.media, JSON.stringify(signal), now(), expiresAt, now()
+      ).run();
+    } else if (["answer","reject","hangup","busy"].includes(signal.type)) {
+      const status = signal.type === "answer" ? "accepted" : "resolved";
+      await env.DB.prepare(
+        "UPDATE call_invitations SET status=?,updated_at=? WHERE call_id=? AND status='pending' AND (recipient_id=? OR caller_id=?)"
+      ).bind(status, now(), signal.callId, user!.id, user!.id).run();
+    }
+
     const payload = JSON.stringify({ kind: "call-signal", conversationId, senderId: user!.id, senderName: user!.display_name, targetId, signal });
     const deliver = async (roomName: string): Promise<number> => {
       const room = env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(roomName));
@@ -1230,11 +1299,44 @@ async function route(request: Request, env: Env): Promise<Response> {
       const delivery = await result.json().catch(() => ({})) as { sockets?: number };
       return Number(delivery.sockets) || 0;
     };
-    // Prefer the always-on per-user inbox. If it is reconnecting, fall back to
-    // the recipient's live socket in this conversation so an active chat still rings.
-    let delivered = await deliver(`inbox:${targetId}`);
+    let delivered = await deliver(\`inbox:\${targetId}\`);
     if (delivered === 0) delivered = await deliver(conversationId);
-    return json({ sent: true, delivered });
+    if (signal.type === "offer" && delivered === 0) {
+      try {
+        await sendFcmIncomingCallPush(env, targetId, conversationId, signal.callId, user!.id, user!.display_name, signal.media);
+      } catch (pushError) {
+        console.warn("Incoming-call push could not be sent:", pushError);
+      }
+    }
+    return json({ sent: true, delivered, pushAttempted: signal.type === "offer" && delivered === 0 });
+  }
+
+  if (path === "/api/calls/pending" && request.method === "GET") {
+    const timestamp = now();
+    await env.DB.prepare(
+      "UPDATE call_invitations SET status='expired',updated_at=? WHERE recipient_id=? AND status='pending' AND expires_at<=?"
+    ).bind(timestamp, user!.id, timestamp).run();
+    const rows = await env.DB.prepare(
+      "SELECT call_id AS callId,conversation_id AS conversationId,caller_id AS callerId,caller_name AS callerName,offer_json AS offerJson " +
+      "FROM call_invitations WHERE recipient_id=? AND status='pending' AND expires_at>? ORDER BY created_at DESC LIMIT 5"
+    ).bind(user!.id, timestamp).all<{
+      callId:string;conversationId:string;callerId:string;callerName:string;offerJson:string;
+    }>();
+    const calls = (rows.results ?? []).flatMap(row => {
+      try {
+        const signal = JSON.parse(row.offerJson) as Record<string, unknown>;
+        return [{
+          kind: "call-signal",
+          conversationId: row.conversationId,
+          senderId: row.callerId,
+          senderName: row.callerName,
+          signal,
+        }];
+      } catch {
+        return [];
+      }
+    });
+    return json({ calls });
   }
 
   const liveMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/live$/i);
