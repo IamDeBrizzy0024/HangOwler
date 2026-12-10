@@ -1496,7 +1496,10 @@ private fun HangOwlerNativeApp() {
             if (FirebaseApp.getApps(appContext).isNotEmpty()) {
                 FirebaseMessaging.getInstance().token
                     .addOnSuccessListener { token ->
-                        if (token.isNotBlank()) scope.launch { api.registerFcmToken(token) }
+                        if (token.isNotBlank()) {
+                            HangOwlerNotifications.rememberFcmToken(appContext, token)
+                            scope.launch { api.registerFcmToken(token) }
+                        }
                     }
                     .addOnFailureListener { error ->
                         android.util.Log.w("HangOwlerPush", "FCM token unavailable; check native Firebase configuration.", error)
