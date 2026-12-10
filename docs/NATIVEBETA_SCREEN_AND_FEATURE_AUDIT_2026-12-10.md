@@ -112,3 +112,18 @@ Statuses follow the repository acceptance vocabulary: **Implemented—not tested
 ## Reconciliation note — 2026-12-10
 
 This pass corrected stale findings from the earlier audit snapshot. In particular, the native Firebase Gradle/config files are present, the Firebase JSON package matches the actual Android `applicationId`, and outgoing call initiation is already located in the Calls destination. These are not current source defects. The current source and CI checks still do not substitute for live Firebase, FCM, call, visual, or signed-update testing.
+
+
+## Branch comparison — 2026-12-10
+
+Compared the active branches without changing or merging any branch:
+
+- `feature/large-file-transfer-evaluation`, `native-android-migration`, and `test/firebase-auth-verification` have no commits ahead of the current NativeBeta line in the branch comparisons; their relevant work is already represented in `nativebeta-2.0`.
+- `fix/signup-schema-and-audit` has older signup/staging-only commits not present as identical commit objects on this branch. The important production-safe outcomes were checked in the current source: Worker PBKDF2 uses 100,000 iterations, and the Worker error handler does not return staging stack traces. Its isolated staging workflow is not required for the NativeBeta app path.
+- `apk/older-beta` contains a separate legacy Capacitor APK workflow that uses a different Android application ID and a remote Worker wrapper. It is not a safe source for NativeBeta in-place update changes and was not copied.
+- `main` has two commits unique to its preview-D1 workflow history. Main was not modified, merged, or retargeted.
+
+## Latest validation after audit fixes
+
+- Run **48538578084** is validating the current source after the legacy updater endpoint fix, Firebase refresh single-flight guard, and added native Firebase configuration/session regression tests.
+- Earlier run **48537485432** passed its web/Worker tests, frontend build, Worker dry-run, local D1 migrations and source-contract checks; it was cancelled during Android compilation when later fixes were pushed. The newer run must complete before the updated Kotlin code is considered build-verified.
