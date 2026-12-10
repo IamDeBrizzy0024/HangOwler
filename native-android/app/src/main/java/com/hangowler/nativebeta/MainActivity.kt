@@ -1978,8 +1978,15 @@ private fun NativePage(
                     else -> ConversationList(chats, api, openConversation)
                 }
             }
-            Destination.Calls -> CallsPanel(callEngine, appLanguage, api)
-            Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true, openConversation)
+            Destination.Calls -> when {
+                account == null && loading -> LoadingPanel(appText(appText("Loading your call history", activeAppLanguage), activeAppLanguage), appText(appText("Checking your secure account session…", activeAppLanguage), activeAppLanguage))
+                account == null -> ErrorPanel(appText(appText("Couldn’t load your account", activeAppLanguage), activeAppLanguage), loadError ?: appText(appText("Check your connection and try again.", activeAppLanguage), activeAppLanguage), refresh)
+                account.isUnauthorized -> NativeAuthPanel(api, refresh)
+                !account.isSuccess -> ErrorPanel(appText(appText("Account unavailable", activeAppLanguage), activeAppLanguage), localizedApiError(account, activeAppLanguage), refresh)
+                account.usernameRequired -> UsernameSetupPanel(api, refresh)
+                else -> CallsPanel(callEngine, appLanguage, api)
+            }
+            Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true && account.usernameRequired != true, openConversation)
             Destination.Settings -> SettingsPanel(api, refresh, appLanguage, onLanguageChange, appearanceMode, onAppearanceChange)
             Destination.Profile -> ProfilePanel(account, refresh, loading, api)
         }
