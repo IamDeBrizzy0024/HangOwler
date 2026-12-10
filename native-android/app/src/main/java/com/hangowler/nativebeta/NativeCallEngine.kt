@@ -20,6 +20,18 @@ enum class NativeCallPhase { IDLE, INCOMING, CALLING, CONNECTING, CONNECTED, REC
 
 object NativeCallRuntime {
     @Volatile var activeCallId: String? = null
+    @Volatile private var recentlyHandledCallId: String? = null
+    @Volatile private var recentlyHandledAt: Long = 0L
+
+    fun markFinished(callId: String) {
+        if (activeCallId == callId) activeCallId = null
+        recentlyHandledCallId = callId
+        recentlyHandledAt = System.currentTimeMillis()
+    }
+
+    fun shouldSuppressNotification(callId: String): Boolean =
+        activeCallId == callId ||
+            (recentlyHandledCallId == callId && System.currentTimeMillis() - recentlyHandledAt < 45_000L)
 }
 
 data class NativeCallRecord(val peerName: String, val media: String, val direction: String, val outcome: String, val endedAt: Long)
@@ -598,7 +610,7 @@ class NativeCallEngine(
         localStream = null; localAudio = null; localVideo = null; capturer = null
         cameraEnumerator = null; activeCameraName = null
         pendingCandidates.clear(); pendingOffer = null
-        if (NativeCallRuntime.activeCallId == callId) NativeCallRuntime.activeCallId = null
+        NativeCallRuntime.markFinished(callId)
         (app.getSystemService(Context.AUDIO_SERVICE) as AudioManager).apply {
             isSpeakerphoneOn = false; mode = AudioManager.MODE_NORMAL
         }
