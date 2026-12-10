@@ -55,7 +55,7 @@ test("NativeBeta launcher uses the supplied owl artwork on adaptive and legacy A
 test("NativeBeta keeps its own package identity and exposes the Google sign-in path", () => {
   const gradle = readFileSync(new URL("../native-android/app/build.gradle.kts", import.meta.url), "utf8");
   const activity = readFileSync(new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt", import.meta.url), "utf8");
-  assert.match(gradle, /applicationId = "com\\.hangowler\\.nativebeta"/);
+  assert.match(gradle, /applicationId = "com\.hangowler\.nativebeta"/);
   assert.match(activity, /Continue with Google/);
   assert.match(activity, /firebaseSignInWithGoogle/);
   assert.match(activity, /R\.drawable\.ic_launcher_art/);
