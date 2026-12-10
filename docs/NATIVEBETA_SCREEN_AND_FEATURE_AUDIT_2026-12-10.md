@@ -187,3 +187,9 @@ The call path has now been extended beyond a live WebSocket:
 - Original signing key has not been restored/verified in EAS; no signed APK or in-place upgrade over the existing OG-key installation has been tested.
 
 Status: Latest source/CI validation is green. The full product audit is still open: live authentication, physical-device call/push testing, storage integration, visual/accessibility review, repository privacy and signed in-place update remain unverified or blocked. No production release was published and main was not changed.
+
+### Preview workflow trigger diagnosis
+
+- The Android preview workflow file exists on nativebeta-2.0 and is registered as an active workflow, but GitHub reports its push run 48568495502 failed immediately with zero jobs.
+- The repository default branch is main, and fetching .github/workflows/native-android-preview.yml from main returns 404. GitHub requires a workflow file to exist on the default branch for normal push-triggered workflow execution. This explains why the branch-only workflow is not starting jobs; it is not an Android compilation failure.
+- Fixing that specific push trigger would require adding/enabling the workflow on main, which is explicitly outside the authorized scope. No main changes were made. The successful NativeBeta validation workflow remains the available green build-and-artifact path on this branch.
