@@ -18,6 +18,10 @@ import java.util.concurrent.TimeUnit
 
 enum class NativeCallPhase { IDLE, INCOMING, CALLING, CONNECTING, CONNECTED, RECONNECTING, ENDED, FAILED }
 
+object NativeCallRuntime {
+    @Volatile var activeCallId: String? = null
+}
+
 data class NativeCallRecord(val peerName: String, val media: String, val direction: String, val outcome: String, val endedAt: Long)
 
 data class NativeCallState(
@@ -459,6 +463,7 @@ class NativeCallEngine(
             remoteId = packet.optString("senderId")
             callId = signal.optString("callId")
             pendingOffer = signal
+            NativeCallRuntime.activeCallId = callId
             callStartedAt = System.currentTimeMillis(); callConnectedAt = null; callDirection = "incoming"
             currentVideo = signal.optString("media") == "video"
             _state.value = NativeCallState(NativeCallPhase.INCOMING, conversationId, remoteId,
@@ -593,6 +598,7 @@ class NativeCallEngine(
         localStream = null; localAudio = null; localVideo = null; capturer = null
         cameraEnumerator = null; activeCameraName = null
         pendingCandidates.clear(); pendingOffer = null
+        if (NativeCallRuntime.activeCallId == callId) NativeCallRuntime.activeCallId = null
         (app.getSystemService(Context.AUDIO_SERVICE) as AudioManager).apply {
             isSpeakerphoneOn = false; mode = AudioManager.MODE_NORMAL
         }
