@@ -15,6 +15,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -73,6 +75,9 @@ class HangOwlerApi(
         "${u.protocol}://${u.host}" + if (u.port != -1 && u.port != u.defaultPort) ":${u.port}" else ""
     }
     @Volatile private var sessionCookie: String? = SessionVault.read(appContext)
+    // Firebase refresh tokens rotate. Serialize concurrent 401 recovery so parallel API calls
+    // cannot race token rotation or overwrite a newly restored Worker session.
+    private val sessionRestoreMutex = Mutex()
     // Reuse TLS connections between multipart parts; OkHttp negotiates HTTP/2 when supported.
     // Automatic body replay is disabled because content-URI streams are one-shot.
     private val attachmentHttpClient by lazy {
@@ -104,8 +109,10 @@ class HangOwlerApi(
      * The refresh token is rotated by Firebase and the replacement is persisted before
      * exchanging the fresh ID token for a new HttpOnly Worker session cookie.
      */
-    private suspend fun restoreFirebaseSession(): Boolean {
-        val savedRefreshToken = SessionVault.readRefreshToken(appContext) ?: return false
+    private suspend fun restoreFirebaseSession(): Boolean = sessionRestoreMutex.withLock {
+        // Another request may already have restored the session while this request waited.
+        if (!sessionCookie.isNullOrBlank()) return@withLock true
+        val savedRefreshToken = SessionVault.readRefreshToken(appContext) ?: return@withLock false
         val refreshed = withContext(Dispatchers.IO) {
             var connection: HttpURLConnection? = null
             try {
@@ -142,8 +149,8 @@ class HangOwlerApi(
             } finally {
                 connection?.disconnect()
             }
-        } ?: return false
-        return signInWithFirebaseIdToken(refreshed).isSuccess
+        } ?: return@withLock false
+        signInWithFirebaseIdToken(refreshed).isSuccess
     }
 
     private val firebaseApiKey = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE"
