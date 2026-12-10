@@ -11,10 +11,15 @@ permissions:
 jobs:
   runner-diagnostic:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: Confirm runner and branch
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Lint Android workflow
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = "refs/heads/nativebeta-2.0"
-          echo "NativeBeta branch runner is available."
+          go install github.com/rhysd/actionlint/cmd/actionlint@latest
+          "$(go env GOPATH)/bin/actionlint" -color .github/workflows/native-android-preview.yml
+          echo "Android workflow passed actionlint."
