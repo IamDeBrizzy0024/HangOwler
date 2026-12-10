@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish only a signed com.hangowler.nativebeta APK to Orion's isolated KV keys.
+# Publish only a signed com.hangowler.beta APK (native Kotlin implementation) to Orion's isolated KV keys.
 # Usage: publish-nativebeta-apk.sh <nativebeta-release.apk>
 # Needs CLOUDFLARE_API_TOKEN, apksigner, aapt2, curl, jq and sha256sum.
 set -euo pipefail
@@ -20,7 +20,7 @@ BADGING=$(aapt2 dump badging "$APK")
 PACKAGE=$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* name='\([^']*\)'.*/\1/p")
 CODE=$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p")
 NAME=$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")
-[ "$PACKAGE" = "com.hangowler.nativebeta" ] || { echo "FAIL: expected com.hangowler.nativebeta, got $PACKAGE"; exit 1; }
+[ "$PACKAGE" = "com.hangowler.beta" ] || { echo "FAIL: expected com.hangowler.beta (the existing in-place upgrade package), got $PACKAGE"; exit 1; }
 [ -n "$CODE" ] && [ -n "$NAME" ] || { echo "FAIL: APK version metadata is missing"; exit 1; }
 
 HTTP=$(curl --silent --show-error --output "$WORK/current.json" --write-out '%{http_code}' "$API/nativebeta-latest.json" --header "$AUTH")
