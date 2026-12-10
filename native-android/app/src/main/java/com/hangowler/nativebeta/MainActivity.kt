@@ -2159,10 +2159,58 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
     LaunchedEffect(accountHistoryVersion) {
         if (accountHistoryVersion > 0) refreshHistory()
     }
+    var callCandidates by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var candidatesLoading by remember { mutableStateOf(true) }
+    var candidatesError by remember { mutableStateOf<String?>(null) }
+    var selectedCallTarget by remember { mutableStateOf<JSONObject?>(null) }
+    var requestedCallVideo by remember { mutableStateOf(false) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val audio = grants[Manifest.permission.RECORD_AUDIO] == true
         val camera = !state.video || grants[Manifest.permission.CAMERA] == true
         if (audio && camera) engine.accept()
+    }
+    val outgoingPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val audio = grants[Manifest.permission.RECORD_AUDIO] == true
+        val camera = !requestedCallVideo || grants[Manifest.permission.CAMERA] == true
+        val target = selectedCallTarget
+        if (audio && camera && target != null) {
+            engine.startCall(
+                target.optString("id"),
+                target.optString("peer_id"),
+                target.optString("title").ifBlank { appText(appText("HangOwler user", activeAppLanguage), activeAppLanguage) },
+                requestedCallVideo
+            )
+        } else if (!audio || !camera) {
+            candidatesError = appText(appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", activeAppLanguage), activeAppLanguage)
+        }
+        selectedCallTarget = null
+    }
+    LaunchedEffect(Unit) {
+        candidatesLoading = true
+        val result = api.conversations()
+        if (result.isSuccess) {
+            val rows = result.json?.optJSONArray("conversations")
+            callCandidates = if (rows == null) emptyList() else
+                (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                    .filter { !it.optBoolean("is_group", false) && it.optString("peer_id").isNotBlank() }
+            candidatesError = null
+        } else {
+            candidatesError = localizedApiError(result, appLanguage)
+        }
+        candidatesLoading = false
+    }
+    val startOutgoingCall: (JSONObject, Boolean) -> Unit = { target, video ->
+        if (state.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) {
+            candidatesError = appText(appText("A call is already in progress.", activeAppLanguage), activeAppLanguage)
+        } else {
+            candidatesError = null
+            selectedCallTarget = target
+            requestedCallVideo = video
+            engine.prepareOutgoing(video)
+            val required = if (video) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
+                else arrayOf(Manifest.permission.RECORD_AUDIO)
+            outgoingPermissions.launch(required)
+        }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Surface(color = LocalOwlPalette.current.deepPurple, shape = RoundedCornerShape(26.dp), shadowElevation = 3.dp) {
@@ -2171,7 +2219,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                     Icon(Icons.Filled.Call, contentDescription = null, tint = LocalOwlPalette.current.primary)
                 }
                 Text(appText(appText("Your call space", activeAppLanguage), activeAppLanguage), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(appText(appText("Your conversations are where calls begin. Incoming calls appear here while you're using HangOwler.", activeAppLanguage), activeAppLanguage), color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 19.sp)
+                Text(appText(appText("Start audio or video calls here. Incoming calls appear here too.", activeAppLanguage), activeAppLanguage), color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 19.sp)
                 if (state.video && state.phase in listOf(
                     NativeCallPhase.CALLING, NativeCallPhase.CONNECTING,
                     NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING
@@ -2228,6 +2276,47 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                 }
                 state.error?.takeIf { state.phase != NativeCallPhase.FAILED }?.let { Text(appText(it, activeAppLanguage), color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
             }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(appText(appText("Start a call", activeAppLanguage), activeAppLanguage),
+                    color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f))
+                Text(appText(appText("Private chats", activeAppLanguage), activeAppLanguage),
+                    color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+            }
+            when {
+                candidatesLoading -> LoadingPanel(appText(appText("Loading contacts", activeAppLanguage), activeAppLanguage),
+                    appText(appText("Finding people you can call…", activeAppLanguage), activeAppLanguage))
+                callCandidates.isEmpty() -> EmptyPanel(appText(appText("No people to call yet", activeAppLanguage), activeAppLanguage),
+                    appText(appText("Start a private chat with a HangOwler user first. You can then call them here.", activeAppLanguage), activeAppLanguage))
+                else -> callCandidates.forEach { target ->
+                    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(16.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(38.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac),
+                                contentAlignment = Alignment.Center) {
+                                Text(target.optString("title").take(1).uppercase().ifBlank { "H" },
+                                    color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Text(target.optString("title").ifBlank { appText(appText("HangOwler user", activeAppLanguage), activeAppLanguage) },
+                                color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f), maxLines = 1)
+                            TextButton(enabled = state.phase in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED),
+                                onClick = { startOutgoingCall(target, false) }) {
+                                Icon(Icons.Filled.Call, contentDescription = appText(appText("Audio call", activeAppLanguage), activeAppLanguage))
+                            }
+                            TextButton(enabled = state.phase in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED),
+                                onClick = { startOutgoingCall(target, true) }) {
+                                Icon(Icons.Filled.VideoCall, contentDescription = appText(appText("Video call", activeAppLanguage), activeAppLanguage))
+                            }
+                        }
+                    }
+                }
+            }
+            candidatesError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(appText(appText("Call history", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -3678,35 +3767,6 @@ private fun ConversationDetail(
                 Column(Modifier.weight(1f)) {
                     Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
                     Text(appText(appText("HangOwler conversation", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                }
-                if (!isGroup) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            onClick = { requestConversationCall(false) },
-                            enabled = peerId.isNotBlank() && peerLookupError == null,
-                            modifier = Modifier.size(40.dp),
-                            color = LocalOwlPalette.current.lilac,
-                            contentColor = LocalOwlPalette.current.primary,
-                            shape = CircleShape,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Call, contentDescription = appText(appText("Audio call", activeAppLanguage), activeAppLanguage), modifier = Modifier.size(19.dp))
-                            }
-                        }
-                        Surface(
-                            onClick = { requestConversationCall(true) },
-                            enabled = peerId.isNotBlank() && peerLookupError == null,
-                            modifier = Modifier.size(40.dp),
-                            color = LocalOwlPalette.current.deepPurple,
-                            contentColor = Color.White,
-                            shape = CircleShape
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.VideoCall, contentDescription = appText(appText("Video call", activeAppLanguage), activeAppLanguage), modifier = Modifier.size(21.dp))
-                            }
-                        }
-                    }
                 }
                 Box {
                     IconButton(onClick = { conversationMenuExpanded = true }) {
