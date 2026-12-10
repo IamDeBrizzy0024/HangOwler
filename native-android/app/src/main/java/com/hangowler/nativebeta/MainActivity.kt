@@ -43,6 +43,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -1682,32 +1684,54 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
             // primary navigation. Show it only after a valid account is ready.
             bottomBar = {
                 if (account?.let { it.isSuccess && !it.usernameRequired } == true) {
-                    NavigationBar(
-                        containerColor = LocalOwlPalette.current.surface,
-                        tonalElevation = 0.dp,
-                        windowInsets = NavigationBarDefaults.windowInsets
+                    // Floating pill navigation: persistent, thumb-friendly and visually separated from page content.
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp)
+                            .animateContentSize(),
+                        color = LocalOwlPalette.current.surface,
+                        shape = RoundedCornerShape(30.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
+                        shadowElevation = 5.dp
                     ) {
-                        Destination.entries.forEach { destination ->
-                            val icon = when (destination) {
-                                Destination.Chats -> Icons.Filled.Chat
-                                Destination.Calls -> Icons.Filled.Call
-                                Destination.Contacts -> Icons.Filled.Contacts
-                                Destination.Settings -> Icons.Filled.Settings
-                                Destination.Profile -> Icons.Filled.Person
-                            }
-                            NavigationBarItem(
-                                selected = selected == destination,
-                                onClick = { selected = destination },
-                                icon = { Icon(icon, contentDescription = appText(destination.label, appLanguage)) },
-                                label = { Text(appText(destination.label, appLanguage), fontSize = 11.sp, fontWeight = if (selected == destination) FontWeight.SemiBold else FontWeight.Medium) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = LocalOwlPalette.current.primary,
-                                    selectedTextColor = LocalOwlPalette.current.primary,
-                                    unselectedIconColor = LocalOwlPalette.current.muted,
-                                    unselectedTextColor = LocalOwlPalette.current.muted,
-                                    indicatorColor = LocalOwlPalette.current.lilac
+                        NavigationBar(
+                            modifier = Modifier.height(72.dp),
+                            containerColor = Color.Transparent,
+                            tonalElevation = 0.dp,
+                            windowInsets = WindowInsets(0, 0, 0, 0)
+                        ) {
+                            Destination.entries.forEach { destination ->
+                                val icon = when (destination) {
+                                    Destination.Chats -> Icons.Filled.Chat
+                                    Destination.Calls -> Icons.Filled.Call
+                                    Destination.Contacts -> Icons.Filled.Contacts
+                                    Destination.Settings -> Icons.Filled.Settings
+                                    Destination.Profile -> Icons.Filled.Person
+                                }
+                                val isSelected = selected == destination
+                                val iconScale by animateFloatAsState(
+                                    targetValue = if (isSelected) 1.08f else 1f,
+                                    animationSpec = tween(durationMillis = 190),
+                                    label = "nav-icon"
                                 )
-                            )
+                                NavigationBarItem(
+                                    selected = isSelected,
+                                    onClick = { if (!isSelected) selected = destination },
+                                    icon = {
+                                        Box(Modifier.graphicsLayer(scaleX = iconScale, scaleY = iconScale)) {
+                                            Icon(icon, contentDescription = appText(destination.label, appLanguage))
+                                        }
+                                    },
+                                    label = { Text(appText(destination.label, appLanguage), fontSize = 10.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium, maxLines = 1) },
+                                    alwaysShowLabel = true,
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = LocalOwlPalette.current.primary,
+                                        selectedTextColor = LocalOwlPalette.current.primary,
+                                        unselectedIconColor = LocalOwlPalette.current.muted,
+                                        unselectedTextColor = LocalOwlPalette.current.muted,
+                                        indicatorColor = LocalOwlPalette.current.lilac
+                                    )
+                                )
+                            }
                         }
                     }
                 }
@@ -1966,7 +1990,7 @@ private fun NativePage(
         // One compact branded app bar replaces the old stacked brand header + oversized title card.
         // This gives every destination more usable height while keeping the owl identity visible.
         Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).animateContentSize(),
             color = LocalOwlPalette.current.surface,
             shape = RoundedCornerShape(22.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
