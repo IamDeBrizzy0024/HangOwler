@@ -1495,7 +1495,7 @@ private fun HangOwlerStartupSplash() {
         verticalArrangement = Arrangement.Center
     ) {
         Image(
-            painter = painterResource(id = R.mipmap.ic_launcher_foreground),
+            painter = painterResource(id = R.drawable.ic_launcher_art),
             contentDescription = "HangOwler owl",
             modifier = Modifier.size(116.dp).graphicsLayer(scaleX = pulse, scaleY = pulse),
             contentScale = ContentScale.Fit
