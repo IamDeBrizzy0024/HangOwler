@@ -57,7 +57,7 @@ private fun skipAttachmentBytes(input: InputStream, byteCount: Long, buffer: Byt
  */
 class HangOwlerApi(
     context: Context,
-    private val baseUrl: String = "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev"
+    private val baseUrl: String = "https://hangowler.iamdebrizzy.workers.dev"
 ) {
     private val appContext = context.applicationContext
     /**
