@@ -925,6 +925,8 @@ private fun appText(key: String, language: AppLanguage): String {
         "No active calls" to listOf("No active calls", "Hakuna simu zinazoendelea", "Aucun appel actif", "لا توجد مكالمات نشطة", "Sem chamadas ativas", "No hay llamadas activas", "没有正在进行的通话", "沒有進行中的通話", "진행 중인 통화 없음", "通話中ではありません"),
         "Call history" to listOf("Call history", "Historia ya simu", "Historique des appels", "سجل المكالمات", "Histórico de chamadas", "Historial de llamadas", "通话记录", "通話紀錄", "통화 기록", "通話履歴"),
         "Email address" to listOf("Email address", "Anwani ya barua pepe", "Adresse e-mail", "عنوان البريد الإلكتروني", "Endereço de e-mail", "Correo electrónico", "电子邮件地址", "電子郵件地址", "이메일 주소", "メールアドレス"),
+        "Email or username" to listOf("Email or username", "Barua pepe au jina la mtumiaji", "E-mail ou nom d’utilisateur", "البريد الإلكتروني أو اسم المستخدم", "E-mail ou nome de utilizador", "Correo o nombre de usuario", "邮箱或用户名", "電子郵件或使用者名稱", "이메일 또는 사용자 이름", "メールアドレスまたはユーザー名"),
+        "Enter your email address or old username." to listOf("Enter your email address or old username.", "Weka barua pepe au jina lako la zamani.", "Saisissez votre e-mail ou votre ancien nom d’utilisateur.", "أدخل بريدك الإلكتروني أو اسم المستخدم القديم.", "Introduza o e-mail ou o nome de utilizador antigo.", "Introduce tu correo o nombre de usuario anterior.", "请输入电子邮件或旧用户名。", "請輸入電子郵件或舊使用者名稱。", "이메일 또는 이전 사용자 이름을 입력하세요.", "メールアドレスまたは以前のユーザー名を入力してください。"),
         "Password" to listOf("Password", "Nenosiri", "Mot de passe", "كلمة المرور", "Palavra-passe", "Contraseña", "密码", "密碼", "비밀번호", "パスワード"),
         "Forgot password?" to listOf("Forgot password?", "Umesahau nenosiri?", "Mot de passe oublié ?", "هل نسيت كلمة المرور؟", "Esqueceste a palavra-passe?", "¿Olvidaste tu contraseña?", "忘记密码？", "忘記密碼？", "비밀번호를 잊으셨나요?", "パスワードをお忘れですか？"),
         "Continue with Google" to listOf("Continue with Google", "Endelea na Google", "Continuer avec Google", "المتابعة باستخدام Google", "Continuar com o Google", "Continuar con Google", "使用 Google 继续", "使用 Google 繼續", "Google로 계속하기", "Google で続行"),
@@ -2176,8 +2178,8 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     color = LocalOwlPalette.current.muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                 OutlinedTextField(
                     value = email, onValueChange = { email = it; error = null },
-                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(appText("Email address", activeAppLanguage), activeAppLanguage)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth(), label = { Text(appText(if (createAccount) "Email address" else "Email or username", activeAppLanguage)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = if (createAccount) KeyboardType.Email else KeyboardType.Text),
                     singleLine = true
                 )
                 OutlinedTextField(
@@ -2200,8 +2202,9 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 if (message != null) Text(message!!, color = OwlGreen, fontSize = 13.sp)
                 Button(
                     onClick = {
-                        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-                            error = appText(appText("Enter a valid email address.", activeAppLanguage), activeAppLanguage)
+                        if (email.trim().isBlank() || (createAccount && !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches())) {
+                            error = if (createAccount) appText(appText("Enter a valid email address.", activeAppLanguage), activeAppLanguage)
+                                else appText(appText("Enter your email address or old username.", activeAppLanguage), activeAppLanguage)
                         } else if (password.length < 6) {
                             error = appText(appText("Password must be at least 6 characters.", activeAppLanguage), activeAppLanguage)
                         } else {
@@ -2220,26 +2223,39 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                             createAccount = false
                                         }
                                     } else {
-                                        val signed = api.firebaseSignIn(email.trim(), password)
-                                        val token = signed.json?.optString("idToken").orEmpty()
-                                        if (!signed.isSuccess || token.isBlank()) {
-                                            error = localizedApiError(signed, activeAppLanguage).ifBlank { appText(appText("Sign-in failed. Check your email and password.", activeAppLanguage), activeAppLanguage) }
+                                        val identifier = email.trim()
+                                        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(identifier).matches()) {
+                                            val legacy = api.legacySignIn(identifier, password)
+                                            if (legacy.isSuccess) refresh()
+                                            else error = localizedApiError(legacy, activeAppLanguage)
                                         } else {
-                                            // accounts:signInWithPassword does not return emailVerified.
-                                            // Read the authoritative status from accounts:lookup before deciding.
-                                            val accountInfo = api.firebaseAccountInfo(token)
-                                            val firebaseUser = accountInfo.json?.optJSONArray("users")?.optJSONObject(0)
-                                            if (!accountInfo.isSuccess || firebaseUser == null) {
-                                                error = localizedApiError(accountInfo, activeAppLanguage).ifBlank {
-                                                    appText(appText("We couldn't check your email verification status. Please try again.", activeAppLanguage), activeAppLanguage)
+                                            val signed = api.firebaseSignIn(identifier, password)
+                                            val token = signed.json?.optString("idToken").orEmpty()
+                                            if (!signed.isSuccess || token.isBlank()) {
+                                                // Preserve access to accounts created before Firebase auth.
+                                                // The Worker rejects legacy login for accounts already linked to Firebase.
+                                                val legacy = api.legacySignIn(identifier, password)
+                                                if (legacy.isSuccess) refresh()
+                                                else error = localizedApiError(signed, activeAppLanguage).ifBlank {
+                                                    appText(appText("Sign-in failed. Check your email and password.", activeAppLanguage), activeAppLanguage)
                                                 }
-                                            } else if (!firebaseUser.optBoolean("emailVerified", false)) {
-                                                val sent = api.sendVerificationEmail(token)
-                                                if (sent.isSuccess) message = appText(appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", activeAppLanguage), activeAppLanguage)
-                                                else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Your email is not verified and another verification email couldn't be sent.", activeAppLanguage), activeAppLanguage) }
                                             } else {
-                                                val linked = api.signInWithFirebaseIdToken(token)
-                                                if (linked.isSuccess) refresh() else error = localizedApiError(linked, activeAppLanguage)
+                                                // accounts:signInWithPassword does not return emailVerified.
+                                                // Read the authoritative status from accounts:lookup before deciding.
+                                                val accountInfo = api.firebaseAccountInfo(token)
+                                                val firebaseUser = accountInfo.json?.optJSONArray("users")?.optJSONObject(0)
+                                                if (!accountInfo.isSuccess || firebaseUser == null) {
+                                                    error = localizedApiError(accountInfo, activeAppLanguage).ifBlank {
+                                                        appText(appText("We couldn't check your email verification status. Please try again.", activeAppLanguage), activeAppLanguage)
+                                                    }
+                                                } else if (!firebaseUser.optBoolean("emailVerified", false)) {
+                                                    val sent = api.sendVerificationEmail(token)
+                                                    if (sent.isSuccess) message = appText(appText("Your email is not verified yet. We sent another verification email. Verify it, then sign in again.", activeAppLanguage), activeAppLanguage)
+                                                    else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Your email is not verified and another verification email couldn't be sent.", activeAppLanguage), activeAppLanguage) }
+                                                } else {
+                                                    val linked = api.signInWithFirebaseIdToken(token)
+                                                    if (linked.isSuccess) refresh() else error = localizedApiError(linked, activeAppLanguage)
+                                                }
                                             }
                                         }
                                     }
