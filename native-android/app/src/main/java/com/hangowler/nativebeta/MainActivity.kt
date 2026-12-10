@@ -1436,8 +1436,8 @@ private fun HangOwlerNativeApp() {
     val sessionReady = account?.isSuccess == true && account?.usernameRequired != true
     LaunchedEffect(sessionReady) {
         if (sessionReady) {
-            // FCM is enabled only after a native Firebase app config for
-            // com.hangowler.nativebeta is installed. Keep auth usable without it.
+            // FCM initializes from the matching com.hangowler.beta Firebase app config.
+            // Keep authentication usable even if token registration is temporarily unavailable.
             if (FirebaseApp.getApps(appContext).isNotEmpty()) {
                 FirebaseMessaging.getInstance().token
                     .addOnSuccessListener { token ->
