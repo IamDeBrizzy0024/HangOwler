@@ -13,20 +13,22 @@ Create the TURN key in Cloudflare Dashboard > Realtime > TURN Server, or with th
 
 ## Firebase Android identity and Google sign-in
 
-The existing checked-in `android-native/google-services.json` registers `com.hangowler.beta`, not `com.hangowler.nativebeta`. Do not copy or rename that app registration: Firebase app IDs and Android OAuth clients are project-issued.
+The native Kotlin app deliberately keeps `applicationId = com.hangowler.beta` so it can update the existing HangOwler installation in place. `com.hangowler.nativebeta` is the Kotlin namespace only; it is NOT the Android application ID. Keep the Firebase Android app registration on `com.hangowler.beta`.
+
+The checked-in Firebase OAuth SHA-1 is `19:B8:69:91:4B:A1:75:67:30:25:3C:EC:63:28:2D:90:7A:16:38:A0`, matching the original release certificate SHA-256 `18:90:A4:0C:73:FE:1A:AE:6F:F5:16:44:EE:EF:39:E1:C9:A7:97:24:6C:21:FF:AE:48:D8:ED:BF:69:FF:45:9C`. Do not add the replacement EAS certificate fingerprint as a workaround: that would make Google OAuth work for a different signer but would not make its APK update the existing installation.
 
 In Firebase project `nightowler-15dd5`:
-1. Register a new Android app with package `com.hangowler.nativebeta`.
-2. Add the SHA-1 and SHA-256 fingerprints for the exact NativeBeta release signing certificate.
+1. Keep the Android app package as `com.hangowler.beta`.
+2. Verify the original release certificate SHA-1 and SHA-256 are registered.
 3. Enable Email/Password and Google under Authentication > Sign-in method.
-4. Download the newly generated `google-services.json` and place it at `native-android/app/google-services.json`.
+4. Keep the generated `google-services.json` at `native-android/app/google-services.json`.
 5. Confirm the web OAuth client ID used by Credential Manager belongs to this same Firebase project.
 
 The app's current Google Credential Manager flow exchanges the Google ID token with Firebase. A visible button is not proof of a successful OAuth exchange; test on a device with the registered signing certificate.
 
 ## Firebase Cloud Messaging
 
-The Worker already has FCM delivery logic and the `fcm_device_tokens` table. It requires the Firebase service-account JSON as the Worker secret `FCM_SERVICE_ACCOUNT_JSON`. The native app still needs its Firebase Android registration and Firebase Messaging SDK/token registration path before native push delivery can be called complete. Do not insert fabricated FCM tokens.
+The Worker already has FCM delivery logic and the `fcm_device_tokens` table. It requires the Firebase service-account JSON as the Worker secret `FCM_SERVICE_ACCOUNT_JSON`. The native app includes Firebase Messaging SDK and a messaging service, but native token registration and end-to-end delivery must still be verified on a physical device. Do not insert fabricated FCM tokens.
 
 ## Orion in-app update feed
 
@@ -36,12 +38,8 @@ The Worker reads:
 
 Publish the APK and matching metadata only after a signed release build has passed. Metadata must include integer `versionCode`, string `versionName`, lowercase SHA-256 `sha256`, `releaseNotes`, and `publishedAt`. The APK must be signed by the same release certificate as the installed app; Android will reject updates signed by a different key.
 
-The existing NativeBeta CI workflow creates a debug APK on push. Debug APKs are not release updates. Release signing requires GitHub Actions secrets:
-- `ANDROID_KEYSTORE_BASE64`
-- `ANDROID_KEYSTORE_PASSWORD`
-- `ANDROID_KEY_ALIAS`
-- `ANDROID_KEY_PASSWORD`
-- `NATIVEBETA_CERT_SHA256`
+The NativeBeta CI workflow creates signed release APKs only when the original release key is available. Debug APKs are not release updates. The workflow retrieves the EAS keystore and rejects it unless it matches the original release certificate. Never substitute a new signing key. Required GitHub Actions secret:
+- `EXPO_TOKEN` (read-only access to the EAS credentials for the original HangOwler signing key)
 
 ## Attachments and free-tier limits
 
