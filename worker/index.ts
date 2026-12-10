@@ -49,7 +49,7 @@ type UserRow = { id: string; username: string; public_username?: string | null; 
 type ConversationRow = { id: string; peer_id?: string | null; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
 type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string; attachment_name?: string | null; attachment_data_url?: string | null; attachment_id?: string | null; edited_at?: string | null; deleted_at?: string | null; pinned_at?: string | null; reactions?: string | null; reply_to_message_id?: string | null; reply_to_text?: string | null; reply_to_sender_id?: string | null };
 
-const DEFAULT_FIREBASE_API_KEY = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE";
+export const DEFAULT_FIREBASE_API_KEY = "AIzaSyBLjRp-lu3hIV7YYppku_adgNWURmSzhRQ";
 const DEFAULT_FIREBASE_PROJECT_ID = "nightowler-15dd5";
 // __Host- requires Secure, Path=/, and no Domain attribute; prevents sibling-subdomain cookie injection.
 const SESSION_COOKIE = "__Host-hangowler_session";
