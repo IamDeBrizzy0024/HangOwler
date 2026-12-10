@@ -2,9 +2,9 @@
 
 **Audit date:** 2026-12-10  
 **Target branch:** `nativebeta-2.0` only  
-**Audit baseline:** initial static pass on `a6cac168e4836374d64be4dfb5121c64f6726b52`; this document is being reconciled against the current `nativebeta-2.0` head and CI evidence.  
+**Audit baseline:** current continuation pass on `9d2cd6335f9f959ce09c5de0d461909b8f87485b` (branch `nativebeta-2.0`).  
 **Method:** Static inspection of the complete tracked NativeBeta source tree, Compose screen functions, native API client, Worker routes, migrations, Android manifest/build config, update workflow and existing automated tests.  
-**Not performed:** Emulator/physical-device interaction, visual screenshot inspection, live Firebase sign-in, production Worker deployment, real two-device call, FCM delivery, large-file transfer benchmark, or signed update installation. Therefore all runtime-dependent items remain unverified.
+**Not performed:** Emulator/physical-device interaction, visual screenshot inspection, live Firebase sign-in using a real account, real two-device call, FCM delivery, large-file transfer benchmark, or signed update installation. Production Worker deployment and health checks have passed, but these do not replace device acceptance.
 
 ## Executive result
 
@@ -14,12 +14,12 @@ However, **the source is not release-ready**. The most important remaining work 
 
 ### Highest-priority blockers
 
-1. **Firebase / Google sign-in HTTP 401 — Blocked.** The Android path exchanges Google credentials for a Firebase ID token and then posts it to the production Worker. The new Worker diagnostics distinguish wrong Firebase project from Identity Toolkit rejection, but the diagnostic Worker code is not yet deployed to production. The actual live 401 cause is therefore not confirmed. Confirm production `FIREBASE_PROJECT_ID` and `FIREBASE_API_KEY`, Firebase provider state, Google OAuth web client and the exact NativeBeta package/signing fingerprints.
+1. **Firebase username sign-in — Implemented and deployed; device acceptance pending.** The Worker now resolves a public username to its Firebase identity email internally, verifies the password and verified-email status with Firebase, checks the Firebase UID against the linked identity, and issues the normal HttpOnly HangOwler session. A D1-backed per-username/per-IP throttle is in place. The API response contains the public username, not the private email. Existing legacy username login remains as a fallback. The Worker deployment, production D1 migration guard, and health check passed. Test real Firebase email and username sign-in on the installed NativeBeta build; Google sign-in still needs real-device/OAuth fingerprint verification.
 2. **FCM delivery — In progress / device-unverified.** The current `native-android` Gradle build applies `com.google.gms.google-services`, and `native-android/app/google-services.json` is present for project `nightowler-15dd5` and Android application ID `com.hangowler.beta`. That package is intentional: `com.hangowler.nativebeta` is the Kotlin namespace, while `applicationId = com.hangowler.beta` preserves the installed app identity. The remaining gates are a valid Worker `FCM_SERVICE_ACCOUNT_JSON`, token registration, and real-device message/call notification delivery and tap-through.
 3. **Outgoing-call placement — Source-level check passed.** `CallsPanel` contains the recipient list and audio/video start actions. The latest validation step confirms the outgoing actions are in Calls and rejects the old conversation-level call handler. Real two-device call acceptance is still outstanding.
 4. **Release and Orion publication — Blocked.** Latest push workflow builds and uploads a debug APK. Release signing and publication are intentionally skipped on push and require manual release dispatch plus the dedicated NativeBeta signing secrets and Cloudflare token. No signed release or Orion feed publication is verified.
 5. **No device acceptance — Blocked.** No physical-device test proves authentication, profile/contact/chat data loading, calls, background notifications, attachment resume, permission behavior, or in-place APK update.
-6. **The current Worker CI test run failed one assertion.** 121 of 122 tests passed; the only failure was an expected-string regex that omitted the closing parenthesis in the new diagnostic text. The assertion was corrected in a follow-up commit; a fresh validation run is required to verify the correction.
+6. **Authentication regression tests — Passed in the production deployment workflow.** Type-check, automated Worker/auth tests (including username sign-in, generic invalid-identifier behavior, and rate-limit blocking), frontend build, Worker dry-run, and the production D1 migration guard all passed. The separate full NativeBeta validation workflow is still running through local migration and Android compile/artifact checks.
 
 ## Screen-by-screen audit
 
@@ -28,7 +28,7 @@ Statuses follow the repository acceptance vocabulary: **Implemented—not tested
 | Screen / route | What exists in source | Status | What still needs doing |
 |---|---|---|---|
 | Android launch / splash | Native Activity + Compose startup, owl artwork, animated splash, initial account loading, encrypted session cookie restore, Orion foreground check and scheduled background checker | In progress | Verify one splash only on real Android versions; check gradient seam/animation, cold/warm launch, process death, offline startup, session expiry and retry. |
-| Sign-in | Email/password Firebase sign-in, Google Credential Manager token flow, legacy username/email login fallback, password visibility, loading/error feedback | Blocked | Diagnose live Worker 401; test valid/invalid credentials, throttling, provider disabled, network loss, account linking and returning session on device. |
+| Sign-in | Email/password Firebase sign-in, Google Credential Manager token flow, Firebase public-username sign-in through Worker, D1 username/IP throttling, legacy account fallback, password visibility, loading/error feedback | In progress | Real-device test valid/invalid email and username credentials, rate-limit UX, provider-disabled/network failures, Google OAuth, and returning session. |
 | Sign-up | Firebase email/password creation, verification email, validation, exception handling | In progress | Verify verification link round-trip, duplicate account, weak password, resend, cancellation, and that email never becomes public username. |
 | Username setup | Mandatory username gate, validation and API submission | Implemented—not tested | Test uniqueness races, reserved names, retry, Google sign-up, old account without username, and persistence after app restart. |
 | Chats list | Loads account then conversations; search/filter/favorites/folders and list states are present in Compose source | Implemented—not tested | Validate actual profile and conversation payloads on the production account; test unread counts, read state, sorting, empty/error/offline and refresh recovery. |
@@ -49,9 +49,9 @@ Statuses follow the repository acceptance vocabulary: **Implemented—not tested
 
 | Feature | Source evidence | Status | Remaining acceptance work |
 |---|---|---|---|
-| Firebase email/password | Identity Toolkit sign-up/sign-in, account lookup, email verification and password reset methods | In progress | Real Firebase project and device verification; prove session restoration and error mapping. |
+| Firebase email/password | Identity Toolkit sign-up/sign-in, account lookup, email verification and password reset methods; Worker username-login verifies Firebase password and UID without exposing email | In progress | Real Firebase account/device verification; prove session restoration, username sign-in, rate-limit UX and error mapping. |
 | Google sign-in | Credential Manager Google ID token → Firebase `signInWithIdp` → Worker Firebase session | Blocked | Resolve live 401 and validate OAuth client + package + signing certificate. |
-| Legacy account compatibility | Legacy login endpoint and native fallback retained | Implemented—not tested | Test older username/email accounts and prevent accidental linking to a different Firebase identity. |
+| Legacy account compatibility | Legacy login endpoint remains as fallback after Firebase username lookup returns a generic 401 | Implemented—not tested | Test older username/email accounts and prevent accidental linking to a different Firebase identity. |
 | Private email / public username | Worker returns public profile separately; Firebase identity table stores email privately; mandatory username gate | Implemented—not tested | Verify no API response, search result, profile or notification leaks email. |
 | Encrypted session | Android Keystore-backed encrypted cookie storage; Worker HttpOnly cookie/session validation | Implemented—not tested | Test process death, expiry, server 401 vs 500, logout failure and secure storage migration. |
 | Real-time chat | Durable Object chat rooms, authenticated WebSocket, Worker membership checks | Implemented—not tested | Test reconnect, duplicate events, background/resume, two-device consistency and offline recovery. |
@@ -203,3 +203,14 @@ The NativeBeta sign-in field is labelled “Email or username”. The current cl
 **Required safe fix:** implement a server-mediated username + password sign-in flow that verifies credentials with Firebase without returning or exposing the account email to the unauthenticated client. Add rate limiting and tests for valid/invalid username credentials, Firebase-linked accounts, legacy accounts, duplicate/ambiguous usernames, and privacy (no email in response). Do not add a public username-to-email lookup endpoint.
 
 **Validation update:** GitHub Actions run `48570987177` on commit `96b1f517b702184df1c1962b28fdaa81ff176b89` completed successfully. Android compilation/unit tests, debug APK identity verification, and artifact upload all passed. Artifact: `NativeBeta-2.0-debug-validation-136` (40,334,301 bytes; expires 2026-12-24). This validates the debug build only; it does not verify live Firebase sign-in, username sign-in, device behavior, release signing, or in-place updates.
+
+
+## Latest continuation — authentication and production evidence
+
+- Added `POST /api/auth/username-login` for Firebase-linked accounts. The Worker looks up the public username and private Firebase identity in D1, authenticates against Firebase Identity Toolkit, verifies the returned UID and email-verification state, and issues the same HttpOnly session cookie used by email sign-in.
+- Added `auth_login_attempts` D1 table storing only keyed hashes, with per-username and per-IP throttling. Raw email and IP values are not persisted in this table.
+- Updated NativeBeta `HangOwlerApi.legacySignIn` to try Firebase username sign-in first and fall back to legacy password login only on 401. The client does not try to restore an old Firebase session during a username-login attempt.
+- Added regression coverage for valid Firebase username sign-in, no private-email exposure, invalid identifiers, and throttled attempts. The corrected assertion checks that the response exposes the public username.
+- Production deployment workflow run `48585574277` passed type-check and tests, frontend/Worker build, D1 migration guard, Worker deployment, and production health check. Production D1 now includes the username-throttling migration (32 migrations verified).
+- Full validation run `48586503799` has passed type-check, Worker/auth tests, frontend build and Worker dry-run; local migration validation and Android compile/artifact checks are still in progress at the time of this update.
+- This is not a full audit sign-off. Real-device authentication, profile/contact/call-history loading, call/FCM behavior, transfer benchmarks, and signed in-place update remain unverified.
