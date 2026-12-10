@@ -1850,7 +1850,7 @@ private fun NativePage(
         return
     }
     if (destination == Destination.Chats && openedConversation != null) {
-        ConversationDetail(openedConversation.first, openedConversation.second, account?.json?.optJSONObject("user")?.optString("id").orEmpty(), api, callEngine, closeConversation)
+        ConversationDetail(openedConversation.first, openedConversation.second, account?.json?.optJSONObject("user")?.optString("id").orEmpty(), api, closeConversation)
         return
     }
     Column(
@@ -3517,7 +3517,6 @@ private fun ConversationDetail(
     title: String,
     currentUserId: String,
     api: HangOwlerApi,
-    callEngine: NativeCallEngine,
     onBack: () -> Unit
 ) {
     var isGroup by remember(conversationId) { mutableStateOf(false) }
