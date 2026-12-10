@@ -143,6 +143,7 @@ test("call ringtone is independent and signed-out devices stop showing FCM alert
   assert.ok(notifications.includes("fun callSoundMode(context: Context)"));
   assert.ok(notifications.includes('getString("call_sound_choice", null)'));
   assert.ok(notifications.includes('getString("sound_choice", SOUND_OWL)'));
+  assert.ok(notifications.includes('p.edit().putString("call_sound_choice", selected).apply()'));
   assert.ok(notifications.includes("fun rememberFcmToken(context: Context, token: String)"));
   assert.ok(notifications.includes("fun savedFcmToken(context: Context): String?"));
   assert.ok(api.includes("HangOwlerNotifications.savedFcmToken(appContext)"));
@@ -150,6 +151,8 @@ test("call ringtone is independent and signed-out devices stop showing FCM alert
   assert.ok(api.includes("HangOwlerNotifications.clearFcmToken(appContext)"));
   assert.ok(activity.includes("HangOwlerNotifications.callSoundMode"));
   assert.ok(activity.includes('notificationPrefs.getString("call_sound_choice"'));
+  assert.ok(activity.includes("HangOwlerNotifications.rememberFcmToken(appContext, token)"));
+  assert.ok(activity.includes('notificationPrefs.edit().putString("call_sound_choice", callSoundChoice).apply()'));
   assert.ok(activity.includes('NotificationToggle("Notification sound", "For message notifications only"'));
   assert.ok(activity.includes('Text(appText("Call ringtone", activeAppLanguage)'));
   assert.ok(callEngine.includes("HangOwlerNotifications.callSoundMode(app)"));
