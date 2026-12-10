@@ -168,10 +168,19 @@ class HangOwlerApi(
         firebaseAuthRequest("accounts:signInWithPassword", JSONObject().put("email", email.trim()).put("password", password).put("returnSecureToken", true))
 
     /** Compatibility sign-in for accounts created before Firebase authentication was introduced. */
-    suspend fun legacySignIn(identifier: String, password: String): ApiResult =
-        request("/api/auth/login", "POST", JSONObject()
-            .put("username", identifier.trim())
-            .put("password", password))
+    /** Firebase-linked accounts authenticate by public username without exposing their private email. */
+    suspend fun legacySignIn(identifier: String, password: String): ApiResult {
+        val payload = JSONObject().put("username", identifier.trim()).put("password", password)
+        val firebase = request("/api/auth/username-login", "POST", payload)
+        if (firebase.isSuccess) {
+            rememberFirebaseRefreshToken(firebase.json?.optString("refreshToken").orEmpty())
+            return firebase
+        }
+        // Preserve access to pre-Firebase accounts. A throttled or unavailable Firebase
+        // username endpoint must not be bypassed by falling back to legacy password auth.
+        if (firebase.status != 401) return firebase
+        return request("/api/auth/login", "POST", payload)
+    }
 
     suspend fun sendVerificationEmail(idToken: String): ApiResult =
         firebaseAuthRequest("accounts:sendOobCode", JSONObject().put("requestType", "VERIFY_EMAIL").put("idToken", idToken))
