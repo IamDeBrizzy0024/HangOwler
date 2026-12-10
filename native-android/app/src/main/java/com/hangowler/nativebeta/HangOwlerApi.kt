@@ -211,12 +211,7 @@ class HangOwlerApi(
     suspend fun unregisterFcmToken(token: String? = null): ApiResult =
         request("/api/push/fcm/unregister", "POST", JSONObject().apply { if (!token.isNullOrBlank()) put("token", token) })
 
-    suspend fun currentUser(): ApiResult {
-        val firstAttempt = request("/api/auth/me")
-        if (!firstAttempt.isUnauthorized) return firstAttempt
-        if (!restoreFirebaseSession()) return firstAttempt
-        return request("/api/auth/me")
-    }
+    suspend fun currentUser(): ApiResult = request("/api/auth/me")
     suspend fun setUsername(username: String): ApiResult =
         request("/api/profile/username", "PATCH", JSONObject().put("username", username))
 
@@ -849,6 +844,22 @@ class HangOwlerApi(
     }
 
     private suspend fun request(
+        path: String,
+        method: String = "GET",
+        payload: JSONObject? = null
+    ): ApiResult {
+        val firstAttempt = requestOnce(path, method, payload)
+        // Any authenticated API call can encounter the 30-day Worker session expiry.
+        // Never attempt Firebase restoration for sign-in, logout, or legacy login requests.
+        if (!firstAttempt.isUnauthorized ||
+            path == "/api/auth/firebase" ||
+            path == "/api/auth/logout" ||
+            path == "/api/auth/login") return firstAttempt
+        if (!restoreFirebaseSession()) return firstAttempt
+        return requestOnce(path, method, payload)
+    }
+
+    private suspend fun requestOnce(
         path: String,
         method: String = "GET",
         payload: JSONObject? = null
