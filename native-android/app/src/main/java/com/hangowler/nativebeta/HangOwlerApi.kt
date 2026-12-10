@@ -60,6 +60,14 @@ class HangOwlerApi(
     private val baseUrl: String = "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev"
 ) {
     private val appContext = context.applicationContext
+    /**
+     * The Worker rejects every non-GET /api/ request whose Origin header is not its own origin
+     * ("Cross-origin request blocked", HTTP 403). Native clients send no Origin by default, so state
+     * the Worker's own origin explicitly. Only used for Worker requests, never for Google endpoints.
+     */
+    private val workerOrigin: String = URL(baseUrl).let { u ->
+        "${u.protocol}://${u.host}" + if (u.port != -1 && u.port != u.defaultPort) ":${u.port}" else ""
+    }
     @Volatile private var sessionCookie: String? = SessionVault.read(appContext)
     // Reuse TLS connections between multipart parts; OkHttp negotiates HTTP/2 when supported.
     // Automatic body replay is disabled because content-URI streams are one-shot.
@@ -86,6 +94,14 @@ class HangOwlerApi(
 
     suspend fun sendVerificationEmail(idToken: String): ApiResult =
         firebaseAuthRequest("accounts:sendOobCode", JSONObject().put("requestType", "VERIFY_EMAIL").put("idToken", idToken))
+
+    /** Exchanges a Google ID token (from Credential Manager) for a Firebase ID token. */
+    suspend fun firebaseSignInWithGoogle(googleIdToken: String): ApiResult =
+        firebaseAuthRequest("accounts:signInWithIdp", JSONObject()
+            .put("postBody", "id_token=" + URLEncoder.encode(googleIdToken, "UTF-8") + "&providerId=google.com")
+            .put("requestUri", "http://localhost")
+            .put("returnIdpCredential", true)
+            .put("returnSecureToken", true))
 
     /** Firebase password sign-in does not include emailVerified; query the account record. */
     suspend fun firebaseAccountInfo(idToken: String): ApiResult =
@@ -365,6 +381,7 @@ class HangOwlerApi(
                                 .put(requestBody)
                                 .header("Content-Type", "application/octet-stream")
                                 .header("Content-Length", partLength.toString())
+                                .header("Origin", workerOrigin)
                             sessionCookie?.let { builder.header("Cookie", it) }
                             val result = attachmentHttpClient.newCall(builder.build()).execute().use { http ->
                                 val body = http.body?.string().orEmpty()
@@ -465,6 +482,7 @@ class HangOwlerApi(
                                 .put(requestBody)
                                 .header("Content-Type", "application/octet-stream")
                                 .header("Content-Length", partLength.toString())
+                                .header("Origin", workerOrigin)
                             sessionCookie?.let { requestBuilder.header("Cookie", it) }
                             val result = attachmentHttpClient.newCall(requestBuilder.build()).execute().use { http ->
                                 val text = http.body?.string().orEmpty()
@@ -730,6 +748,7 @@ class HangOwlerApi(
                 readTimeout = 15_000
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Origin", workerOrigin)
                 sessionCookie?.let { setRequestProperty("Cookie", it) }
                 if (payload != null) {
                     doOutput = true
