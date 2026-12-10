@@ -37,7 +37,7 @@ function kotlinMapKeys(marker: string): Set<string> {
     .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\")));
 }
 
-test("every literal native appText key is translated for all four added languages", () => {
+test("every literal native appText key is covered by all ten native language catalogues", () => {
   const common = kotlinMapKeys("val common = mapOf(");
   const base = kotlinMapKeys("val t = mapOf(");
   const additional = kotlinMapKeys("val additional = mapOf(");
@@ -45,6 +45,12 @@ test("every literal native appText key is translated for all four added language
     .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\")));
 
   for (const [language, enumName] of [
+    ["en", "English"],
+    ["sw", "Kiswahili"],
+    ["fr", "French"],
+    ["ar", "Arabic"],
+    ["pt", "Portuguese"],
+    ["es", "Spanish"],
     ["zh-CN", "ChineseSimplified"],
     ["zh-TW", "ChineseTraditionalTaiwan"],
     ["ko", "Korean"],
@@ -63,7 +69,7 @@ test("literal native Text labels are routed through the translation catalogue", 
     ...kotlinMapKeys("val t = mapOf("),
     ...kotlinMapKeys("val additional = mapOf("),
   ]);
-  for (const enumName of ["ChineseSimplified", "ChineseTraditionalTaiwan", "Korean", "Japanese"]) {
+  for (const enumName of ["English", "Kiswahili", "French", "Arabic", "Portuguese", "Spanish", "ChineseSimplified", "ChineseTraditionalTaiwan", "Korean", "Japanese"]) {
     for (const key of kotlinMapKeys(`AppLanguage.${enumName} -> mapOf(`)) available.add(key);
   }
   const direct = [...nativeSource.matchAll(/(?<!app)Text\(\s*"((?:\\.|[^"\\])*)"/g)]
