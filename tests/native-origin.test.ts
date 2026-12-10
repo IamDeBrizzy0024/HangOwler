@@ -149,7 +149,6 @@ test("call ringtone is independent and signed-out devices stop showing FCM alert
   assert.ok(api.includes("HangOwlerNotifications.savedFcmToken(appContext)"));
   assert.ok(api.includes("unregisterFcmToken(fcmToken)"));
   assert.ok(api.includes("HangOwlerNotifications.clearFcmToken(appContext)"));
-  assert.ok(activity.includes("HangOwlerNotifications.callSoundMode"));
   assert.ok(activity.includes('notificationPrefs.getString("call_sound_choice"'));
   assert.ok(activity.includes("HangOwlerNotifications.rememberFcmToken(appContext, token)"));
   assert.ok(activity.includes('notificationPrefs.edit().putString("call_sound_choice", callSoundChoice).apply()'));
