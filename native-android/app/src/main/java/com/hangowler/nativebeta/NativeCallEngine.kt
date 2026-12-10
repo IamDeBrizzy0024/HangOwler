@@ -619,7 +619,7 @@ class NativeCallEngine(
         localStream = null; localAudio = null; localVideo = null; capturer = null
         cameraEnumerator = null; activeCameraName = null
         pendingCandidates.clear(); pendingOffer = null
-        NativeCallRuntime.markFinished(callId)
+        callId?.takeIf { it.isNotBlank() }?.let { NativeCallRuntime.markFinished(it) }
         (app.getSystemService(Context.AUDIO_SERVICE) as AudioManager).apply {
             isSpeakerphoneOn = false; mode = AudioManager.MODE_NORMAL
         }
