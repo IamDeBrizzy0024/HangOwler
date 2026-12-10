@@ -1,9 +1,8 @@
 name: NativeBeta 2.0 Android APK and Orion publishing
 
 on:
-  push:
-    branches:
-      - nativebeta-2.0
+  # Debug previews are produced by nativebeta-validation.yml on every branch push.
+  # This workflow is reserved for an explicitly requested signed release.
   workflow_dispatch:
     inputs:
       build_type:
@@ -34,7 +33,7 @@ jobs:
     env:
       # Pushes produce a debug preview. A signed release is an explicit manual action
       # and remains gated on verification of the original installed-app signing key.
-      BUILD_TYPE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.build_type || 'debug' }}
+      BUILD_TYPE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.build_type || 'release' }}
     steps:
       - name: Verify NativeBeta branch
         run: |
@@ -205,7 +204,7 @@ Downloaded EAS signing certificate SHA-256: $ACTUAL"
           retention-days: 30
 
       - name: Publish signed NativeBeta APK and Orion update feed
-        if: env.BUILD_TYPE == 'release' && github.event_name == 'workflow_dispatch' && github.event.inputs.publish_orion == true
+        if: env.BUILD_TYPE == 'release' && github.event_name == 'workflow_dispatch' && github.event.inputs.publish_orion == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '316ef76f207f29f188b160485f538f9f' }}
