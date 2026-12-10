@@ -19,7 +19,7 @@ function matchingParen(source: string, open: number): number {
       else if (char === quote) quote = "";
       continue;
     }
-    if (char === '"' || char === "'" || char === "`") quote = char;
+    if (char === '"' || char === "'" || char === String.fromCharCode(96)) quote = char;
     else if (char === "(") depth += 1;
     else if (char === ")" && --depth === 0) return i;
   }
@@ -28,13 +28,30 @@ function matchingParen(source: string, open: number): number {
 
 function kotlinMapKeys(marker: string): Set<string> {
   const markerIndex = nativeSource.indexOf(marker);
-  assert.notEqual(markerIndex, -1, `Missing native translation map: ${marker}`);
+  assert.notEqual(markerIndex, -1, "Missing native translation map: " + marker);
   const open = nativeSource.indexOf("(", markerIndex);
   const close = matchingParen(nativeSource, open);
-  assert.notEqual(close, -1, `Unclosed native translation map: ${marker}`);
+  assert.notEqual(close, -1, "Unclosed native translation map: " + marker);
   const block = nativeSource.slice(open + 1, close);
   return new Set([...block.matchAll(/"((?:\\.|[^"\\])*)"\s+to\s+(?:listOf|")/g)]
     .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\")));
+}
+
+function assertTenLanguageLists(marker: string): void {
+  const markerIndex = nativeSource.indexOf(marker);
+  assert.notEqual(markerIndex, -1, "Missing native translation map: " + marker);
+  const open = nativeSource.indexOf("(", markerIndex);
+  const close = matchingParen(nativeSource, open);
+  assert.notEqual(close, -1, "Unclosed native translation map: " + marker);
+  const block = nativeSource.slice(open + 1, close);
+  const entries = [...block.matchAll(/"((?:\\.|[^"\\])*)"\s+to\s+listOf\s*\(/g)];
+  for (const entry of entries) {
+    const listOpen = open + 1 + entry.index! + entry[0].lastIndexOf("(");
+    const listClose = matchingParen(nativeSource, listOpen);
+    assert.notEqual(listClose, -1, "Unclosed translation list: " + entry[1]);
+    const values = [...nativeSource.slice(listOpen + 1, listClose).matchAll(/"(?:\\.|[^"\\])*"/g)];
+    assert.equal(values.length, 10, entry[1] + " must translate all ten languages");
+  }
 }
 
 test("every literal native appText key is covered by all ten native language catalogues", () => {
@@ -56,21 +73,26 @@ test("every literal native appText key is covered by all ten native language cat
     ["ko", "Korean"],
     ["ja", "Japanese"],
   ] as const) {
-    const marker = `AppLanguage.${enumName} -> mapOf(`;
+    const marker = "AppLanguage." + enumName + " -> mapOf(";
     const languageMap = nativeSource.includes(marker) ? kotlinMapKeys(marker) : new Set<string>();
     const available = new Set([...common, ...base, ...languageMap]);
     const missing = [...used].filter(key => !available.has(key));
-    assert.deepEqual(missing, [], `${language} has untranslated native appText keys`);
+    assert.deepEqual(missing, [], language + " has untranslated native appText keys");
   }
 });
 
-  const entries = [...block.matchAll(/"((?:\\.|[^"\\])*)"\s+to\s+listOf\s*\(/g)];
+test("every native translation array supplies all ten supported languages", () => {
+  assertTenLanguageLists("val common = mapOf(");
+  assertTenLanguageLists("val t = mapOf(");
+});
+
+test("literal native Text labels are routed through the translation catalogue", () => {
   const available = new Set([
     ...kotlinMapKeys("val common = mapOf("),
     ...kotlinMapKeys("val t = mapOf("),
   ]);
   for (const enumName of ["English", "Kiswahili", "French", "Arabic", "Portuguese", "Spanish", "ChineseSimplified", "ChineseTraditionalTaiwan", "Korean", "Japanese"]) {
-    const marker = `AppLanguage.${enumName} -> mapOf(`;
+    const marker = "AppLanguage." + enumName + " -> mapOf(";
     if (nativeSource.includes(marker)) for (const key of kotlinMapKeys(marker)) available.add(key);
   }
   const direct = [...nativeSource.matchAll(/(?<!app)Text\(\s*"((?:\\.|[^"\\])*)"/g)]
