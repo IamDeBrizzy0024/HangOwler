@@ -92,6 +92,12 @@ class HangOwlerApi(
     suspend fun firebaseSignIn(email: String, password: String): ApiResult =
         firebaseAuthRequest("accounts:signInWithPassword", JSONObject().put("email", email.trim()).put("password", password).put("returnSecureToken", true))
 
+    /** Compatibility sign-in for accounts created before Firebase authentication was introduced. */
+    suspend fun legacySignIn(identifier: String, password: String): ApiResult =
+        request("/api/auth/login", "POST", JSONObject()
+            .put("username", identifier.trim())
+            .put("password", password))
+
     suspend fun sendVerificationEmail(idToken: String): ApiResult =
         firebaseAuthRequest("accounts:sendOobCode", JSONObject().put("requestType", "VERIFY_EMAIL").put("idToken", idToken))
 
