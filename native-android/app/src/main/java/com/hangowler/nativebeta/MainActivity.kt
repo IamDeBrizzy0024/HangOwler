@@ -1242,7 +1242,7 @@ private fun localizedApiError(result: ApiResult?, language: AppLanguage): String
     return when (result.status) {
         0 -> appText(appText("Network request failed. Check your connection and try again.", activeAppLanguage), language)
         401 -> appText(appText("Your session has expired. Sign in again.", activeAppLanguage), language)
-        403 -> appText(appText("You don’t have permission to do that.", activeAppLanguage), language)
+        403 -> localizedServerError(result.errorMessage, language)
         404 -> appText(appText("This item could not be found. Refresh and try again.", activeAppLanguage), language)
         408 -> appText(appText("Network request failed. Check your connection and try again.", activeAppLanguage), language)
         429 -> appText(appText("Too many attempts. Wait a little and try again.", activeAppLanguage), language)
