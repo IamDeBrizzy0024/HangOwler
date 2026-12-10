@@ -1,0 +1,54 @@
+name: NativeBeta production API smoke checks
+
+on:
+  push:
+    branches:
+      - nativebeta-2.0
+    paths:
+      - ".github/workflows/nativebeta-production-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify production API health and protected route responses
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://hangowler.iamdebrizzy.workers.dev"
+
+          health="$(curl --silent --show-error --fail "$BASE/api/health")"
+          echo "$health" | grep -q '"ok":true'
+
+          probe() {
+            local method="$1"
+            local path="$2"
+            local payload="${3:-}"
+            local output="$RUNNER_TEMP/response.json"
+            local status
+            if [ "$method" = "POST" ]; then
+              status="$(curl --silent --show-error -o "$output" -w '%{http_code}' \
+                -X POST "$BASE$path" \
+                -H "Origin: $BASE" -H "Content-Type: application/json" \
+                --data "$payload")"
+            else
+              status="$(curl --silent --show-error -o "$output" -w '%{http_code}' "$BASE$path")"
+            fi
+            if [ "$status" != "401" ]; then
+              echo "::error::Expected HTTP 401 for protected route $method $path, got $status"
+              cat "$output"
+              exit 1
+            fi
+            echo "PASS: $method $path is present and rejects unauthenticated access with HTTP 401."
+          }
+
+          probe GET /api/auth/me
+          probe GET /api/conversations
+          probe GET /api/calls/history
+          probe POST /api/auth/firebase '{}'
+          probe POST /api/contacts/match '{"emails":[]}'
