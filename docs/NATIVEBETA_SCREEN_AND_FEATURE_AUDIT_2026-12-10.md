@@ -127,3 +127,8 @@ Compared the active branches without changing or merging any branch:
 
 - Run **48538578084** is validating the current source after the legacy updater endpoint fix, Firebase refresh single-flight guard, and added native Firebase configuration/session regression tests.
 - Earlier run **48537485432** passed its web/Worker tests, frontend build, Worker dry-run, local D1 migrations and source-contract checks; it was cancelled during Android compilation when later fixes were pushed. The newer run must complete before the updated Kotlin code is considered build-verified.
+
+
+## Localization defect found and corrected — current source
+
+A second static pass found that 23 base native UI strings in `val t = mapOf(...)` had only six translations, so the four newer language indices (Simplified Chinese, Traditional Chinese/Taiwan, Korean and Japanese) fell back to English for those entries. All affected base strings now have ten entries. The language test was repaired and strengthened to assert that every list in both native translation catalogues has exactly ten values. The new test is awaiting the current CI run.
