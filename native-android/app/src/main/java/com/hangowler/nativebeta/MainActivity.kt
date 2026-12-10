@@ -1505,6 +1505,14 @@ private fun HangOwlerNativeApp() {
             }
         } else callEngine.stopInbox()
     }
+    LaunchedEffect(callState.phase) {
+        if (callState.phase == NativeCallPhase.INCOMING) {
+            // Incoming calls always surface in the Calls destination, never inside a chat screen.
+            selected = Destination.Calls
+            openedConversation = null
+            channelsOpen = false
+        }
+    }
     DisposableEffect(callEngine) { onDispose { callEngine.destroy() } }
 
     val refresh: () -> Unit = {
