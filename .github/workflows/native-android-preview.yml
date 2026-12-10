@@ -29,7 +29,6 @@ concurrency:
 
 jobs:
   assemble:
-    if: github.ref == 'refs/heads/nativebeta-2.0'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -37,6 +36,13 @@ jobs:
       # Debug builds remain available only through an explicit workflow_dispatch selection.
       BUILD_TYPE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type || 'release' }}
     steps:
+      - name: Verify NativeBeta branch
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/nativebeta-2.0" ]; then
+            echo "::error::Run this workflow from the nativebeta-2.0 branch."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
