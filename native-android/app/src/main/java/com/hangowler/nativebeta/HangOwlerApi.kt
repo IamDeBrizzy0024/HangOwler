@@ -125,7 +125,7 @@ class HangOwlerApi(
                     ?.bufferedReader()?.use { it.readText() }.orEmpty()
                 val parsed = runCatching { JSONObject(response) }.getOrNull()
                 if (code !in 200..299) {
-                    if (parsed?.optJSONObject("error")?.optString("message") in setOf("TOKEN_EXPIRED", "INVALID_REFRESH_TOKEN", "USER_DISABLED")) {
+                    if (parsed?.optJSONObject("error")?.optString("message").orEmpty() in setOf("TOKEN_EXPIRED", "INVALID_REFRESH_TOKEN", "USER_DISABLED")) {
                         SessionVault.clearRefreshToken(appContext)
                     }
                     null
