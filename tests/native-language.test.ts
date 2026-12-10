@@ -40,6 +40,7 @@ function kotlinMapKeys(marker: string): Set<string> {
 test("every literal native appText key is translated for all four added languages", () => {
   const common = kotlinMapKeys("val common = mapOf(");
   const base = kotlinMapKeys("val t = mapOf(");
+  const additional = kotlinMapKeys("val additional = mapOf(");
   const used = new Set([...nativeSource.matchAll(/appText\(\s*"((?:\\.|[^"\\])*)"/g)]
     .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\")));
 
@@ -50,7 +51,7 @@ test("every literal native appText key is translated for all four added language
     ["ja", "Japanese"],
   ] as const) {
     const languageMap = kotlinMapKeys(`AppLanguage.${enumName} -> mapOf(`);
-    const available = new Set([...common, ...base, ...languageMap]);
+    const available = new Set([...common, ...base, ...additional, ...languageMap]);
     const missing = [...used].filter(key => !available.has(key));
     assert.deepEqual(missing, [], `${language} has untranslated native appText keys`);
   }
@@ -60,6 +61,7 @@ test("literal native Text labels are routed through the translation catalogue", 
   const available = new Set([
     ...kotlinMapKeys("val common = mapOf("),
     ...kotlinMapKeys("val t = mapOf("),
+    ...kotlinMapKeys("val additional = mapOf("),
   ]);
   for (const enumName of ["ChineseSimplified", "ChineseTraditionalTaiwan", "Korean", "Japanese"]) {
     for (const key of kotlinMapKeys(`AppLanguage.${enumName} -> mapOf(`)) available.add(key);
