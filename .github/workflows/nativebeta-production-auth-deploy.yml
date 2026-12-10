@@ -68,7 +68,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           const output = fs.readFileSync(process.env.RUNNER_TEMP + "/d1-migrations.txt", "utf8");
-          const pending = [...output.matchAll(/(\\d{4}_[A-Za-z0-9_.-]+\\.sql)/g)].map(x => x[1]);
+          const pending = [...output.matchAll(/(\d{4}_[A-Za-z0-9_.-]+\.sql)/g)].map(x => x[1]);
           const expected = "0002_firebase_identities.sql";
           if (pending.length === 0) {
             console.log("No pending D1 migrations. The Firebase identity table is expected to be present already.");
@@ -92,7 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           npx wrangler d1 migrations list hangowler-db --remote --config wrangler.jsonc 2>&1 | tee "$RUNNER_TEMP/d1-migrations-after.txt"
-          if grep -Eq '[0-9]{4}_[A-Za-z0-9_.-]+\\.sql' "$RUNNER_TEMP/d1-migrations-after.txt"; then
+          if grep -Eq '[0-9]{4}_[A-Za-z0-9_.-]+\.sql' "$RUNNER_TEMP/d1-migrations-after.txt"; then
             echo "::error::Production still has unapplied migrations. Worker deployment blocked."
             exit 1
           fi
