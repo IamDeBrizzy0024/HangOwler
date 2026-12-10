@@ -260,6 +260,22 @@ test("Firebase-linked accounts can sign in with public username without exposing
   } finally { globalThis.fetch = original; }
 });
 
+test("username login throttling blocks attempts after the limit", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => { throw new Error("Blocked attempts must not contact Firebase"); }) as typeof fetch;
+  try {
+    const db = fakeDb([
+      { match: /SELECT blocked_until FROM auth_login_attempts/, first: () => ({ blocked_until: Math.floor(Date.now() / 1000) + 60 }) }
+    ]);
+    const response = await call(makeEnv(db).env, "/api/auth/username-login", {
+      method: "POST", headers: { "CF-Connecting-IP": "192.0.2.11" },
+      body: JSON.stringify({ username: "owl_one", password: "wrong-password" })
+    });
+    assert.equal(response.status, 429);
+    assert.match((await response.json() as { error: string }).error, /Too many sign-in attempts/);
+  } finally { globalThis.fetch = original; }
+});
+
 test("username login rejects invalid identifiers before contacting Firebase", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = (async () => { throw new Error("Firebase must not be called"); }) as typeof fetch;
