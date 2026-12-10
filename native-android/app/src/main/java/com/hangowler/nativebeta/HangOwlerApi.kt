@@ -95,6 +95,14 @@ class HangOwlerApi(
     suspend fun sendVerificationEmail(idToken: String): ApiResult =
         firebaseAuthRequest("accounts:sendOobCode", JSONObject().put("requestType", "VERIFY_EMAIL").put("idToken", idToken))
 
+    /** Exchanges a Google ID token (from Credential Manager) for a Firebase ID token. */
+    suspend fun firebaseSignInWithGoogle(googleIdToken: String): ApiResult =
+        firebaseAuthRequest("accounts:signInWithIdp", JSONObject()
+            .put("postBody", "id_token=" + URLEncoder.encode(googleIdToken, "UTF-8") + "&providerId=google.com")
+            .put("requestUri", "http://localhost")
+            .put("returnIdpCredential", true)
+            .put("returnSecureToken", true))
+
     /** Firebase password sign-in does not include emailVerified; query the account record. */
     suspend fun firebaseAccountInfo(idToken: String): ApiResult =
         firebaseAuthRequest("accounts:lookup", JSONObject().put("idToken", idToken))

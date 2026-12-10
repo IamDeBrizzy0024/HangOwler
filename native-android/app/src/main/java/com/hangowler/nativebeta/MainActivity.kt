@@ -927,6 +927,10 @@ private fun appText(key: String, language: AppLanguage): String {
         "Email address" to listOf("Email address", "Anwani ya barua pepe", "Adresse e-mail", "عنوان البريد الإلكتروني", "Endereço de e-mail", "Correo electrónico", "电子邮件地址", "電子郵件地址", "이메일 주소", "メールアドレス"),
         "Password" to listOf("Password", "Nenosiri", "Mot de passe", "كلمة المرور", "Palavra-passe", "Contraseña", "密码", "密碼", "비밀번호", "パスワード"),
         "Forgot password?" to listOf("Forgot password?", "Umesahau nenosiri?", "Mot de passe oublié ?", "هل نسيت كلمة المرور؟", "Esqueceste a palavra-passe?", "¿Olvidaste tu contraseña?", "忘记密码？", "忘記密碼？", "비밀번호를 잊으셨나요?", "パスワードをお忘れですか？"),
+        "Continue with Google" to listOf("Continue with Google", "Endelea na Google", "Continuer avec Google", "المتابعة باستخدام Google", "Continuar com o Google", "Continuar con Google", "使用 Google 继续", "使用 Google 繼續", "Google로 계속하기", "Google で続行"),
+        "Or use email" to listOf("Or use email", "Au tumia barua pepe", "Ou utiliser l’e-mail", "أو استخدم البريد الإلكتروني", "Ou usar e-mail", "O usa tu correo", "或使用邮箱", "或使用電子郵件", "또는 이메일 사용", "またはメールを使用"),
+        "Google sign-in isn’t available on this device. Update Google Play services or add a Google account, then try again." to listOf("Google sign-in isn’t available on this device. Update Google Play services or add a Google account, then try again.", "Kuingia kwa Google hakupatikani kwenye kifaa hiki. Sasisha Huduma za Google Play au ongeza akaunti ya Google, kisha jaribu tena.", "La connexion Google n’est pas disponible sur cet appareil. Mettez à jour les services Google Play ou ajoutez un compte Google, puis réessayez.", "تسجيل الدخول عبر Google غير متاح على هذا الجهاز. حدّث خدمات Google Play أو أضف حساب Google ثم حاول مرة أخرى.", "O início de sessão com o Google não está disponível neste dispositivo. Atualize os serviços do Google Play ou adicione uma conta Google e tente novamente.", "El inicio de sesión con Google no está disponible en este dispositivo. Actualiza los servicios de Google Play o añade una cuenta de Google e inténtalo de nuevo.", "此设备无法使用 Google 登录。请更新 Google Play 服务或添加 Google 账号后重试。", "此裝置無法使用 Google 登入。請更新 Google Play 服務或新增 Google 帳戶後再試。", "이 기기에서는 Google 로그인을 사용할 수 없습니다. Google Play 서비스를 업데이트하거나 Google 계정을 추가한 뒤 다시 시도하세요.", "このデバイスでは Google ログインを利用できません。Google Play 開発者サービスを更新するか Google アカウントを追加して、もう一度お試しください。"),
+        "Google sign-in could not be completed. Try again." to listOf("Google sign-in could not be completed. Try again.", "Kuingia kwa Google hakukukamilika. Jaribu tena.", "Impossible de terminer la connexion Google. Réessayez.", "تعذّر إكمال تسجيل الدخول عبر Google. حاول مرة أخرى.", "Não foi possível concluir o início de sessão com o Google. Tente novamente.", "No se pudo completar el inicio de sesión con Google. Inténtalo de nuevo.", "无法完成 Google 登录。请重试。", "無法完成 Google 登入。請再試一次。", "Google 로그인을 완료하지 못했습니다. 다시 시도하세요.", "Google ログインを完了できませんでした。もう一度お試しください。"),
         "Try again" to listOf("Try again", "Jaribu tena", "Réessayer", "حاول مرة أخرى", "Tentar novamente", "Intentar de nuevo", "重试", "再試一次", "다시 시도", "もう一度試す"),
         "Show last seen" to listOf("Show last seen", "Onyesha mara ya mwisho kuonekana", "Afficher la dernière connexion", "إظهار آخر ظهور", "Mostrar última vez online", "Mostrar última conexión", "显示最后上线时间", "顯示最後上線時間", "최근 접속 표시", "最終ログインを表示"),
         "Saving…" to listOf("Saving…", "Inahifadhi…", "Enregistrement…", "جارٍ الحفظ…", "A guardar…", "Guardando…", "正在保存…", "正在儲存…", "저장 중…", "保存中…"),
@@ -2107,6 +2111,9 @@ private fun CallVideoTile(track: VideoTrack?, eglContext: EglBase.Context?, labe
 }
 
 
+// Web (type 3) OAuth client of the HangOwler Firebase project; public identifier, required by Credential Manager.
+private const val GOOGLE_WEB_CLIENT_ID = "184282400124-bb59r6de26sbgj7l02569aeegdc7lku5.apps.googleusercontent.com"
+
 @Composable
 private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var createAccount by remember { mutableStateOf(false) }
@@ -2117,6 +2124,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val authContext = LocalContext.current
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
@@ -2129,6 +2137,43 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     color = LocalOwlPalette.current.ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 Text(appText(appText("Sign in securely with your email. Your email is private and is never your public username.", activeAppLanguage), activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                OutlinedButton(
+                    onClick = {
+                        if (busy) return@OutlinedButton
+                        scope.launch {
+                            busy = true; error = null; message = null
+                            try {
+                                val googleOption = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT_ID).build()
+                                val googleRequest = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(googleOption).build()
+                                val googleResult = androidx.credentials.CredentialManager.create(authContext).getCredential(authContext, googleRequest)
+                                val googleCredential = googleResult.credential
+                                if (googleCredential is androidx.credentials.CustomCredential &&
+                                    googleCredential.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                                    val googleIdToken = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(googleCredential.data).idToken
+                                    val signedIn = api.firebaseSignInWithGoogle(googleIdToken)
+                                    val firebaseToken = signedIn.json?.optString("idToken").orEmpty()
+                                    if (!signedIn.isSuccess || firebaseToken.isBlank()) {
+                                        error = localizedApiError(signedIn, activeAppLanguage)
+                                    } else {
+                                        val linked = api.signInWithFirebaseIdToken(firebaseToken)
+                                        if (linked.isSuccess) refresh() else error = localizedApiError(linked, activeAppLanguage)
+                                    }
+                                } else {
+                                    error = appText(appText("Google sign-in could not be completed. Try again.", activeAppLanguage), activeAppLanguage)
+                                }
+                            } catch (cancelled: androidx.credentials.exceptions.GetCredentialCancellationException) {
+                                // The person closed the Google sheet; nothing to report.
+                            } catch (none: androidx.credentials.exceptions.NoCredentialException) {
+                                error = appText(appText("Google sign-in isn’t available on this device. Update Google Play services or add a Google account, then try again.", activeAppLanguage), activeAppLanguage)
+                            } catch (failure: Exception) {
+                                error = appText(appText("Google sign-in could not be completed. Try again.", activeAppLanguage), activeAppLanguage)
+                            } finally { busy = false }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(), enabled = !busy
+                ) { Text(appText(appText("Continue with Google", activeAppLanguage), activeAppLanguage)) }
+                Text(appText(appText("Or use email", activeAppLanguage), activeAppLanguage),
+                    color = LocalOwlPalette.current.muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                 OutlinedTextField(
                     value = email, onValueChange = { email = it; error = null },
                     modifier = Modifier.fillMaxWidth(), label = { Text(appText(appText("Email address", activeAppLanguage), activeAppLanguage)) },
