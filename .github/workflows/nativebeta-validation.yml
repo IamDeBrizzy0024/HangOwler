@@ -71,7 +71,7 @@ jobs:
           APK_STATUS=$(curl --silent --show-error --head --output "$RUNNER_TEMP/nativebeta-apk-head.txt" --write-out '%{http_code}' "$BASE/api/nativebeta/app-update/apk")
           [ "$APK_STATUS" = "200" ] || { echo "::error::Published NativeBeta manifest has no downloadable APK (HTTP $APK_STATUS)."; exit 1; }
           EXPECTED_SIZE=$(jq -r '.sizeBytes' "$RUNNER_TEMP/nativebeta-manifest.json")
-          ACTUAL_SIZE=$(awk 'BEGIN{IGNORECASE=1} /^content-length:/ {gsub("\\r",""); print $2}' "$RUNNER_TEMP/nativebeta-apk-head.txt" | tail -1)
+          ACTUAL_SIZE=$(grep -i '^content-length:' "$RUNNER_TEMP/nativebeta-apk-head.txt" | awk '{gsub("\\r",""); print $2}' "$RUNNER_TEMP/nativebeta-apk-head.txt" | tail -1)
           [ "$ACTUAL_SIZE" = "$EXPECTED_SIZE" ] || { echo "::error::Published APK content-length does not match its manifest."; exit 1; }
       - name: Apply all D1 migrations to a throwaway local database
         run: |
