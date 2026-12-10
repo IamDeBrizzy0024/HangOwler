@@ -28,9 +28,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      # Pushes run a verified debug build so missing release credentials do not block CI.
-      # A signed release remains an explicit workflow_dispatch action and is never published with a debug key.
-      BUILD_TYPE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type || 'debug' }}
+      # NativeBeta branch updates must produce a signed release and publish the Orion feed.
+      # Debug builds remain available only through an explicit workflow_dispatch selection.
+      BUILD_TYPE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type || 'release' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
