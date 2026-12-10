@@ -12,9 +12,13 @@ if len(sys.argv) != 2 or sys.argv[1] not in {"upload", "show", "download"}:
     raise SystemExit("usage: eas_import_keystore.py upload|show|download")
 mode = sys.argv[1]
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07")
+# GitHub Actions sets CI=true, which makes EAS non-interactive; the menu needs an interactive session.
+child_env = {k: v for k, v in os.environ.items() if k not in {"CI", "GITHUB_ACTIONS"}}
+child_env["npm_config_loglevel"] = "error"
+child_env["npm_config_update_notifier"] = "false"
 child = pexpect.spawn(
     "npx", ["--yes", "eas-cli@latest", "credentials", "--platform", "android"],
-    encoding="utf-8", timeout=120, dimensions=(60, 200), cwd=os.getcwd()
+    encoding="utf-8", timeout=120, dimensions=(60, 200), cwd=os.getcwd(), env=child_env
 )
 buf = ""
 
@@ -33,7 +37,8 @@ def pump(seconds=4.0):
 def frame():
     clean = ANSI.sub("", buf).replace("\r", "")
     qs = [m.start() for m in re.finditer(r"^\s*[?✔]\s.*$", clean, re.M)]
-    return clean[qs[-1]:] if qs else clean
+    # No prompt rendered yet (e.g. npx still installing, npm warnings): there is no menu to act on.
+    return clean[qs[-1]:] if qs else ""
 
 def options(f):
     return [line for line in f.splitlines()[1:] if line.strip() and not line.strip().startswith(("?", "✔"))]
@@ -92,7 +97,7 @@ for _ in range(40):
         sys.exit(2)
 
     opts = options(f)
-    if not opts:
+    if not f.lstrip().startswith("?") or not opts:
         continue
 
     first = f.splitlines()[0].strip() if f.strip() else ""
