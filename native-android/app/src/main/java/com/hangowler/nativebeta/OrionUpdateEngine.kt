@@ -21,6 +21,7 @@ data class OrionRelease(
     val versionCode: Int,
     val versionName: String,
     val sha256: String,
+    val sizeBytes: Long,
     val releaseNotes: String,
     val publishedAt: String
 )
@@ -32,6 +33,8 @@ sealed class OrionCheck {
 }
 
 object OrionUpdateEngine {
+    // Prevent an invalid or compromised update manifest from filling device storage.
+    private const val MAX_APK_BYTES = 1024L * 1024L * 1024L
     private const val BASE_URL = "https://hangowler.iamdebrizzy.workers.dev"
     private const val UPDATE_FEED = "$BASE_URL/api/nativebeta/app-update"
     private const val APK_FEED = "$BASE_URL/api/nativebeta/app-update/apk"
@@ -64,13 +67,15 @@ object OrionUpdateEngine {
             val versionCode = data.optInt("versionCode", 0)
             val versionName = data.optString("versionName").trim()
             val sha256 = data.optString("sha256").lowercase()
-            if (versionCode <= 0 || versionName.isBlank() || !sha256.matches(Regex("[a-f0-9]{64}"))) {
+            val sizeBytes = data.optLong("sizeBytes", 0L)
+            if (versionCode <= 0 || versionName.isBlank() || !sha256.matches(Regex("[a-f0-9]{64}")) ||
+                sizeBytes <= 0L || sizeBytes > MAX_APK_BYTES) {
                 throw IllegalStateException("The Orion release manifest is incomplete or invalid.")
             }
             val installed = installedVersion(context).first
             if (versionCode <= installed) return@withContext OrionCheck.Current
             OrionCheck.Available(OrionRelease(
-                versionCode, versionName, sha256,
+                versionCode, versionName, sha256, sizeBytes,
                 data.optString("releaseNotes", data.optString("notes", "A new HangOwler release is ready.")),
                 data.optString("publishedAt")
             ))
@@ -110,6 +115,9 @@ object OrionUpdateEngine {
             val status = connection.responseCode
             if (status != 200) throw IllegalStateException("APK download failed (HTTP $status).")
             val total = connection.contentLengthLong
+            if (total >= 0L && total != release.sizeBytes) {
+                throw SecurityException("The APK download size does not match the Orion release manifest.")
+            }
             var received = 0L
             connection.inputStream.use { input ->
                 FileOutputStream(apk).use { output ->
@@ -117,12 +125,19 @@ object OrionUpdateEngine {
                     while (true) {
                         val count = input.read(buffer)
                         if (count < 0) break
-                        output.write(buffer, 0, count)
                         received += count
+                        if (received > release.sizeBytes || received > MAX_APK_BYTES) {
+                            throw SecurityException("The APK download exceeded its verified size limit.")
+                        }
+                        output.write(buffer, 0, count)
                         if (total > 0) onProgress(((received * 100) / total).toInt().coerceIn(0, 99))
                     }
                     output.fd.sync()
                 }
+            }
+            if (received != release.sizeBytes) {
+                apk.delete()
+                throw SecurityException("The APK download ended before the complete verified file was received.")
             }
             val digest = MessageDigest.getInstance("SHA-256")
             apk.inputStream().use { input ->
