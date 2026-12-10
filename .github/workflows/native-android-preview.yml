@@ -76,7 +76,7 @@ jobs:
           )
           test -s "$WORK/credentials.json" || { echo "::error::EAS did not provide credentials.json."; exit 1; }
           python3 - "$WORK" "$RUNNER_TEMP/nativebeta-signing" "$GITHUB_ENV" <<'PY'
-          import json, os, shutil, sys
+          import json, os, shutil, sys, shlex, uuid
           from pathlib import Path
           work, target, env_file = map(Path, sys.argv[1:])
           data = json.loads((work / "credentials.json").read_text(encoding="utf-8"))
