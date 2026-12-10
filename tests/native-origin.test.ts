@@ -147,7 +147,9 @@ test("incoming calls persist offline offers and wake Android through FCM", () =>
   assert.ok(api.includes('request("/api/calls/pending")'));
   assert.ok(callEngine.includes("loadPendingCallInvitations()"));
   assert.ok(callEngine.includes("api.pendingCallInvitations()"));
+  assert.ok(callEngine.includes("NativeCallRuntime.activeCallId = callId"));
   assert.ok(messaging.includes('data["kind"] == "call-incoming"'));
+  assert.ok(messaging.includes("NativeCallRuntime.shouldSuppressNotification(callId)"));
   assert.ok(messaging.includes("HangOwlerNotifications.callChannelId(this)"));
   assert.ok(notifications.includes("fun callChannelId(context: Context)"));
   assert.ok(activity.includes("HangOwlerMessagingService.EXTRA_CALL_ID"));
