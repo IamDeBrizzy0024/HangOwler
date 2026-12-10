@@ -3415,7 +3415,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
     val user = account?.json?.optJSONObject("user")
     if (user == null) {
         if (account == null && loading) LoadingPanel(appText(appText("Loading your profile", activeAppLanguage), activeAppLanguage), appText(appText("Fetching your account details…", activeAppLanguage), activeAppLanguage))
-        else ErrorPanel(appText(appText("Profile unavailable", activeAppLanguage), activeAppLanguage), appText(appText("Your profile details could not be loaded. Refresh and try again.", activeAppLanguage), activeAppLanguage), refresh)
+        else ErrorPanel(appText(appText("Profile unavailable", activeAppLanguage), activeAppLanguage), appText("Something went wrong. Please try again.", activeAppLanguage), refresh)
         return
     }
     var displayName by remember(user.toString()) { mutableStateOf(user.optString("displayName").ifBlank { user.optString("username").ifBlank { appText(appText("HangOwler member", activeAppLanguage), activeAppLanguage) } }) }
