@@ -2147,9 +2147,9 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     color = LocalOwlPalette.current.ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 Text(appText(appText("Sign in securely with your email. Your email is private and is never your public username.", activeAppLanguage), activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 13.sp)
-                OutlinedButton(
+                Button(
                     onClick = {
-                        if (busy) return@OutlinedButton
+                        if (busy) return@Button
                         scope.launch {
                             busy = true; error = null; message = null
                             try {
@@ -2180,8 +2180,8 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                             } finally { busy = false }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(), enabled = !busy
-                ) { Text(appText(appText("Continue with Google", activeAppLanguage), activeAppLanguage)) }
+                    modifier = Modifier.fillMaxWidth().height(52.dp), enabled = !busy
+                ) { Text(appText(appText("Continue with Google", activeAppLanguage), activeAppLanguage), fontWeight = FontWeight.SemiBold) }
                 Text(appText(appText("Or use email", activeAppLanguage), activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                 OutlinedTextField(
