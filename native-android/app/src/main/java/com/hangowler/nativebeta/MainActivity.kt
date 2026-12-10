@@ -8,6 +8,7 @@ import android.app.Activity
 import android.view.View
 import android.util.Base64
 import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -1579,7 +1580,7 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
     LaunchedEffect(loading) { if (!loading) initialStartup = false }
     LaunchedEffect(initialStartup) {
         if (!initialStartup) {
-            runCatching {
+            try {
                 when (val result = OrionUpdateEngine.check(appContext)) {
                     is OrionCheck.Available -> {
                         orionRelease = result.release
@@ -1590,8 +1591,10 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                         showOrionPrompt = false
                     }
                 }
-            }.onFailure {
-                android.util.Log.w("HangOwlerOrion", "Foreground update check failed.", it)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                android.util.Log.w("HangOwlerOrion", "Foreground update check failed.", failure)
             }
         }
     }
@@ -1784,6 +1787,8 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                                                     scope.launch { orionDownloadProgress = value }
                                                 }
                                                 showOrionPrompt = false
+                                            } catch (cancelled: CancellationException) {
+                                                throw cancelled
                                             } catch (failure: Exception) {
                                                 orionUpdateError = failure.message ?: appText("Could not download the update.", activeAppLanguage)
                                             } finally {
@@ -2937,6 +2942,8 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                     updateState = "No nativebeta release has been published yet."
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: Exception) {
             updateRelease = null
             updateError = failure.message ?: "Could not check for updates."
@@ -2991,6 +2998,8 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                             updateState = "No nativebeta release has been published yet."
                                         }
                                     }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
                                 } catch (failure: Exception) {
                                     updateError = failure.message ?: "Could not check for updates."
                                 } finally { updateBusy = false }
@@ -3016,6 +3025,8 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                                 updateProgress = value
                                             }
                                             updateState = "Verified APK downloaded. Android installer opened."
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
                                         } catch (failure: Exception) {
                                             updateError = failure.message ?: "Could not install the update."
                                         } finally { updateBusy = false }
