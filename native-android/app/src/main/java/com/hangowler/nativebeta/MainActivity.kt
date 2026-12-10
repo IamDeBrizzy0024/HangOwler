@@ -1788,7 +1788,12 @@ private fun NativePage(
                     shadowElevation = 4.dp
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(appText(appText("H", activeAppLanguage), activeAppLanguage), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_launcher_art),
+                            contentDescription = appText("HangOwler owl", activeAppLanguage),
+                            modifier = Modifier.fillMaxSize().padding(5.dp),
+                            contentScale = ContentScale.Fit
+                        )
                     }
                 }
                 Spacer(Modifier.width(11.dp))
