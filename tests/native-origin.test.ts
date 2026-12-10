@@ -60,3 +60,13 @@ test("NativeBeta keeps its own package identity and exposes the Google sign-in p
   assert.match(activity, /firebaseSignInWithGoogle/);
   assert.match(api, /accounts:signInWithIdp/);
 });
+test("NativeBeta preserves legacy pre-Firebase account login", () => {
+  const activity = readFileSync(
+    new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt", import.meta.url),
+    "utf8",
+  );
+  assert.match(api, /suspend fun legacySignIn\(identifier: String, password: String\)/);
+  assert.match(api, /request\("\/api\/auth\/login", "POST"/);
+  assert.match(activity, /api\.legacySignIn\(identifier, password\)/);
+  assert.match(activity, /Email or username/);
+});
