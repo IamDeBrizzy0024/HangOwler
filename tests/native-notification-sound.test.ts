@@ -28,5 +28,14 @@ test("Settings exposes a real alert-sound selector and no unfinished-feature pla
   const main = read(kt + "MainActivity.kt");
   assert.match(main, /"sound_choice"/);
   assert.doesNotMatch(main, /Text\(appText\(appText\("Owl-hoot sound selection and live push-notification routing/);
-  assert.doesNotMatch(main, /More settings are on the way/.test("") ? /$^/ : /Text\(appText\(appText\("More settings are on the way/);
+  assert.doesNotMatch(main, /Text\(appText\(appText\("More settings are on the way/);
+});
+
+test("contact discovery is consent-first and never ships without the READ_CONTACTS prompt", () => {
+  const main = read(kt + "MainActivity.kt");
+  const manifest = read("AndroidManifest.xml");
+  assert.match(manifest, /android\.permission\.READ_CONTACTS/);
+  assert.match(main, /ActivityResultContracts\.RequestPermission/);
+  assert.match(main, /checkSelfPermission\(\s*contactsContext, android\.Manifest\.permission\.READ_CONTACTS/);
+  assert.match(main, /api\.matchContacts\(chunk\)/);
 });

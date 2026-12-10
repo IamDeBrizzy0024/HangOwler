@@ -1217,6 +1217,13 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Owl hoot" to listOf("Owl hoot", "Mlio wa bundi", "Hululement de hibou", "نعيق البومة", "Pio de coruja", "Ulular de búho", "猫头鹰叫声", "貓頭鷹叫聲", "부엉이 소리", "フクロウの鳴き声"),
         "Used for message notifications and incoming-call ringing. Turn off Notification sound to silence both." to listOf("Used for message notifications and incoming-call ringing. Turn off Notification sound to silence both.", "Hutumika kwa arifa za ujumbe na mlio wa simu zinazoingia. Zima Sauti ya arifa ili kunyamazisha vyote viwili.", "Utilisé pour les notifications de messages et la sonnerie des appels entrants. Désactivez le son des notifications pour couper les deux.", "يُستخدم لإشعارات الرسائل ورنين المكالمات الواردة. أوقف صوت الإشعارات لكتم الاثنين.", "Usado nas notificações de mensagens e no toque de chamadas recebidas. Desative o som de notificação para silenciar ambos.", "Se usa para las notificaciones de mensajes y el tono de las llamadas entrantes. Desactiva el sonido de notificación para silenciar ambos.", "用于消息通知和来电铃声。关闭“通知声音”即可同时静音。", "用於訊息通知和來電鈴聲。關閉「通知聲音」即可同時靜音。", "메시지 알림과 수신 전화 벨소리에 사용됩니다. 알림 소리를 끄면 둘 다 무음이 됩니다.", "メッセージ通知と着信音に使われます。「通知音」をオフにすると両方が消音になります。"),
         "New message" to listOf("New message", "Ujumbe mpya", "Nouveau message", "رسالة جديدة", "Nova mensagem", "Mensaje nuevo", "新消息", "新訊息", "새 메시지", "新着メッセージ"),
+        "Find friends from your contacts" to listOf("Find friends from your contacts", "Tafuta marafiki kutoka kwenye anwani zako", "Trouver des amis dans vos contacts", "ابحث عن أصدقاء من جهات اتصالك", "Encontrar amigos nos teus contactos", "Buscar amigos en tus contactos", "从通讯录查找好友", "從聯絡人尋找好友", "연락처에서 친구 찾기", "連絡先から友だちを探す"),
+        "HangOwler checks the email addresses in your contacts for matching accounts and doesn't store them. You choose whether to allow access." to listOf("HangOwler checks the email addresses in your contacts for matching accounts and doesn't store them. You choose whether to allow access.", "HangOwler hukagua anwani za barua pepe katika anwani zako ili kupata akaunti zinazolingana na haizihifadhi. Wewe unachagua kama utaruhusu ufikiaji.", "HangOwler vérifie les adresses e-mail de vos contacts pour trouver des comptes correspondants et ne les conserve pas. Vous choisissez d’autoriser ou non l’accès.", "يتحقق HangOwler من عناوين البريد الإلكتروني في جهات اتصالك لإيجاد الحسابات المطابقة ولا يخزّنها. وأنت من يقرر السماح بالوصول.", "O HangOwler verifica os endereços de email dos teus contactos para encontrar contas correspondentes e não os guarda. Tu escolhes se permites o acesso.", "HangOwler comprueba las direcciones de correo de tus contactos para encontrar cuentas coincidentes y no las almacena. Tú decides si permites el acceso.", "HangOwler 会检查通讯录中的邮箱地址以查找匹配的账号，且不会存储这些地址。是否允许访问由你决定。", "HangOwler 會檢查聯絡人中的電子郵件地址以尋找相符的帳戶，且不會儲存這些地址。是否允許存取由你決定。", "HangOwler는 연락처의 이메일 주소를 확인해 일치하는 계정을 찾으며 주소를 저장하지 않습니다. 접근 허용 여부는 직접 선택합니다.", "HangOwler は連絡先のメールアドレスを照合して一致するアカウントを探します。アドレスは保存されません。アクセスを許可するかどうかはあなたが選べます。"),
+        "Contacts permission was declined. Nothing was read or uploaded." to listOf("Contacts permission was declined. Nothing was read or uploaded.", "Ruhusa ya anwani ilikataliwa. Hakuna kilichosomwa wala kupakiwa.", "L’autorisation d’accès aux contacts a été refusée. Rien n’a été lu ni envoyé.", "تم رفض إذن جهات الاتصال. لم تتم قراءة أو رفع أي شيء.", "A permissão de contactos foi recusada. Nada foi lido nem enviado.", "Se rechazó el permiso de contactos. No se leyó ni se envió nada.", "通讯录权限已被拒绝。未读取或上传任何内容。", "聯絡人權限已被拒絕。未讀取或上傳任何內容。", "연락처 권한이 거부되었습니다. 읽거나 업로드한 내용이 없습니다.", "連絡先の権限が拒否されました。何も読み取られず、アップロードもされていません。"),
+        "No contacts on HangOwler yet" to listOf("No contacts on HangOwler yet", "Hakuna anwani kwenye HangOwler bado", "Aucun contact sur HangOwler pour l’instant", "لا توجد جهات اتصال على HangOwler بعد", "Ainda não há contactos no HangOwler", "Aún no hay contactos en HangOwler", "通讯录中暂无人使用 HangOwler", "聯絡人中尚無人使用 HangOwler", "아직 HangOwler를 쓰는 연락처가 없습니다", "HangOwler を使っている連絡先はまだありません"),
+        "None of your contacts have a discoverable HangOwler account yet. Invite them to join." to listOf("None of your contacts have a discoverable HangOwler account yet. Invite them to join.", "Hakuna mwenye anwani zako ambaye ana akaunti ya HangOwler inayoweza kupatikana bado. Wakaribishe wajiunge.", "Aucun de vos contacts n’a encore de compte HangOwler détectable. Invitez-les à rejoindre.", "لا أحد من جهات اتصالك لديه حساب HangOwler قابل للاكتشاف بعد. ادعهم للانضمام.", "Nenhum dos teus contactos tem ainda uma conta HangOwler detetável. Convida-os a juntar-se.", "Ninguno de tus contactos tiene todavía una cuenta de HangOwler visible. Invítalos a unirse.", "你的联系人中还没有可被发现的 HangOwler 账号。邀请他们加入吧。", "你的聯絡人中還沒有可被探索的 HangOwler 帳戶。邀請他們加入吧。", "연락처 중 검색 가능한 HangOwler 계정이 아직 없습니다. 친구를 초대해 보세요.", "連絡先に見つけられる HangOwler アカウントはまだありません。友だちを招待しましょう。"),
+        "Invite friends" to listOf("Invite friends", "Alika marafiki", "Inviter des amis", "دعوة الأصدقاء", "Convidar amigos", "Invitar amigos", "邀请好友", "邀請好友", "친구 초대", "友だちを招待"),
+        "Join me on HangOwler! Find me by my username and let's chat." to listOf("Join me on HangOwler! Find me by my username and let's chat.", "Jiunge nami kwenye HangOwler! Nitafute kwa jina langu la mtumiaji tuzungumze.", "Rejoignez-moi sur HangOwler ! Trouvez-moi grâce à mon nom d’utilisateur et discutons.", "انضم إليّ على HangOwler! ابحث عني باسم المستخدم الخاص بي ولنتحدث.", "Junta-te a mim no HangOwler! Encontra-me pelo meu nome de utilizador e vamos conversar.", "¡Únete a mí en HangOwler! Búscame por mi nombre de usuario y charlemos.", "来 HangOwler 找我聊天吧！用我的用户名就能搜到我。", "來 HangOwler 找我聊天吧！用我的使用者名稱就能搜尋到我。", "HangOwler에서 만나요! 제 사용자 이름으로 찾아서 대화해요.", "HangOwler で話そう！私のユーザー名で検索してね。"),
         "Version" to listOf("Version", "Toleo", "Version", "الإصدار", "Versão", "Versión", "版本", "版本", "버전", "バージョン"),
     
         "Incoming" to listOf("Incoming", "Inayoingia", "Entrant", "واردة", "Recebida", "Entrante", "来电", "來電", "수신", "着信"),
@@ -4718,6 +4725,23 @@ private fun ConversationDetail(
 }
 
 
+/** Reads the email addresses from the device address book (caller must hold READ_CONTACTS). */
+private fun readDeviceEmails(context: android.content.Context): List<String> {
+    val found = LinkedHashSet<String>()
+    runCatching {
+        val address = android.provider.ContactsContract.CommonDataKinds.Email.ADDRESS
+        context.contentResolver.query(
+            android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_URI, arrayOf(address), null, null, null
+        )?.use { cursor ->
+            val column = cursor.getColumnIndex(address)
+            while (column >= 0 && cursor.moveToNext() && found.size < 500) {
+                cursor.getString(column)?.trim()?.lowercase()?.takeIf { it.contains("@") }?.let(found::add)
+            }
+        }
+    }
+    return found.toList()
+}
+
 @Composable
 private fun ContactsPanel(
     api: HangOwlerApi,
@@ -4734,12 +4758,59 @@ private fun ContactsPanel(
     var actionError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val contactsContext = LocalContext.current
+    var contactsMode by remember { mutableStateOf(false) }
+
+    // Consent-first contact discovery: the email addresses in the person's address book are only
+    // read after they tap the button and grant READ_CONTACTS, and are sent solely to find matches.
+    val syncContacts: () -> Unit = {
+        scope.launch {
+            searching = true
+            actionError = null
+            contactsMode = true
+            val emails = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { readDeviceEmails(contactsContext) }
+            val merged = org.json.JSONArray()
+            var failure: ApiResult? = null
+            val seen = HashSet<String>()
+            for (chunk in emails.chunked(100).take(5)) {
+                val response = api.matchContacts(chunk)
+                if (!response.isSuccess) { failure = response; break }
+                val users = response.json?.optJSONArray("users") ?: continue
+                for (i in 0 until users.length()) {
+                    val match = users.optJSONObject(i) ?: continue
+                    if (seen.add(match.optString("id"))) merged.put(match)
+                }
+            }
+            result = failure ?: ApiResult(200, merged.toString(), JSONObject().put("users", merged))
+            searching = false
+        }
+    }
+    val contactsPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) syncContacts()
+        else actionError = appText("Contacts permission was declined. Nothing was read or uploaded.", activeAppLanguage)
+    }
+    val findFromContacts: () -> Unit = {
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            contactsContext, android.Manifest.permission.READ_CONTACTS
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) syncContacts() else contactsPermission.launch(android.Manifest.permission.READ_CONTACTS)
+    }
+    val inviteFriends: () -> Unit = {
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, appText("Join me on HangOwler! Find me by my username and let's chat.", activeAppLanguage))
+        }
+        runCatching { contactsContext.startActivity(android.content.Intent.createChooser(send, appText("Invite friends", activeAppLanguage))) }
+    }
 
     val search: () -> Unit = {
         if (query.trim().length >= 2) {
             scope.launch {
                 searching = true
                 actionError = null
+                contactsMode = false
                 result = api.searchUsers(query.trim())
                 searching = false
             }
@@ -4759,7 +4830,7 @@ private fun ContactsPanel(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = query,
-                        onValueChange = { query = it; result = null; actionError = null },
+                        onValueChange = { query = it; result = null; actionError = null; contactsMode = false },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         shape = RoundedCornerShape(17.dp),
@@ -4776,6 +4847,29 @@ private fun ContactsPanel(
                         if (searching) CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp)
                         else Text(appText(appText("Find", activeAppLanguage), activeAppLanguage), fontWeight = FontWeight.SemiBold)
                     }
+                }
+            }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = LocalOwlPalette.current.surfaceAlt,
+            shape = RoundedCornerShape(20.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(appText("HangOwler checks the email addresses in your contacts for matching accounts and doesn't store them. You choose whether to allow access.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = findFromContacts,
+                        enabled = signedIn && !searching,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) { Text(appText("Find friends from your contacts", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                    OutlinedButton(
+                        onClick = inviteFriends,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) { Text(appText("Invite friends", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                 }
             }
         }
@@ -4797,13 +4891,14 @@ private fun ContactsPanel(
             Spacer(Modifier.height(22.dp))
             EmptyPanel(appText(appText("Find your people", activeAppLanguage), activeAppLanguage), appText(appText("Search by a public HangOwler username. Email addresses are never used as public usernames.", activeAppLanguage), activeAppLanguage))
         } else if (result?.isSuccess != true) {
-            ErrorPanel(appText(appText("Search failed", activeAppLanguage), activeAppLanguage), localizedApiError(result, activeAppLanguage) ?: appText(appText("Try again.", activeAppLanguage), activeAppLanguage), search)
+            ErrorPanel(appText(appText("Search failed", activeAppLanguage), activeAppLanguage), localizedApiError(result, activeAppLanguage) ?: appText(appText("Try again.", activeAppLanguage), activeAppLanguage), if (contactsMode) syncContacts else search)
         } else {
             val array = result?.json?.optJSONArray("users")
                 ?: result?.json?.optJSONArray("results")
             if (array == null || array.length() == 0) {
                 Spacer(Modifier.height(20.dp))
-                EmptyPanel(appText(appText("No users found", activeAppLanguage), activeAppLanguage), appText(appText("Try another username. Only discoverable HangOwler accounts appear here.", activeAppLanguage), activeAppLanguage))
+                if (contactsMode) EmptyPanel(appText("No contacts on HangOwler yet", activeAppLanguage), appText("None of your contacts have a discoverable HangOwler account yet. Invite them to join.", activeAppLanguage))
+                else EmptyPanel(appText(appText("No users found", activeAppLanguage), activeAppLanguage), appText(appText("Try another username. Only discoverable HangOwler accounts appear here.", activeAppLanguage), activeAppLanguage))
             } else {
                 val users = remember(result?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
                 LazyColumn(
@@ -4859,7 +4954,7 @@ private fun ContactsPanel(
                                                 scope.launch {
                                                     busy = true
                                                     val blocked = api.blockUser(userId)
-                                                    if (blocked.isSuccess) result = api.searchUsers(query.trim())
+                                                    if (blocked.isSuccess) { if (contactsMode) syncContacts() else result = api.searchUsers(query.trim()) }
                                                     else actionError = localizedApiError(blocked, activeAppLanguage)
                                                     busy = false
                                                 }
