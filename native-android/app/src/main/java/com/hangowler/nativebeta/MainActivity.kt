@@ -2625,6 +2625,15 @@ private fun CallVideoTile(track: VideoTrack?, eglContext: EglBase.Context?, labe
 // Web (type 3) OAuth client of the HangOwler Firebase project; public identifier, required by Credential Manager.
 private const val GOOGLE_WEB_CLIENT_ID = "184282400124-bb59r6de26sbgj7l02569aeegdc7lku5.apps.googleusercontent.com"
 
+private fun findHostActivity(context: android.content.Context): Activity? {
+    var current: android.content.Context? = context
+    while (current != null) {
+        if (current is Activity) return current
+        current = (current as? android.content.ContextWrapper)?.baseContext
+    }
+    return null
+}
+
 @Composable
 private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var createAccount by remember { mutableStateOf(false) }
@@ -2637,6 +2646,9 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val authContext = LocalContext.current
+    // Credential Manager must be hosted by the foreground Activity, not an application or
+    // themed wrapper context; otherwise the Google account sheet may fail to launch.
+    val hostActivity = remember(authContext) { findHostActivity(authContext) }
     val authPreferences = remember(authContext) {
         authContext.getSharedPreferences("hangowler_auth_preferences", android.content.Context.MODE_PRIVATE)
     }
@@ -2658,9 +2670,21 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                         scope.launch {
                             busy = true; error = null; message = null
                             try {
-                                val googleOption = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT_ID).build()
-                                val googleRequest = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(googleOption).build()
-                                val googleResult = androidx.credentials.CredentialManager.create(authContext).getCredential(authContext, googleRequest)
+                                val activity = hostActivity
+                                    ?: throw IllegalStateException("HangOwler could not open Google sign-in because the Android activity is unavailable. Close and reopen the app, then try again.")
+                                // Show all Google accounts, including accounts that have never
+                                // signed into HangOwler. The dedicated button-only option could
+                                // return no credential on devices with no previously authorized account.
+                                val googleOption = com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+                                    .setServerClientId(GOOGLE_WEB_CLIENT_ID)
+                                    .setFilterByAuthorizedAccounts(false)
+                                    .setAutoSelectEnabled(false)
+                                    .build()
+                                val googleRequest = androidx.credentials.GetCredentialRequest.Builder()
+                                    .addCredentialOption(googleOption)
+                                    .build()
+                                val credentialManager = androidx.credentials.CredentialManager.create(activity)
+                                val googleResult = credentialManager.getCredential(activity, googleRequest)
                                 val googleCredential = googleResult.credential
                                 if (googleCredential is androidx.credentials.CustomCredential &&
                                     googleCredential.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
@@ -2700,7 +2724,10 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                         }
                     },
                     modifier = Modifier.fillMaxWidth().height(52.dp), enabled = !busy
-                ) { Text(appText(appText("Continue with Google", activeAppLanguage), activeAppLanguage), fontWeight = FontWeight.SemiBold) }
+                ) { Text(
+                    appText(appText(if (busy) "Opening Google…" else "Continue with Google", activeAppLanguage), activeAppLanguage),
+                    fontWeight = FontWeight.SemiBold
+                ) }
                 Text(appText(appText("Or use email", activeAppLanguage), activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                 if (createAccount) {
