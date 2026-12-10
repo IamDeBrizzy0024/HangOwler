@@ -2240,15 +2240,15 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    val authPreferences = remember(authContext) {
-        authContext.getSharedPreferences("hangowler_auth_preferences", android.content.Context.MODE_PRIVATE)
-    }
     var passwordVisible by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val authContext = LocalContext.current
+    val authPreferences = remember(authContext) {
+        authContext.getSharedPreferences("hangowler_auth_preferences", android.content.Context.MODE_PRIVATE)
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
