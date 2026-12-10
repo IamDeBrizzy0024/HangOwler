@@ -465,7 +465,15 @@ class NativeCallEngine(
                 val candidate = IceCandidate(item.optString("sdpMid"), item.optInt("sdpMLineIndex"), item.optString("candidate"))
                 if (pc?.remoteDescription != null) pc?.addIceCandidate(candidate) else pendingCandidates.add(candidate)
             }
-            "reject", "hangup", "busy" -> { saveHistory(when (type) { "reject" -> "Declined"; "busy" -> "Busy"; else -> "Completed" }); finish(NativeCallPhase.ENDED, if (type == "busy") "The person is busy." else null) }
+            "reject", "hangup", "busy" -> {
+                val outcome = when (type) {
+                    "reject" -> "Declined"
+                    "busy" -> "Busy"
+                    else -> if (callConnectedAt != null) "Completed" else "No answer"
+                }
+                saveHistory(outcome)
+                finish(NativeCallPhase.ENDED, if (type == "busy") "The person is busy." else null)
+            }
         }
     }
 
