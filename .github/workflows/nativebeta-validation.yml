@@ -51,7 +51,7 @@ jobs:
         run: |
           npx wrangler d1 migrations apply DB --local --config wrangler.jsonc
           npx wrangler d1 execute DB --local --config wrangler.jsonc --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;" > "$RUNNER_TEMP/tables.txt"
-          for table in users firebase_identities conversations conversation_members messages location_shares channels attachment_uploads attachment_upload_parts attachments attachment_storage_budget attachment_budget_events calls; do
+          for table in users firebase_identities conversations conversation_members messages location_shares channels attachment_uploads attachment_upload_parts attachments attachment_storage_budget attachment_budget_events call_history; do
             grep -q "$table" "$RUNNER_TEMP/tables.txt" || { echo "::error::Expected migrated table missing: $table"; exit 1; }
           done
       - name: Verify NativeBeta API and updater use the production Worker host
