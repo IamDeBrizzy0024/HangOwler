@@ -262,14 +262,18 @@ jobs:
           # readable immediately from another edge/API path, so retry read-back
           # before declaring a release corrupt or publishing its manifest.
           kv_get_retry() {
-            local key="$1" output="$2"
-            for _ in $(seq 1 30); do
+            local key="$1" output="$2" expected="$3"
+            # KV can return the previous value after a successful PUT while edge
+            # caches converge. Retry until the exact bytes we just uploaded are read.
+            for _ in $(seq 1 60); do
               if curl --silent --fail "$API/$key" --header "$AUTH" --output "$output"; then
-                return 0
+                if cmp -s "$output" "$expected"; then
+                  return 0
+                fi
               fi
               sleep 2
             done
-            echo "::error::Cloudflare KV key $key was not readable after 60 seconds."
+            echo "::error::Cloudflare KV key $key did not converge to the uploaded content after 120 seconds."
             return 1
           }
           OLD_METADATA="$RUNNER_TEMP/nativebeta-old-update.json"
@@ -289,7 +293,7 @@ jobs:
           for ((INDEX=0; INDEX<COUNT; INDEX++)); do
             PART_NUMBER=$(printf '%04d' "$INDEX")
             KEY="$PREFIX-part-$PART_NUMBER"
-            kv_get_retry "$KEY" "$RUNNER_TEMP/nativebeta-roundtrip-part"
+            kv_get_retry "$KEY" "$RUNNER_TEMP/nativebeta-roundtrip-part" "${PARTS[$INDEX]}"
             EXPECTED_PART_SIZE=$(stat -c '%s' "${PARTS[$INDEX]}")
             ACTUAL_PART_SIZE=$(stat -c '%s' "$RUNNER_TEMP/nativebeta-roundtrip-part")
             test "$ACTUAL_PART_SIZE" = "$EXPECTED_PART_SIZE" || { echo "::error::Cloudflare KV chunk $KEY returned an unexpected byte count."; exit 1; }
@@ -317,13 +321,13 @@ jobs:
           PY
           curl --fail-with-body --silent --show-error --request PUT "$API/nativebeta-latest.json" --header "$AUTH" --header "Content-Type: application/json" --data-binary @"$RUNNER_TEMP/nativebeta-update.json" --output "$RUNNER_TEMP/nativebeta-put-metadata.json"
           jq -e '.success == true' "$RUNNER_TEMP/nativebeta-put-metadata.json" >/dev/null
-          kv_get_retry "nativebeta-latest.json" "$RUNNER_TEMP/nativebeta-roundtrip.json"
+          kv_get_retry "nativebeta-latest.json" "$RUNNER_TEMP/nativebeta-roundtrip.json" "$RUNNER_TEMP/nativebeta-update.json"
           cmp "$RUNNER_TEMP/nativebeta-roundtrip.json" "$RUNNER_TEMP/nativebeta-update.json"
           # The installed EAS/Capacitor build still requests /api/app-update. Mirror
           # the exact same chunk manifest there so it can install the first Kotlin APK.
           curl --fail-with-body --silent --show-error --request PUT "$API/latest.json" --header "$AUTH" --header "Content-Type: application/json" --data-binary @"$RUNNER_TEMP/nativebeta-update.json" --output "$RUNNER_TEMP/legacy-put-metadata.json"
           jq -e '.success == true' "$RUNNER_TEMP/legacy-put-metadata.json" >/dev/null
-          kv_get_retry "latest.json" "$RUNNER_TEMP/legacy-roundtrip.json"
+          kv_get_retry "latest.json" "$RUNNER_TEMP/legacy-roundtrip.json" "$RUNNER_TEMP/nativebeta-update.json"
           cmp "$RUNNER_TEMP/legacy-roundtrip.json" "$RUNNER_TEMP/nativebeta-update.json"
           echo "NativeBeta and legacy Capacitor manifests now point to the same verified APK chunks in Cloudflare KV."
 

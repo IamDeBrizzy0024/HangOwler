@@ -1,9 +1,0 @@
-name: HangOwler Android Development Build
-
-jobs:
-  build_android:
-    name: Build HangOwler Android APK
-    type: build
-    params:
-      platform: android
-      profile: development

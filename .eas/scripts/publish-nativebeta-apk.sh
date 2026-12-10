@@ -16,6 +16,20 @@ AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
+# Cloudflare KV may briefly return an older cached value after a successful PUT.
+# Do not treat a readable-but-stale chunk or manifest as a successful round trip.
+kv_get_retry() {
+  local key="$1" output="$2" expected="$3"
+  for _ in $(seq 1 60); do
+    if curl --silent --fail "$API/$key" --header "$AUTH" --output "$output"; then
+      if cmp -s "$output" "$expected"; then return 0; fi
+    fi
+    sleep 2
+  done
+  echo "Cloudflare KV key $key did not converge to the uploaded content after 120 seconds." >&2
+  return 1
+}
+
 test -s "$APK"
 apksigner verify --verbose "$APK" >/dev/null
 CERT=$(apksigner verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | tr -d ':' | tr '[:upper:]' '[:lower:]' | sort -u)
@@ -61,7 +75,7 @@ done
 : > "$WORK/roundtrip.apk"
 for ((INDEX=0; INDEX<COUNT; INDEX++)); do
   PART_NUMBER=$(printf '%04d' "$INDEX")
-  curl --fail-with-body --silent --show-error "$API/$PREFIX-part-$PART_NUMBER" --header "$AUTH" --output "$WORK/part"
+  kv_get_retry "$PREFIX-part-$PART_NUMBER" "$WORK/part" "$WORK/parts/part-$PART_NUMBER"
   cat "$WORK/part" >> "$WORK/roundtrip.apk"
 done
 test "$(stat -c '%s' "$WORK/roundtrip.apk")" = "$SIZE"
@@ -82,6 +96,5 @@ jq -n \
 # Publish metadata last: the Worker will not advertise a release until every chunk passed round-trip verification.
 curl --fail-with-body --silent --show-error --request PUT "$API/nativebeta-latest.json" --header "$AUTH" --header "Content-Type: application/json" --data-binary @"$WORK/update.json" --output "$WORK/put-metadata.json"
 jq -e '.success == true' "$WORK/put-metadata.json" >/dev/null
-curl --fail-with-body --silent --show-error "$API/nativebeta-latest.json" --header "$AUTH" --output "$WORK/roundtrip.json"
-cmp "$WORK/roundtrip.json" "$WORK/update.json"
+kv_get_retry "nativebeta-latest.json" "$WORK/roundtrip.json" "$WORK/update.json"
 echo "Published and verified NativeBeta Orion version $CODE. Previous chunks were left untouched."

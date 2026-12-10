@@ -1,3 +1,0 @@
-ALTER TABLE polls ADD COLUMN is_quiz INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE polls ADD COLUMN correct_option_id TEXT;
-ALTER TABLE polls ADD COLUMN explanation TEXT;
