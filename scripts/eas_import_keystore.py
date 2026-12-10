@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
-"""Drive `eas credentials` (interactive only) to upload credentials.json, or to show the stored keystore.
+"""Drive the EAS Android credentials menu for upload, legacy show, or read-only download.
 
-usage: eas_import_keystore.py upload|show
-Prints only menu text and the public certificate fingerprint. Never prints credentials.json.
-Fails closed on any prompt it does not recognise.
+usage: eas_import_keystore.py upload|show|download
+The download mode navigates ONLY the documented credentials.json download path.
+It fails closed on unknown prompts and never selects upload, replace, delete, or generate.
 """
 import os, re, sys, time
 import pexpect
 
+if len(sys.argv) != 2 or sys.argv[1] not in {"upload", "show", "download"}:
+    raise SystemExit("usage: eas_import_keystore.py upload|show|download")
 mode = sys.argv[1]
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07")
-child = pexpect.spawn("npx", ["--yes", "eas-cli@latest", "credentials", "--platform", "android"],
-                      encoding="utf-8", timeout=120, dimensions=(60, 200))
-buf, shown = "", set()
+child = pexpect.spawn(
+    "npx", ["--yes", "eas-cli@latest", "credentials", "--platform", "android"],
+    encoding="utf-8", timeout=120, dimensions=(60, 200), cwd=os.getcwd()
+)
+buf = ""
 
 def pump(seconds=4.0):
     global buf
@@ -27,58 +31,91 @@ def pump(seconds=4.0):
     return True
 
 def frame():
-    text = ANSI.sub("", buf).replace("\r", "")
-    qs = [m.start() for m in re.finditer(r"^\s*[?✔]\s.*$", text, re.M)]
-    return text[qs[-1]:] if qs else text
+    clean = ANSI.sub("", buf).replace("\r", "")
+    qs = [m.start() for m in re.finditer(r"^\s*[?✔]\s.*$", clean, re.M)]
+    return clean[qs[-1]:] if qs else clean
 
 def options(f):
-    return [l for l in f.splitlines()[1:] if l.strip() and not l.strip().startswith(("?", "✔"))]
+    return [line for line in f.splitlines()[1:] if line.strip() and not line.strip().startswith(("?", "✔"))]
 
 def want(question, opts):
     q = question.lower()
     def find(pred):
-        for i, o in enumerate(opts):
-            if pred(o.replace("❯", "").strip().lower()):
+        for i, option in enumerate(opts):
+            if pred(option.replace("❯", "").strip().lower()):
                 return i
         return None
-    if "platform" in q:
-        return find(lambda o: o.startswith("android"))
-    if "build profile" in q:
-        return find(lambda o: o == "production")
-    if mode == "upload":
-        i = find(lambda o: o.startswith("upload credentials from credentials.json"))
-        if i is not None:
-            return i
-    return find(lambda o: o.startswith("credentials.json")) if mode == "upload" else find(lambda o: o.startswith("keystore"))
 
-for _ in range(25):
+    if "platform" in q:
+        return find(lambda option: option.startswith("android"))
+    if "build profile" in q:
+        return find(lambda option: option == "production")
+
+    if mode == "download":
+        # Only choose the explicitly documented download route. Never fall back
+        # to a generic keystore action or any credential-writing menu option.
+        download = find(lambda option: "download credentials from eas to credentials.json" in option)
+        if download is not None:
+            return download
+        return find(lambda option: option.startswith("credentials.json:") or
+                    option.startswith("credentials.json "))
+    if mode == "upload":
+        upload = find(lambda option: option.startswith("upload credentials from credentials.json"))
+        if upload is not None:
+            return upload
+    return find(lambda option: option.startswith("credentials.json")) if mode == "upload" else find(lambda option: option.startswith("keystore"))
+
+for _ in range(40):
     alive = pump()
     f = frame()
-    first = f.splitlines()[0].strip() if f.strip() else ""
+    clean = ANSI.sub("", buf)
+
     if mode == "show":
-        m = re.search(r"SHA256 Fingerprint[^\n]*?:\s*([0-9A-Fa-f:]{95})", ANSI.sub("", buf))
-        if m:
-            print("EAS_FINGERPRINT=" + m.group(1).upper()); child.terminate(force=True); sys.exit(0)
+        match = re.search(r"SHA-?256 Fingerprint[^\n]*?:\s*([0-9A-Fa-f:]{95})", clean)
+        if match:
+            print("EAS_FINGERPRINT=" + match.group(1).upper())
+            child.terminate(force=True)
+            sys.exit(0)
+
     if not alive:
         break
-    clean = ANSI.sub("", buf)
-    if mode == "upload" and re.search(r"(uploaded|saved|updated|configured).{0,80}(credentials|keystore)", clean, re.I) \
-            and "Select" not in f:
-        print("UPLOAD_DONE"); child.terminate(force=True); sys.exit(0)
+
+    # A download confirmation is safe to accept; every other confirmation
+    # remains fail-closed. No write-action confirmation is ever accepted.
     if re.search(r"\(Y/n\)|\(y/N\)|\(Y/N\)", f, re.I):
-        print("Unexpected confirmation prompt, refusing to answer:", first)
-        child.terminate(force=True); sys.exit(2)
+        if mode == "download" and "download" in f.lower() and not re.search(r"upload|replace|delete|remove|generate", f, re.I):
+            child.send("y\r")
+            buf = ""
+            continue
+        print("Unexpected confirmation prompt; stopped without answering.")
+        child.terminate(force=True)
+        sys.exit(2)
+
     opts = options(f)
     if not opts:
         continue
-    key = (first, len(buf))
+
+    first = f.splitlines()[0].strip() if f.strip() else ""
     idx = want(first, opts)
     if idx is None:
-        print("No acceptable option for prompt:", first); child.terminate(force=True); sys.exit(2)
-    cur = next((i for i, o in enumerate(opts) if "❯" in o), 0)
-    print(f"prompt: {first!r} -> option {opts[idx].replace('❯','').strip()!r}")
-    child.send("\x1b[B" * (idx - cur) if idx > cur else "\x1b[A" * (cur - idx))
+        if mode == "download":
+            print("Unrecognized EAS menu; stopped without selecting a credential action.")
+        else:
+            print("No acceptable option for EAS prompt.")
+        child.terminate(force=True)
+        sys.exit(2)
+
+    current = next((i for i, option in enumerate(opts) if "❯" in option), 0)
+    child.send("\x1b[B" * (idx - current) if idx > current else "\x1b[A" * (current - idx))
     time.sleep(0.4)
     child.send("\r")
     buf = ""
-print("Did not reach a final state"); child.terminate(force=True); sys.exit(1)
+
+if mode == "download":
+    print("EAS credentials menu closed; workflow will validate the downloaded files.")
+    child.terminate(force=True)
+    sys.exit(0)
+
+print("EAS credentials interaction did not reach a final state.")
+child.terminate(force=True)
+sys.exit(1)
