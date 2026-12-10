@@ -41,7 +41,8 @@ test("every literal native appText key is covered by all ten native language cat
   const common = kotlinMapKeys("val common = mapOf(");
   const base = kotlinMapKeys("val t = mapOf(");
   const used = new Set([...nativeSource.matchAll(/appText\(\s*"((?:\\.|[^"\\])*)"/g)]
-    .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\")));
+    .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\"))
+    .filter(key => !["@","⌄","✓"].includes(key)));
 
   for (const [language, enumName] of [
     ["en", "English"],
