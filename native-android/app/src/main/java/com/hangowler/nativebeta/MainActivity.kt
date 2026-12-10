@@ -32,6 +32,9 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.DisposableEffect
@@ -1283,7 +1286,7 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Invite friends" to listOf("Invite friends", "Alika marafiki", "Inviter des amis", "دعوة الأصدقاء", "Convidar amigos", "Invitar amigos", "邀请好友", "邀請好友", "친구 초대", "友だちを招待"),
         "Join me on HangOwler! Find me by my username and let's chat." to listOf("Join me on HangOwler! Find me by my username and let's chat.", "Jiunge nami kwenye HangOwler! Nitafute kwa jina langu la mtumiaji tuzungumze.", "Rejoignez-moi sur HangOwler ! Trouvez-moi grâce à mon nom d’utilisateur et discutons.", "انضم إليّ على HangOwler! ابحث عني باسم المستخدم الخاص بي ولنتحدث.", "Junta-te a mim no HangOwler! Encontra-me pelo meu nome de utilizador e vamos conversar.", "¡Únete a mí en HangOwler! Búscame por mi nombre de usuario y charlemos.", "来 HangOwler 找我聊天吧！用我的用户名就能搜到我。", "來 HangOwler 找我聊天吧！用我的使用者名稱就能搜尋到我。", "HangOwler에서 만나요! 제 사용자 이름으로 찾아서 대화해요.", "HangOwler で話そう！私のユーザー名で検索してね。"),
         "Not checked yet" to listOf("Not checked yet", "Bado haijakaguliwa", "Pas encore vérifié", "لم يتم التحقق بعد", "Ainda não verificado", "Aún sin comprobar", "尚未检查", "尚未檢查", "아직 확인하지 않음", "まだ確認していません"),
-        "A verified nativebeta update is ready." to listOf("A verified nativebeta update is ready.", "Sasisho la nativebeta lililothibitishwa liko tayari.", "Une mise à jour nativebeta vérifiée est prête.", "يتوفر تحديث nativebeta موثّق وجاهز.", "Está pronta uma atualização nativebeta verificada.", "Hay una actualización nativebeta verificada lista.", "已有经过验证的 nativebeta 更新可用。", "已有經過驗證的 nativebeta 更新可用。", "확인된 nativebeta 업데이트가 준비되었습니다.", "検証済みの nativebeta アップデートの準備ができました。"),
+        "A new NativeBeta update is available. Its integrity and signing identity will be checked before installation." to listOf("A new NativeBeta update is available. Its integrity and signing identity will be checked before installation.", "Kuna sasisho jipya la NativeBeta. Uadilifu na sahihi yake vitathibitishwa kabla ya kusakinisha.", "Une nouvelle mise à jour NativeBeta est disponible. Son intégrité et sa signature seront vérifiées avant l’installation.", "يتوفر تحديث جديد لـ NativeBeta. سيتم التحقق من سلامته وتوقيعه قبل التثبيت.", "Está disponível uma nova atualização do NativeBeta. A integridade e a assinatura serão verificadas antes da instalação.", "Hay una nueva actualización de NativeBeta. Se comprobarán su integridad y firma antes de instalarla.", "有新的 NativeBeta 更新。安装前将验证其完整性和签名。", "有新的 NativeBeta 更新。安裝前會驗證其完整性與簽章。", "새 NativeBeta 업데이트를 사용할 수 있습니다. 설치 전에 무결성과 서명을 확인합니다.", "新しい NativeBeta アップデートがあります。インストール前に整合性と署名を確認します。"),
         "HangOwler is up to date." to listOf("HangOwler is up to date.", "HangOwler imesasishwa hadi toleo jipya.", "HangOwler est à jour.", "HangOwler محدّث إلى أحدث إصدار.", "O HangOwler está atualizado.", "HangOwler está actualizado.", "HangOwler 已是最新版本。", "HangOwler 已是最新版本。", "HangOwler가 최신 버전입니다.", "HangOwler は最新です。"),
         "No nativebeta release has been published yet." to listOf("No nativebeta release has been published yet.", "Hakuna toleo la nativebeta lililochapishwa bado.", "Aucune version nativebeta n’a encore été publiée.", "لم يتم نشر أي إصدار من nativebeta بعد.", "Ainda não foi publicada nenhuma versão nativebeta.", "Aún no se ha publicado ninguna versión de nativebeta.", "尚未发布 nativebeta 版本。", "尚未發布 nativebeta 版本。", "아직 게시된 nativebeta 릴리스가 없습니다.", "nativebeta のリリースはまだ公開されていません。"),
         "Could not check for updates." to listOf("Could not check for updates.", "Imeshindikana kukagua masasisho.", "Impossible de rechercher des mises à jour.", "تعذّر التحقق من التحديثات.", "Não foi possível procurar atualizações.", "No se pudo buscar actualizaciones.", "无法检查更新。", "無法檢查更新。", "업데이트를 확인하지 못했습니다.", "アップデートを確認できませんでした。"),
@@ -1346,6 +1349,9 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Group members" to listOf("Group members", "Wanachama wa kikundi", "Membres du groupe", "أعضاء المجموعة", "Membros do grupo", "Miembros del grupo", "群组成员", "群組成員", "그룹 멤버", "グループメンバー"),
         "HANGOWLER" to listOf("HANGOWLER", "HANGOWLER", "HANGOWLER", "HANGOWLER", "HANGOWLER", "HANGOWLER", "HANGOWLER", "HANGOWLER", "HANGOWLER", "HANGOWLER"),
         "HANGOWLER USERS" to listOf("HANGOWLER USERS", "WATUMIAJI WA HANGOWLER", "UTILISATEURS HANGOWLER", "مستخدمو HANGOWLER", "UTILIZADORES HANGOWLER", "USUARIOS DE HANGOWLER", "HANGOWLER 用户", "HANGOWLER 使用者", "HANGOWLER 사용자", "HANGOWLER ユーザー"),
+        "Online" to listOf("Online", "Mtandaoni", "En ligne", "متصل", "Online", "En línea", "在线", "線上", "온라인", "オンライン"),
+        "Offline" to listOf("Offline", "Hayupo mtandaoni", "Hors ligne", "غير متصل", "Offline", "Desconectado", "离线", "離線", "오프라인", "オフライン"),
+        "Idle" to listOf("Idle", "Hali ya kusubiri", "Inactif", "خامل", "Inativo", "Inactivo", "空闲", "閒置", "자리 비움", "離席中"),
         "HangOwler conversation" to listOf("HangOwler conversation", "Mazungumzo ya HangOwler", "Conversation HangOwler", "محادثة HangOwler", "Conversa HangOwler", "Conversación de HangOwler", "HangOwler 聊天", "HangOwler 聊天", "HangOwler 대화", "HangOwler の会話"),
         "HangOwler user" to listOf("HangOwler user", "Mtumiaji wa HangOwler", "Utilisateur HangOwler", "مستخدم HangOwler", "Utilizador HangOwler", "Usuario de HangOwler", "HangOwler 用户", "HangOwler 使用者", "HangOwler 사용자", "HangOwler ユーザー"),
         "Install" to listOf("Install", "Sakinisha", "Installer", "تثبيت", "Instalar", "Instalar", "安装", "安裝", "설치", "インストール"),
@@ -1500,6 +1506,7 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
     var initialStartup by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
     val orionPrefs = remember(appContext) {
         appContext.getSharedPreferences("hangowler_notification_preferences", android.content.Context.MODE_PRIVATE)
     }
@@ -1549,38 +1556,56 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
     }
     DisposableEffect(callEngine) { onDispose { callEngine.destroy() } }
 
+    var refreshGeneration by remember { mutableIntStateOf(0) }
     val refresh: () -> Unit = {
+        val generation = refreshGeneration + 1
+        refreshGeneration = generation
         scope.launch {
             loading = true
             loadError = null
             try {
-                account = api.currentUser()
-                if (account?.isSuccess == true && account?.usernameRequired != true) {
-                    chats = api.conversations()
+                val refreshedAccount = api.currentUser()
+                if (generation != refreshGeneration) return@launch
+                account = refreshedAccount
+                if (refreshedAccount.isSuccess && !refreshedAccount.usernameRequired) {
+                    val refreshedChats = api.conversations()
+                    if (generation != refreshGeneration) return@launch
+                    chats = refreshedChats
+                    if (!refreshedChats.isSuccess) loadError = localizedApiError(refreshedChats, activeAppLanguage)
                 } else {
                     chats = null
                 }
-                if (account?.isSuccess == true && chats?.isSuccess == false) {
-                    loadError = localizedApiError(chats, activeAppLanguage)
-                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
-                loadError = localizedExceptionError(error, appLanguage)
+                if (generation == refreshGeneration) loadError = localizedExceptionError(error, appLanguage)
             } finally {
-                loading = false
+                if (generation == refreshGeneration) loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(sessionReady, lifecycleOwner) {
+        if (sessionReady) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    val heartbeat = api.heartbeatPresence()
+                    if (heartbeat.isUnauthorized) refresh()
+                    kotlinx.coroutines.delay(45_000L)
+                }
             }
         }
     }
 
     LaunchedEffect(Unit) {
         // Register the periodic Orion check as well as the immediate launch check.
-        // Without this call, the worker exists but is never scheduled, so background update alerts never run.
         OrionUpdateScheduler.schedule(appContext)
         refresh()
     }
-    // Refresh account state whenever a secondary destination is opened. This keeps Profile,
-    // Contacts and Settings from rendering stale/null account data after a long background stay.
+    // The initial account load already covers a notification-selected destination. Avoid
+    // firing a second concurrent refresh when that destination is selected during startup.
     LaunchedEffect(selected) {
-        if (selected != Destination.Chats) refresh()
+        if (selected != Destination.Chats && !loading) refresh()
     }
     LaunchedEffect(loading) { if (!loading) initialStartup = false }
     LaunchedEffect(initialStartup) {
@@ -2936,7 +2961,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
             when (val result = OrionUpdateEngine.check(settingsContext)) {
                 is OrionCheck.Available -> {
                     updateRelease = result.release
-                    updateState = "A verified nativebeta update is ready."
+                    updateState = "A new NativeBeta update is available. Its integrity and signing identity will be checked before installation."
                 }
                 OrionCheck.Current -> {
                     updateRelease = null
@@ -2992,7 +3017,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                     when (val result = OrionUpdateEngine.check(settingsContext)) {
                                         is OrionCheck.Available -> {
                                             updateRelease = result.release
-                                            updateState = "A verified nativebeta update is ready."
+                                            updateState = "A new NativeBeta update is available. Its integrity and signing identity will be checked before installation."
                                         }
                                         OrionCheck.Current -> {
                                             updateRelease = null
@@ -3678,6 +3703,7 @@ private fun ConversationDetail(
     onBack: () -> Unit
 ) {
     var isGroup by remember(conversationId) { mutableStateOf(false) }
+    var peerPresence by remember(conversationId) { mutableStateOf<ApiResult?>(null) }
     var groupMembersResult by remember { mutableStateOf<ApiResult?>(null) }
     var showGroupMembers by remember { mutableStateOf(false) }
     var groupInviteUsername by remember { mutableStateOf("") }
@@ -3918,6 +3944,17 @@ private fun ConversationDetail(
         }
     }
 
+    LaunchedEffect(conversationId, isGroup) {
+        if (isGroup) {
+            peerPresence = null
+        } else {
+            while (true) {
+                peerPresence = api.conversationPresence(conversationId)
+                kotlinx.coroutines.delay(45_000L)
+            }
+        }
+    }
+
     val refreshMessages: suspend () -> Unit = {
         val latest = api.conversationMessages(conversationId)
         if (latest.isSuccess) {
@@ -3965,7 +4002,25 @@ private fun ConversationDetail(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(title, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
-                    Text(appText(appText("HangOwler conversation", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    val presenceData = peerPresence?.json
+                    val presenceVisible = peerPresence?.isSuccess == true && presenceData?.optBoolean("visible", false) == true
+                    val presenceOnline = presenceVisible && presenceData?.optBoolean("online", false) == true
+                    val peerStatus = presenceData?.optString("status").orEmpty()
+                    val presenceLabel = when {
+                        !presenceVisible -> "HangOwler conversation"
+                        !presenceOnline -> "Offline"
+                        peerStatus == "Busy" || peerStatus == "Idle" -> peerStatus
+                        else -> "Online"
+                    }
+                    val presenceColor = when {
+                        !presenceVisible || !presenceOnline || peerStatus == "Idle" -> LocalOwlPalette.current.muted
+                        peerStatus == "Busy" -> LocalOwlPalette.current.danger
+                        else -> OwlGreen
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        if (presenceVisible) Box(Modifier.size(6.dp).clip(CircleShape).background(presenceColor))
+                        Text(appText(presenceLabel, activeAppLanguage), color = presenceColor, fontSize = 11.sp)
+                    }
                 }
                 Box {
                     IconButton(onClick = { conversationMenuExpanded = true }) {

@@ -1044,3 +1044,52 @@ test("NativeBeta Orion fails a streamed APK download when a published KV chunk i
   assert.equal(response.status, 200);
   await assert.rejects(async () => await response.arrayBuffer(), /chunk is missing/i);
 });
+
+
+test("foreground presence heartbeat refreshes only the authenticated user's last-seen timestamp", async () => {
+  const db = fakeDb([
+    userRule,
+    { match: /UPDATE users SET last_seen_at = \? WHERE id = \?/, run: () => {} }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/presence/heartbeat", await authed({ method: "POST", body: "{}" }));
+  assert.equal(response.status, 200);
+  const data = await response.json() as { ok: boolean; lastSeenAt: string };
+  assert.equal(data.ok, true);
+  assert.ok(Date.parse(data.lastSeenAt));
+  const write = db.writes.find(item => item.sql.includes("UPDATE users SET last_seen_at"));
+  assert.ok(write);
+  assert.equal(write.args[1], owl.id);
+});
+
+test("private conversation presence returns the peer's selected status only to a member", async () => {
+  const conversationId = "33333333-3333-4333-8333-333333333333";
+  const lastSeenAt = new Date().toISOString();
+  const db = fakeDb([
+    userRule,
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
+    { match: /SELECT u\.last_seen_at AS lastSeenAt, u\.last_seen_visibility AS visibility, u\.status AS status/, first: () => ({ lastSeenAt, visibility: "everyone", status: "Busy" }) }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/conversations/" + conversationId + "/presence", await authed());
+  assert.equal(response.status, 200);
+  const data = await response.json() as { visible: boolean; online: boolean; status: string; lastSeenAt: string };
+  assert.equal(data.visible, true);
+  assert.equal(data.online, true);
+  assert.equal(data.status, "Busy");
+  assert.equal(data.lastSeenAt, lastSeenAt);
+});
+
+test("private conversation presence does not reveal another conversation's peer to a non-member", async () => {
+  const conversationId = "44444444-4444-4444-8444-444444444444";
+  let peerLookupCalled = false;
+  const db = fakeDb([
+    userRule,
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => null },
+    { match: /SELECT u\.last_seen_at AS lastSeenAt/, first: () => { peerLookupCalled = true; return null; } }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/conversations/" + conversationId + "/presence", await authed());
+  assert.equal(response.status, 404);
+  assert.equal(peerLookupCalled, false);
+});

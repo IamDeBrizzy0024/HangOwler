@@ -272,7 +272,13 @@ class HangOwlerApi(
         .put("endedAt", endedAt)
         .put("error", error ?: JSONObject.NULL))
 
-    fun callInboxUrl(): String = baseUrl.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") + "/api/calls/live"
+    suspend fun heartbeatPresence(): ApiResult =
+      request("/api/presence/heartbeat", "POST", JSONObject())
+
+  suspend fun conversationPresence(conversationId: String): ApiResult =
+      request("/api/conversations/$conversationId/presence")
+
+  fun callInboxUrl(): String = baseUrl.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") + "/api/calls/live"
     fun sessionCookieHeader(): String? = sessionCookie
 
     fun connectConversationLive(
@@ -674,7 +680,7 @@ class HangOwlerApi(
                 requestMethod = "GET"
                 connectTimeout = 15_000
                 readTimeout = 120_000
-                sessionCookie?.let { setRequestProperty("Cookie", it) }
+                cookieForRequest?.let { setRequestProperty("Cookie", it) }
                 if (resumeOffset > 0L) setRequestProperty("Range", "bytes=$resumeOffset-")
             }
             val code = activeConnection.responseCode
@@ -897,7 +903,8 @@ class HangOwlerApi(
         method: String = "GET",
         payload: JSONObject? = null
     ): ApiResult {
-        val firstAttempt = requestOnce(path, method, payload)
+        val cookieUsedForFirstAttempt = sessionCookie
+        val firstAttempt = requestOnce(path, method, payload, cookieUsedForFirstAttempt)
         // Any authenticated API call can encounter the 30-day Worker session expiry.
         // Never attempt Firebase restoration for sign-in, logout, or legacy login requests.
         if (!firstAttempt.isUnauthorized ||
@@ -905,14 +912,21 @@ class HangOwlerApi(
             path == "/api/auth/logout" ||
             path == "/api/auth/login" ||
             path == "/api/auth/username-login") return firstAttempt
+        // A delayed 401 from an older request must not erase a cookie another request
+        // has already refreshed and persisted.
+        if (shouldClearSessionCookie(cookieUsedForFirstAttempt, sessionCookie)) {
+            sessionCookie = null
+            SessionVault.clear(appContext)
+        }
         if (!restoreFirebaseSession()) return firstAttempt
-        return requestOnce(path, method, payload)
+        return requestOnce(path, method, payload, sessionCookie)
     }
 
     private suspend fun requestOnce(
         path: String,
-        method: String = "GET",
-        payload: JSONObject? = null
+        method: String,
+        payload: JSONObject?,
+        cookieForRequest: String?
     ): ApiResult = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
         try {
@@ -930,12 +944,6 @@ class HangOwlerApi(
                 }
             }
             val code = connection.responseCode
-            // A stale/expired cookie must never survive a 401 and poison the next
-            // sign-in attempt. Clear it before processing any replacement cookie.
-            if (code == HttpURLConnection.HTTP_UNAUTHORIZED) {
-                sessionCookie = null
-                SessionVault.clear(appContext)
-            }
             connection.getHeaderField("Set-Cookie")?.substringBefore(";")?.let { cookie ->
                 if (cookie.startsWith("__Host-hangowler_session=")) { sessionCookie = cookie; SessionVault.write(appContext, cookie) }
             }

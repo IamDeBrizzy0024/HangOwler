@@ -935,6 +935,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ unsubscribed: true });
   }
 
+  if (request.method === "POST" && path === "/api/presence/heartbeat") {
+    await touchLastSeen(env, user!.id);
+    return json({ ok: true, lastSeenAt: now() });
+  }
+
   if (request.method === "GET" && path === "/api/auth/me") return json({ user: publicUser(user!), usernameRequired: !validUsername(user!.public_username) });
 
 
@@ -1547,10 +1552,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     const conversationId = presenceMatch[1];
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
-    const peer = await env.DB.prepare("SELECT u.last_seen_at AS lastSeenAt, u.last_seen_visibility AS visibility FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id AND m.user_id != ? JOIN users u ON u.id = m.user_id WHERE c.id = ? AND c.is_group = 0").bind(user!.id, conversationId).first<{ lastSeenAt: string | null; visibility: string }>();
+    const peer = await env.DB.prepare("SELECT u.last_seen_at AS lastSeenAt, u.last_seen_visibility AS visibility, u.status AS status FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id AND m.user_id != ? JOIN users u ON u.id = m.user_id WHERE c.id = ? AND c.is_group = 0").bind(user!.id, conversationId).first<{ lastSeenAt: string | null; visibility: string; status: string | null }>();
     if (!peer || peer.visibility === "nobody" || !peer.lastSeenAt) return json({ visible: false });
     const online = Date.now() - Date.parse(peer.lastSeenAt) < 120_000;
-    return json({ visible: true, online, lastSeenAt: peer.lastSeenAt });
+    const status = peer.status === "Busy" || peer.status === "Idle" ? peer.status : "Online";
+    return json({ visible: true, online, status, lastSeenAt: peer.lastSeenAt });
   }
   if (path === "/api/privacy" && request.method === "GET") {
     const row = await env.DB.prepare("SELECT last_seen_visibility AS lastSeen FROM users WHERE id = ?").bind(user!.id).first<{ lastSeen: string }>();
