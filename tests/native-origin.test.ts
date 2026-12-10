@@ -54,7 +54,9 @@ test("native API and Orion updater target the production Worker, not the isolate
     "utf8",
   );
   assert.match(api, /https:\/\/hangowler\.iamdebrizzy\.workers\.dev/);
-  assert.ok(updater.includes("https://hangowler.iamdebrizzy.workers.dev/api/app-update"));
+  assert.ok(updater.includes('private const val BASE_URL = "https://hangowler.iamdebrizzy.workers.dev"'));
+  assert.ok(updater.includes('private const val UPDATE_FEED = "$BASE_URL/api/nativebeta/app-update"'));
+  assert.ok(updater.includes('private const val APK_FEED = "$BASE_URL/api/nativebeta/app-update/apk"'));
   assert.doesNotMatch(updater, /test-firebase-auth-verification-hangowler/);
 });
 
