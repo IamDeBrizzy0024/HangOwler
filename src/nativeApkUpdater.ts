@@ -2,8 +2,8 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 type NativeApkUpdatePlugin = { getVersion(): Promise<{ versionCode: number; versionName: string }>; installUpdate(options: { url: string; sha256: string; networkPolicy: "wifi" | "any" }): Promise<{ needsPermission?: boolean }>; };
 const ApkUpdate = registerPlugin<NativeApkUpdatePlugin>("ApkUpdate");
 export type AvailableApkUpdate = { versionName: string; versionCode: number; url: string; sha256: string };
-const UPDATE_API = "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev/api/app-update";
-const APK_URL = "https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev/api/app-update/apk";
+const UPDATE_API = "https://hangowler.iamdebrizzy.workers.dev/api/app-update";
+const APK_URL = "https://hangowler.iamdebrizzy.workers.dev/api/app-update/apk";
 export async function getInstalledNativeVersion(): Promise<{ versionCode: number; versionName: string }> {
   if (!Capacitor.isNativePlatform()) throw new Error("Native app version is unavailable in this build.");
   return ApkUpdate.getVersion();
