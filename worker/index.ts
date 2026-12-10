@@ -1302,7 +1302,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const delivery = await result.json().catch(() => ({})) as { sockets?: number };
       return Number(delivery.sockets) || 0;
     };
-    let delivered = await deliver(\`inbox:\${targetId}\`);
+    let delivered = await deliver(`inbox:${targetId}`);
     if (delivered === 0) delivered = await deliver(conversationId);
     if (signalType === "offer") {
       // Send a high-priority data push even when a socket exists: Android may suspend
