@@ -26,6 +26,8 @@ jobs:
   assemble:
     if: github.ref == 'refs/heads/nativebeta-2.0'
     runs-on: ubuntu-latest
+    env:
+      BUILD_TYPE: ${{ inputs.build_type || 'release' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -52,7 +54,7 @@ jobs:
           grep -F 'package com.hangowler.nativebeta' app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
 
       - name: Configure NEW release signing key
-        if: inputs.build_type == 'release'
+        if: env.BUILD_TYPE == 'release'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -91,8 +93,6 @@ jobs:
 
       - name: Build NativeBeta APK
         working-directory: native-android
-        env:
-          BUILD_TYPE: ${{ inputs.build_type }}
         run: |
           set -euo pipefail
           if [ "$BUILD_TYPE" = "release" ]; then
@@ -104,7 +104,7 @@ jobs:
       - name: Verify APK package and version
         working-directory: native-android
         env:
-          BUILD_TYPE: ${{ inputs.build_type }}
+          BUILD_TYPE: ${{ env.BUILD_TYPE }}
         run: |
           set -euo pipefail
           if [ "$BUILD_TYPE" = "release" ]; then
@@ -131,6 +131,65 @@ jobs:
       - name: Upload NativeBeta APK
         uses: actions/upload-artifact@v4
         with:
-          name: NativeBeta-2.0-${{ inputs.build_type }}-${{ github.run_number }}
-          path: native-android/app/build/outputs/apk/${{ inputs.build_type == 'release' && 'release/app-release.apk' || 'debug/app-debug.apk' }}
+          name: NativeBeta-2.0-${{ env.BUILD_TYPE }}-${{ github.run_number }}
+          path: native-android/app/build/outputs/apk/${{ env.BUILD_TYPE == 'release' && 'release/app-release.apk' || 'debug/app-debug.apk' }}
           if-no-files-found: error
+      - name: Publish signed NativeBeta APK and Orion update feed
+        if: env.BUILD_TYPE == 'release'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '316ef76f207f29f188b160485f538f9f' }}
+          VERSION_CODE: ${{ env.HANGOWLER_VERSION_CODE }}
+          VERSION_NAME: ${{ env.HANGOWLER_VERSION_NAME }}
+        working-directory: native-android
+        run: |
+          set -euo pipefail
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is required to publish Orion updates to the NativeBeta KV feed."
+            exit 1
+          fi
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          SHA="$(sha256sum "$APK" | awk '{print $1}')"
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          metadata = {
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "versionName": os.environ["VERSION_NAME"],
+              "sha256": os.environ["APK_SHA256"],
+              "releaseNotes": "NativeBeta 2.0 update with new features, fixes and improvements.",
+              "publishedAt": datetime.now(timezone.utc).isoformat()
+          }
+          with open(os.environ["UPDATE_JSON"], "w", encoding="utf-8") as f:
+              json.dump(metadata, f, ensure_ascii=False, separators=(",", ":"))
+          PY
+          NS=eb0ad82fee6041099c56a995a934b2b1
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces/$NS/values"
+          AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          APK_SHA256="$SHA" UPDATE_JSON="$RUNNER_TEMP/nativebeta-update.json" python3 - <<'PY'
+          import os
+          print("Preparing NativeBeta release metadata.")
+          PY
+          APK_SHA256="$SHA" UPDATE_JSON="$RUNNER_TEMP/nativebeta-update.json" python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          metadata = {
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "versionName": os.environ["VERSION_NAME"],
+              "sha256": os.environ["APK_SHA256"],
+              "releaseNotes": "NativeBeta 2.0 update with new features, fixes and improvements.",
+              "publishedAt": datetime.now(timezone.utc).isoformat()
+          }
+          with open(os.environ["UPDATE_JSON"], "w", encoding="utf-8") as f:
+              json.dump(metadata, f, ensure_ascii=False, separators=(",", ":"))
+          PY
+          curl --fail-with-body --silent --show-error --request PUT "$API/nativebeta-latest.apk" --header "$AUTH" --header "Content-Type: application/octet-stream" --data-binary @"$APK" --output "$RUNNER_TEMP/nativebeta-put-apk.json"
+          jq -e '.success == true' "$RUNNER_TEMP/nativebeta-put-apk.json" >/dev/null
+          curl --fail-with-body --silent --show-error --request PUT "$API/nativebeta-latest.json" --header "$AUTH" --header "Content-Type: application/json" --data-binary @"$RUNNER_TEMP/nativebeta-update.json" --output "$RUNNER_TEMP/nativebeta-put-metadata.json"
+          jq -e '.success == true' "$RUNNER_TEMP/nativebeta-put-metadata.json" >/dev/null
+          curl --fail-with-body --silent --show-error "$API/nativebeta-latest.apk" --header "$AUTH" --output "$RUNNER_TEMP/nativebeta-roundtrip.apk"
+          curl --fail-with-body --silent --show-error "$API/nativebeta-latest.json" --header "$AUTH" --output "$RUNNER_TEMP/nativebeta-roundtrip.json"
+          test "$(sha256sum "$RUNNER_TEMP/nativebeta-roundtrip.apk" | awk '{print $1}')" = "$SHA"
+          cmp "$RUNNER_TEMP/nativebeta-roundtrip.json" "$RUNNER_TEMP/nativebeta-update.json"
+          echo "NativeBeta APK and Orion metadata published and verified in Cloudflare KV."
