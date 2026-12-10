@@ -16,6 +16,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 /** Checks the NativeBeta-only Orion feed while the app is closed or backgrounded. */
@@ -36,6 +37,9 @@ class OrionUpdateCheckWorker(context: Context, parameters: WorkerParameters) :
             OrionCheck.Current, OrionCheck.NotPublished -> clearUpdateNotification()
         }
         Result.success()
+    } catch (cancelled: CancellationException) {
+        // WorkManager cancellation is a lifecycle signal, not a transient network failure.
+        throw cancelled
     } catch (error: Exception) {
         android.util.Log.w("HangOwlerOrion", "Background update check failed; WorkManager will retry.", error)
         Result.retry()
