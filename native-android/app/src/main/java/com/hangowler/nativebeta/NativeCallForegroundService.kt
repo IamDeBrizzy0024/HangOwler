@@ -28,7 +28,7 @@ class NativeCallForegroundService : Service() {
         ensureChannel()
 
         val returnIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             putExtra(HangOwlerMessagingService.EXTRA_CALL_ID, callId)
         }
         val pendingIntent = PendingIntent.getActivity(
