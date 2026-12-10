@@ -142,3 +142,14 @@ These are not Kotlin defects and cannot be truthfully marked fixed by source edi
 - **TURN relay is optional at runtime.** The Worker requires `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` to mint Cloudflare Realtime TURN credentials. If unavailable, the Android call engine falls back to STUN-only ICE, which cannot guarantee calls through restrictive NATs. Real-device calls need the TURN secrets configured and verified.
 - **FCM delivery requires a Worker service-account secret.** `FCM_SERVICE_ACCOUNT_JSON` is optional in the Worker type and must be configured for server-side Firebase Cloud Messaging delivery. The checked-in Firebase Android config and messaging service do not prove that production push delivery is working.
 - **In-place release remains gated by the original signing certificate.** Debug validation artifacts are not suitable updates over an app signed with the original production key. No replacement signing identity may be used as a workaround.
+
+
+## Background incoming-call recovery added — current source
+
+The call path has now been extended beyond a live WebSocket:
+
+- Migration `0030_call_invitations.sql` stores short-lived, private incoming offers with a 45-second expiry.
+- The Worker persists validated offers, exposes authenticated `GET /api/calls/pending`, resolves invitations on answer/reject/busy/hangup, and sends high-priority FCM data pushes for incoming calls.
+- The native API fetches pending invitations when its call inbox starts/reconnects. The call engine restores the incoming offer and routes the UI to Calls.
+- The FCM service now creates an incoming-call notification using the configured owl/system ringtone and vibration preferences. Tapping it opens the Calls destination; handled calls dismiss the notification.
+- The call notification path still depends on production `FCM_SERVICE_ACCOUNT_JSON`, the D1 migration being applied, Android notification permission, and real-device validation. It is not marked production-verified until those checks pass.
