@@ -164,6 +164,18 @@ internal fun appText(key: String, language: AppLanguage): String {
         "No chats match your search" to listOf("No chats match your search","Hakuna mazungumzo yanayolingana na utafutaji wako","Aucune discussion ne correspond à votre recherche","لا توجد محادثات تطابق بحثك","Nenhuma conversa corresponde à tua pesquisa","Ningún chat coincide con tu búsqueda","没有符合搜索条件的聊天","沒有符合搜尋條件的聊天","검색과 일치하는 채팅이 없습니다","検索に一致するチャットはありません"),
         "Try another name or switch the chat filter." to listOf("Try another name or switch the chat filter.","Jaribu jina lingine au badilisha kichujio cha mazungumzo.","Essayez un autre nom ou changez le filtre des discussions.","جرّب اسمًا آخر أو غيّر عامل تصفية المحادثات.","Experimenta outro nome ou muda o filtro de conversas.","Prueba otro nombre o cambia el filtro de chats.","试试其他名称或切换聊天筛选条件。","試試其他名稱或切換聊天篩選條件。","다른 이름을 입력하거나 채팅 필터를 변경하세요.","別の名前を試すか、チャットフィルターを変更してください。"),
         "Calls" to listOf("Calls","Simu","Appels","المكالمات","Chamadas","Llamadas"),
+        "Showing saved on-device call history. Account sync is unavailable." to listOf(
+            "Showing saved on-device call history. Account sync is unavailable.",
+            "Inaonyesha historia ya simu iliyohifadhiwa kwenye kifaa. Usawazishaji wa akaunti haupatikani.",
+            "Historique des appels enregistré sur cet appareil affiché. La synchronisation du compte est indisponible.",
+            "يتم عرض سجل المكالمات المحفوظ على هذا الجهاز. مزامنة الحساب غير متاحة.",
+            "A mostrar o histórico de chamadas guardado neste dispositivo. A sincronização da conta não está disponível.",
+            "Se muestra el historial de llamadas guardado en este dispositivo. La sincronización de la cuenta no está disponible.",
+            "正在显示保存在此设备上的通话记录。账户同步暂不可用。",
+            "正在顯示儲存在此裝置上的通話記錄。帳戶同步目前無法使用。",
+            "이 기기에 저장된 통화 기록을 표시합니다. 계정 동기화를 사용할 수 없습니다.",
+            "この端末に保存された通話履歴を表示しています。アカウント同期は利用できません。"
+        ),
         "Contacts" to listOf("Contacts","Mawasiliano","Contacts","جهات الاتصال","Contactos","Contactos"),
         "Settings" to listOf("Settings","Mipangilio","Paramètres","الإعدادات","Definições","Ajustes"),
         "Profile" to listOf("Profile","Wasifu","Profil","الملف الشخصي","Perfil","Perfil"),
