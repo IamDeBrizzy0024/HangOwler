@@ -1,8 +1,10 @@
 name: NativeBeta 2.0 Android APK and Orion publishing
 
 on:
-  # Debug previews are produced by nativebeta-validation.yml on every branch push.
-  # This workflow is reserved for an explicitly requested signed release.
+  # Pushes build an unsigned debug APK only. Signed releases require an explicit manual dispatch.
+  push:
+    branches:
+      - nativebeta-2.0
   workflow_dispatch:
     inputs:
       build_type:
@@ -28,8 +30,6 @@ concurrency:
 
 jobs:
   assemble:
-    # This workflow is release/debug-dispatch only. Push validation is handled by nativebeta-validation.yml.
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
