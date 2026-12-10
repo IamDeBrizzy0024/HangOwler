@@ -433,6 +433,11 @@ class NativeCallEngine(
 
     fun accept() {
         val offer = pendingOffer ?: return
+        // Acceptance must cancel the unanswered-call timer immediately. Media and
+        // WebRTC setup are asynchronous and can legitimately take several seconds.
+        // Leaving the timer active could reject a call while the callee is accepting.
+        ringTimeout?.cancel()
+        ringTimeout = null
         cancelIncomingCallNotification()
         stopRinging()
         currentVideo = offer.optString("media") == "video"
