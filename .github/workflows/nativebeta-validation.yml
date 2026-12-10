@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nativebeta-worker-validation-${{ github.ref }}
+  group: nativebeta-worker-validation-v2-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
