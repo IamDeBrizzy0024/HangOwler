@@ -1943,71 +1943,81 @@ private fun NativePage(
             .fillMaxSize()
             .background(LocalOwlPalette.current.canvas)
     ) {
-        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        val pageTitle = if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label
+        val pageSubtitle = when (destination) {
+            Destination.Chats -> if (channelsOpen) "Discover and follow HangOwler channels" else "Your conversations, all in one place"
+            Destination.Calls -> "Your calls and recent activity"
+            Destination.Contacts -> "Find people and start connecting"
+            Destination.Settings -> "Make HangOwler feel like yours"
+            Destination.Profile -> "Your identity on HangOwler"
+        }
+        // One compact branded app bar replaces the old stacked brand header + oversized title card.
+        // This gives every destination more usable height while keeping the owl identity visible.
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            color = LocalOwlPalette.current.surface,
+            shape = RoundedCornerShape(22.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Surface(
                     modifier = Modifier.size(42.dp),
-                    shape = RoundedCornerShape(15.dp),
-                    color = LocalOwlPalette.current.deepPurple,
-                    shadowElevation = 4.dp
+                    shape = RoundedCornerShape(14.dp),
+                    color = LocalOwlPalette.current.deepPurple
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Image(
                             painter = painterResource(id = R.drawable.ic_launcher_art),
-                            contentDescription = appText("HangOwler owl", activeAppLanguage),
+                            contentDescription = appText("HangOwler owl", appLanguage),
                             modifier = Modifier.fillMaxSize().padding(5.dp),
                             contentScale = ContentScale.Fit
                         )
                     }
                 }
                 Spacer(Modifier.width(11.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(appText(appText("HANGOWLER", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.deepPurple, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.7.sp)
-                    Text(appText(appText("Stay close. Hang together.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        appText(pageTitle, appLanguage),
+                        color = LocalOwlPalette.current.ink,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Text(
+                        appText(pageSubtitle, appLanguage),
+                        color = LocalOwlPalette.current.muted,
+                        fontSize = 11.sp,
+                        maxLines = 1
+                    )
                 }
                 if (destination == Destination.Chats) {
                     if (channelsOpen) {
-                        TextButton(onClick = closeChannels) { Text(appText(appText("Back to chats", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp) }
+                        TextButton(onClick = closeChannels) {
+                            Text(appText("Back to chats", appLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp)
+                        }
                     } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             FilledTonalButton(
                                 onClick = openChannels,
-                                enabled = true,
                                 shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                            ) { Text(appText(appText("Channels", activeAppLanguage), appLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                                contentPadding = PaddingValues(horizontal = 11.dp, vertical = 7.dp)
+                            ) { Text(appText("Channels", appLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                             FilledTonalButton(
                                 onClick = refresh,
                                 enabled = !loading,
                                 shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                contentPadding = PaddingValues(horizontal = 11.dp, vertical = 7.dp)
                             ) {
                                 Text(appText(if (loading) "Syncing…" else "Refresh", appLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
-                }
-            }
-            Spacer(Modifier.height(19.dp))
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = LocalOwlPalette.current.surface,
-                shape = RoundedCornerShape(23.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
-            ) {
-                Column(Modifier.padding(horizontal = 18.dp, vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(appText(if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label, appLanguage), color = LocalOwlPalette.current.ink, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
-                    Text(
-                        when (destination) {
-                            Destination.Chats -> appText(if (channelsOpen) "Discover and follow HangOwler channels" else "Your conversations, all in one place", appLanguage)
-                            Destination.Calls -> appText(appText("Your calls and recent activity", activeAppLanguage), appLanguage)
-                            Destination.Contacts -> appText(appText("Find people and start connecting", activeAppLanguage), appLanguage)
-                            Destination.Settings -> appText(appText("Make HangOwler feel like yours", activeAppLanguage), appLanguage)
-                            Destination.Profile -> appText(appText("Your identity on HangOwler", activeAppLanguage), appLanguage)
-                        },
-                        color = LocalOwlPalette.current.muted,
-                        fontSize = 12.sp
-                    )
                 }
             }
         }
