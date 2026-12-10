@@ -72,6 +72,38 @@ jobs:
           grep -F 'https://hangowler.iamdebrizzy.workers.dev' native-android/app/src/main/java/com/hangowler/nativebeta/OrionUpdateEngine.kt
           ! grep -F 'test-firebase-auth-verification-hangowler' native-android/app/src/main/java/com/hangowler/nativebeta/HangOwlerApi.kt
           ! grep -F 'test-firebase-auth-verification-hangowler' native-android/app/src/main/java/com/hangowler/nativebeta/OrionUpdateEngine.kt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - name: Install Android build tools
+        run: |
+          sdkmanager "platform-tools" "build-tools;35.0.0"
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Compile and test NativeBeta Android app
+        working-directory: native-android
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:testDebugUnitTest
+          gradle --no-daemon :app:assembleDebug
+      - name: Verify debug APK identity
+        working-directory: native-android
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          aapt dump badging "$APK" | grep -F "package: name='com.hangowler.beta' versionCode='"
+      - name: Upload NativeBeta debug validation artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeBeta-2.0-debug-validation-${{ github.run_number }}
+          path: native-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Publish validation summary
         if: always()
         run: |
