@@ -65,6 +65,7 @@ jobs:
           grep -F 'applicationId = "com.hangowler.beta"' app/build.gradle.kts
           grep -F 'package com.hangowler.nativebeta' app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
 
+      # Release-only verification runs on an explicit [nativebeta-release] branch commit; this never publishes the live feed.
       # NativeBeta follows the EAS preview build profile. Build 1005 is the currently
       # distributed EAS preview APK; verify its actual APK signer against the
       # downloaded EAS keystore before allowing a new release to be published.
