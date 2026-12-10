@@ -11,12 +11,12 @@ The comparisons below use `nativebeta-2.0` as the target. “Ahead” means comm
 
 | Branch | Ahead | Behind | Finding / action |
 |---|---:|---:|---|
-| `main` | 2 | 1,035 | Two unique workflow-only commits concerning Preview D1 migrations. No app code was missing; kept separate. Untouched. |
-| `apk/older-beta` | 1 | 1,074 | Its only unique change is `.github/workflows/android-apk.yml`, an older-beta APK workflow. Not applicable to the Kotlin app. |
-| `feature/large-file-transfer-evaluation` | 0 | 18 | No unique commits remain. Its Credential Manager / Firebase Google sign-in implementation was merged into NativeBeta via PR #3. |
-| `fix/signup-schema-and-audit` | 9 | 1,058 | Nine unique commits touch the old Worker and signup/staging workflows. Not safe to merge wholesale: its Worker is an older implementation. Relevant password-strength and legacy-login compatibility were ported selectively. |
-| `native-android-migration` | 0 | 341 | No unique commits missing from NativeBeta. |
-| `test/firebase-auth-verification` | 0 | 260 | No unique commits missing from NativeBeta. This is the older web/Capacitor line, not the NativeBeta APK target. |
+| `main` | 2 | 1,055 | Two unique workflow-only commits concerning Preview D1 migrations. No app code was missing; kept separate. Untouched. |
+| `apk/older-beta` | 1 | 1,094 | Its only unique change is `.github/workflows/android-apk.yml`, an older-beta APK workflow. Not applicable to the Kotlin app. |
+| `feature/large-file-transfer-evaluation` | 0 | 38 | No unique commits remain. Its Credential Manager / Firebase Google sign-in implementation was merged into NativeBeta via PR #3. |
+| `fix/signup-schema-and-audit` | 9 | 1,078 | Nine unique commits touch the old Worker and signup/staging workflows. Not safe to merge wholesale: its Worker is an older implementation. Relevant password-strength and legacy-login compatibility were ported selectively. |
+| `native-android-migration` | 0 | 361 | No unique commits missing from NativeBeta. |
+| `test/firebase-auth-verification` | 0 | 280 | No unique commits missing from NativeBeta. This is the older web/Capacitor line, not the NativeBeta APK target. |
 | `nativebeta-2.0` | — | — | Retained as the only target for this work. |
 
 No old branch was wholesale-merged over NativeBeta. The older Capacitor APK workflow tied to the test branch and original signing certificate was removed from this branch to avoid accidentally building the wrong app or implying that the lost original key was available.
