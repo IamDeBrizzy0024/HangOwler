@@ -47,6 +47,7 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
                 body,
                 conversationId,
                 data["callId"].orEmpty(),
+                data["callerName"].orEmpty(),
                 data["media"].orEmpty()
             )
             return
@@ -55,15 +56,18 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
         showNotification(title, body, conversationId, messageId, data["isGroup"] == "true" || data["kind"] == "group")
     }
 
-    private fun showIncomingCallNotification(title: String, body: String, conversationId: String, callId: String, media: String) {
+    private fun showIncomingCallNotification(title: String, body: String, conversationId: String, callId: String, callerName: String, media: String) {
         if (callId.isBlank() || NativeCallRuntime.shouldSuppressNotification(callId)) return
         val prefs = HangOwlerNotifications.prefs(this)
         if (!prefs.getBoolean("calls", true)) return
         val language = AppLanguage.fromCode(
             getSharedPreferences("hangowler_preferences", MODE_PRIVATE).getString("app_language", "en") ?: "en"
         )
-        val localizedTitle = appText(if (media == "video") "Incoming video call" else "Incoming audio call", language)
-        val shownBody = if (prefs.getBoolean("previews", true)) body else appText("HangOwler", language)
+        val localizedTitle = appText("Incoming call", language)
+        val localizedMedia = appText(if (media == "video") "Video call" else "Audio call", language)
+        val shownBody = if (prefs.getBoolean("previews", true)) {
+            (callerName.ifBlank { body }).take(80) + " · " + localizedMedia
+        } else appText("HangOwler", language)
         val launch = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(EXTRA_CALL_ID, callId)
