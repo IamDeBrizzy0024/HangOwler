@@ -1564,8 +1564,8 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
     LaunchedEffect(Unit) { refresh() }
     // Refresh account state whenever a secondary destination is opened. This keeps Profile,
     // Contacts and Settings from rendering stale/null account data after a long background stay.
-    LaunchedEffect(destination) {
-        if (destination != Destination.Chats) refresh()
+    LaunchedEffect(selected) {
+        if (selected != Destination.Chats) refresh()
     }
     LaunchedEffect(loading) { if (!loading) initialStartup = false }
     LaunchedEffect(initialStartup) {
