@@ -7,6 +7,10 @@ const api = readFileSync(
   "utf8",
 );
 const worker = readFileSync(new URL("../worker/index.ts", import.meta.url), "utf8");
+const activity = readFileSync(
+  new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt", import.meta.url),
+  "utf8",
+);
 
 test("worker still rejects state-changing /api requests without its own Origin", () => {
   assert.match(worker, /origin !== url\.origin\) return error\("Cross-origin request blocked\.", 403\)/);
@@ -62,6 +66,15 @@ test("NativeBeta preserves the original HangOwler install identity and exposes G
   assert.doesNotMatch(activity, /R\.mipmap\.ic_launcher_foreground/);
   assert.match(api, /accounts:signInWithIdp/);
 });
+test("native conversations use the authenticated live room with polling fallback", () => {
+  assert.match(api, /fun connectConversationLive\(/);
+  assert.match(api, /\/api\/conversations\/\$conversationId\/live/);
+  assert.match(api, /\.header\("Cookie", cookie\)/);
+  assert.match(worker, /path\.match\(\/\^\\\/api\\\/conversations\\\/\(\[a-f0-9-\]\+\)\\\/live\$\/i\)/);
+  assert.match(activity, /DisposableEffect\(conversationId, api\)/);
+  assert.match(activity, /delay\(15_000L\)/);
+});
+
 test("NativeBeta preserves legacy pre-Firebase account login", () => {
   const activity = readFileSync(
     new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt", import.meta.url),
