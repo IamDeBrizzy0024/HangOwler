@@ -3501,7 +3501,10 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
             trailingIcon = { if (query.isNotBlank()) TextButton(onClick = { query = "" }) { Text(appText(appText("Clear", activeAppLanguage), activeAppLanguage), fontSize = 11.sp) } },
             shape = RoundedCornerShape(18.dp)
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             (if (showArchived) listOf("Archived") else listOf("All", "Private", "Groups", "Favorites")).forEach { option ->
                 FilterChip(selected = if (option == "Favorites") favoritesOnly else filter == option,
                     onClick = { if (option == "Favorites") favoritesOnly = !favoritesOnly else { filter = option; if (option != "Archived") favoritesOnly = false } },
@@ -3509,7 +3512,10 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
             }
         }
         if (!showArchived && folders.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 FilterChip(selected = selectedFolder == null, onClick = { selectedFolder = null }, label = { Text(appText(appText("All folders", activeAppLanguage), activeAppLanguage), fontSize = 11.sp) }, shape = CircleShape)
                 folders.forEach { folder ->
                     FilterChip(selected = selectedFolder == folder, onClick = { selectedFolder = if (selectedFolder == folder) null else folder },
