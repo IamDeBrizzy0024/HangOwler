@@ -264,3 +264,10 @@ The native Compose implementation is already the primary UI; this is not a WebVi
 7. **Repository visibility:** The repository was observed as public during the prior audit, conflicting with the stated private-repository preference. No visibility change was made.
 
 **Current overall status:** Automated source/build checks are green on the verified run above; the Google and Contacts improvements are now committed and their new CI guards are running. Full functional acceptance and full redesign remain open until device tests, visual review, service configuration and a verified live update installation pass.
+
+
+### Follow-up redesign and localization improvements
+
+- Primary destination headers were consolidated into one compact owl-branded app bar. The previous two-level brand header plus oversized title card is removed, reducing repeated chrome and returning vertical space to chat, calls, contacts, profile and settings content.
+- The Google cancellation message is now translated in all ten native languages. The first test run correctly caught the missing translation; the catalogue was completed rather than weakening or bypassing the localization test.
+- The ten-language test remains a hard gate: every literal native `appText` key must exist in the shared catalogue or the selected language catalogue, and every translation list must provide all ten values.
