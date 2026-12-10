@@ -225,11 +225,13 @@ test("firebase sign-in requires a token", async () => {
   assert.equal((await call(env, "/api/auth/firebase", { method: "POST", body: "not json" })).status, 401);
 });
 
-test("firebase tokens minted for a different project are rejected before any network call", async () => {
+test("firebase tokens minted for a different project explain the expected project", async () => {
   const stub = stubFirebase(verified);
   try {
     const { env } = makeEnv(fakeDb());
-    assert.equal((await firebaseCall(env, idTokenFor("someone-elses-project"))).status, 401);
+    const response = await firebaseCall(env, idTokenFor("someone-elses-project"));
+    assert.equal(response.status, 401);
+    assert.match((await response.json() as { error: string }).error, /project mismatch.*nightowler-15dd5/i);
     assert.equal(stub.calls.length, 0);
   } finally { stub.restore(); }
 });
@@ -240,10 +242,14 @@ test("firebase accounts with unverified email are refused", async () => {
   finally { stub.restore(); }
 });
 
-test("unverifiable tokens (Google says no) are refused", async () => {
-  const stub = stubFirebase(null, 400);
-  try { assert.equal((await firebaseCall(makeEnv(fakeDb()).env, idTokenFor(PROJECT))).status, 401); }
-  finally { stub.restore(); }
+test("Firebase Identity Toolkit rejection detail is returned for diagnosis", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify({ error: { message: "INVALID_ID_TOKEN" } }), { status: 400 })) as typeof fetch;
+  try {
+    const response = await firebaseCall(makeEnv(fakeDb()).env, idTokenFor(PROJECT));
+    assert.equal(response.status, 401);
+    assert.match((await response.json() as { error: string }).error, /HTTP 400: INVALID_ID_TOKEN/);
+  } finally { globalThis.fetch = original; }
 });
 
 test("a verified firebase user gets a private email identity, no public username, and a session", async () => {
