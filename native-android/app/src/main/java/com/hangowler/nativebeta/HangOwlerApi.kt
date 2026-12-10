@@ -164,6 +164,9 @@ class HangOwlerApi(
 
     suspend fun callHistory(): ApiResult = request("/api/calls/history")
 
+    /** Fetches short-lived ICE server credentials; the TURN master secret remains server-side. */
+    suspend fun turnIceServers(): ApiResult = request("/api/calls/turn-credentials")
+
     suspend fun saveCallHistory(
         callId: String, conversationId: String, peerId: String, media: String,
         direction: String, startedAt: Long, connectedAt: Long?, endedAt: Long, error: String? = null
