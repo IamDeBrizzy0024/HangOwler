@@ -3093,23 +3093,39 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
         scope.launch {
             privacyLoading = true
             error = null
-            val result = api.privacySettings()
-            if (result.isSuccess) {
-                lastSeenVisible = result.json?.optString("lastSeen") != "nobody"
-            } else {
-                error = localizedApiError(result, activeAppLanguage).ifBlank { appText(appText("Privacy settings couldn't load.", activeAppLanguage), activeAppLanguage) }
+            try {
+                val result = api.privacySettings()
+                if (result.isSuccess) {
+                    lastSeenVisible = result.json?.optString("lastSeen") != "nobody"
+                } else {
+                    error = localizedApiError(result, activeAppLanguage).ifBlank { appText(appText("Privacy settings couldn't load.", activeAppLanguage), activeAppLanguage) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                error = localizedExceptionError(failure, activeAppLanguage)
+                    ?: appText("Check your connection and try again.", activeAppLanguage)
+            } finally {
+                privacyLoading = false
             }
-            privacyLoading = false
         }
     }
     val loadBlockedUsers: () -> Unit = {
         scope.launch {
             blockLoading = true
             blockError = null
-            val result = api.blockedUsers()
-            blocksResult = result
-            if (!result.isSuccess) blockError = localizedApiError(result, activeAppLanguage).ifBlank { appText(appText("Blocked users couldn't load.", activeAppLanguage), activeAppLanguage) }
-            blockLoading = false
+            try {
+                val result = api.blockedUsers()
+                blocksResult = result
+                if (!result.isSuccess) blockError = localizedApiError(result, activeAppLanguage).ifBlank { appText(appText("Blocked users couldn't load.", activeAppLanguage), activeAppLanguage) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                blockError = localizedExceptionError(failure, activeAppLanguage)
+                    ?: appText("Check your connection and try again.", activeAppLanguage)
+            } finally {
+                blockLoading = false
+            }
         }
     }
 
@@ -3768,10 +3784,20 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                 Button(onClick = {
                     scope.launch {
                         saving = true; error = null; notice = null
-                        val saved = api.updateProfile(displayName.trim(), bio.trim(), profileVisibility, status)
-                        saving = false
-                        if (saved.isSuccess) { notice = appText(appText("Profile saved.", activeAppLanguage), activeAppLanguage); refresh() }
-                        else error = localizedApiError(saved, activeAppLanguage)
+                        try {
+                            val saved = api.updateProfile(displayName.trim(), bio.trim(), profileVisibility, status)
+                            if (saved.isSuccess) {
+                                notice = appText(appText("Profile saved.", activeAppLanguage), activeAppLanguage)
+                                refresh()
+                            } else error = localizedApiError(saved, activeAppLanguage)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            error = localizedExceptionError(failure, activeAppLanguage)
+                                ?: appText("Check your connection and try again.", activeAppLanguage)
+                        } finally {
+                            saving = false
+                        }
                     }
                 }, enabled = !saving && displayName.trim().isNotEmpty() && displayName.trim().length <= 40,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
