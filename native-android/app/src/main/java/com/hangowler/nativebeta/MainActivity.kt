@@ -2286,7 +2286,16 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val audio = grants[Manifest.permission.RECORD_AUDIO] == true
         val camera = !state.video || grants[Manifest.permission.CAMERA] == true
-        if (audio && camera) engine.accept()
+        if (audio && camera) {
+            engine.accept()
+        } else {
+            // Do not leave a call ringing indefinitely after Android denies the media permission.
+            engine.reject()
+            candidatesError = appText(
+                appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", activeAppLanguage),
+                activeAppLanguage
+            )
+        }
     }
     val outgoingPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val audio = grants[Manifest.permission.RECORD_AUDIO] == true
