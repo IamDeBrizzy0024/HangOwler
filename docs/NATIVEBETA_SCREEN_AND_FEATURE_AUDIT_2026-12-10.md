@@ -153,3 +153,37 @@ The call path has now been extended beyond a live WebSocket:
 - The native API fetches pending invitations when its call inbox starts/reconnects. The call engine restores the incoming offer and routes the UI to Calls.
 - The FCM service now creates an incoming-call notification using the configured owl/system ringtone and vibration preferences. Tapping it opens the Calls destination; handled calls dismiss the notification.
 - The call notification path still depends on production `FCM_SERVICE_ACCOUNT_JSON`, the D1 migration being applied, Android notification permission, and real-device validation. It is not marked production-verified until those checks pass.
+
+## Follow-up verification — 2026-12-10 (NativeBeta 2.0)
+
+### Latest full CI result
+
+- Commit: a24b859626f556d87cd67f131bbcd7f5c515354a on nativebeta-2.0.
+- Workflow run 48568497742 completed with conclusion success.
+- Worker/frontend type-checks, Worker/auth/messaging/attachment/API tests, frontend build, Worker dry-run validation and local D1 migrations passed.
+- NativeBeta Android compilation and unit tests passed.
+- Debug APK package/version identity verification passed.
+- Artifact NativeBeta-2.0-debug-validation-135 uploaded (40,334,304 bytes; expires 2026-12-24). This is a debug validation artifact, not an OG-key signed update.
+
+### Auth/session source review
+
+- Native sign-in paths were re-read: Firebase email/password, Google Credential Manager token exchange, email verification lookup, Firebase-to-Worker session exchange, legacy username fallback, encrypted refresh-token persistence and /api/auth/me profile loading.
+- Worker /api/auth/firebase, /api/auth/login, /api/auth/me and username-required gate were re-read. The source contracts are internally consistent: the Worker returns a public user object and an HttpOnly session cookie; the native client persists the cookie and uses Firebase refresh-token recovery after a Worker 401.
+- This source review does not reproduce the reported live sign-in failure. No live account credentials or physical-device login test were available, so sign-in is not marked device-verified. Capture the exact HTTP status/error from a real affected login before changing the auth contract or weakening email verification.
+- Google sign-in remains dependent on the OAuth client configuration matching the installed APK signer; the original release signing identity is still the required identity for the installed app.
+
+### Pipeline and repository state
+
+- The NativeBeta Android preview workflow is configured for debug APKs on pushes and requires explicit manual dispatch for a signed release. Release signing is pinned to the original SHA-256 certificate and also checks the Firebase Android OAuth SHA-1.
+- The separate Android preview workflow run 48568495502 for this commit is reported failed with no job details returned by the available run-jobs endpoint. It is not counted as a successful APK build; the successful NativeBeta validation workflow above is the verified debug artifact.
+- GitHub currently reports repository visibility as public. This conflicts with the previously stated intention to keep the repository private. No visibility change was made in this audit; the available repository tools did not expose an authorized visibility mutation.
+
+### Release blockers remain
+
+- FCM service-account secret FCM_SERVICE_ACCOUNT_JSON missing: background push delivery cannot be verified.
+- TURN credentials TURN_KEY_ID and TURN_KEY_API_TOKEN missing: reliable relay calls cannot be verified.
+- R2 bucket access/binding unavailable: large cloud attachment flow is not active; 8 GiB application/account caps remain and must not be removed without a working storage backend.
+- Orion production update feed currently returns 404/no published update.
+- Original signing key has not been restored/verified in EAS; no signed APK or in-place upgrade over the existing OG-key installation has been tested.
+
+Status: Latest source/CI validation is green. The full product audit is still open: live authentication, physical-device call/push testing, storage integration, visual/accessibility review, repository privacy and signed in-place update remain unverified or blocked. No production release was published and main was not changed.
