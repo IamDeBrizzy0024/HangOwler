@@ -15,6 +15,7 @@ on:
       - "tsconfig*.json"
       - "wrangler.jsonc"
       - "wrangler.nativebeta-test.jsonc"
+      - ".eas/scripts/publish-nativebeta-apk.sh"
       - ".github/workflows/nativebeta-validation.yml"
       - ".github/workflows/native-android-preview.yml"
       - ".github/workflows/nativebeta-storage-audit.yml"
@@ -72,8 +73,9 @@ jobs:
             echo "::error::Outgoing call controls must not appear in conversation detail."
             exit 1
           fi
-      - name: Verify NativeBeta API and updater use the production Worker host
+      - name: Verify NativeBeta API, updater and signing identity
         run: |
+          set -euo pipefail
           grep -F 'https://hangowler.iamdebrizzy.workers.dev' native-android/app/src/main/java/com/hangowler/nativebeta/HangOwlerApi.kt
           grep -F 'https://hangowler.iamdebrizzy.workers.dev' native-android/app/src/main/java/com/hangowler/nativebeta/OrionUpdateEngine.kt
           grep -F 'https://hangowler.iamdebrizzy.workers.dev/api/nativebeta/app-update' src/nativeApkUpdater.ts
@@ -88,6 +90,21 @@ jobs:
             echo "::error::Production updater points to the preview Worker."
             exit 1
           fi
+          bash -n .eas/scripts/publish-nativebeta-apk.sh
+          python3 - <<'PY'
+          import pathlib, re, sys
+          workflow = pathlib.Path(".github/workflows/native-android-preview.yml").read_text()
+          publisher = pathlib.Path(".eas/scripts/publish-nativebeta-apk.sh").read_text()
+          workflow_match = re.search(r"EXPECTED_CERT_SHA256:\\s*([A-Fa-f0-9:]+)", workflow)
+          publisher_match = re.search(r"^EXPECTED_CERT=([A-Fa-f0-9]+)$", publisher, re.M)
+          if not workflow_match or not publisher_match:
+              sys.exit("NativeBeta signing certificate pin is missing from a release path.")
+          workflow_pin = workflow_match.group(1).replace(":", "").lower()
+          publisher_pin = publisher_match.group(1).lower()
+          if workflow_pin != publisher_pin:
+              sys.exit("NativeBeta release workflow and manual publisher use different signing certificates.")
+          print("NativeBeta release workflow and manual publisher signing certificate pins match.")
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
