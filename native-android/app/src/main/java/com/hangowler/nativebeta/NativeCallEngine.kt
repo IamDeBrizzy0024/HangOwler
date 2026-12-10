@@ -535,7 +535,13 @@ class NativeCallEngine(
         })
     }
     fun reject() { stopRinging(); sendSignal(JSONObject().put("type", "reject").put("callId", callId)); saveHistory("Declined"); finish(NativeCallPhase.ENDED, null) }
-    fun endCall() { sendSignal(JSONObject().put("type", "hangup").put("callId", callId)); saveHistory(if (_state.value.phase == NativeCallPhase.CALLING) "No answer" else "Completed"); finish(NativeCallPhase.ENDED, null) }
+    fun endCall() {
+        sendSignal(JSONObject().put("type", "hangup").put("callId", callId))
+        // A call is completed only after ICE connected; hanging up while calling or
+        // connecting is a missed/unanswered call, not a successful conversation.
+        saveHistory(if (callConnectedAt != null) "Completed" else "No answer")
+        finish(NativeCallPhase.ENDED, null)
+    }
     private fun fail(message: String) { saveHistory("Failed"); finish(NativeCallPhase.FAILED, message) }
     private fun finish(phase: NativeCallPhase, message: String?) {
         stopRinging()
