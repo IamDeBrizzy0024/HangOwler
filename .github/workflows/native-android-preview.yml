@@ -125,7 +125,12 @@ jobs:
           ACTUAL_SHA1=$(printf '%s\n' "$CERT_OUTPUT" | sed -n 's/.*SHA1: //p' | head -1)
           NORMAL_ACTUAL=$(printf '%s' "$ACTUAL" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           NORMAL_EXPECTED=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          test -n "$NORMAL_ACTUAL" && test "$NORMAL_ACTUAL" = "$NORMAL_EXPECTED" || { echo "::error::Downloaded EAS key is NOT the original HangOwler release key. Refusing to build an APK that could not update the existing installation."; exit 1; }
+          # Fingerprints are public certificate identifiers; print them before failing so
+          # a stale pin can be distinguished from an actually different EAS credential.
+          echo "Pinned original release certificate SHA-256: $EXPECTED_CERT_SHA256"
+          echo "EAS-downloaded certificate SHA-256: $ACTUAL"
+          echo "EAS-downloaded certificate SHA-1: $ACTUAL_SHA1"
+          test -n "$NORMAL_ACTUAL" && test "$NORMAL_ACTUAL" = "$NORMAL_EXPECTED" || { echo "::error::EAS credential fingerprint differs from the pinned original. No APK was built or published; verify the currently installed APK signer before changing this pin."; exit 1; }
           EXPECTED_SHA1=$(python3 - <<'PY_SHA1'
           import json
           with open("native-android/app/google-services.json", encoding="utf-8") as f:
