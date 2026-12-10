@@ -1,0 +1,59 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "hangowler",
+  "main": "worker/index.ts",
+  // Build the frontend (dist/) whenever Wrangler deploys or previews, so the result does not depend on the
+  // build command configured in the Cloudflare dashboard.
+  "build": { "command": "npm run build" },
+  "compatibility_date": "2026-12-04",
+  "preview_urls": true,
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["* * * * *"] },
+  // Beta update feed (signed APK + metadata). KV is free; R2 needs enabling in the dashboard first, so it is not bound.
+  "kv_namespaces": [{ "binding": "APP_UPDATES_KV", "id": "eb0ad82fee6041099c56a995a934b2b1" }],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hangowler-db",
+      "database_id": "18586ca8-72fd-4a6d-8deb-2d0dbb37b901"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CHAT_ROOMS",
+        "class_name": "ChatRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ChatRoom"]
+    }
+  ],
+  "previews": {
+    "kv_namespaces": [{ "binding": "APP_UPDATES_KV", "id": "eb0ad82fee6041099c56a995a934b2b1" }],
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "hangowlerpreviewdb",
+        "database_id": "599263cd-4d5e-4e8b-b34a-140da8811a95"
+      }
+    ],
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "CHAT_ROOMS",
+          "class_name": "ChatRoom"
+        }
+      ]
+    }
+  }
+}

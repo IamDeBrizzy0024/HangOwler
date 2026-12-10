@@ -1,0 +1,68 @@
+name: NativeBeta Firebase provider configuration smoke check
+
+on:
+  push:
+    branches:
+      - nativebeta-2.0
+    paths:
+      - ".github/workflows/nativebeta-firebase-provider-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firebase-providers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify Firebase email/password and Google providers without creating accounts
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+
+          const worker = fs.readFileSync("worker/index.ts", "utf8");
+          const apiKey = worker.match(/DEFAULT_FIREBASE_API_KEY = "([^"]+)"/)?.[1];
+          const projectId = worker.match(/DEFAULT_FIREBASE_PROJECT_ID = "([^"]+)"/)?.[1];
+          if (!apiKey || !projectId) throw new Error("Worker Firebase project configuration is missing.");
+
+          const email = `hangowler-ci-${process.env.GITHUB_RUN_ID}@example.com`;
+          const password = `HangOwler-CI-Probe-${process.env.GITHUB_RUN_ID}-NoAccount!`;
+          const base = "https://identitytoolkit.googleapis.com/v1";
+
+          const emailResponse = await fetch(`${base}/accounts:signInWithPassword?key=${apiKey}`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ email, password, returnSecureToken: true }),
+            signal: AbortSignal.timeout(15000),
+          });
+          const emailBody = await emailResponse.json().catch(() => ({}));
+          const emailCode = emailBody.error?.message ?? "";
+          if (emailResponse.ok || emailCode === "OPERATION_NOT_ALLOWED") {
+            throw new Error("Firebase Email/Password provider is not in the expected enabled-and-rejecting state.");
+          }
+          if (!["EMAIL_NOT_FOUND", "INVALID_LOGIN_CREDENTIALS", "INVALID_PASSWORD"].includes(emailCode)) {
+            throw new Error(`Email/Password provider check was inconclusive: HTTP ${emailResponse.status}, ${emailCode || "unknown error"}.`);
+          }
+          console.log("PASS: Firebase Email/Password provider is enabled; the non-existent CI account was rejected without creating an account.");
+
+          const googleResponse = await fetch(`${base}/accounts:createAuthUri?key=${apiKey}`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ identifier: email, continueUri: "https://example.com", providerId: "google.com" }),
+            signal: AbortSignal.timeout(15000),
+          });
+          const googleBody = await googleResponse.json().catch(() => ({}));
+          const googleCode = googleBody.error?.message ?? "";
+          if (!googleResponse.ok || googleBody.providerId !== "google.com") {
+            throw new Error(`Firebase Google provider check failed: HTTP ${googleResponse.status}, ${googleCode || "provider configuration not confirmed"}.`);
+          }
+          console.log("PASS: Firebase Google provider is enabled for the configured project.");
+          console.log(`Firebase project checked: ${projectId}`);
+          NODE

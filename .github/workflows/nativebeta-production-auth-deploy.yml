@@ -1,0 +1,225 @@
+name: NativeBeta production Firebase auth deployment
+on:
+  push:
+    branches: [nativebeta-2.0]
+    paths:
+      - ".github/workflows/nativebeta-production-auth-deploy.yml"
+      - "worker/**"
+      - "migrations/**"
+      - "wrangler.jsonc"
+      - "wrangler.nativebeta-test.jsonc"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hangowler-nativebeta-production-auth
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/nativebeta-2.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: nativebeta-2.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Require Cloudflare production credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not configured. No production change was made."
+            exit 1
+          fi
+      - name: Verify this branch targets the approved production database
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const config = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8").replace(/^\s*\/\/.*$/gm, ""));
+          const db = config.d1_databases?.find(x => x.binding === "DB");
+          if (config.name !== "hangowler" || db?.database_id !== "18586ca8-72fd-4a6d-8deb-2d0dbb37b901" || db?.database_name !== "hangowler-db") {
+            throw new Error("Production Worker/D1 identity mismatch; refusing deployment.");
+          }
+          console.log("NativeBeta config points to the expected HangOwler production D1 database.");
+          NODE
+      - name: Install locked dependencies
+        run: npm ci --no-fund
+      - name: Install optional Capacitor type packages used by the legacy web shell
+        run: npm install --no-save --package-lock=false --ignore-scripts --legacy-peer-deps @capacitor/core@7 @capacitor-firebase/authentication@7.2.0
+      - name: Type-check and run automated tests
+        run: |
+          npm run typecheck
+          npm test
+      - name: Build frontend and validate Worker bundle
+        run: |
+          npm run build
+          npx wrangler deploy --dry-run --config wrangler.jsonc
+      - name: Verify legacy D1 baseline and apply all migrations safely
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+
+          const config = ["--remote", "--config", "wrangler.jsonc"];
+          function command(args, inherit = false) {
+            return execFileSync("npx", ["wrangler", ...args], {
+              encoding: "utf8",
+              stdio: inherit ? "inherit" : ["ignore", "pipe", "pipe"],
+              maxBuffer: 8 * 1024 * 1024,
+            });
+          }
+          function parseD1(output) {
+            const start = output.indexOf("[");
+            if (start < 0) throw new Error("Wrangler did not return a D1 JSON result.");
+            let depth = 0, inString = false, escaped = false, end = -1;
+            for (let i = start; i < output.length; i++) {
+              const ch = output[i];
+              if (inString) {
+                if (escaped) escaped = false;
+                else if (ch === "\\") escaped = true;
+                else if (ch === '"') inString = false;
+                continue;
+              }
+              if (ch === '"') inString = true;
+              else if (ch === "[" || ch === "{") depth++;
+              else if (ch === "]" || ch === "}") {
+                depth--;
+                if (depth === 0) { end = i + 1; break; }
+              }
+            }
+            if (end < 0) throw new Error("Could not parse Wrangler D1 JSON output.");
+            return JSON.parse(output.slice(start, end));
+          }
+          function query(sql) {
+            const output = command(["d1", "execute", "hangowler-db", ...config, "--command", sql]);
+            const payload = parseD1(output);
+            if (!payload[0] || !Array.isArray(payload[0].results)) {
+              throw new Error("D1 query returned no structured result.");
+            }
+            return payload[0].results;
+          }
+          function execute(sql) {
+            command(["d1", "execute", "hangowler-db", ...config, "--command", sql], true);
+          }
+
+          // Ensure Wrangler's migration ledger exists, then inspect it and the exact
+          // original schema. Never run 0001 against tables that already contain data.
+          command(["d1", "migrations", "list", "hangowler-db", ...config], true);
+          const baseline = query(`
+            SELECT
+              (SELECT COUNT(*) FROM d1_migrations) AS applied_count,
+              (SELECT COUNT(*) FROM d1_migrations WHERE name='0001_initial.sql') AS baseline_count,
+              CASE WHEN
+                (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN
+                  ('users','conversations','conversation_members','messages','location_shares','app_settings','push_subscriptions')) = 7
+                AND (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%') = 9
+                AND (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND sql IS NOT NULL) = 4
+                AND (SELECT COUNT(*) FROM pragma_table_info('users')) = 7
+                AND (SELECT COUNT(*) FROM pragma_table_info('conversations')) = 6
+                AND (SELECT COUNT(*) FROM pragma_table_info('conversation_members')) = 4
+                AND (SELECT COUNT(*) FROM pragma_table_info('messages')) = 5
+                AND (SELECT COUNT(*) FROM pragma_table_info('location_shares')) = 9
+                AND (SELECT COUNT(*) FROM pragma_table_info('app_settings')) = 3
+                AND (SELECT COUNT(*) FROM pragma_table_info('push_subscriptions')) = 7
+              THEN 1 ELSE 0 END AS baseline_safe;
+          `)[0];
+          if (!baseline) throw new Error("Production D1 baseline inspection returned no row.");
+
+          const appliedCount = Number(baseline.applied_count);
+          const baselineCount = Number(baseline.baseline_count);
+          if (appliedCount === 0) {
+            if (Number(baseline.baseline_safe) !== 1 || baselineCount !== 0) {
+              throw new Error("Production D1 is not an exact match for the original 0001 schema. No migration or deployment was performed.");
+            }
+            execute("INSERT INTO d1_migrations (name) VALUES ('0001_initial.sql');");
+            console.log("Recorded only the verified original 0001 schema in the migration ledger; existing application rows were not recreated.");
+          } else if (baselineCount !== 1) {
+            throw new Error("Production D1 has a partial or inconsistent migration ledger. No deployment was performed.");
+          } else {
+            console.log("Existing production migration ledger is present; continuing with only its pending migrations.");
+          }
+
+          const before = query(`
+            SELECT
+              (SELECT COUNT(*) FROM users) AS users,
+              (SELECT COUNT(*) FROM conversations) AS conversations,
+              (SELECT COUNT(*) FROM conversation_members) AS conversation_members,
+              (SELECT COUNT(*) FROM messages) AS messages;
+          `)[0];
+
+          command(["d1", "migrations", "apply", "hangowler-db", ...config], true);
+
+          const after = query(`
+            SELECT
+              (SELECT COUNT(*) FROM users) AS users,
+              (SELECT COUNT(*) FROM conversations) AS conversations,
+              (SELECT COUNT(*) FROM conversation_members) AS conversation_members,
+              (SELECT COUNT(*) FROM messages) AS messages;
+          `)[0];
+          for (const key of ["users", "conversations", "conversation_members", "messages"]) {
+            if (Number(before[key]) !== Number(after[key])) {
+              throw new Error(`Production ${key} row count changed during schema migration; Worker deployment blocked.`);
+            }
+          }
+
+          const migrationState = query(`
+            SELECT COUNT(*) AS applied_count,
+                   COUNT(DISTINCT name) AS unique_count,
+                   SUM(CASE WHEN name='0001_initial.sql' THEN 1 ELSE 0 END) AS baseline_count
+            FROM d1_migrations;
+          `)[0];
+          if (Number(migrationState.applied_count) !== 32 ||
+              Number(migrationState.unique_count) !== 32 ||
+              Number(migrationState.baseline_count) !== 1) {
+            throw new Error("Production D1 does not show all 32 migration files as applied; Worker deployment blocked.");
+          }
+
+          const required = query(`
+            SELECT CASE WHEN
+              (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN
+                ('firebase_identities','attachment_uploads','attachments','call_history','call_invitations')) = 5
+              AND (SELECT COUNT(*) FROM pragma_table_info('users') WHERE name IN
+                ('public_username','profile_visibility','status')) = 3
+              AND (SELECT COUNT(*) FROM pragma_table_info('conversations') WHERE name='participant_limit') = 1
+            THEN 1 ELSE 0 END AS schema_ready;
+          `)[0];
+          if (Number(required?.schema_ready) !== 1) {
+            throw new Error("Required NativeBeta auth, profile, attachment, or call-history schema is missing.");
+          }
+
+          const foreignKeyErrors = query("PRAGMA foreign_key_check;");
+          if (foreignKeyErrors.length > 0) {
+            throw new Error("Production D1 foreign-key check failed; Worker deployment blocked.");
+          }
+
+          console.log("Production D1 migration verification passed.");
+          console.log("Applied migrations: 32/32.");
+          console.log("Existing users, conversations, members and messages row counts are unchanged.");
+          console.log("Firebase identity, public username, attachment, call history and invitation schema is present.");
+          console.log("Foreign-key check: clean.");
+          NODE
+      - name: Deploy NativeBeta Worker to production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy --config wrangler.jsonc
+      - name: Verify production Worker health endpoint
+        run: |
+          set -euo pipefail
+          for _ in 1 2 3 4 5; do
+            if curl --fail --silent --show-error https://hangowler.iamdebrizzy.workers.dev/api/health; then
+              echo
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Production health check failed after deployment."
+          exit 1

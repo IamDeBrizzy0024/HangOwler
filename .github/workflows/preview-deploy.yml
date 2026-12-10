@@ -1,0 +1,203 @@
+name: Deploy HangOwler Preview and run integration tests (never production)
+# Pushes to this workflow file intentionally allow a safe Preview refresh. Uses `wrangler preview` only. `wrangler deploy` (production) is never run here, and every job
+# refuses to run on any ref other than the test branch. Test data is written ONLY to the Preview D1
+# database and removed afterwards.
+on:
+  push:
+    branches: [test/firebase-auth-verification]
+    paths:
+      - ".github/workflows/preview-deploy.yml"
+      - ".github/workflows/android-beta-apk.yml"
+      - "scripts/preview-integration.ts"
+      - "scripts/preview-calls-e2e.ts"
+      - "public/**"
+      - "worker/**"
+      - "src/**"
+      - "wrangler.jsonc"
+      - "wrangler.preview-migrations.jsonc"
+      - "migrations/**"
+      - "tests/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hangowler-preview-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '316ef76f207f29f188b160485f538f9f' }}
+  PREVIEW_DB_ID: 599263cd-4d5e-4e8b-b34a-140da8811a95
+  PRODUCTION_DB_ID: 18586ca8-72fd-4a6d-8deb-2d0dbb37b901
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/test/firebase-auth-verification'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Require Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::The CLOUDFLARE_API_TOKEN repository secret is not set."; exit 1
+          fi
+      - name: Safety check - the Preview must use the Preview database, never production
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const strip = (t) => t.replace(/^\s*\/\/.*$/gm, "");
+          const main = JSON.parse(strip(fs.readFileSync("wrangler.jsonc", "utf8")));
+          const mig = JSON.parse(strip(fs.readFileSync("wrangler.preview-migrations.jsonc", "utf8")));
+          const preview = main.previews?.d1_databases?.[0]?.database_id;
+          const seeded = mig.d1_databases?.[0]?.database_id;
+          if (preview !== process.env.PREVIEW_DB_ID || seeded !== process.env.PREVIEW_DB_ID) throw new Error("Preview D1 id mismatch; refusing to continue.");
+          if ([preview, seeded].includes(process.env.PRODUCTION_DB_ID)) throw new Error("Preview points at the production database; refusing to continue.");
+          console.log("Preview database ids verified; production database is not referenced by the Preview.");
+          NODE
+      - name: Install dependencies
+        run: |
+          npm ci --no-fund
+          npm install --no-save --package-lock=false --ignore-scripts --legacy-peer-deps @capacitor/core@7 @capacitor-firebase/authentication@7.2.0
+      - name: Apply pending migrations (including message replies) to the verified Preview database only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler d1 migrations apply hangowlerpreviewdb --remote --config wrangler.preview-migrations.jsonc
+      - run: npm test
+      # Deliberately NO "npm run build" here: wrangler.jsonc "build.command" must produce dist/ by itself,
+      # exactly as Cloudflare Workers Builds would with an empty dashboard build command.
+      - name: Confirm there is no dist/ before deploying
+        run: test ! -d dist && echo "dist/ absent, as intended"
+      - name: Deploy the Preview (wrangler preview)
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          NAME=$(printf '%s' "${GITHUB_REF_NAME}" | tr '[:upper:]/_' '[:lower:]--' | cut -c1-40)
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          npx wrangler --version
+          npx wrangler preview --name "$NAME" --message "GitHub Actions ${GITHUB_SHA::7}" 2>&1 | tee "$RUNNER_TEMP/preview.log"
+          URL=$(grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/preview.log" | head -n 1 || true)
+          if [ -z "$URL" ]; then echo "::error::Could not find the Preview URL in the wrangler output."; exit 1; fi
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Preview URL: $URL"
+          { echo "### Preview deployed"; echo; echo "URL: $URL"; echo "Commit: ${GITHUB_SHA::7}"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Give this Preview a stable JWT secret so logins survive redeploys (masked, never printed)
+        id: secret
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Stable across deploys: a fresh random secret on every push signed every user out of the app.
+          # Derived from the repo's own Cloudflare token (never printed); rotates only if that token changes.
+          SECRET=$(printf 'hangowler-preview-jwt-v1:%s' "$CLOUDFLARE_API_TOKEN" | openssl dgst -sha256 -hmac "hangowler" | awk '{print $NF}')
+          echo "::add-mask::$SECRET"
+          echo "JWT_SECRET=$SECRET" >> "$GITHUB_ENV"
+          printf '%s' "$SECRET" | npx wrangler preview secret put JWT_SECRET --name "${{ steps.deploy.outputs.name }}" >/dev/null
+          echo "Secret stored on the Preview."
+      - name: Configure persistent VAPID keys for Preview push notifications (only if missing)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          RESULT=$(npx wrangler d1 execute PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc --json --command "SELECT CASE WHEN EXISTS (SELECT 1 FROM app_settings WHERE key = 'vapid_public_key' AND value != '') THEN 1 ELSE 0 END AS configured;")
+          CONFIGURED=$(printf '%s' "$RESULT" | jq -r '.[0].results[0].configured // 0')
+          if [ "$CONFIGURED" = "1" ]; then
+            echo "Preview already has a VAPID public key; keeping the existing key to preserve subscriptions."
+          else
+            NAME="${{ steps.deploy.outputs.name }}"
+            node --input-type=module -e 'import { generateKeyPairSync } from "node:crypto"; const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" }); const pub = publicKey.export({ format: "jwk" }); const priv = privateKey.export({ format: "jwk" }); if (!pub.x || !pub.y || !priv.d) throw new Error("Could not export VAPID key material."); console.log(JSON.stringify({ publicKey: Buffer.concat([Buffer.from([4]), Buffer.from(pub.x, "base64url"), Buffer.from(pub.y, "base64url")]).toString("base64url"), privateKey: priv.d }));' > "$RUNNER_TEMP/vapid.json"
+            PUBLIC_KEY=$(node -e 'const k=require(process.argv[1]);process.stdout.write(k.publicKey)' "$RUNNER_TEMP/vapid.json")
+            PRIVATE_KEY=$(node -e 'const k=require(process.argv[1]);process.stdout.write(k.privateKey)' "$RUNNER_TEMP/vapid.json")
+            echo "::add-mask::$PRIVATE_KEY"
+            printf '%s' "$PRIVATE_KEY" | npx wrangler preview secret put VAPID_PRIVATE_KEY --name "$NAME" >/dev/null
+            SQL="INSERT INTO app_settings (key, value, updated_at) VALUES ('vapid_public_key', '$PUBLIC_KEY', strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at;"
+            npx wrangler d1 execute PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc --command "$SQL" >/dev/null
+            rm -f "$RUNNER_TEMP/vapid.json"
+            echo "Created a persistent Preview VAPID key pair; private key is a Worker secret and public key is in Preview D1."
+          fi
+      - name: Configure Firebase Cloud Messaging credentials for Preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_SERVICE_ACCOUNT_JSON:-}" ]; then
+            echo "FCM service-account secret is not set yet; Android push sending will remain disabled."
+          else
+            echo "::add-mask::${FIREBASE_SERVICE_ACCOUNT_JSON}"
+            printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" | npx wrangler preview secret put FCM_SERVICE_ACCOUNT_JSON --name "${{ steps.deploy.outputs.name }}" >/dev/null
+            echo "Firebase Cloud Messaging credentials stored securely on the Preview Worker."
+          fi
+      - name: Health check
+        id: health
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6 7 8; do
+            if BODY=$(curl --silent --show-error --fail --max-time 20 "${{ steps.deploy.outputs.url }}/api/health"); then
+              echo "$BODY"; echo "$BODY" | jq -e '.ok == true' >/dev/null
+              { echo; echo "Health: \`$BODY\`"; } >> "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            echo "Attempt $attempt failed; retrying in 10s..."; sleep 10
+          done
+          echo "::error::Preview health endpoint did not respond."; exit 1
+      - name: Seed throwaway test users into the PREVIEW database
+        id: seed
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          for k in a b c; do
+            echo "USER_${k^^}_ID=$(cat /proc/sys/kernel/random/uuid)" >> "$GITHUB_ENV"
+            echo "USER_${k^^}_NAME=ci_${k}_${GITHUB_RUN_ID}" >> "$GITHUB_ENV"
+          done
+          source "$GITHUB_ENV"
+          NOW=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
+          SQL="INSERT INTO users (id, username, public_username, display_name, password_hash, password_salt, created_at) VALUES ('$USER_A_ID','$USER_A_NAME','$USER_A_NAME','CI Owl A','x','x','$NOW'),('$USER_B_ID','$USER_B_NAME','$USER_B_NAME','CI Owl B','x','x','$NOW'),('$USER_C_ID','$USER_C_NAME','$USER_C_NAME','CI Owl C','x','x','$NOW');"
+          npx wrangler d1 execute PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc --command "$SQL" >/dev/null
+          echo "Seeded 3 throwaway users into the Preview database."
+      - name: Integration tests against the Preview (API, auth, live chat over WebSocket)
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -o pipefail
+          node scripts/preview-integration.ts 2>&1 | tee "$RUNNER_TEMP/integration.log"
+          { echo; echo '```'; tail -n 40 "$RUNNER_TEMP/integration.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Install Chromium for the two-browser call test (test tooling only; package.json is unchanged)
+        if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
+        run: |
+          npm install --no-save --no-fund --no-audit playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Two-browser WebRTC call test against the Preview (fake camera and microphone)
+        if: ${{ !cancelled() && steps.seed.outcome == 'success' }}
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+          E2E_OUT: ${{ runner.temp }}/e2e-artifacts
+        run: |
+          set -o pipefail
+          node scripts/preview-calls-e2e.ts 2>&1 | tee "$RUNNER_TEMP/calls-e2e.log"
+          { echo; echo '### Call test'; echo '```'; tail -n 30 "$RUNNER_TEMP/calls-e2e.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload call screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: call-e2e
+          path: |
+            ${{ runner.temp }}/e2e-artifacts
+            ${{ runner.temp }}/calls-e2e.log
+          if-no-files-found: ignore
+      - name: Remove the throwaway test data from the Preview database
+        if: always() && steps.seed.outcome == 'success'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          IDS="'$USER_A_ID','$USER_B_ID','$USER_C_ID'"
+          npx wrangler d1 execute PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc --command "DELETE FROM conversations WHERE id IN (SELECT conversation_id FROM conversation_members WHERE user_id IN ($IDS)); DELETE FROM users WHERE id IN ($IDS);" >/dev/null
+          echo "Test data removed."

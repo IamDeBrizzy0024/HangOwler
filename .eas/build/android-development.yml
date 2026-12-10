@@ -1,0 +1,25 @@
+# Debug APK for emulators and spare devices. Debug-signed: it cannot be installed over the released app.
+build:
+  name: HangOwler Android debug APK
+  steps:
+    - eas/checkout
+    - eas/install_node_modules
+    - run:
+        name: Install Capacitor tooling
+        command: npm install --save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-firebase/authentication@7.2.0
+    - run:
+        name: Build web app
+        command: npm run build
+    - run:
+        name: Generate Android project
+        command: bash .eas/scripts/prepare-android.sh
+    - run:
+        name: Build debug APK
+        command: |
+          sudo apt-get update
+          sudo apt-get install -y openjdk-21-jdk-headless
+          export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+    - eas/find_and_upload_build_artifacts
