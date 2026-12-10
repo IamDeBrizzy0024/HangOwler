@@ -74,12 +74,11 @@ class CloudAttachmentUploadWorker(
                 preferences.edit().remove(messageRef).apply()
                 return Result.failure(output("The selected file reference is invalid.", 400))
             }
-        // Stable across WorkManager retries and a fresh enqueue after the app is reopened.
-        // Do not key server resumability to WorkRequest UUID: every new request gets a new UUID.
-        val stableKey = MessageDigest.getInstance("SHA-256")
-            .digest((conversationId + "\n" + uriText).toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
-        val uploadIdKey = "upload_id_$stableKey"
+        // Each send gets its own messageRef, which is persisted in WorkManager input.
+        // Reusing a key derived only from conversation + URI made two separate sends of
+        // the same file collide and could attach an old multipart session to a new message.
+        // WorkManager retries retain this messageRef, so resumability survives process death.
+        val uploadIdKey = "upload_id_$messageRef"
         val resumeId = preferences.getString(uploadIdKey, null)
         val api = HangOwlerApi(applicationContext)
         val uploaded = api.uploadCloudAttachment(
