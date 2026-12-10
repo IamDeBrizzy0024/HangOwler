@@ -400,7 +400,7 @@ test("pending call inbox restores only unexpired offers for the authenticated re
     userRule,
     { match: /UPDATE call_invitations SET status=.expired./, run: () => ({ changes: 1 }) },
     {
-      match: /FROM call_invitations WHERE recipient_id=\\? AND status=.pending./,
+      match: /FROM call_invitations WHERE recipient_id=\? AND status=.pending./,
       all: () => [{ callId: offer.callId, conversationId, callerId, callerName: "Owl", offerJson: JSON.stringify(offer) }]
     }
   ]);
