@@ -490,7 +490,13 @@ class NativeCallEngine(
         val type = signal.optString("type")
         if (type == "offer") {
             val incomingCallId = signal.optString("callId")
-            if (_state.value.phase == NativeCallPhase.INCOMING && callId == incomingCallId) return
+            // The same offer can arrive through both the live WebSocket and the
+            // pending-invitation replay. Ignore it throughout acceptance/connection,
+            // not only while the UI still shows the incoming-call screen; otherwise
+            // the replay can be answered with "busy" while the call is being accepted.
+            if (incomingCallId.isNotBlank() && callId == incomingCallId &&
+                packet.optString("conversationId") == conversationId &&
+                packet.optString("senderId") == remoteId) return
             if (_state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) {
                 scope.launch {
                     api.sendCallSignal(
