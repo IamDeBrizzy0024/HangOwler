@@ -153,7 +153,7 @@ object OrionUpdateEngine {
      * in-place NativeBeta update.
      */
     private fun verifyNativeBetaPackageAndSigner(context: Context, apk: File, release: OrionRelease) {
-        if (context.packageName != "com.hangowler.nativebeta") {
+        if (context.packageName != "com.hangowler.beta") {
             throw SecurityException("This updater is only for com.hangowler.nativebeta.")
         }
         val flags = if (Build.VERSION.SDK_INT >= 28) {
