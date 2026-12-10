@@ -214,3 +214,53 @@ The NativeBeta sign-in field is labelled “Email or username”. The current cl
 - Production deployment workflow run `48585574277` passed type-check and tests, frontend/Worker build, D1 migration guard, Worker deployment, and production health check. Production D1 now includes the username-throttling migration (32 migrations verified).
 - Full validation run `48586503799` has passed type-check, Worker/auth tests, frontend build and Worker dry-run; local migration validation and Android compile/artifact checks are still in progress at the time of this update.
 - This is not a full audit sign-off. Real-device authentication, profile/contact/call-history loading, call/FCM behavior, transfer benchmarks, and signed in-place update remain unverified.
+
+
+## Full audit + redesign continuation — 2026-12-10
+
+**Current scope:** `nativebeta-2.0` only. This continuation supersedes older status notes above where they conflict. It does not claim device acceptance or a completed visual redesign.
+
+### Latest verified CI evidence
+
+- Commit `d90e8c470515a5af22c16a4f2e2c53cd17f7de5f`: NativeBeta Android unit tests and debug APK build passed; package/version identity check passed. Artifact `NativeBeta-2.0-debug-343` was uploaded (40,344,172 bytes). This artifact is debug-signed and is **not** an in-place update for the installed release.
+- Release run `48638971477`: the EAS signing credential was downloaded; its certificate matched the pinned NativeBeta certificate and the known signed baseline APK. Release APK package/version and signature checks passed. Artifact `NativeBeta-2.0-release-339` was uploaded (33,690,621 bytes). The workflow's bridge-deploy and Orion-publication steps were skipped on that run. This proves a compatible signed artifact was built, **not** that it was published or installed.
+- Production API health and read-only update endpoint smoke checks passed. A 404 from the update endpoint is treated as “no release published”, not as an app update success.
+- The latest validation workflow also passed type-check, Worker/auth/messaging/attachment tests, frontend build, Wrangler dry-run, read-only production smoke checks, local D1 migrations, and outgoing-call placement checks. Native Android compile/unit tests passed; artifact upload was still running at the last poll.
+- A separate storage configuration audit failed at Cloudflare R2 bucket listing with API authentication error code 10000. The token is present but does not have effective R2 access for that operation. No secret value was read or changed.
+
+### New source improvements in this continuation
+
+- Google sign-in now resolves the foreground Activity at button-tap time instead of retaining a possibly stale Activity across recreation. Closing the Google credential sheet now produces a clear retry message rather than silently doing nothing. Real account-picker and Firebase acceptance still require a physical device.
+- Contacts username and phone-book lookups now use a request-generation guard. If the query changes or a newer lookup starts, a late response cannot overwrite the latest result. Failure paths clear the loading state and show an error. The validation workflow now checks these guards and the Google lifecycle feedback to prevent regressions.
+
+### Full redesign audit — findings and required direction
+
+The native Compose implementation is already the primary UI; this is not a WebView conversion task. The existing palette preserves HangOwler's purple/owl identity and light/dark modes. However, the redesign is **not complete**. The current source still repeats a branded top header plus a second large title card on primary destinations, uses many large rounded cards for unrelated content, and relies heavily on manually assigned text sizes and nested localization wrappers. These patterns consume vertical space and make screens feel like stacked panels rather than a cohesive native product.
+
+| Screen / surface | Current design finding | Required redesign and acceptance |
+|---|---|---|
+| Startup / splash | Native system splash is used; the duplicate Compose splash is disabled. | Verify no flash or gradient seam on device; keep one owl reveal and transition directly into the real loading/auth state. |
+| Sign-in / sign-up | Large card with email/username, password and Google actions. | Establish one clear primary action, distinct sign-in/sign-up mode, visible password recovery, inline field validation, loading/cancel/error feedback and keyboard-safe scrolling. |
+| Username setup | Separate mandatory setup gate. | Show live format/availability feedback, reserved-name explanation, retry and clear success transition; never expose private email as username. |
+| Chats | Shared brand header and large title panel precede the list; controls are pill-shaped. | Replace the two-tier header with a compact native app bar; make search, filters, unread state and new-chat action prominent; refine row density, avatars, preview hierarchy and empty/offline states. |
+| Conversation | Many message actions and feature dialogs are implemented in one large screen function. | Redesign bubble hierarchy, date/unread dividers, composer/attachment tray, voice recording, contextual menus and dialogs; verify every action and avoid overwhelming the More menu. |
+| Contacts | Search, device-contact matching, invite chooser and group creation are presented as stacked cards. | Reorganize into clear HangOwler-user discovery and phone-contact matching sections with consent explanation, actionable matched/unmatched states, private/group choice and a visually distinct create-group flow. Do not upload or expose raw address-book data beyond the explicit matching request. |
+| Groups | Creation and username invitation use a multi-step dialog. | Use a dedicated group setup flow with name, member preview, invite status, 250-member cap, role-aware member management, leave/report and confirmation states. |
+| Calls / history | Calls and history are combined in the Calls destination. | Separate active/incoming call focus from recent history; refine ringing, connecting, reconnecting, failed and ended states; make mute, speaker, camera and end-call controls unmistakable. |
+| Profile | Avatar is currently only an initial; editable display name, bio, visibility and Online/Busy/Idle are present. | Add a real profile-image/avatar flow and clear account details (public username only); strengthen section hierarchy and save/error feedback. Never display email publicly. |
+| Settings | Many controls and preferences share one scrolling panel. | Group into Account, Privacy, Notifications, Appearance, Language, Storage and Updates sections; show real persisted state and Android permission status; use confirmation for destructive actions. |
+| Channels | Discovery and channel detail are separate Compose surfaces. | Distinguish discovery cards from channel feed; make owner/member/visitor states and private invitation state clear. |
+| Update Center | Metadata, progress and install permission are implemented in source. | Show current vs available version, verified download progress, signer/integrity status, install-permission guidance, retry and “up to date” state. Never imply the update is installed before Android's package installer completes. |
+| Accessibility / localization | Compose text uses scalable sp units and the app has a ten-language catalogue. | Complete screenshot/device checks at font scales 1.0–2.0, TalkBack, contrast, 48dp targets, RTL Arabic, long translated labels, landscape and small-screen layouts. |
+
+### Remaining hard blockers / external acceptance
+
+1. **Live Orion update:** A same-certificate signed release artifact exists, but the successful release run skipped publication. The current branch workflow supports deliberate `[nativebeta-release]` publication after all signer/build checks. The current production update endpoint has not been proven to serve the new artifact, and no physical phone has installed it in place.
+2. **R2 attachments:** `wrangler.jsonc` does not bind `CHAT_ATTACHMENTS`; Worker upload/download routes return 503 when it is absent. The Cloudflare token failed the R2 bucket-list permission check (code 10000). Large-file transfer is therefore not accepted; do not describe the 8 GiB code limit as available storage.
+3. **Calls:** TURN credentials and real two-device ICE/audio/video acceptance remain unverified. STUN-only fallback cannot guarantee connectivity through restrictive NATs.
+4. **Push notifications:** FCM token registration is implemented, but service-account configuration, delivery, notification permission and cold/warm tap-through still need real-device verification.
+5. **Profile/contact/call history:** API/source paths exist, but real-account data loading and cross-device call-history behavior have not been accepted on a device.
+6. **Visual acceptance:** This is a source-level redesign audit only. No emulator/physical screenshots or TalkBack session were available, so no screen is marked visually tested.
+7. **Repository visibility:** The repository was observed as public during the prior audit, conflicting with the stated private-repository preference. No visibility change was made.
+
+**Current overall status:** Automated source/build checks are green on the verified run above; the Google and Contacts improvements are now committed and their new CI guards are running. Full functional acceptance and full redesign remain open until device tests, visual review, service configuration and a verified live update installation pass.
