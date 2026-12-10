@@ -90,9 +90,9 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_CALL)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            if (HangOwlerNotifications.soundMode(this) == HangOwlerNotifications.SOUND_OWL) {
+            if (HangOwlerNotifications.callSoundMode(this) == HangOwlerNotifications.SOUND_OWL) {
                 builder.setSound(HangOwlerNotifications.owlRingUri(this))
-            } else if (HangOwlerNotifications.soundMode(this) == HangOwlerNotifications.SOUND_SYSTEM) {
+            } else if (HangOwlerNotifications.callSoundMode(this) == HangOwlerNotifications.SOUND_SYSTEM) {
                 builder.setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE))
             }
             if (HangOwlerNotifications.vibrationEnabled(this)) builder.setVibrate(longArrayOf(0, 800, 500, 800, 500))
