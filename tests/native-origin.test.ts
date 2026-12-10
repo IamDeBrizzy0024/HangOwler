@@ -194,3 +194,24 @@ test("NativeBeta requests Android 13+ notification permission after sign-in", ()
   assert.match(activity, /RequestPermission\(\)/);
   assert.match(activity, /notificationPermissionLauncher\.launch\(Manifest\.permission\.POST_NOTIFICATIONS\)/);
 });
+
+
+test("active native calls survive notification taps without Activity recreation", () => {
+  assert.ok(callEngine.includes("NativeCallRuntime.activeCallId = callId"));
+  assert.ok(callEngine.includes("NativeCallRuntime.markFinished(it)"));
+  assert.ok(activity.includes("if (NativeCallRuntime.activeCallId.isNullOrBlank())"));
+  assert.ok(activity.includes("Finish the active call before opening another notification."));
+});
+
+test("cloud attachment downloads verify the stored SHA-256 before publishing files", () => {
+  const integrity = readFileSync(
+    new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/AttachmentIntegrity.kt", import.meta.url),
+    "utf8",
+  );
+  assert.ok(worker.includes('"x-attachment-sha256":attachment.sha256'));
+  assert.ok(worker.includes('"x-attachment-sha256": attachment.sha256'));
+  assert.ok(api.includes('getHeaderField("x-attachment-sha256")'));
+  assert.equal(api.split("sha256FileMatches(partial, expectedSha256)").length - 1, 2);
+  assert.ok(integrity.includes("MessageDigest.isEqual"));
+  assert.ok(integrity.includes("file.inputStream().buffered"));
+});

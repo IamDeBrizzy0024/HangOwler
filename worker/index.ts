@@ -579,12 +579,12 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (requestedRange) {
         const match = requestedRange.match(/^bytes=(\d*)-(\d*)$/);
         if (!match || (!match[1] && !match[2])) {
-          return new Response(null,{status:416,headers:{"content-range":"bytes */"+attachment.size_bytes,"cache-control":"private, no-store"}});
+          return new Response(null,{status:416,headers:{"content-range":"bytes */"+attachment.size_bytes,"cache-control":"private, no-store","x-attachment-sha256":attachment.sha256}});
         }
         if (!match[1]) {
           const suffixLength = Number(match[2]);
           if (!Number.isSafeInteger(suffixLength) || suffixLength <= 0) {
-            return new Response(null,{status:416,headers:{"content-range":"bytes */"+attachment.size_bytes}});
+            return new Response(null,{status:416,headers:{"content-range":"bytes */"+attachment.size_bytes,"x-attachment-sha256":attachment.sha256}});
           }
           rangeStart = Math.max(0,attachment.size_bytes-suffixLength);
         } else {
@@ -593,7 +593,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         }
         if (!Number.isSafeInteger(rangeStart) || !Number.isSafeInteger(rangeEnd) ||
             rangeStart < 0 || rangeStart >= attachment.size_bytes || rangeEnd < rangeStart) {
-          return new Response(null,{status:416,headers:{"content-range":"bytes */"+attachment.size_bytes,"cache-control":"private, no-store"}});
+          return new Response(null,{status:416,headers:{"content-range":"bytes */"+attachment.size_bytes,"cache-control":"private, no-store","x-attachment-sha256":attachment.sha256}});
         }
         rangeEnd = Math.min(rangeEnd,attachment.size_bytes-1);
         range = {offset:rangeStart,length:rangeEnd-rangeStart+1};
@@ -607,6 +607,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         "content-length": String(range ? range.length : attachment.size_bytes),
         "content-disposition": "attachment; filename=\""+fallback+"\"; filename*=UTF-8''"+encodeURIComponent(filename),
         "accept-ranges": "bytes",
+        "x-attachment-sha256": attachment.sha256,
         "cache-control": "private, no-store",
         "x-content-type-options": "nosniff"
       });

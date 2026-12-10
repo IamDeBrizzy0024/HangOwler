@@ -663,11 +663,17 @@ class HangOwlerApi(
                 if (resumeOffset > 0L) setRequestProperty("Range", "bytes=$resumeOffset-")
             }
             val code = activeConnection.responseCode
+            val expectedSha256 = activeConnection.getHeaderField("x-attachment-sha256")?.trim()?.lowercase().orEmpty()
             if (code == 416 && resumeOffset > 0L) {
                 val unsatisfiedRange = activeConnection.getHeaderField("Content-Range")
                 val totalMatch = Regex("^bytes \\*/(\\d+)$").matchEntire(unsatisfiedRange.orEmpty())
                 val total = totalMatch?.groupValues?.get(1)?.toLongOrNull()
                 if (total != null && total == resumeOffset && partial.isFile) {
+                    if (!isValidSha256(expectedSha256) || !sha256FileMatches(partial, expectedSha256)) {
+                        partial.delete()
+                        partialFile = null
+                        return@withContext ApiResult(502, "The downloaded attachment failed its SHA-256 integrity check.", null)
+                    }
                     // The previous attempt may have received every byte but been interrupted
                     // before publishing the completed file. Finalize that already-complete part.
                     android.system.Os.rename(partial.absolutePath, destination.absolutePath)
@@ -724,6 +730,11 @@ class HangOwlerApi(
             }
             if (expectedTotal >= 0L && partial.length() != expectedTotal) {
                 throw java.io.EOFException("Downloaded attachment is incomplete; it can be resumed.")
+            }
+            if (!isValidSha256(expectedSha256) || !sha256FileMatches(partial, expectedSha256)) {
+                partial.delete()
+                partialFile = null
+                return@withContext ApiResult(502, "The downloaded attachment failed its SHA-256 integrity check.", null)
             }
             // Same-directory POSIX rename atomically publishes the completed private file.
             try {

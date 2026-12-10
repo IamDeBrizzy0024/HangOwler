@@ -142,8 +142,17 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        // Recreate Compose state so a notification tap routes into its conversation.
-        recreate()
+        // Recreating the Activity disposes the in-memory WebRTC engine. Preserve an active
+        // call; notification navigation can be retried after the call ends.
+        if (NativeCallRuntime.activeCallId.isNullOrBlank()) {
+            recreate()
+        } else {
+            android.widget.Toast.makeText(
+                this,
+                "Finish the active call before opening another notification.",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 }
 

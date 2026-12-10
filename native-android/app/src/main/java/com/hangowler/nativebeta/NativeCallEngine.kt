@@ -400,6 +400,7 @@ class NativeCallEngine(
     fun startCall(conversation: String, peer: String, name: String, video: Boolean) {
         if (_state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) return
         conversationId = conversation; remoteId = peer; currentVideo = video; callId = java.util.UUID.randomUUID().toString()
+        NativeCallRuntime.activeCallId = callId
         callStartedAt = System.currentTimeMillis(); callConnectedAt = null; callDirection = "outgoing"
         _state.value = NativeCallState(NativeCallPhase.CALLING, conversation, peer, name, video)
         scope.launch {

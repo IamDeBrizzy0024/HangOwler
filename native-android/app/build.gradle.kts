@@ -72,5 +72,6 @@ dependencies {
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     // Native Firebase Cloud Messaging token delivery for Android push notifications.
     implementation("com.google.firebase:firebase-messaging:24.1.1")
+    testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
