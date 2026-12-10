@@ -132,3 +132,13 @@ Compared the active branches without changing or merging any branch:
 ## Localization defect found and corrected — current source
 
 A second static pass found that 23 base native UI strings in `val t = mapOf(...)` had only six translations, so the four newer language indices (Simplified Chinese, Traditional Chinese/Taiwan, Korean and Japanese) fell back to English for those entries. All affected base strings now have ten entries. The language test was repaired and strengthened to assert that every list in both native translation catalogues has exactly ten values. The new test is awaiting the current CI run.
+
+
+## External service gates found in current deployment config
+
+These are not Kotlin defects and cannot be truthfully marked fixed by source edits alone:
+
+- **Large cloud attachments are not active in the current Wrangler binding.** `wrangler.jsonc` binds `APP_UPDATES_KV` but does not bind the dedicated `CHAT_ATTACHMENTS` R2 bucket. The native upload client falls back to the legacy 1 MB path when cloud storage is not configured. The native client also enforces an 8 GiB per-file ceiling and the Worker enforces an 8 GiB account storage cap; this is not unlimited storage. A real R2 bucket must be created/bound and quota/operation budget tested before large-file sending can be accepted.
+- **TURN relay is optional at runtime.** The Worker requires `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` to mint Cloudflare Realtime TURN credentials. If unavailable, the Android call engine falls back to STUN-only ICE, which cannot guarantee calls through restrictive NATs. Real-device calls need the TURN secrets configured and verified.
+- **FCM delivery requires a Worker service-account secret.** `FCM_SERVICE_ACCOUNT_JSON` is optional in the Worker type and must be configured for server-side Firebase Cloud Messaging delivery. The checked-in Firebase Android config and messaging service do not prove that production push delivery is working.
+- **In-place release remains gated by the original signing certificate.** Debug validation artifacts are not suitable updates over an app signed with the original production key. No replacement signing identity may be used as a workaround.
