@@ -135,7 +135,10 @@ jobs:
           )
           NORMAL_SHA1=$(printf '%s' "$ACTUAL_SHA1" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           NORMAL_EXPECTED_SHA1=$(printf '%s' "$EXPECTED_SHA1" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          test -n "$NORMAL_SHA1" && test "$NORMAL_SHA1" = "$NORMAL_EXPECTED_SHA1" || { echo "::error::EAS signing certificate SHA-1 does not match the Firebase Android OAuth client. Add the correct SHA-1 in Firebase and download the updated google-services.json."; exit 1; }
+          echo "EAS signing certificate SHA-256: $ACTUAL"
+          echo "EAS signing certificate SHA-1: $ACTUAL_SHA1"
+          echo "Firebase Android OAuth certificate SHA-1: $EXPECTED_SHA1"
+          test -n "$NORMAL_SHA1" && test "$NORMAL_SHA1" = "$NORMAL_EXPECTED_SHA1" || { echo "::error::EAS signing certificate SHA-1 does not match the Firebase Android OAuth client. Add the EAS SHA-1 shown above in Firebase and download the updated google-services.json."; exit 1; }
           keytool -certreq -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null
           echo "Verified existing EAS signing identity and Firebase Android OAuth certificate for com.hangowler.beta."
 
