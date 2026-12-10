@@ -1562,6 +1562,11 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
     }
 
     LaunchedEffect(Unit) { refresh() }
+    // Refresh account state whenever a secondary destination is opened. This keeps Profile,
+    // Contacts and Settings from rendering stale/null account data after a long background stay.
+    LaunchedEffect(destination) {
+        if (destination != Destination.Chats) refresh()
+    }
     LaunchedEffect(loading) { if (!loading) initialStartup = false }
     LaunchedEffect(initialStartup) {
         if (!initialStartup) {
@@ -3393,10 +3398,24 @@ private fun ConversationRow(
 
 @Composable
 private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Boolean, api: HangOwlerApi) {
+    // Profile is a first-class entry point, so handle the same authentication and username
+    // gates as Chats and Calls instead of showing a generic "H" error state.
+    if (account?.isUnauthorized == true) {
+        NativeAuthPanel(api, refresh)
+        return
+    }
+    if (account?.usernameRequired == true) {
+        UsernameSetupPanel(api, refresh)
+        return
+    }
+    if (account != null && !account.isSuccess) {
+        ErrorPanel(appText(appText("Profile unavailable", activeAppLanguage), activeAppLanguage), localizedApiError(account, activeAppLanguage), refresh)
+        return
+    }
     val user = account?.json?.optJSONObject("user")
     if (user == null) {
         if (account == null && loading) LoadingPanel(appText(appText("Loading your profile", activeAppLanguage), activeAppLanguage), appText(appText("Fetching your account details…", activeAppLanguage), activeAppLanguage))
-        else ErrorPanel(appText(appText("Profile unavailable", activeAppLanguage), activeAppLanguage), localizedApiError(account, activeAppLanguage) ?: appText(appText("Sign in to view your profile.", activeAppLanguage), activeAppLanguage), refresh)
+        else ErrorPanel(appText(appText("Profile unavailable", activeAppLanguage), activeAppLanguage), appText(appText("Your profile details could not be loaded. Refresh and try again.", activeAppLanguage), activeAppLanguage), refresh)
         return
     }
     var displayName by remember(user.toString()) { mutableStateOf(user.optString("displayName").ifBlank { user.optString("username").ifBlank { appText(appText("HangOwler member", activeAppLanguage), activeAppLanguage) } }) }
