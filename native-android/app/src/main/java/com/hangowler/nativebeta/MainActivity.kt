@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(247, 245, 252)
         window.navigationBarColor = android.graphics.Color.rgb(255, 255, 255)
+        OrionUpdateScheduler.schedule(this)
         setContent { HangOwlerNativeApp() }
     }
 
@@ -1301,6 +1302,15 @@ private fun HangOwlerNativeApp() {
     var initialStartup by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val orionPrefs = remember(appContext) {
+        appContext.getSharedPreferences("hangowler_notification_preferences", android.content.Context.MODE_PRIVATE)
+    }
+    var orionRelease by remember { mutableStateOf<OrionRelease?>(null) }
+    var showOrionPrompt by remember { mutableStateOf(false) }
+    var orionDownloadBusy by remember { mutableStateOf(false) }
+    var orionDownloadProgress by remember { mutableStateOf(0) }
+    var orionUpdateError by remember { mutableStateOf<String?>(null) }
+    val orionWifiOnly = remember(orionPrefs) { orionPrefs.getBoolean("update_wifi_only", true) }
     val callEngine = remember(appContext) { NativeCallEngine(appContext, api, scope) }
     val callState by callEngine.state.collectAsState()
     val hasActiveCall = callState.phase in listOf(
@@ -1354,6 +1364,24 @@ private fun HangOwlerNativeApp() {
 
     LaunchedEffect(Unit) { refresh() }
     LaunchedEffect(loading) { if (!loading) initialStartup = false }
+    LaunchedEffect(initialStartup) {
+        if (!initialStartup) {
+            runCatching {
+                when (val result = OrionUpdateEngine.check(appContext)) {
+                    is OrionCheck.Available -> {
+                        orionRelease = result.release
+                        showOrionPrompt = !orionPrefs.getBoolean("update_remind_later", false)
+                    }
+                    OrionCheck.Current, OrionCheck.NotPublished -> {
+                        orionRelease = null
+                        showOrionPrompt = false
+                    }
+                }
+            }.onFailure {
+                android.util.Log.w("HangOwlerOrion", "Foreground update check failed.", it)
+            }
+        }
+    }
 
     SideEffect {
         activeAppLanguage = appLanguage
@@ -1501,6 +1529,60 @@ private fun HangOwlerNativeApp() {
                         onAppearanceChange = { next ->
                             appearanceMode = next
                             preferences.edit().putString("appearance_mode", next.key).apply()
+                        }
+                    )
+                }
+                if (showOrionPrompt && orionRelease != null) {
+                    val release = orionRelease!!
+                    AlertDialog(
+                        onDismissRequest = { if (!orionDownloadBusy) showOrionPrompt = false },
+                        title = { Text("HangOwler update available") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Version ${release.versionName} is ready.")
+                                if (release.releaseNotes.isNotBlank()) Text(release.releaseNotes)
+                                if (orionDownloadBusy) {
+                                    LinearProgressIndicator(
+                                        progress = { orionDownloadProgress / 100f },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Text(if (orionDownloadProgress == 0) "Preparing secure download…" else "Downloading: ${orionDownloadProgress}%")
+                                }
+                                orionUpdateError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            }
+                        },
+                        confirmButton = {
+                            Button(
+                                enabled = !orionDownloadBusy,
+                                onClick = {
+                                    if (!OrionUpdateEngine.canInstallPackages(appContext)) {
+                                        OrionUpdateEngine.requestInstallPermission(appContext)
+                                        orionUpdateError = "Allow HangOwler to install updates, return here, then tap Update now again."
+                                    } else {
+                                        scope.launch {
+                                            orionDownloadBusy = true
+                                            orionDownloadProgress = 0
+                                            orionUpdateError = null
+                                            try {
+                                                OrionUpdateEngine.downloadAndInstall(appContext, release, orionWifiOnly) { value ->
+                                                    scope.launch { orionDownloadProgress = value }
+                                                }
+                                                showOrionPrompt = false
+                                            } catch (failure: Exception) {
+                                                orionUpdateError = failure.message ?: "Could not download the update."
+                                            } finally {
+                                                orionDownloadBusy = false
+                                            }
+                                        }
+                                    }
+                                }
+                            ) { Text("Update now") }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                enabled = !orionDownloadBusy,
+                                onClick = { showOrionPrompt = false }
+                            ) { Text("Later") }
                         }
                     )
                 }
