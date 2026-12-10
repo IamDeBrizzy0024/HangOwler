@@ -223,6 +223,55 @@ function stubFirebase(user: Record<string, unknown> | null, status = 200) {
 const firebaseCall = (env: never, idToken: string) => call(env, "/api/auth/firebase", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken }) });
 const verified = { localId: "fb-uid-1", email: "New.Owl@Example.com", emailVerified: true, displayName: "New Owl", providerUserInfo: [{ providerId: "password" }] };
 
+test("Firebase-linked accounts can sign in with public username without exposing private email", async () => {
+  const original = globalThis.fetch;
+  const firebaseCalls: Array<{ url: string; body: Record<string, unknown> }> = [];
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    const url = String(input);
+    const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+    firebaseCalls.push({ url, body });
+    if (url.includes("accounts:signInWithPassword")) {
+      assert.equal(body.email, "private.owl@example.com");
+      return new Response(JSON.stringify({ localId: "fb-uid-1", idToken: "firebase-id-token", refreshToken: "rotated-refresh-token" }), { status: 200 });
+    }
+    if (url.includes("accounts:lookup")) {
+      return new Response(JSON.stringify({ users: [{ localId: "fb-uid-1", emailVerified: true }] }), { status: 200 });
+    }
+    throw new Error("Unexpected Firebase endpoint");
+  }) as typeof fetch;
+  try {
+    const identity = { ...owl, public_username: "owl_one", firebase_uid: "fb-uid-1", email: "private.owl@example.com", provider: "password" };
+    const db = fakeDb([
+      { match: /SELECT blocked_until FROM auth_login_attempts/, first: () => ({ blocked_until: 0 }) },
+      { match: /FROM users u JOIN firebase_identities f ON f.user_id = u.id/, first: () => identity }
+    ]);
+    const response = await call(makeEnv(db).env, "/api/auth/username-login", {
+      method: "POST", headers: { "content-type": "application/json", "CF-Connecting-IP": "192.0.2.10" },
+      body: JSON.stringify({ username: "@OWL_ONE", password: "correct-password" })
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json() as { user: { username: string }; idToken: string; refreshToken: string };
+    assert.equal(data.user.username, owl.username);
+    assert.equal(data.idToken, "firebase-id-token");
+    assert.equal(data.refreshToken, "rotated-refresh-token");
+    assert.equal(firebaseCalls.length, 2);
+    assert.match(response.headers.get("set-cookie") ?? "", /HttpOnly/);
+    assert.equal(JSON.stringify(data).includes("private.owl@example.com"), false);
+  } finally { globalThis.fetch = original; }
+});
+
+test("username login rejects invalid identifiers before contacting Firebase", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => { throw new Error("Firebase must not be called"); }) as typeof fetch;
+  try {
+    const response = await call(makeEnv(fakeDb()).env, "/api/auth/username-login", {
+      method: "POST", body: JSON.stringify({ username: "x", password: "password" })
+    });
+    assert.equal(response.status, 401);
+    assert.equal((await response.json() as { error: string }).error, "Incorrect username or password.");
+  } finally { globalThis.fetch = original; }
+});
+
 test("firebase sign-in requires a token", async () => {
   const { env } = makeEnv(fakeDb());
   assert.equal((await call(env, "/api/auth/firebase", { method: "POST", body: "{}" })).status, 401);
