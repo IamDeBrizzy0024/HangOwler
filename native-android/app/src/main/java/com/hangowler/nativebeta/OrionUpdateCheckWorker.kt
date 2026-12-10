@@ -47,6 +47,7 @@ class OrionUpdateCheckWorker(context: Context, parameters: WorkerParameters) :
         }
         val launch = applicationContext.packageManager.getLaunchIntentForPackage(applicationContext.packageName) ?: return
         launch.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        launch.putExtra(EXTRA_OPEN_UPDATE_CENTER, true)
         val pending = PendingIntent.getActivity(
             applicationContext, NOTIFICATION_ID, launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -66,6 +67,7 @@ class OrionUpdateCheckWorker(context: Context, parameters: WorkerParameters) :
     }
 
     companion object {
+        const val EXTRA_OPEN_UPDATE_CENTER = "com.hangowler.nativebeta.OPEN_UPDATE_CENTER"
         private const val CHANNEL_ID = "hangowler_orion_updates"
         private const val NOTIFICATION_ID = 24020
     }
