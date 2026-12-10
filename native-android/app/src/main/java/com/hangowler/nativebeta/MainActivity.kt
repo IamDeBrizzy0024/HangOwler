@@ -104,6 +104,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
+// Android already renders the adaptive-icon system splash. A second Compose splash caused
+// a visible owl-to-app flash, so keep startup in the native splash and render the real loading UI.
+private const val SHOW_COMPOSE_STARTUP_SPLASH = false
+
 private val OwlGreen = Color(0xFF299B70)
 private data class OwlPalette(
     val primary: Color, val deepPurple: Color, val canvas: Color, val ink: Color,
@@ -1498,7 +1502,7 @@ private fun HangOwlerNativeApp() {
             LocalAppLanguage provides appLanguage,
             LocalLayoutDirection provides if (appLanguage == AppLanguage.Arabic) LayoutDirection.Rtl else LayoutDirection.Ltr
         ) {
-        if (initialStartup && loading) {
+        if (SHOW_COMPOSE_STARTUP_SPLASH && initialStartup && loading) {
             HangOwlerStartupSplash()
         } else {
         Scaffold(
