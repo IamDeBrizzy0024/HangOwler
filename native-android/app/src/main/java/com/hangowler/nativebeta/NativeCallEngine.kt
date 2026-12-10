@@ -254,12 +254,35 @@ class NativeCallEngine(
         audioManager.isSpeakerphoneOn = video
     }
 
-    private fun buildPeer() {
+    private suspend fun buildPeer() {
         initializeFactory()
-        val config = PeerConnection.RTCConfiguration(listOf(
-            PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
-            PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer()
-        )).apply { sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN }
+        val iceServers = mutableListOf(
+            PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer(),
+            PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer()
+        )
+        val relay = api.turnIceServers()
+        val remoteServers = relay.json?.optJSONArray("iceServers")
+        if (relay.isSuccess && remoteServers != null) {
+            for (index in 0 until remoteServers.length()) {
+                val server = remoteServers.optJSONObject(index) ?: continue
+                val rawUrls = server.opt("urls")
+                val urls = when (rawUrls) {
+                    is String -> listOf(rawUrls)
+                    is org.json.JSONArray -> (0 until rawUrls.length()).mapNotNull { rawUrls.optString(it).takeIf { value -> value.isNotBlank() } }
+                    else -> emptyList()
+                }
+                if (urls.isEmpty()) continue
+                val builder = PeerConnection.IceServer.builder(urls)
+                val username = server.optString("username")
+                val credential = server.optString("credential")
+                if (username.isNotBlank()) builder.setUsername(username)
+                if (credential.isNotBlank()) builder.setPassword(credential)
+                iceServers.add(builder.createIceServer())
+            }
+        } else {
+            android.util.Log.w("HangOwlerCalls", "TURN unavailable; using STUN-only connectivity: ${relay.errorMessage}")
+        }
+        val config = PeerConnection.RTCConfiguration(iceServers).apply { sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN }
         pc = factory!!.createPeerConnection(config, object : PeerConnection.Observer {
             override fun onSignalingChange(state: PeerConnection.SignalingState) {}
             override fun onIceConnectionChange(state: PeerConnection.IceConnectionState) {
