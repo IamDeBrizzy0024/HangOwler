@@ -401,9 +401,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     try { metadata = JSON.parse(updateText.replace(/^\uFEFF/, "").trim()); }
     catch { return error("Published beta update metadata is invalid.", 503); }
     if (!metadata || typeof metadata !== "object" || !Number.isInteger((metadata as any).versionCode) ||
-        typeof (metadata as any).versionName !== "string" || !/^[0-9a-f]{64}$/.test((metadata as any).sha256 ?? "") ||
-        !Number.isSafeInteger((metadata as any).sizeBytes) || (metadata as any).sizeBytes <= 0 ||
-        (metadata as any).sizeBytes > 1024 * 1024 * 1024) {
+        typeof (metadata as any).versionName !== "string" || !/^[0-9a-f]{64}$/.test((metadata as any).sha256 ?? "")) {
       return error("Published beta update metadata is incomplete.", 503);
     }
     return json(metadata, 200, { "cache-control": "no-store" });
@@ -424,7 +422,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     try { metadata = JSON.parse(updateText.replace(/^\uFEFF/, "").trim()); }
     catch { return error("Published nativebeta update metadata is invalid.", 503); }
     if (!metadata || typeof metadata !== "object" || !Number.isInteger((metadata as any).versionCode) ||
-        typeof (metadata as any).versionName !== "string" || !/^[0-9a-f]{64}$/.test((metadata as any).sha256 ?? "")) {
+        typeof (metadata as any).versionName !== "string" || !/^[0-9a-f]{64}$/.test((metadata as any).sha256 ?? "") ||
+        !Number.isSafeInteger((metadata as any).sizeBytes) || (metadata as any).sizeBytes <= 0 ||
+        (metadata as any).sizeBytes > 1024 * 1024 * 1024) {
       return error("Published nativebeta update metadata is incomplete.", 503);
     }
     if ((metadata as any).apkStorage === "kv-chunks" && !isNativeApkChunkManifest(metadata)) {
