@@ -50,35 +50,61 @@ jobs:
         working-directory: native-android
         run: |
           set -euo pipefail
-          grep -F 'applicationId = "com.hangowler.nativebeta"' app/build.gradle.kts
+          grep -F 'applicationId = "com.hangowler.beta"' app/build.gradle.kts
           grep -F 'package com.hangowler.nativebeta' app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
 
-      - name: Configure dedicated NativeBeta 2.0 release signing key
+      - name: Download and verify the existing EAS Android signing key
         if: env.BUILD_TYPE == 'release'
         env:
-          KEYSTORE_BASE64: ${{ secrets.NATIVEBETA_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.NATIVEBETA_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.NATIVEBETA_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.NATIVEBETA_KEY_PASSWORD }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           EXPECTED_CERT_SHA256: E8:92:F1:28:8A:97:15:55:BD:87:12:E9:05:23:32:12:7B:E3:04:62:86:81:AF:9D:B9:86:74:3D:BC:2D:08:96
         run: |
           set -euo pipefail
-          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD EXPECTED_CERT_SHA256; do
-            if [ -z "${!name:-}" ]; then
-              echo "::error::Missing required dedicated NativeBeta signing secret: $name. Configure NATIVEBETA_KEYSTORE_BASE64, NATIVEBETA_KEYSTORE_PASSWORD, NATIVEBETA_KEY_ALIAS and NATIVEBETA_KEY_PASSWORD in GitHub Actions secrets."
-              exit 1
-            fi
-          done
-          mkdir -p "$RUNNER_TEMP/nativebeta-signing"
-          ANDROID_KEYSTORE_BASE64="$KEYSTORE_BASE64" python3 scripts/decode-keystore.py "$RUNNER_TEMP/nativebeta-signing/nativebeta.jks"
-          test -s "$RUNNER_TEMP/nativebeta-signing/nativebeta.jks"
-          echo "Configured keystore certificate fingerprint (SHA-256):"
-          ANDROID_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" keytool -list -v -keystore "$RUNNER_TEMP/nativebeta-signing/nativebeta.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$KEY_ALIAS" | grep -E "SHA256:"
-          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/nativebeta-signing/nativebeta.jks" >> "$GITHUB_ENV"
-          echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-          echo "EXPECTED_CERT_SHA256=$EXPECTED_CERT_SHA256" >> "$GITHUB_ENV"
+          if [ -z "${EXPO_TOKEN:-}" ]; then
+            echo "::error::EXPO_TOKEN is required to retrieve the existing HangOwler EAS signing key."
+            exit 1
+          fi
+          umask 077
+          WORK="$RUNNER_TEMP/nativebeta-eas-credentials"
+          mkdir -m 700 -p "$WORK"
+          cp app.json eas.json package.json "$WORK/"
+          python3 -m pip install --quiet pexpect
+          (
+            cd "$WORK"
+            git init -q .
+            python3 "$GITHUB_WORKSPACE/scripts/eas_import_keystore.py" download
+          )
+          test -s "$WORK/credentials.json" || { echo "::error::EAS did not provide credentials.json."; exit 1; }
+          python3 - "$WORK" "$RUNNER_TEMP/nativebeta-signing" "$GITHUB_ENV" <<'PY'
+          import json, os, shutil, sys
+          from pathlib import Path
+          work, target, env_file = map(Path, sys.argv[1:])
+          data = json.loads((work / "credentials.json").read_text(encoding="utf-8"))
+          ks = data["android"]["keystore"]
+          source = Path(ks["keystorePath"])
+          if not source.is_absolute():
+              source = (work / source).resolve()
+          if not source.is_file() or source.stat().st_size == 0:
+              raise SystemExit("Downloaded EAS keystore file is missing.")
+          target.mkdir(mode=0o700, parents=True, exist_ok=True)
+          destination = target / "hangowler-eas-release.jks"
+          shutil.copyfile(source, destination)
+          os.chmod(destination, 0o600)
+          values = {"ANDROID_KEYSTORE_FILE": str(destination), "ANDROID_KEYSTORE_PASSWORD": ks["keystorePassword"], "ANDROID_KEY_ALIAS": ks["keyAlias"], "ANDROID_KEY_PASSWORD": ks["keyPassword"]}
+          with env_file.open("a", encoding="utf-8") as f:
+              for key, value in values.items():
+                  if not isinstance(value, str) or not value:
+                      raise SystemExit("EAS keystore metadata is incomplete.")
+                  print(f"::add-mask::{value}")
+                  f.write(f"{key}={value}\n")
+          PY
+          source "$GITHUB_ENV"
+          ACTUAL=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" | sed -n 's/.*SHA256: //p' | head -1)
+          NORMAL_ACTUAL=$(printf '%s' "$ACTUAL" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          NORMAL_EXPECTED=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          test -n "$NORMAL_ACTUAL" && test "$NORMAL_ACTUAL" = "$NORMAL_EXPECTED" || { echo "::error::Downloaded EAS key does not match the verified EAS release certificate."; exit 1; }
+          keytool -certreq -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "Verified existing EAS signing identity for com.hangowler.beta."
 
       - name: Set NativeBeta version
         run: |
@@ -109,7 +135,7 @@ jobs:
           fi
           test -s "$APK"
           BADGING=$(aapt dump badging "$APK")
-          printf '%s\n' "$BADGING" | grep -F "package: name='com.hangowler.nativebeta' versionCode='"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.hangowler.beta' versionCode='"
           printf '%s\n' "$BADGING" | grep -F "versionName='2.0.$GITHUB_RUN_NUMBER'"
 
       - name: Verify NEW NativeBeta release signature
