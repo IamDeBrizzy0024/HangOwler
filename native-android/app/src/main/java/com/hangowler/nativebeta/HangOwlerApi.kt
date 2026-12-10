@@ -93,6 +93,57 @@ class HangOwlerApi(
     suspend fun signInWithFirebaseIdToken(idToken: String): ApiResult =
         request("/api/auth/firebase", "POST", JSONObject().put("idToken", idToken))
 
+    /** Store Firebase's rotating refresh token encrypted with the Android Keystore key. */
+    fun rememberFirebaseRefreshToken(refreshToken: String) {
+        if (refreshToken.isNotBlank()) SessionVault.writeRefreshToken(appContext, refreshToken)
+    }
+
+    /**
+     * Restore an expired Worker session using Firebase's refresh-token endpoint.
+     * The refresh token is rotated by Firebase and the replacement is persisted before
+     * exchanging the fresh ID token for a new HttpOnly Worker session cookie.
+     */
+    private suspend fun restoreFirebaseSession(): Boolean {
+        val savedRefreshToken = SessionVault.readRefreshToken(appContext) ?: return false
+        val refreshed = withContext(Dispatchers.IO) {
+            var connection: HttpURLConnection? = null
+            try {
+                val endpoint = URL("https://securetoken.googleapis.com/v1/token?key=$firebaseApiKey")
+                val form = "grant_type=refresh_token&refresh_token=" + URLEncoder.encode(savedRefreshToken, "UTF-8")
+                connection = (endpoint.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15_000
+                    readTimeout = 15_000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                    doOutput = true
+                    outputStream.use { it.write(form.toByteArray(Charsets.UTF_8)) }
+                }
+                val code = connection.responseCode
+                val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                    ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                val parsed = runCatching { JSONObject(response) }.getOrNull()
+                if (code !in 200..299) {
+                    if (parsed?.optJSONObject("error")?.optString("message") in setOf("TOKEN_EXPIRED", "INVALID_REFRESH_TOKEN", "USER_DISABLED")) {
+                        SessionVault.clearRefreshToken(appContext)
+                    }
+                    null
+                } else {
+                    val idToken = parsed?.optString("id_token").orEmpty()
+                    val rotatedRefreshToken = parsed?.optString("refresh_token").orEmpty()
+                    if (idToken.isBlank()) null else {
+                        if (rotatedRefreshToken.isNotBlank()) SessionVault.writeRefreshToken(appContext, rotatedRefreshToken)
+                        idToken
+                    }
+                }
+            } catch (_: Exception) {
+                null
+            } finally {
+                connection?.disconnect()
+            }
+        } ?: return false
+        return signInWithFirebaseIdToken(refreshed).isSuccess
+    }
 
     private val firebaseApiKey = "AIzaSyBH6S_cogunijeRN0GAGWxIEAsPa3X7_eE"
 
@@ -160,7 +211,12 @@ class HangOwlerApi(
     suspend fun unregisterFcmToken(token: String? = null): ApiResult =
         request("/api/push/fcm/unregister", "POST", JSONObject().apply { if (!token.isNullOrBlank()) put("token", token) })
 
-    suspend fun currentUser(): ApiResult = request("/api/auth/me")
+    suspend fun currentUser(): ApiResult {
+        val firstAttempt = request("/api/auth/me")
+        if (!firstAttempt.isUnauthorized) return firstAttempt
+        if (!restoreFirebaseSession()) return firstAttempt
+        return request("/api/auth/me")
+    }
     suspend fun setUsername(username: String): ApiResult =
         request("/api/profile/username", "PATCH", JSONObject().put("username", username))
 
@@ -787,6 +843,7 @@ class HangOwlerApi(
         if (result.isSuccess || result.isUnauthorized) {
             sessionCookie = null
             SessionVault.clear(appContext)
+            SessionVault.clearRefreshToken(appContext)
         }
         return result
     }
@@ -861,6 +918,7 @@ data class ApiResult(val status: Int, val raw: String, val json: JSONObject?) {
 private object SessionVault {
     private const val PREFS = "hangowler_secure_session"
     private const val VALUE = "cookie"
+    private const val REFRESH_VALUE = "firebase_refresh_token"
     private const val KEY_ALIAS = "hangowler_session_aes_v1"
 
     private fun key(): SecretKey {
@@ -901,6 +959,34 @@ private object SessionVault {
     }.getOrElse {
         clear(context)
         null
+    }
+
+    fun writeRefreshToken(context: Context, value: String) {
+        runCatching {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key())
+            val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+            val packed = cipher.iv + encrypted
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(REFRESH_VALUE, Base64.encodeToString(packed, Base64.NO_WRAP)).apply()
+        }
+    }
+
+    fun readRefreshToken(context: Context): String? = runCatching {
+        val encoded = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(REFRESH_VALUE, null)
+            ?: return null
+        val packed = Base64.decode(encoded, Base64.NO_WRAP)
+        require(packed.size > 12)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, packed.copyOfRange(0, 12)))
+        String(cipher.doFinal(packed.copyOfRange(12, packed.size)), Charsets.UTF_8)
+    }.getOrElse {
+        clearRefreshToken(context)
+        null
+    }
+
+    fun clearRefreshToken(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(REFRESH_VALUE).apply()
     }
 
     fun clear(context: Context) {
