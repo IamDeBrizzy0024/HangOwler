@@ -67,6 +67,7 @@ jobs:
 
       # NativeBeta follows the EAS preview build profile so the downloaded
       # signing identity matches the currently distributed NativeBeta APK.
+      # This release path fails closed if the EAS certificate cannot be verified.
       - name: Download and verify the ORIGINAL HangOwler Android signing key
         if: env.BUILD_TYPE == 'release'
         env:
