@@ -56,6 +56,12 @@ test("NativeBeta launcher uses the supplied owl artwork on adaptive and legacy A
   }
 });
 
+test("legacy Capacitor APK updater uses the production Worker, not the isolated test Worker", () => {
+  const updater = readFileSync(new URL("../src/nativeApkUpdater.ts", import.meta.url), "utf8");
+  assert.match(updater, /https:\\/\\/hangowler\\.iamdebrizzy\\.workers\\.dev\\/api\\/app-update/);
+  assert.doesNotMatch(updater, /test-firebase-auth-verification-hangowler/);
+});
+
 test("NativeBeta preserves the original HangOwler install identity and exposes Google sign-in", () => {
   const gradle = readFileSync(new URL("../native-android/app/build.gradle.kts", import.meta.url), "utf8");
   const activity = readFileSync(new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt", import.meta.url), "utf8");
