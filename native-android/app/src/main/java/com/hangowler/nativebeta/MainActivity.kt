@@ -2511,30 +2511,25 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                                         // Firebase email. Never apply a stale choice to another account.
                                                         val pendingSignupMatches = !pendingEmail.isNullOrBlank() &&
                                                             pendingEmail.equals(signedInEmail, ignoreCase = true)
-                                                        var canEnterApp = !linked.usernameRequired
-                                                        if (linked.usernameRequired) {
-                                                            if (!pendingUsername.isNullOrBlank() && pendingSignupMatches) {
-                                                                val usernameSaved = api.setUsername(pendingUsername)
-                                                                if (usernameSaved.isSuccess) {
-                                                                    authPreferences.edit()
-                                                                        .remove("pending_signup_username")
-                                                                        .remove("pending_signup_email")
-                                                                        .apply()
-                                                                    canEnterApp = true
-                                                                } else {
-                                                                    error = localizedAuthFailure("Saving HangOwler username", usernameSaved, activeAppLanguage)
-                                                                        .ifBlank { appText(appText("Your account is linked, but your username couldn't be saved. Choose it again to continue.", activeAppLanguage), activeAppLanguage) }
-                                                                }
+                                                        if (linked.usernameRequired && !pendingUsername.isNullOrBlank() && pendingSignupMatches) {
+                                                            val usernameSaved = api.setUsername(pendingUsername)
+                                                            if (usernameSaved.isSuccess) {
+                                                                authPreferences.edit()
+                                                                    .remove("pending_signup_username")
+                                                                    .remove("pending_signup_email")
+                                                                    .apply()
                                                             } else {
-                                                                error = appText("This account needs a HangOwler username before you can continue. Sign in with the email used when you chose your username, or contact support.", activeAppLanguage)
+                                                                error = localizedAuthFailure("Saving HangOwler username", usernameSaved, activeAppLanguage)
                                                             }
-                                                        } else if (pendingSignupMatches) {
+                                                        } else if (!linked.usernameRequired && pendingSignupMatches) {
                                                             authPreferences.edit()
                                                                 .remove("pending_signup_username")
                                                                 .remove("pending_signup_email")
                                                                 .apply()
                                                         }
-                                                        if (canEnterApp) refresh()
+                                                        // Always refresh after linking. The account-level gate routes
+                                                        // usernameRequired accounts to UsernameSetupPanel, not the app.
+                                                        refresh()
                                                     } else error = localizedAuthFailure("HangOwler account link", linked, activeAppLanguage)
                                                 }
                                             }
