@@ -1318,6 +1318,13 @@ private fun localizedExceptionError(error: Throwable?, language: AppLanguage): S
     }
 }
 
+private fun localizedAuthFailure(stage: String, result: ApiResult?, language: AppLanguage): String {
+    if (result == null) return "$stage: no response was returned."
+    val detail = result.errorMessage.trim().take(240)
+    val status = if (result.status > 0) "HTTP ${result.status}" else "network/transport failure"
+    return "$stage rejected ($status): ${detail.ifBlank { "No error detail was returned by the server." }}"
+}
+
 private fun localizedApiError(result: ApiResult?, language: AppLanguage): String {
     if (result == null) return appText(appText("The service is temporarily unavailable. Try again shortly.", activeAppLanguage), language)
     return when (result.status) {
@@ -2338,10 +2345,10 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                     val signedIn = api.firebaseSignInWithGoogle(googleIdToken)
                                     val firebaseToken = signedIn.json?.optString("idToken").orEmpty()
                                     if (!signedIn.isSuccess || firebaseToken.isBlank()) {
-                                        error = localizedApiError(signedIn, activeAppLanguage)
+                                        error = localizedAuthFailure("Google token exchange", signedIn, activeAppLanguage)
                                     } else {
                                         val linked = api.signInWithFirebaseIdToken(firebaseToken)
-                                        if (linked.isSuccess) refresh() else error = localizedApiError(linked, activeAppLanguage)
+                                        if (linked.isSuccess) refresh() else error = localizedAuthFailure("HangOwler account link", linked, activeAppLanguage)
                                     }
                                 } else {
                                     error = appText(appText("Google sign-in could not be completed. Try again.", activeAppLanguage), activeAppLanguage)
@@ -2351,7 +2358,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                             } catch (none: androidx.credentials.exceptions.NoCredentialException) {
                                 error = appText(appText("Google sign-in isn’t available on this device. Update Google Play services or add a Google account, then try again.", activeAppLanguage), activeAppLanguage)
                             } catch (failure: Exception) {
-                                error = appText(appText("Google sign-in could not be completed. Try again.", activeAppLanguage), activeAppLanguage)
+                                error = localizedExceptionError(failure, activeAppLanguage) + " (Google Credential Manager)"
                             } finally { busy = false }
                         }
                     },
@@ -2411,7 +2418,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         val created = api.firebaseSignUp(email.trim(), password)
                                         val token = created.json?.optString("idToken").orEmpty()
                                         if (!created.isSuccess || token.isBlank()) {
-                                            error = localizedApiError(created, activeAppLanguage).ifBlank { appText(appText("Account creation failed. Check your details and try again.", activeAppLanguage), activeAppLanguage) }
+                                            error = localizedAuthFailure("Firebase account creation", created, activeAppLanguage).ifBlank { appText(appText("Account creation failed. Check your details and try again.", activeAppLanguage), activeAppLanguage) }
                                         } else {
                                             // Keep the chosen public username on this device until the
                                             // verified Firebase identity is linked to the HangOwler account.
@@ -2429,7 +2436,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(identifier).matches()) {
                                             val legacy = api.legacySignIn(identifier, password)
                                             if (legacy.isSuccess) refresh()
-                                            else error = localizedApiError(legacy, activeAppLanguage)
+                                            else error = localizedAuthFailure("Legacy username sign-in", legacy, activeAppLanguage)
                                         } else {
                                             val signed = api.firebaseSignIn(identifier, password)
                                             val token = signed.json?.optString("idToken").orEmpty()
@@ -2438,7 +2445,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                                 // The Worker rejects legacy login for accounts already linked to Firebase.
                                                 val legacy = api.legacySignIn(identifier, password)
                                                 if (legacy.isSuccess) refresh()
-                                                else error = localizedApiError(signed, activeAppLanguage).ifBlank {
+                                                else error = localizedAuthFailure("Firebase email/password sign-in", signed, activeAppLanguage).ifBlank {
                                                     appText(appText("Sign-in failed. Check your email and password.", activeAppLanguage), activeAppLanguage)
                                                 }
                                             } else {
@@ -2447,7 +2454,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                                 val accountInfo = api.firebaseAccountInfo(token)
                                                 val firebaseUser = accountInfo.json?.optJSONArray("users")?.optJSONObject(0)
                                                 if (!accountInfo.isSuccess || firebaseUser == null) {
-                                                    error = localizedApiError(accountInfo, activeAppLanguage).ifBlank {
+                                                    error = localizedAuthFailure("Firebase account lookup", accountInfo, activeAppLanguage).ifBlank {
                                                         appText(appText("We couldn't check your email verification status. Please try again.", activeAppLanguage), activeAppLanguage)
                                                     }
                                                 } else if (!firebaseUser.optBoolean("emailVerified", false)) {
@@ -2472,7 +2479,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                                                     .remove("pending_signup_email")
                                                                     .apply()
                                                             } else {
-                                                                error = localizedApiError(usernameSaved, activeAppLanguage)
+                                                                error = localizedAuthFailure("Saving HangOwler username", usernameSaved, activeAppLanguage)
                                                                     .ifBlank { appText(appText("Your account is linked, but your username couldn't be saved. Choose it again to continue.", activeAppLanguage), activeAppLanguage) }
                                                             }
                                                         } else if (!linked.usernameRequired && pendingSignupMatches) {
@@ -2482,7 +2489,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                                                 .apply()
                                                         }
                                                         refresh()
-                                                    } else error = localizedApiError(linked, activeAppLanguage)
+                                                    } else error = localizedAuthFailure("HangOwler account link", linked, activeAppLanguage)
                                                 }
                                             }
                                         }
