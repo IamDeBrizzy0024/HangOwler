@@ -176,10 +176,10 @@ jobs:
                    SUM(CASE WHEN name='0001_initial.sql' THEN 1 ELSE 0 END) AS baseline_count
             FROM d1_migrations;
           `)[0];
-          if (Number(migrationState.applied_count) !== 31 ||
-              Number(migrationState.unique_count) !== 31 ||
+          if (Number(migrationState.applied_count) !== 32 ||
+              Number(migrationState.unique_count) !== 32 ||
               Number(migrationState.baseline_count) !== 1) {
-            throw new Error("Production D1 does not show all 31 migration files as applied; Worker deployment blocked.");
+            throw new Error("Production D1 does not show all 32 migration files as applied; Worker deployment blocked.");
           }
 
           const required = query(`
@@ -201,7 +201,7 @@ jobs:
           }
 
           console.log("Production D1 migration verification passed.");
-          console.log("Applied migrations: 31/31.");
+          console.log("Applied migrations: 32/32.");
           console.log("Existing users, conversations, members and messages row counts are unchanged.");
           console.log("Firebase identity, public username, attachment, call history and invitation schema is present.");
           console.log("Foreign-key check: clean.");
