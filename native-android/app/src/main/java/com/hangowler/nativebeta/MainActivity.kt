@@ -246,6 +246,18 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Refresh" to listOf("Refresh","Onyesha upya","Actualiser","تحديث","Atualizar","Actualizar", "刷新", "重新整理", "새로고침", "更新"),
         "Syncing…" to listOf("Syncing…","Inasawazisha…","Synchronisation…","جارٍ المزامنة…","A sincronizar…","Sincronizando…", "正在同步…", "正在同步…", "동기화 중…", "同期中…"),
         "@username" to listOf("@username", "@jina", "@nomutilisateur", "@اسم_المستخدم", "@utilizador", "@usuario", "@用户名", "@使用者名稱", "@사용자이름", "@ユーザー名"),
+        "Google sign-in was cancelled. Tap Continue with Google to try again." to listOf(
+            "Google sign-in was cancelled. Tap Continue with Google to try again.",
+            "Kuingia kwa Google kumeghairiwa. Gusa Endelea na Google ujaribu tena.",
+            "La connexion Google a été annulée. Appuyez sur Continuer avec Google pour réessayer.",
+            "تم إلغاء تسجيل الدخول عبر Google. اضغط على المتابعة باستخدام Google للمحاولة مرة أخرى.",
+            "O início de sessão com Google foi cancelado. Toque em Continuar com Google para tentar novamente.",
+            "Se canceló el inicio de sesión con Google. Toca Continuar con Google para intentarlo de nuevo.",
+            "Google 登录已取消。点按“使用 Google 继续”重试。",
+            "Google 登入已取消。點選「使用 Google 繼續」再試一次。",
+            "Google 로그인이 취소되었습니다. Google로 계속하기를 눌러 다시 시도하세요.",
+            "Google でのログインはキャンセルされました。「Google で続行」をタップしてもう一度お試しください。"
+        ),
     )
     val additional = when (language) {
         AppLanguage.ChineseSimplified -> mapOf(
