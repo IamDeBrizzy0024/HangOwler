@@ -193,3 +193,13 @@ Status: Latest source/CI validation is green. The full product audit is still op
 - The Android preview workflow file exists on nativebeta-2.0 and is registered as an active workflow, but GitHub reports its push run 48568495502 failed immediately with zero jobs.
 - The repository default branch is main, and fetching .github/workflows/native-android-preview.yml from main returns 404. GitHub requires a workflow file to exist on the default branch for normal push-triggered workflow execution. This explains why the branch-only workflow is not starting jobs; it is not an Android compilation failure.
 - Fixing that specific push trigger would require adding/enabling the workflow on main, which is explicitly outside the authorized scope. No main changes were made. The successful NativeBeta validation workflow remains the available green build-and-artifact path on this branch.
+
+## Additional static finding — Firebase username sign-in gap (2026-12-10)
+
+**Status: Blocked — implementation required; not device-tested.**
+
+The NativeBeta sign-in field is labelled “Email or username”. The current client routes a non-email identifier only to the legacy `/api/auth/login` endpoint. The Worker deliberately rejects that endpoint for accounts linked to Firebase, while Firebase `accounts:signInWithPassword` requires an email address. Therefore a Firebase-linked user cannot currently sign in with their public HangOwler username, despite the UI implying that this is supported. Email/password sign-in and legacy username/password sign-in are separate paths; this is not evidence that either path works on a real device.
+
+**Required safe fix:** implement a server-mediated username + password sign-in flow that verifies credentials with Firebase without returning or exposing the account email to the unauthenticated client. Add rate limiting and tests for valid/invalid username credentials, Firebase-linked accounts, legacy accounts, duplicate/ambiguous usernames, and privacy (no email in response). Do not add a public username-to-email lookup endpoint.
+
+**Validation update:** GitHub Actions run `48570987177` on commit `96b1f517b702184df1c1962b28fdaa81ff176b89` completed successfully. Android compilation/unit tests, debug APK identity verification, and artifact upload all passed. Artifact: `NativeBeta-2.0-debug-validation-136` (40,334,301 bytes; expires 2026-12-24). This validates the debug build only; it does not verify live Firebase sign-in, username sign-in, device behavior, release signing, or in-place updates.
