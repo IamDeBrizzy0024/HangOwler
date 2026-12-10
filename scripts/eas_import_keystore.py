@@ -99,6 +99,13 @@ for _ in range(40):
     idx = want(first, opts)
     if idx is None:
         if mode == "download":
+            # Emit bounded menu diagnostics (question and option labels only) so
+            # parser updates can be based on the actual EAS CLI prompt. Never dump
+            # the full terminal buffer, which could contain sensitive output.
+            lines = [line.strip() for line in f.splitlines() if line.strip()]
+            print("EAS_MENU_QUESTION=" + (lines[0][:180] if lines else "<none>"))
+            for line in lines[1:16]:
+                print("EAS_MENU_OPTION=" + line.replace("❯", "").strip()[:180])
             print("Unrecognized EAS menu; stopped without selecting a credential action.")
         else:
             print("No acceptable option for EAS prompt.")
