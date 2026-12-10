@@ -14,6 +14,7 @@ Audit snapshot: 2026-12-10. Scope: every branch visible in this repository. All 
 ## NativeBeta findings
 
 ### Corrected in this audit
+- Replaced the generated purple owl launcher vector with the exact owl artwork supplied by the user. Added a compressed WebP launcher asset, adaptive-icon references for Android 8+, legacy bitmap launcher resources, and a matching deep-teal adaptive background.
 - Native API requests were pointed at the isolated test Worker while the production deployment workflow publishes `https://hangowler.iamdebrizzy.workers.dev`. Updated `HangOwlerApi.kt` to the production Worker.
 - Orion update checks and APK downloads were also pointed at the test Worker. Updated `OrionUpdateEngine.kt` to the production Worker.
 - Added a regression test asserting both native endpoints stay on production and do not regress to the isolated test Worker.
