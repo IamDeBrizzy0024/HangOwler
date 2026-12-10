@@ -510,7 +510,12 @@ class NativeCallEngine(
             }
             return
         }
-        if (packet.optString("conversationId") != conversationId || packet.optString("senderId") != remoteId) return
+        // Signals from an earlier call between the same two users can arrive late
+        // over the WebSocket or pending-invitation replay. Match the call ID as well
+        // as the conversation and sender before mutating the active peer connection.
+        if (packet.optString("conversationId") != conversationId ||
+            packet.optString("senderId") != remoteId ||
+            signal.optString("callId") != callId) return
         when (type) {
             "answer" -> {
                 pc?.setRemoteDescription(object : SdpObserver {
