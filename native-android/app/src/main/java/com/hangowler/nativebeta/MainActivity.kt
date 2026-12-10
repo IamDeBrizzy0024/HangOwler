@@ -3773,12 +3773,22 @@ private fun ConversationDetail(
     val loadMessages: () -> Unit = {
         scope.launch { refreshMessages() }
     }
-    // The native chat screen has no conversation WebSocket yet. Poll while it is visible
-    // so messages from the other participant arrive without leaving and reopening the chat.
+    // Subscribe to the authenticated Durable Object room for immediate incoming messages.
+    // Polling remains as a low-frequency fallback if Android suspends or drops the socket.
+    DisposableEffect(conversationId, api) {
+        val socket = api.connectConversationLive(
+            conversationId = conversationId,
+            onMessage = { scope.launch { refreshMessages() } },
+            onDisconnected = { failure ->
+                if (failure != null) android.util.Log.w("HangOwlerChat", "Conversation live connection interrupted.", failure)
+            }
+        )
+        onDispose { socket?.close(1000, "Conversation screen closed") }
+    }
     LaunchedEffect(conversationId) {
         while (true) {
             refreshMessages()
-            kotlinx.coroutines.delay(4_000L)
+            kotlinx.coroutines.delay(15_000L)
         }
     }
 
