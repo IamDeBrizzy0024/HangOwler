@@ -187,8 +187,10 @@ class NativeCallEngine(
 
     fun startInbox() {
         inboxEnabled = true
-        if (destroyed || !inboxEnabled || inbox != null || api.sessionCookieHeader().isNullOrBlank()) return
+        if (destroyed || !inboxEnabled || api.sessionCookieHeader().isNullOrBlank()) return
+        if (inbox != null) return
         inboxRetry?.cancel(); inboxRetry = null
+        loadPendingCallInvitations()
         val request = Request.Builder().url(api.callInboxUrl())
             .header("Cookie", api.sessionCookieHeader()!!)
             .header("Sec-WebSocket-Protocol", "hangowler").build()
@@ -210,6 +212,21 @@ class NativeCallEngine(
                 scheduleInboxReconnect()
             }
         })
+    }
+
+    private fun loadPendingCallInvitations() {
+        scope.launch {
+            val result = api.pendingCallInvitations()
+            if (!result.isSuccess) {
+                android.util.Log.w("HangOwlerCalls", "Pending call invitations could not be loaded: ${result.status}")
+                return@launch
+            }
+            val calls = result.json?.optJSONArray("calls") ?: return@launch
+            for (index in 0 until calls.length()) {
+                val invitation = calls.optJSONObject(index) ?: continue
+                handleSignal(invitation)
+            }
+        }
     }
 
     fun stopInbox() {
@@ -425,7 +442,19 @@ class NativeCallEngine(
     private fun handleSignal(packet: JSONObject) {
         val signal = packet.optJSONObject("signal") ?: return
         val type = signal.optString("type")
-        if (type == "offer" && _state.value.phase == NativeCallPhase.IDLE) {
+        if (type == "offer") {
+            val incomingCallId = signal.optString("callId")
+            if (_state.value.phase == NativeCallPhase.INCOMING && callId == incomingCallId) return
+            if (_state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) {
+                scope.launch {
+                    api.sendCallSignal(
+                        packet.optString("conversationId"),
+                        packet.optString("senderId"),
+                        JSONObject().put("type", "busy").put("callId", incomingCallId)
+                    )
+                }
+                return
+            }
             conversationId = packet.optString("conversationId")
             remoteId = packet.optString("senderId")
             callId = signal.optString("callId")
