@@ -2977,8 +2977,35 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                         modifier = Modifier.align(Alignment.End)
                     ) { Text(appText(appText("Forgot password?", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                 }
-                TextButton(onClick = { createAccount = !createAccount; error = null; message = null }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(if (createAccount) appText(appText("Already have an account? Sign in", activeAppLanguage), activeAppLanguage) else appText(appText("New to HangOwler? Create account", activeAppLanguage), activeAppLanguage))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = LocalOwlPalette.current.surfaceAlt,
+                    shape = RoundedCornerShape(50.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+                ) {
+                    Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(false, true).forEach { signupMode ->
+                            val selectedMode = createAccount == signupMode
+                            Box(
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(50.dp))
+                                    .background(if (selectedMode) LocalOwlPalette.current.primary else Color.Transparent)
+                                    .clickable(enabled = !busy) {
+                                        createAccount = signupMode
+                                        error = null
+                                        message = null
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    appText(if (signupMode) "Create account" else "Sign in", activeAppLanguage),
+                                    color = if (selectedMode) Color.White else LocalOwlPalette.current.muted,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (selectedMode) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
