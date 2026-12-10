@@ -38,7 +38,7 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
         val data = message.data
         val title = data["title"]
             ?: message.notification?.title
-            ?: getString(R.string.app_name)
+            ?: "HangOwler"
         val body = data["body"]
             ?: message.notification?.body
             ?: return
