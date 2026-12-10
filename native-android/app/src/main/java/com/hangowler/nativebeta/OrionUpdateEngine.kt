@@ -125,11 +125,16 @@ object OrionUpdateEngine {
             connection.setRequestProperty("User-Agent", "HangOwler-OrionStore/1")
             val status = connection.responseCode
             if (status != 200) throw IllegalStateException("APK download failed (HTTP $status).")
-            val total = connection.contentLengthLong
-            if (total >= 0L && total != release.sizeBytes) {
+            val contentLength = connection.contentLengthLong
+            if (contentLength >= 0L && contentLength != release.sizeBytes) {
                 throw SecurityException("The APK download size does not match the Orion release manifest.")
             }
+            // Some valid R2 responses are streamed without Content-Length. The
+            // signed-off manifest already supplies the exact expected byte count,
+            // so keep progress accurate instead of leaving the UI at 0% throughout.
+            val progressTotal = if (contentLength > 0L) contentLength else release.sizeBytes
             var received = 0L
+            var lastProgress = -1
             connection.inputStream.use { input ->
                 FileOutputStream(apk).use { output ->
                     val buffer = ByteArray(32 * 1024)
@@ -141,7 +146,11 @@ object OrionUpdateEngine {
                             throw SecurityException("The APK download exceeded its verified size limit.")
                         }
                         output.write(buffer, 0, count)
-                        if (total > 0) onProgress(((received * 100) / total).toInt().coerceIn(0, 99))
+                        val progress = ((received * 100) / progressTotal).toInt().coerceIn(0, 99)
+                        if (progress != lastProgress) {
+                            lastProgress = progress
+                            withContext(Dispatchers.Main) { onProgress(progress) }
+                        }
                     }
                     output.fd.sync()
                 }
@@ -166,7 +175,7 @@ object OrionUpdateEngine {
             val install = Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            context.startActivity(install)
+            withContext(Dispatchers.Main) { context.startActivity(install) }
         } catch (failure: Exception) {
             if (apk.exists()) apk.delete()
             throw failure
