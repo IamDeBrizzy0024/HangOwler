@@ -4,6 +4,7 @@ on:
   push:
     branches: [nativebeta-2.0]
     paths:
+      - "native-android/**"
       - "worker/**"
       - "migrations/**"
       - "tests/**"
@@ -54,6 +55,17 @@ jobs:
           for table in users firebase_identities conversations conversation_members messages location_shares channels attachment_uploads attachment_upload_parts attachments attachment_storage_budget attachment_budget_events call_history; do
             grep -q "$table" "$RUNNER_TEMP/tables.txt" || { echo "::error::Expected migrated table missing: $table"; exit 1; }
           done
+      - name: Verify native outgoing calls stay in the Calls destination
+        run: |
+          MAIN=native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
+          grep -F 'private fun CallsPanel' "$MAIN"
+          grep -F 'Start a call' "$MAIN"
+          grep -F 'startOutgoingCall(target, false)' "$MAIN"
+          grep -F 'startOutgoingCall(target, true)' "$MAIN"
+          if grep -F 'onClick = { requestConversationCall' "$MAIN"; then
+            echo "::error::Outgoing call controls must not appear in conversation detail."
+            exit 1
+          fi
       - name: Verify NativeBeta API and updater use the production Worker host
         run: |
           grep -F 'https://hangowler.iamdebrizzy.workers.dev' native-android/app/src/main/java/com/hangowler/nativebeta/HangOwlerApi.kt
