@@ -95,7 +95,7 @@ jobs:
           import pathlib, re, sys
           workflow = pathlib.Path(".github/workflows/native-android-preview.yml").read_text()
           publisher = pathlib.Path(".eas/scripts/publish-nativebeta-apk.sh").read_text()
-          workflow_match = re.search(r"EXPECTED_CERT_SHA256:\\s*([A-Fa-f0-9:]+)", workflow)
+          workflow_match = re.search(r"EXPECTED_CERT_SHA256:\s*([A-Fa-f0-9:]+)", workflow)
           publisher_match = re.search(r"^EXPECTED_CERT=([A-Fa-f0-9]+)$", publisher, re.M)
           if not workflow_match or not publisher_match:
               sys.exit("NativeBeta signing certificate pin is missing from a release path.")
