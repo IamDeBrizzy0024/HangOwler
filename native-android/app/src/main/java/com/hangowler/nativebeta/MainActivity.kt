@@ -3593,13 +3593,27 @@ private fun ConversationDetail(
         }
     }
 
-    val loadMessages: () -> Unit = {
-        scope.launch {
-            result = api.conversationMessages(conversationId)
-            if (result?.isSuccess == true) api.markConversationRead(conversationId)
+    val refreshMessages: suspend () -> Unit = {
+        val latest = api.conversationMessages(conversationId)
+        if (latest.isSuccess) {
+            val changed = result?.raw != latest.raw
+            result = latest
+            if (changed) api.markConversationRead(conversationId)
+        } else if (result == null) {
+            result = latest
         }
     }
-    LaunchedEffect(conversationId) { loadMessages() }
+    val loadMessages: () -> Unit = {
+        scope.launch { refreshMessages() }
+    }
+    // The native chat screen has no conversation WebSocket yet. Poll while it is visible
+    // so messages from the other participant arrive without leaving and reopening the chat.
+    LaunchedEffect(conversationId) {
+        while (true) {
+            refreshMessages()
+            kotlinx.coroutines.delay(4_000L)
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(LocalOwlPalette.current.canvas)) {
         if (peerLookupError != null) {
