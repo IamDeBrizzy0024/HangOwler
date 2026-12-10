@@ -36,3 +36,27 @@ test("native API and Orion updater target the production Worker, not the isolate
   assert.match(updater, /https:\\/\\/hangowler\\.iamdebrizzy\\.workers\\.dev/);
   assert.doesNotMatch(updater, /test-firebase-auth-verification-hangowler/);
 });
+
+test("NativeBeta launcher uses the supplied owl artwork on adaptive and legacy Android launchers", () => {
+  const asset = readFileSync(new URL("../native-android/app/src/main/res/drawable-nodpi/ic_launcher_art.webp", import.meta.url));
+  assert.equal(asset.toString("ascii", 0, 4), "RIFF");
+  assert.equal(asset.toString("ascii", 8, 12), "WEBP");
+  for (const path of [
+    "../native-android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+    "../native-android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+    "../native-android/app/src/main/res/mipmap-anydpi/ic_launcher.xml",
+    "../native-android/app/src/main/res/mipmap-anydpi/ic_launcher_round.xml",
+  ]) {
+    const xml = readFileSync(new URL(path, import.meta.url), "utf8");
+    assert.match(xml, /ic_launcher_art/);
+  }
+});
+
+test("NativeBeta keeps its own package identity and exposes the Google sign-in path", () => {
+  const gradle = readFileSync(new URL("../native-android/app/build.gradle.kts", import.meta.url), "utf8");
+  const activity = readFileSync(new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt", import.meta.url), "utf8");
+  assert.match(gradle, /applicationId = "com\\.hangowler\\.nativebeta"/);
+  assert.match(activity, /Continue with Google/);
+  assert.match(activity, /firebaseSignInWithGoogle/);
+  assert.match(api, /accounts:signInWithIdp/);
+});
