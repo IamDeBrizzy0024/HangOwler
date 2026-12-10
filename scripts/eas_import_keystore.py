@@ -21,6 +21,22 @@ child = pexpect.spawn(
     encoding="utf-8", timeout=120, dimensions=(60, 200), cwd=os.getcwd(), env=child_env
 )
 buf = ""
+tail = []  # last stripped output lines, kept only for bounded diagnostics
+
+def note_tail():
+    clean = ANSI.sub("", buf).replace("\r", "")
+    for line in clean.splitlines():
+        line = line.strip()
+        if line and line[:160] not in tail:
+            tail.append(line[:160])
+    del tail[:-30]
+
+def dump_tail(reason):
+    # EAS output before/around menus holds no secrets, but drop anything password-like anyway.
+    print("EAS_DIAG reason=" + reason + " exit=" + str(child.exitstatus) + " signal=" + str(child.signalstatus))
+    for line in tail[-25:]:
+        if not re.search(r"pass|secret|token|key\s*:", line, re.I):
+            print("EAS_TAIL " + line)
 
 def pump(seconds=4.0):
     global buf
@@ -72,6 +88,7 @@ def want(question, opts):
 
 for _ in range(40):
     alive = pump()
+    note_tail()
     f = frame()
     clean = ANSI.sub("", buf)
 
@@ -124,9 +141,13 @@ for _ in range(40):
     buf = ""
 
 if mode == "download":
-    print("EAS credentials menu closed; workflow will validate the downloaded files.")
+    if os.path.exists("credentials.json"):
+        print("EAS credentials menu closed; workflow will validate the downloaded files.")
+        child.terminate(force=True)
+        sys.exit(0)
+    dump_tail("no credentials.json was produced")
     child.terminate(force=True)
-    sys.exit(0)
+    sys.exit(1)
 
 print("EAS credentials interaction did not reach a final state.")
 child.terminate(force=True)
