@@ -161,9 +161,11 @@ async function sendFcmConversationPushes(env: Env, conversationId: string, sende
   if (!devices.results?.length) return;
   const account = env.FCM_SERVICE_ACCOUNT_JSON ? JSON.parse(env.FCM_SERVICE_ACCOUNT_JSON) as {project_id?:string} : null;
   if (!account?.project_id) { console.warn("FCM service account is not configured; Android push delivery is pending."); return; }
+  const conversationKind = await env.DB.prepare("SELECT is_group FROM conversations WHERE id=?").bind(conversationId).first<{is_group:number}>();
+  const isGroup = conversationKind?.is_group ? "true" : "false";
   const accessToken = await getFcmAccessToken(env);
   await Promise.all(devices.results.map(async device => {
-    const response = await fetch("https://fcm.googleapis.com/v1/projects/"+account.project_id+"/messages:send",{method:"POST",headers:{authorization:"Bearer "+accessToken,"content-type":"application/json"},body:JSON.stringify({message:{token:device.token,android:{priority:"HIGH"},data:{title:"New HangOwler message",body:messageText.slice(0,180),conversationId,url:"/#chat-"+conversationId}}})});
+    const response = await fetch("https://fcm.googleapis.com/v1/projects/"+account.project_id+"/messages:send",{method:"POST",headers:{authorization:"Bearer "+accessToken,"content-type":"application/json"},body:JSON.stringify({message:{token:device.token,android:{priority:"HIGH"},data:{title:"New HangOwler message",body:messageText.slice(0,180),conversationId,isGroup,url:"/#chat-"+conversationId}}})});
     if (response.status===404 || response.status===400) {
       const result = await response.clone().json().catch(()=>({})) as {error?:{details?:Array<{errorCode?:string}>}};
       if (response.status===404 || JSON.stringify(result).includes("UNREGISTERED")) await env.DB.prepare("DELETE FROM fcm_device_tokens WHERE id=?").bind(device.id).run();

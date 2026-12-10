@@ -39,3 +39,18 @@ test("contact discovery is consent-first and never ships without the READ_CONTAC
   assert.match(main, /checkSelfPermission\(\s*contactsContext, android\.Manifest\.permission\.READ_CONTACTS/);
   assert.match(main, /api\.matchContacts\(chunk\)/);
 });
+
+test("no user-facing Text() literal bypasses appText at runtime", () => {
+  const main = read(kt + "MainActivity.kt");
+  const bare = [...main.matchAll(/(?<!app)Text\(\s*"((?:\\.|[^"\\])*)"/g)]
+    .map(match => match[1])
+    .filter(text => !text.includes("$") && text !== "@" && text !== "★");
+  assert.deepEqual(bare, [], "these labels are in the catalogue but never translated when shown");
+});
+
+test("update, call and attachment status messages are translated where they are displayed", () => {
+  const main = read(kt + "MainActivity.kt");
+  assert.match(main, /Text\(appText\(updateState, activeAppLanguage\)/);
+  assert.match(main, /Text\(appText\(sendError!!, activeAppLanguage\)/);
+  assert.match(main, /appText\(it, activeAppLanguage\)/);
+});
