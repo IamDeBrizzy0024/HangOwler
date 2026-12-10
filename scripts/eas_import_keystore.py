@@ -71,7 +71,11 @@ def want(question, opts):
     if "platform" in q:
         return find(lambda option: option.startswith("android"))
     if "build profile" in q:
-        return find(lambda option: option == "production")
+        # NativeBeta APKs distributed through the current preview channel must use
+        # the preview profile's exact signing credentials. Production currently
+        # extends preview, but selecting preview avoids silently switching identity
+        # if the profiles are separated later.
+        return find(lambda option: option == "preview")
 
     if mode == "download":
         # Only choose the explicitly documented download route. Never fall back
