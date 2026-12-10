@@ -841,13 +841,27 @@ class HangOwlerApi(
     }
 
     suspend fun logout(): ApiResult {
+        val fcmToken = HangOwlerNotifications.savedFcmToken(appContext)
+        var tokenUnregistered = false
+        if (!fcmToken.isNullOrBlank()) {
+            val unregister = runCatching { unregisterFcmToken(fcmToken) }.getOrNull()
+            tokenUnregistered = unregister?.isSuccess == true
+            if (!tokenUnregistered) {
+                android.util.Log.w("HangOwlerPush", "Could not unregister this device's FCM token before logout.")
+            }
+        }
+
         val result = request("/api/auth/logout", "POST", JSONObject())
         // Keep the local session if logout failed due to a transient network/server error.
-        // Clear it only when the server confirms logout or says the session is already invalid.
+        // If we already unregistered this device, restore its token when the session remains active.
         if (result.isSuccess || result.isUnauthorized) {
             sessionCookie = null
             SessionVault.clear(appContext)
             SessionVault.clearRefreshToken(appContext)
+            HangOwlerNotifications.clearFcmToken(appContext)
+        } else if (tokenUnregistered && !fcmToken.isNullOrBlank()) {
+            runCatching { registerFcmToken(fcmToken) }
+                .onFailure { android.util.Log.w("HangOwlerPush", "Could not restore FCM registration after failed logout.", it) }
         }
         return result
     }
