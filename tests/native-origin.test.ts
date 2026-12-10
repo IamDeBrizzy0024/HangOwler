@@ -76,6 +76,12 @@ test("native conversations use the authenticated live room with polling fallback
   assert.match(activity, /delay\(15_000L\)/);
 });
 
+test("native contact discovery processes every consented address in bounded batches", () => {
+  assert.match(activity, /emails\.chunked\(100\)/);
+  assert.doesNotMatch(activity, /emails\.chunked\(100\)\.take\(/);
+  assert.match(api, /suspend fun matchContacts\(emails: List<String>\)/);
+});
+
 test("NativeBeta preserves legacy pre-Firebase account login", () => {
   const activity = readFileSync(
     new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt", import.meta.url),
