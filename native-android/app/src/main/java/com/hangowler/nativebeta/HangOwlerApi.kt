@@ -765,6 +765,12 @@ class HangOwlerApi(
                 }
             }
             val code = connection.responseCode
+            // A stale/expired cookie must never survive a 401 and poison the next
+            // sign-in attempt. Clear it before processing any replacement cookie.
+            if (code == HttpURLConnection.HTTP_UNAUTHORIZED) {
+                sessionCookie = null
+                SessionVault.clear(appContext)
+            }
             connection.getHeaderField("Set-Cookie")?.substringBefore(";")?.let { cookie ->
                 if (cookie.startsWith("__Host-hangowler_session=")) { sessionCookie = cookie; SessionVault.write(appContext, cookie) }
             }
