@@ -2237,8 +2237,12 @@ private const val GOOGLE_WEB_CLIENT_ID = "184282400124-bb59r6de26sbgj7l02569aeeg
 @Composable
 private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var createAccount by remember { mutableStateOf(false) }
+    var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    val authPreferences = remember(authContext) {
+        authContext.getSharedPreferences("hangowler_auth_preferences", android.content.Context.MODE_PRIVATE)
+    }
     var passwordVisible by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -2294,6 +2298,17 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 ) { Text(appText(appText("Continue with Google", activeAppLanguage), activeAppLanguage), fontWeight = FontWeight.SemiBold) }
                 Text(appText(appText("Or use email", activeAppLanguage), activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                if (createAccount) {
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = { username = it.trim().removePrefix("@").take(24); error = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(appText(appText("Your username", activeAppLanguage), activeAppLanguage)) },
+                        leadingIcon = { Text("@", color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                }
                 OutlinedTextField(
                     value = email, onValueChange = { email = it; error = null },
                     modifier = Modifier.fillMaxWidth(), label = { Text(appText(if (createAccount) "Email address" else "Email or username", activeAppLanguage)) },
@@ -2320,7 +2335,9 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 if (message != null) Text(message!!, color = OwlGreen, fontSize = 13.sp)
                 Button(
                     onClick = {
-                        if (email.trim().isBlank() || (createAccount && !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches())) {
+                        if (createAccount && !username.matches(Regex("^[A-Za-z0-9_]{3,24}$"))) {
+                            error = appText(appText("Choose a username with 3–24 letters, numbers or underscores.", activeAppLanguage), activeAppLanguage)
+                        } else if (email.trim().isBlank() || (createAccount && !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches())) {
                             error = if (createAccount) appText(appText("Enter a valid email address.", activeAppLanguage), activeAppLanguage)
                                 else appText(appText("Enter your email address or old username.", activeAppLanguage), activeAppLanguage)
                         } else if (password.length < if (createAccount) 8 else 6) {
@@ -2335,6 +2352,9 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         if (!created.isSuccess || token.isBlank()) {
                                             error = localizedApiError(created, activeAppLanguage).ifBlank { appText(appText("Account creation failed. Check your details and try again.", activeAppLanguage), activeAppLanguage) }
                                         } else {
+                                            // Keep the chosen public username on this device until the
+                                            // verified Firebase identity is linked to the HangOwler account.
+                                            authPreferences.edit().putString("pending_signup_username", username.trim()).apply()
                                             val sent = api.sendVerificationEmail(token)
                                             if (sent.isSuccess) message = appText(appText("Verification email sent. Verify your email, then return here and sign in.", activeAppLanguage), activeAppLanguage)
                                             else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Your account was created, but the verification email couldn't be sent. Try signing in to resend it.", activeAppLanguage), activeAppLanguage) }
@@ -2372,7 +2392,18 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                                     else error = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Your email is not verified and another verification email couldn't be sent.", activeAppLanguage), activeAppLanguage) }
                                                 } else {
                                                     val linked = api.signInWithFirebaseIdToken(token)
-                                                    if (linked.isSuccess) refresh() else error = localizedApiError(linked, activeAppLanguage)
+                                                    if (linked.isSuccess) {
+                                                        val pendingUsername = authPreferences.getString("pending_signup_username", null)
+                                                        if (linked.usernameRequired && !pendingUsername.isNullOrBlank()) {
+                                                            val usernameSaved = api.setUsername(pendingUsername)
+                                                            if (usernameSaved.isSuccess) {
+                                                                authPreferences.edit().remove("pending_signup_username").apply()
+                                                            }
+                                                        } else if (!linked.usernameRequired) {
+                                                            authPreferences.edit().remove("pending_signup_username").apply()
+                                                        }
+                                                        refresh()
+                                                    } else error = localizedApiError(linked, activeAppLanguage)
                                                 }
                                             }
                                         }
