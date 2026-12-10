@@ -5034,7 +5034,7 @@ private fun ContactsPanel(
             val merged = org.json.JSONArray()
             var failure: ApiResult? = null
             val seen = HashSet<String>()
-            for (chunk in emails.chunked(100).take(5)) {
+            for (chunk in emails.chunked(100)) {
                 val response = api.matchContacts(chunk)
                 if (!response.isSuccess) { failure = response; break }
                 val users = response.json?.optJSONArray("users") ?: continue
