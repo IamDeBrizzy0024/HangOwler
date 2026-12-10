@@ -27,14 +27,23 @@ class OrionUpdateCheckWorker(context: Context, parameters: WorkerParameters) :
                 val prefs = applicationContext.getSharedPreferences(
                     "hangowler_notification_preferences", Context.MODE_PRIVATE
                 )
-                if (!prefs.getBoolean("update_remind_later", false)) showUpdateNotification(result.release)
+                if (!prefs.getBoolean("update_remind_later", false)) {
+                    showUpdateNotification(result.release)
+                } else {
+                    clearUpdateNotification()
+                }
             }
-            OrionCheck.Current, OrionCheck.NotPublished -> Unit
+            OrionCheck.Current, OrionCheck.NotPublished -> clearUpdateNotification()
         }
         Result.success()
     } catch (error: Exception) {
         android.util.Log.w("HangOwlerOrion", "Background update check failed; WorkManager will retry.", error)
         Result.retry()
+    }
+
+    private fun clearUpdateNotification() {
+        runCatching { NotificationManagerCompat.from(applicationContext).cancel(NOTIFICATION_ID) }
+            .onFailure { android.util.Log.w("HangOwlerOrion", "Could not clear stale update notification.", it) }
     }
 
     private fun showUpdateNotification(release: OrionRelease) {
