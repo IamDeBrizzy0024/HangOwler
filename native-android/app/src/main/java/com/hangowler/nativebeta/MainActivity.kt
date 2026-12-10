@@ -3763,29 +3763,79 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        StatePanel(appText(appText("Choose your username", activeAppLanguage), activeAppLanguage), appText(appText("Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private.", activeAppLanguage), activeAppLanguage))
-        OutlinedTextField(value = username, onValueChange = { username = it.trim().removePrefix("@"); error = null },
-            modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(appText(appText("Your username", activeAppLanguage), activeAppLanguage)) },
-            leadingIcon = { Text(appText(appText("@", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
-            shape = RoundedCornerShape(16.dp))
-        error?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
-        Button(onClick = {
-            scope.launch {
-                saving = true
-                error = null
-                try {
-                    val result = api.setUsername(username.trim())
-                    if (result.isSuccess) refresh()
-                    else error = localizedApiError(result, activeAppLanguage).ifBlank { appText(appText("That username couldn't be saved. Try another one.", activeAppLanguage), activeAppLanguage) }
-                } catch (failure: Exception) {
-                    error = localizedExceptionError(failure, activeAppLanguage)
-                        ?: appText(appText("Username setup failed. Check your connection and try again.", activeAppLanguage), activeAppLanguage)
-                } finally { saving = false }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Surface(color = LocalOwlPalette.current.deepPurple, shape = RoundedCornerShape(26.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("@", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(appText("One last step", activeAppLanguage), color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(appText("Choose your username", activeAppLanguage), color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                }
             }
-        }, enabled = !saving && username.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
-            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-            Text(if (saving) appText(appText("Saving…", activeAppLanguage), activeAppLanguage) else appText(appText("Continue", activeAppLanguage), activeAppLanguage))
+        }
+        Surface(
+            color = LocalOwlPalette.current.surface,
+            shape = RoundedCornerShape(26.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                Text(
+                    appText("Your username is how people find and recognize you on HangOwler. Your email address stays private.",
+                        activeAppLanguage),
+                    color = LocalOwlPalette.current.muted, fontSize = 13.sp, lineHeight = 19.sp
+                )
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it.trim().removePrefix("@").take(24); error = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(appText("Your username", activeAppLanguage)) },
+                    leadingIcon = { Text("@", color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
+                    supportingText = {
+                        Text(
+                            appText("3–24 letters, numbers or underscores", activeAppLanguage),
+                            color = LocalOwlPalette.current.muted
+                        )
+                    },
+                    shape = RoundedCornerShape(17.dp)
+                )
+                error?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+                Button(
+                    onClick = {
+                        scope.launch {
+                            saving = true
+                            error = null
+                            try {
+                                val result = api.setUsername(username.trim())
+                                if (result.isSuccess) refresh()
+                                else error = localizedApiError(result, activeAppLanguage).ifBlank {
+                                    appText("That username couldn't be saved. Try another one.", activeAppLanguage)
+                                }
+                            } catch (failure: Exception) {
+                                error = localizedExceptionError(failure, activeAppLanguage)
+                                    ?: appText("Username setup failed. Check your connection and try again.", activeAppLanguage)
+                            } finally { saving = false }
+                        }
+                    },
+                    enabled = !saving && username.matches(Regex("^[A-Za-z0-9_]{3,24}$")),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Text(if (saving) appText("Saving…", activeAppLanguage) else appText("Continue", activeAppLanguage))
+                }
+            }
         }
     }
 }
