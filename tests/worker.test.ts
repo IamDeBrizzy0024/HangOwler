@@ -792,6 +792,54 @@ test("deleting a message redacts quoted reply snapshots", async () => {
 });
 
 
+test("nativebeta Orion streams APKs split across Workers KV values", async () => {
+  const first = "chunk-one";
+  const second = "chunk-two";
+  const nativeManifest = JSON.stringify({
+    versionCode: 130,
+    versionName: "2.0.130",
+    sha256: "b".repeat(64),
+    apkStorage: "kv-chunks",
+    apkKeyPrefix: "nativebeta-release-130",
+    chunkCount: 2,
+    chunkSizeBytes: first.length,
+    sizeBytes: first.length + second.length
+  });
+  const kv = {
+    get: async (key: string, type: "stream" | "text") => {
+      if (type === "text") return key === "nativebeta-latest.json" ? nativeManifest : null;
+      if (key === "nativebeta-release-130-part-0000") return new Response(first).body;
+      if (key === "nativebeta-release-130-part-0001") return new Response(second).body;
+      return null;
+    }
+  };
+  const { env } = makeEnv(fakeDb(), { APP_UPDATES_KV: kv });
+  const manifest = await call(env, "/api/nativebeta/app-update");
+  assert.equal(manifest.status, 200);
+  assert.deepEqual(await manifest.json(), JSON.parse(nativeManifest));
+  const apk = await call(env, "/api/nativebeta/app-update/apk");
+  assert.equal(apk.status, 200);
+  assert.equal(apk.headers.get("content-length"), String(first.length + second.length));
+  assert.equal(await apk.text(), first + second);
+});
+
+test("nativebeta Orion rejects invalid chunk manifests", async () => {
+  const nativeManifest = JSON.stringify({
+    versionCode: 131,
+    versionName: "2.0.131",
+    sha256: "c".repeat(64),
+    apkStorage: "kv-chunks",
+    apkKeyPrefix: "../unsafe",
+    chunkCount: 2,
+    chunkSizeBytes: 20 * 1024 * 1024,
+    sizeBytes: 20 * 1024 * 1024
+  });
+  const kv = { get: async (key: string, type: "stream" | "text") =>
+    type === "text" && key === "nativebeta-latest.json" ? nativeManifest : null };
+  const { env } = makeEnv(fakeDb(), { APP_UPDATES_KV: kv });
+  assert.equal((await call(env, "/api/nativebeta/app-update")).status, 503);
+});
+
 test("nativebeta Orion update feed is isolated from the legacy Capacitor APK feed", async () => {
   const nativeManifest = JSON.stringify({ versionCode: 12, versionName: "1.0.12-nativebeta", sha256: "a".repeat(64), releaseNotes: "Nativebeta release" });
   const kv = {
