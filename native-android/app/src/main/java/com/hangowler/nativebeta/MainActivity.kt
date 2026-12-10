@@ -2811,6 +2811,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     var notificationVibration by remember { mutableStateOf(notificationPrefs.getBoolean("vibration", true)) }
     var notificationSound by remember { mutableStateOf(notificationPrefs.getBoolean("sound", true)) }
     var soundChoice by remember { mutableStateOf(notificationPrefs.getString("sound_choice", HangOwlerNotifications.SOUND_OWL) ?: HangOwlerNotifications.SOUND_OWL) }
+    var callSoundChoice by remember { mutableStateOf(notificationPrefs.getString("call_sound_choice", HangOwlerNotifications.SOUND_OWL) ?: HangOwlerNotifications.SOUND_OWL) }
     var remindLater by remember { mutableStateOf(notificationPrefs.getBoolean("update_remind_later", false)) }
     var updateState by remember { mutableStateOf("Not checked yet") }
     var updateRelease by remember { mutableStateOf<OrionRelease?>(null) }
@@ -2978,7 +2979,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 Divider(color = LocalOwlPalette.current.line)
                 NotificationToggle("Message previews", "Show message text in notifications", notificationPreviews, "previews") { notificationPreviews = it }
                 NotificationToggle("Vibration", "Vibrate for supported alerts", notificationVibration, "vibration") { notificationVibration = it }
-                NotificationToggle("Notification sound", "Use the selected Android notification channel sound", notificationSound, "sound") { notificationSound = it }
+                NotificationToggle("Notification sound", "For message notifications only", notificationSound, "sound") { notificationSound = it }
                 Text(appText("Alert sound", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(HangOwlerNotifications.SOUND_OWL to "Owl hoot", HangOwlerNotifications.SOUND_SYSTEM to "System default").forEach { (value, label) ->
@@ -2994,7 +2995,27 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         )
                     }
                 }
-                Text(appText("Used for message notifications and incoming-call ringing. Turn off Notification sound to silence both.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                Text(appText("For message notifications only", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                Divider(color = LocalOwlPalette.current.line)
+                Text(appText("Call ringtone", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        HangOwlerNotifications.SOUND_OWL to "Owl hoot",
+                        HangOwlerNotifications.SOUND_SYSTEM to "System default",
+                        HangOwlerNotifications.SOUND_MUTE to "Mute"
+                    ).forEach { (value, label) ->
+                        FilterChip(
+                            selected = callSoundChoice == value,
+                            enabled = callAlerts,
+                            onClick = {
+                                callSoundChoice = value
+                                notificationPrefs.edit().putString("call_sound_choice", value).apply()
+                            },
+                            label = { Text(appText(label, activeAppLanguage), maxLines = 1, fontSize = 12.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
