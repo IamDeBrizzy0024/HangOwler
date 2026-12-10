@@ -238,3 +238,17 @@ test("native calls use microphone and camera foreground-service types", () => {
   assert.ok(service.includes("FOREGROUND_SERVICE_TYPE_MICROPHONE"));
   assert.ok(service.includes("FOREGROUND_SERVICE_TYPE_CAMERA"));
 });
+
+test("NativeBeta Google Credential Manager uses the Web OAuth client from this exact Firebase project", () => {
+  const firebase = JSON.parse(readFileSync(new URL("../native-android/app/google-services.json", import.meta.url), "utf8"));
+  const client = firebase.client.find((entry: any) => entry.client_info.android_client_info.package_name === "com.hangowler.beta");
+  const webClient = client?.oauth_client?.find((entry: any) => entry.client_type === 3)?.client_id;
+  const activity = readFileSync(
+    new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt", import.meta.url),
+    "utf8",
+  );
+  const configuredClient = activity.match(/private const val GOOGLE_WEB_CLIENT_ID = "([^"]+)"/)?.[1];
+  assert.equal(firebase.project_info.project_id, "nightowler-15dd5");
+  assert.ok(webClient, "google-services.json must contain a Web OAuth client");
+  assert.equal(configuredClient, webClient, "Credential Manager audience must match Firebase's Web OAuth client");
+});
