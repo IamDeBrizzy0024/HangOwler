@@ -21,6 +21,7 @@ child = pexpect.spawn(
     encoding="utf-8", timeout=120, dimensions=(60, 200), cwd=os.getcwd(), env=child_env
 )
 buf = ""
+uploaded = False  # set once the upload menu option has been selected
 tail = []  # last stripped output lines, kept only for bounded diagnostics
 
 def note_tail():
@@ -93,7 +94,7 @@ for _ in range(40):
     clean = ANSI.sub("", buf)
 
     if mode == "show":
-        match = re.search(r"SHA-?256 Fingerprint[^\n]*?:\s*([0-9A-Fa-f:]{95})", clean)
+        match = re.search(r"SHA-?256 Fingerprint\s+((?:[0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2})", clean)
         if match:
             print("EAS_FINGERPRINT=" + match.group(1).upper())
             child.terminate(force=True)
@@ -109,9 +110,27 @@ for _ in range(40):
             child.send("y\r")
             buf = ""
             continue
+        if mode == "upload" and uploaded and re.search(r"keystore|credentials|overwrite|replace|gitignore", f, re.I) \
+                and not re.search(r"delete|remove|generate|new keystore", f, re.I):
+            child.send("y\r")
+            buf = ""
+            continue
         print("Unexpected confirmation prompt; stopped without answering.")
         child.terminate(force=True)
         sys.exit(2)
+
+    if mode == "upload" and uploaded:
+        if any(line.startswith("Error:") for line in tail):
+            dump_tail("EAS reported an error during upload")
+            child.terminate(force=True)
+            sys.exit(1)
+        if f.lstrip().startswith("?") and options(f):
+            dump_tail("upload step finished; EAS returned to its menu")
+            child.terminate(force=True)
+            sys.exit(0)
+        if not alive:
+            dump_tail("EAS exited after upload")
+            sys.exit(0)
 
     opts = options(f)
     if not f.lstrip().startswith("?") or not opts:
@@ -134,6 +153,8 @@ for _ in range(40):
         child.terminate(force=True)
         sys.exit(2)
 
+    if mode == "upload" and opts[idx].replace("❯", "").strip().lower().startswith("upload credentials from credentials.json"):
+        uploaded = True
     current = next((i for i, option in enumerate(opts) if "❯" in option), 0)
     child.send("\x1b[B" * (idx - current) if idx > current else "\x1b[A" * (current - idx))
     time.sleep(0.4)
