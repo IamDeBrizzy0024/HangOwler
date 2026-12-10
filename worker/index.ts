@@ -1850,6 +1850,10 @@ export default {
     await cleanupExpiredAttachmentUploads(env);
     await cleanupDeletedAttachments(env);
     await recoverFinalizingAttachments(env);
+    const callCleanupTime = now();
+    await env.DB.prepare(
+      "UPDATE call_invitations SET status='expired',updated_at=? WHERE status='pending' AND expires_at<=?"
+    ).bind(callCleanupTime, callCleanupTime).run();
     await deliverDueScheduledMessages(env);
   }
 };
