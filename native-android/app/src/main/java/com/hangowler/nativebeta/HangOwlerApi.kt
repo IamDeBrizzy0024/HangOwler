@@ -24,6 +24,9 @@ import java.io.InputStream
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okhttp3.Response
 import okhttp3.MediaType.Companion.toMediaType
 import okio.BufferedSink
 
@@ -77,6 +80,13 @@ class HangOwlerApi(
             .writeTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
             .retryOnConnectionFailure(false)
+            .build()
+    }
+    // Dedicated live-message client. WebSockets stay open while a conversation is visible.
+    private val liveSocketClient by lazy {
+        OkHttpClient.Builder()
+            .pingInterval(25, java.util.concurrent.TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
             .build()
     }
 
@@ -189,6 +199,37 @@ class HangOwlerApi(
 
     fun callInboxUrl(): String = baseUrl.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") + "/api/calls/live"
     fun sessionCookieHeader(): String? = sessionCookie
+
+    fun connectConversationLive(
+        conversationId: String,
+        onMessage: () -> Unit,
+        onDisconnected: (Throwable?) -> Unit = {}
+    ): WebSocket? {
+        val cookie = sessionCookieHeader()?.takeIf { it.isNotBlank() } ?: return null
+        val socketUrl = baseUrl.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") +
+            "/api/conversations/$conversationId/live"
+        val request = Request.Builder()
+            .url(socketUrl)
+            .header("Cookie", cookie)
+            .header("Sec-WebSocket-Protocol", "hangowler")
+            .build()
+        return liveSocketClient.newWebSocket(request, object : WebSocketListener() {
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                val packet = runCatching { JSONObject(text) }.getOrNull() ?: return
+                // Chat messages are persisted objects with an id. Ignore typing hints and
+                // private call-signalling packets; they have their own UI/session path.
+                if (packet.optString("id").isNotBlank() && packet.optString("conversationId") == conversationId) {
+                    onMessage()
+                }
+            }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                onDisconnected(t)
+            }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                onDisconnected(null)
+            }
+        })
+    }
 
     suspend fun conversations(): ApiResult = request("/api/conversations")
     suspend fun conversationMessages(conversationId: String): ApiResult =
