@@ -310,7 +310,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!idToken || idToken.length > 10000) return error("A valid Firebase sign-in token is required.", 401);
     const firebaseKey = env.FIREBASE_API_KEY || DEFAULT_FIREBASE_API_KEY;
     const firebaseProject = env.FIREBASE_PROJECT_ID || DEFAULT_FIREBASE_PROJECT_ID;
-    if (!firebaseTokenIsForProject(idToken, firebaseProject)) return error("Firebase sign-in could not be verified.", 401);
+    if (!firebaseTokenIsForProject(idToken, firebaseProject)) {
+      return error(`Firebase token project mismatch. The Worker expects project "${firebaseProject}". Check FIREBASE_PROJECT_ID and the Firebase project that issued this token.`, 401);
+    }
     let lookup: Response;
     try {
       lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseKey}`, {
@@ -319,7 +321,13 @@ async function route(request: Request, env: Env): Promise<Response> {
     } catch {
       return error("Firebase verification is temporarily unavailable. Please try again.", 503);
     }
-    if (!lookup.ok) return error("Firebase sign-in could not be verified.", 401);
+    if (!lookup.ok) {
+      const failure = await lookup.json().catch(() => null) as { error?: { message?: string } } | null;
+      const reason = typeof failure?.error?.message === "string"
+        ? failure.error.message.replace(/[^A-Za-z0-9_ .:-]/g, "").slice(0, 120)
+        : "";
+      return error(`Firebase Identity Toolkit rejected the ID token (HTTP ${lookup.status})${reason ? `: ${reason}` : ""}.`, 401);
+    }
     const verified = await lookup.json().catch(() => null) as { users?: Array<{ localId?: string; email?: string; emailVerified?: boolean; displayName?: string; providerUserInfo?: Array<{ providerId?: string }> }> } | null;
     const identity = verified?.users?.[0];
     const providers = identity?.providerUserInfo?.map(item => item.providerId) ?? [];
