@@ -137,6 +137,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(247, 245, 252)
         window.navigationBarColor = android.graphics.Color.rgb(255, 255, 255)
+        // Preserve notification deep links on cold start as well as onNewIntent.
+        notificationIntentState.value = intent.takeIf {
+            it.hasExtra(OrionUpdateCheckWorker.EXTRA_OPEN_UPDATE_CENTER) ||
+                it.hasExtra(HangOwlerMessagingService.EXTRA_CALL_ID) ||
+                it.hasExtra(HangOwlerMessagingService.EXTRA_CONVERSATION_ID)
+        }
         OrionUpdateScheduler.schedule(this)
         setContent { HangOwlerNativeApp(notificationIntentState.value) }
     }
