@@ -321,8 +321,14 @@ async function route(request: Request, env: Env): Promise<Response> {
     const provider = providers.includes("google.com") ? "google.com" : providers.includes("password") ? "password" : "";
     const firebaseUid = identity?.localId ?? "";
     const email = identity?.email?.trim().toLowerCase() ?? "";
-    if (!firebaseUid || !email || identity?.emailVerified !== true || !["password", "google.com"].includes(provider)) {
-      return error("Please use a Google account or verify your email address before continuing.", 403);
+    if (!firebaseUid || !email) {
+      return error("Firebase did not return a verified account identity. Sign in again.", 403);
+    }
+    if (identity?.emailVerified !== true) {
+      return error("Your email address is not verified yet. Verify it, then sign in again.", 403);
+    }
+    if (!["password", "google.com"].includes(provider)) {
+      return error("This sign-in provider is not supported. Use email and password or Google sign-in.", 403);
     }
     const userSelect = "SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash, u.password_salt, u.bio, u.profile_visibility, u.status, u.created_at FROM users u";
     const linked = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
