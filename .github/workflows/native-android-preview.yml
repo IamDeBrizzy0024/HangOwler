@@ -1,7 +1,7 @@
 name: NativeBeta 2.0 Android APK and Orion publishing
 
 on:
-  # Pushes build an unsigned debug APK only. Signed releases require an explicit manual dispatch.
+  # Ordinary pushes build debug previews. A push whose commit message includes [nativebeta-release] deliberately runs the signed release + Orion publish path. Manual dispatch remains available.
   push:
     branches:
       - nativebeta-2.0
@@ -33,9 +33,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      # Pushes produce a debug preview. A signed release is an explicit manual action
-      # and remains gated on verification of the original installed-app signing key.
-      BUILD_TYPE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.build_type || 'debug' }}
+      # Release is opt-in: either an explicit manual release dispatch or a deliberate
+      # [nativebeta-release] commit on this branch. Both paths still verify the signing key.
+      BUILD_TYPE: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.build_type == 'release' && 'release') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[nativebeta-release]') && 'release') || 'debug' }}
     steps:
       - name: Verify NativeBeta branch
         run: |
@@ -207,7 +207,7 @@ jobs:
           retention-days: 30
 
       - name: Publish signed NativeBeta APK and Orion update feed
-        if: env.BUILD_TYPE == 'release' && github.event_name == 'workflow_dispatch' && github.event.inputs.publish_orion == 'true'
+        if: env.BUILD_TYPE == 'release' && ((github.event_name == 'workflow_dispatch' && github.event.inputs.publish_orion == 'true') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[nativebeta-release]')))
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || '316ef76f207f29f188b160485f538f9f' }}
