@@ -43,6 +43,7 @@ data class NativeCallState(
     val peerName: String = "",
     val video: Boolean = false,
     val muted: Boolean = false,
+    val speakerOn: Boolean = false,
     val cameraOff: Boolean = false,
     val error: String? = null
 )
@@ -583,6 +584,31 @@ class NativeCallEngine(
         localAudio?.setEnabled(!next)
         _state.value = _state.value.copy(muted = next)
     }
+    fun toggleSpeaker() {
+        val manager = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val next = !_state.value.speakerOn
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val devices = manager.availableCommunicationDevices
+                val target = if (next) {
+                    devices.firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                } else {
+                    devices.firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }
+                        ?: devices.firstOrNull { it.type != android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                }
+                if (target == null || !manager.setCommunicationDevice(target)) {
+                    _state.value = _state.value.copy(error = "Speaker routing isn't available on this device.")
+                    return
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                run { manager.isSpeakerphoneOn = next }
+            }
+            _state.value = _state.value.copy(speakerOn = next, error = null)
+        } catch (failure: Exception) {
+            _state.value = _state.value.copy(error = "Speaker routing isn't available on this device.")
+        }
+    }
     fun toggleCamera() {
         val next = !_state.value.cameraOff
         localVideo?.setEnabled(!next)
@@ -655,7 +681,10 @@ class NativeCallEngine(
         callId?.takeIf { it.isNotBlank() }?.let { NativeCallRuntime.markFinished(it) }
         NativeCallForegroundService.stop(app)
         (app.getSystemService(Context.AUDIO_SERVICE) as AudioManager).apply {
-            isSpeakerphoneOn = false; mode = AudioManager.MODE_NORMAL
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) clearCommunicationDevice()
+            @Suppress("DEPRECATION")
+            run { isSpeakerphoneOn = false }
+            mode = AudioManager.MODE_NORMAL
         }
         _state.value = NativeCallState(phase = phase, error = message)
         if (phase == NativeCallPhase.ENDED) scope.launch { delay(1500); if (_state.value.phase == NativeCallPhase.ENDED) _state.value = NativeCallState() }
