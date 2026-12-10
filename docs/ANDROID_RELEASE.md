@@ -81,9 +81,7 @@ Capacitor package `com.hangowler.beta`. The Worker routes are:
 - `GET /api/nativebeta/app-update` — nativebeta version metadata.
 - `GET /api/nativebeta/app-update/apk` — nativebeta APK bytes.
 
-The nativebeta objects use the isolated KV keys `nativebeta-latest.json` and
-`nativebeta-latest.apk`. The legacy updater continues to use `latest.json` and
-`latest.apk`; never publish a nativebeta APK to those legacy keys.
+The native Kotlin implementation keeps Android application ID `com.hangowler.beta` to preserve in-place upgrades, while using Kotlin namespace `com.hangowler.nativebeta`. Orion uses isolated keys `nativebeta-latest.json` and chunk objects `nativebeta-release-<version>-part-0000...`; the legacy updater continues to use `latest.json` and `latest.apk`.
 
 After a **signed release** nativebeta APK has been built and verified, publish it explicitly with:
 
@@ -91,7 +89,4 @@ After a **signed release** nativebeta APK has been built and verified, publish i
 CLOUDFLARE_API_TOKEN=... bash .eas/scripts/publish-nativebeta-apk.sh app-release.apk
 ```
 
-The publisher checks the APK signature, requires the original HangOwler release certificate
-(SHA-256 beginning `18:90:A4:0C`), verifies the nativebeta package ID, versionCode progression and
-SHA-256 round-trip, then asks for confirmation before publishing. The nativebeta release workflow
-enforces the same certificate check. Do not publish debug APKs or substitute the newer EAS key.
+The publisher and release workflow must verify the original HangOwler release certificate (SHA-256 beginning `18:90:A4:0C`) and the existing `com.hangowler.beta` application ID. Do not publish debug APKs, change the package ID, or substitute the newer EAS key. The workflow's chunked KV upload is the supported Orion transport.
