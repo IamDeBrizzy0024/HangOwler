@@ -329,7 +329,7 @@ jobs:
           # Verify the production Kotlin updater and the installed EAS app's legacy
           # updater can both retrieve the exact same signed APK through their public routes.
           WORKER_BASE="https://hangowler.iamdebrizzy.workers.dev"
-          TEST_WORKER_BASE="https://test-firebase-auth-verification-hangowler.workers.dev"
+          TEST_WORKER_BASE="https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev"
           for TARGET in "$WORKER_BASE|/api/nativebeta/app-update" "$TEST_WORKER_BASE|/api/app-update"; do
             BASE="${TARGET%%|*}"
             ROUTE="${TARGET#*|}"
