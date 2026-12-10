@@ -336,7 +336,8 @@ test("call signalling requires conversation membership and an authorized convers
   const memberDb = fakeDb([userRule,
     { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
     { match: /SELECT 1 AS ok FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
-    { match: /INSERT INTO|UPDATE conversations/, run: () => ({ changes: 1 }) }
+    { match: /SELECT is_group FROM conversations/, first: () => ({ is_group: 0 }) },
+    { match: /INSERT OR IGNORE INTO call_invitations/, run: () => ({ changes: 1 }) }
   ]);
   const { env } = makeEnv(memberDb);
   const response = await call(env, "/api/conversations/11111111-1111-4111-8111-111111111111/call-signal", await authed({
@@ -344,7 +345,7 @@ test("call signalling requires conversation membership and an authorized convers
     body: JSON.stringify({ targetId: "22222222-2222-4222-8222-222222222222", signal: { type: "offer", callId: "call-abc12345", media: "video", sdp: "v=0", injected: "dropped" } })
   }));
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { sent: true, delivered: 0 });
+  assert.deepEqual(await response.json(), { sent: true, delivered: 0, pushAttempted: true });
 });
 
 test("call signals go only to the recipient's own inbox, sanitised, with the verified sender", async () => {
@@ -356,7 +357,7 @@ test("call signals go only to the recipient's own inbox, sanitised, with the ver
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ targetId: target, senderId: "spoofed", signal: { type: "ice-candidate", callId: "call-abc12345", candidate: { candidate: "candidate:1 1 udp 1 1.2.3.4 5 typ host", sdpMid: "0", sdpMLineIndex: 0, evil: 1 }, evil: 1 } })
   }));
-  assert.deepEqual(await response.json(), { sent: true, delivered: 2 });
+  assert.deepEqual(await response.json(), { sent: true, delivered: 2, pushAttempted: false });
   assert.equal(seen.length, 1);
   assert.equal(seen[0].room, `inbox:${target}`);
   const sent = JSON.parse(seen[0].body);
