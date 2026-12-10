@@ -1543,7 +1543,7 @@ private fun HangOwlerNativeApp() {
                                 if (release.releaseNotes.isNotBlank()) Text(release.releaseNotes)
                                 if (orionDownloadBusy) {
                                     LinearProgressIndicator(
-                                        progress = { orionDownloadProgress / 100f },
+                                        progress = orionDownloadProgress / 100f,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     Text(if (orionDownloadProgress == 0) "Preparing secure download…" else "Downloading: ${orionDownloadProgress}%")
