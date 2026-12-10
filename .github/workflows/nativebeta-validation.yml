@@ -104,6 +104,11 @@ jobs:
           grep -F 'GetGoogleIdOption.Builder()' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
           grep -F '.setFilterByAuthorizedAccounts(false)' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
           grep -F 'credentialManager.getCredential(activity, googleRequest)' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
+          grep -F 'val activity = findHostActivity(authContext)' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
+          grep -F 'Google sign-in was cancelled.' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
+          grep -F 'var requestGeneration by remember { mutableIntStateOf(0) }' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
+          grep -F 'if (generation == requestGeneration) result = response' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
+          grep -F 'if (generation == requestGeneration) searching = false' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
           if grep -Fq 'GetSignInWithGoogleOption.Builder' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt; then
             echo "::error::Obsolete button-only Google credential flow remains."
             exit 1
