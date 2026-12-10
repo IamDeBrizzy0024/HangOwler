@@ -2813,7 +2813,13 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     var notificationVibration by remember { mutableStateOf(notificationPrefs.getBoolean("vibration", true)) }
     var notificationSound by remember { mutableStateOf(notificationPrefs.getBoolean("sound", true)) }
     var soundChoice by remember { mutableStateOf(notificationPrefs.getString("sound_choice", HangOwlerNotifications.SOUND_OWL) ?: HangOwlerNotifications.SOUND_OWL) }
-    var callSoundChoice by remember { mutableStateOf(notificationPrefs.getString("call_sound_choice", HangOwlerNotifications.SOUND_OWL) ?: HangOwlerNotifications.SOUND_OWL) }
+    var callSoundChoice by remember {
+        mutableStateOf(
+            notificationPrefs.getString("call_sound_choice", null)
+                ?: if (!notificationPrefs.getBoolean("sound", true)) HangOwlerNotifications.SOUND_MUTE
+                else notificationPrefs.getString("sound_choice", HangOwlerNotifications.SOUND_OWL) ?: HangOwlerNotifications.SOUND_OWL
+        )
+    }
     var remindLater by remember { mutableStateOf(notificationPrefs.getBoolean("update_remind_later", false)) }
     var updateState by remember { mutableStateOf("Not checked yet") }
     var updateRelease by remember { mutableStateOf<OrionRelease?>(null) }
