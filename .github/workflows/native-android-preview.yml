@@ -221,6 +221,10 @@ Downloaded EAS signing certificate SHA-256: $ACTUAL"
           test -s "$APK"
           CHUNK_SIZE=$((20 * 1024 * 1024))
           SIZE=$(stat -c '%s' "$APK")
+          if [ "$SIZE" -le 0 ] || [ "$SIZE" -gt 1073741824 ]; then
+            echo "::error::NativeBeta APK exceeds the updater's 1 GiB verified size limit."
+            exit 1
+          fi
           SHA=$(sha256sum "$APK" | awk '{print $1}')
           PREFIX="nativebeta-release-$HANGOWLER_VERSION_CODE"
           mkdir -p "$RUNNER_TEMP/nativebeta-apk-parts"
