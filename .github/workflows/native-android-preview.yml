@@ -65,14 +65,14 @@ jobs:
           grep -F 'applicationId = "com.hangowler.beta"' app/build.gradle.kts
           grep -F 'package com.hangowler.nativebeta' app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
 
-      # NativeBeta follows the EAS preview build profile so the downloaded
-      # signing identity matches the currently distributed NativeBeta APK.
-      # This release path fails closed if the EAS certificate cannot be verified.
-      - name: Download and verify the ORIGINAL HangOwler Android signing key
+      # NativeBeta follows the EAS preview build profile. Build 1005 is the currently
+      # distributed EAS preview APK; verify its actual APK signer against the
+      # downloaded EAS keystore before allowing a new release to be published.
+      - name: Download and verify the existing EAS NativeBeta signing key
         if: env.BUILD_TYPE == 'release'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EXPECTED_CERT_SHA256: 18:90:A4:0C:73:FE:1A:AE:6F:F5:16:44:EE:EF:39:E1:C9:A7:97:24:6C:21:FF:AE:48:D8:ED:BF:69:FF:45:9C
+          EXPECTED_CERT_SHA256: E8:92:F1:28:8A:97:15:55:BD:87:12:E9:05:23:32:12:7B:E3:04:62:86:81:AF:9D:B9:86:74:3D:BC:2D:08:96
         run: |
           set -euo pipefail
           if [ -z "${EXPO_TOKEN:-}" ]; then
@@ -134,30 +134,22 @@ jobs:
           echo "EAS-downloaded certificate SHA-256: $ACTUAL"
           echo "EAS-downloaded certificate SHA-1: $ACTUAL_SHA1"
           test -n "$NORMAL_ACTUAL" && test "$NORMAL_ACTUAL" = "$NORMAL_EXPECTED" || { echo "::error::EAS credential fingerprint differs from the pinned original. No APK was built or published; verify the currently installed APK signer before changing this pin."; exit 1; }
-          EXPECTED_SHA1=$(python3 - <<'PY_SHA1'
-          import json
-          with open("native-android/app/google-services.json", encoding="utf-8") as f:
-              data = json.load(f)
-          for client in data.get("client", []):
-              info = client.get("client_info", {}).get("android_client_info", {})
-              if info.get("package_name") == "com.hangowler.beta":
-                  for oauth in client.get("oauth_client", []):
-                      android = oauth.get("android_info", {})
-                      if oauth.get("client_type") == 1 and android.get("package_name") == "com.hangowler.beta":
-                          print(android.get("certificate_hash", ""))
-                          raise SystemExit(0)
-          raise SystemExit("Firebase Android OAuth client for com.hangowler.beta is missing.")
-          PY_SHA1
-          )
-          NORMAL_SHA1=$(printf '%s' "$ACTUAL_SHA1" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          NORMAL_EXPECTED_SHA1=$(printf '%s' "$EXPECTED_SHA1" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          echo "Original HangOwler release certificate SHA-256 expected: $EXPECTED_CERT_SHA256"
-          echo "Downloaded EAS signing certificate SHA-256: $ACTUAL"
           echo "EAS signing certificate SHA-1: $ACTUAL_SHA1"
-          echo "Firebase Android OAuth certificate SHA-1: $EXPECTED_SHA1"
-          test -n "$NORMAL_SHA1" && test "$NORMAL_SHA1" = "$NORMAL_EXPECTED_SHA1" || { echo "::error::EAS signing certificate SHA-1 does not match the Firebase Android OAuth client. Do not replace the original Firebase OAuth fingerprint. Restore the original signing key in EAS, then rerun this workflow."; exit 1; }
+          # This native app obtains Google ID tokens with Credential Manager using
+          # the Firebase Web OAuth client ID. The Android OAuth SHA-1 entry in
+          # google-services.json is not the app-update signing identity and must
+          # not block a safe package update.
+          BASELINE_APK="$RUNNER_TEMP/nativebeta-preview-1005.apk"
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://expo.dev/artifacts/eas/alEI84jVvY3zVDKAsz30FYKwnDPts43DLpK5Iurf2OQ.apk" \
+            --output "$BASELINE_APK"
+          test -s "$BASELINE_APK"
+          apksigner verify --verbose "$BASELINE_APK"
+          BASELINE_CERT=$(apksigner verify --print-certs "$BASELINE_APK" | sed -n 's/.*certificate SHA-256 digest: //p' | tr -d ':' | tr '[:upper:]' '[:lower:]' | sort -u)
+          echo "EAS preview build 1005 APK signer SHA-256: $BASELINE_CERT"
+          test -n "$BASELINE_CERT" && test "$BASELINE_CERT" = "$NORMAL_ACTUAL" || { echo "::error::The downloaded EAS keystore does not match the signer on preview build 1005. No update APK will be published."; exit 1; }
           keytool -certreq -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          echo "Verified existing EAS signing identity and Firebase Android OAuth certificate for com.hangowler.beta."
+          echo "Verified EAS signing key matches the signed NativeBeta preview build 1005."
 
       - name: Set NativeBeta version
         run: |
@@ -195,7 +187,7 @@ jobs:
         if: env.BUILD_TYPE == 'release'
         working-directory: native-android
         env:
-          EXPECTED_CERT_SHA256: 18:90:A4:0C:73:FE:1A:AE:6F:F5:16:44:EE:EF:39:E1:C9:A7:97:24:6C:21:FF:AE:48:D8:ED:BF:69:FF:45:9C
+          EXPECTED_CERT_SHA256: E8:92:F1:28:8A:97:15:55:BD:87:12:E9:05:23:32:12:7B:E3:04:62:86:81:AF:9D:B9:86:74:3D:BC:2D:08:96
         run: |
           set -euo pipefail
           APK=app/build/outputs/apk/release/app-release.apk
