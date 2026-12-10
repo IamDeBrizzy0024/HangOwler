@@ -1277,18 +1277,26 @@ async function route(request: Request, env: Env): Promise<Response> {
 
     if (signalType === "offer") {
       const expiresAt = new Date(Date.now() + 45_000).toISOString();
-      await env.DB.prepare(
-        "INSERT OR IGNORE INTO call_invitations (call_id,conversation_id,caller_id,recipient_id,caller_name,media,offer_json,status,created_at,expires_at,updated_at) " +
-        "VALUES (?,?,?,?,?,?,?,'pending',?,?,?)"
-      ).bind(
-        signalCallId, conversationId, user!.id, targetId, user!.display_name,
-        signalMedia, JSON.stringify(signal), now(), expiresAt, now()
-      ).run();
+      try {
+        await env.DB.prepare(
+          "INSERT OR IGNORE INTO call_invitations (call_id,conversation_id,caller_id,recipient_id,caller_name,media,offer_json,status,created_at,expires_at,updated_at) " +
+          "VALUES (?,?,?,?,?,?,?,'pending',?,?,?)"
+        ).bind(
+          signalCallId, conversationId, user!.id, targetId, user!.display_name,
+          signalMedia, JSON.stringify(signal), now(), expiresAt, now()
+        ).run();
+      } catch (inviteError) {
+        console.warn("Durable call invitation storage is unavailable; live signaling will continue:", inviteError);
+      }
     } else if (["answer","reject","hangup","busy"].includes(signalType)) {
       const status = signalType === "answer" ? "accepted" : "resolved";
-      await env.DB.prepare(
-        "UPDATE call_invitations SET status=?,updated_at=? WHERE call_id=? AND status IN ('pending','accepted') AND (recipient_id=? OR caller_id=?)"
-      ).bind(status, now(), signalCallId, user!.id, user!.id).run();
+      try {
+        await env.DB.prepare(
+          "UPDATE call_invitations SET status=?,updated_at=? WHERE call_id=? AND status IN ('pending','accepted') AND (recipient_id=? OR caller_id=?)"
+        ).bind(status, now(), signalCallId, user!.id, user!.id).run();
+      } catch (inviteError) {
+        console.warn("Call invitation status could not be updated:", inviteError);
+      }
     }
 
     const payload = JSON.stringify({ kind: "call-signal", conversationId, senderId: user!.id, senderName: user!.display_name, targetId, signal });
@@ -1319,30 +1327,35 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   if (path === "/api/calls/pending" && request.method === "GET") {
     const timestamp = now();
-    await env.DB.prepare(
-      "UPDATE call_invitations SET status='expired',updated_at=? WHERE recipient_id=? AND status='pending' AND expires_at<=?"
-    ).bind(timestamp, user!.id, timestamp).run();
-    const rows = await env.DB.prepare(
-      "SELECT call_id AS callId,conversation_id AS conversationId,caller_id AS callerId,caller_name AS callerName,offer_json AS offerJson " +
-      "FROM call_invitations WHERE recipient_id=? AND status='pending' AND expires_at>? ORDER BY created_at DESC LIMIT 5"
-    ).bind(user!.id, timestamp).all<{
-      callId:string;conversationId:string;callerId:string;callerName:string;offerJson:string;
-    }>();
-    const calls = (rows.results ?? []).flatMap(row => {
-      try {
-        const signal = JSON.parse(row.offerJson) as Record<string, unknown>;
-        return [{
-          kind: "call-signal",
-          conversationId: row.conversationId,
-          senderId: row.callerId,
-          senderName: row.callerName,
-          signal,
-        }];
-      } catch {
-        return [];
-      }
-    });
-    return json({ calls });
+    try {
+      await env.DB.prepare(
+        "UPDATE call_invitations SET status='expired',updated_at=? WHERE recipient_id=? AND status='pending' AND expires_at<=?"
+      ).bind(timestamp, user!.id, timestamp).run();
+      const rows = await env.DB.prepare(
+        "SELECT call_id AS callId,conversation_id AS conversationId,caller_id AS callerId,caller_name AS callerName,offer_json AS offerJson " +
+        "FROM call_invitations WHERE recipient_id=? AND status='pending' AND expires_at>? ORDER BY created_at DESC LIMIT 5"
+      ).bind(user!.id, timestamp).all<{
+        callId:string;conversationId:string;callerId:string;callerName:string;offerJson:string;
+      }>();
+      const calls = (rows.results ?? []).flatMap(row => {
+        try {
+          const signal = JSON.parse(row.offerJson) as Record<string, unknown>;
+          return [{
+            kind: "call-signal",
+            conversationId: row.conversationId,
+            senderId: row.callerId,
+            senderName: row.callerName,
+            signal,
+          }];
+        } catch {
+          return [];
+        }
+      });
+      return json({ calls, pendingAvailable: true });
+    } catch (inviteError) {
+      console.warn("Pending call invitations are unavailable until the D1 migration is applied:", inviteError);
+      return json({ calls: [], pendingAvailable: false });
+    }
   }
 
   const liveMatch = path.match(/^\/api\/conversations\/([a-f0-9-]+)\/live$/i);
@@ -1854,9 +1867,13 @@ export default {
     await cleanupDeletedAttachments(env);
     await recoverFinalizingAttachments(env);
     const callCleanupTime = now();
-    await env.DB.prepare(
-      "UPDATE call_invitations SET status='expired',updated_at=? WHERE status='pending' AND expires_at<=?"
-    ).bind(callCleanupTime, callCleanupTime).run();
+    try {
+      await env.DB.prepare(
+        "UPDATE call_invitations SET status='expired',updated_at=? WHERE status='pending' AND expires_at<=?"
+      ).bind(callCleanupTime, callCleanupTime).run();
+    } catch (inviteError) {
+      console.warn("Call invitation cleanup is waiting for its D1 migration:", inviteError);
+    }
     await deliverDueScheduledMessages(env);
   }
 };
