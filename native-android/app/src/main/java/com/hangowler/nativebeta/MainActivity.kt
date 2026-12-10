@@ -1211,13 +1211,16 @@ private fun localizedServerError(message: String?, language: AppLanguage): Strin
     val normalized = message.orEmpty().trim().lowercase()
     val key = when {
         normalized.contains("email_exists") || normalized.contains("already exists with this email") || normalized.contains("already uses this email") || normalized.contains("email already in use") -> "An account already exists with this email. Sign in instead."
+        normalized.contains("firebase sign-in could not be verified") -> "Firebase could not verify this sign-in. Check that the app is registered in the correct Firebase project and try again."
+        normalized.contains("email address is not verified") || normalized.contains("email_not_verified") -> "Your email address is not verified. Open the verification link in your inbox, then sign in again."
+        normalized.contains("sign-in provider is not supported") || normalized.contains("operation_not_allowed") -> "This sign-in method is not enabled for HangOwler. Enable Email/Password and Google in Firebase Authentication."
+        normalized.contains("older hangowler account") -> "This email belongs to an older HangOwler account. Sign in with its original username and password, then contact support to link it."
         normalized.contains("invalid_email") || normalized.contains("badly formatted") -> "Enter a valid email address."
         normalized.contains("weak_password") || normalized.contains("password should be at least") -> "Choose a stronger password with at least 6 characters."
         normalized.contains("incorrect username or password") -> "Username or password is incorrect. Check your details and try again."
         normalized.contains("email_not_found") || normalized.contains("invalid_password") || normalized.contains("invalid_login_credentials") || normalized.contains("wrong-password") || normalized.contains("invalid credential") || normalized.contains("incorrect password") -> "Email or password is incorrect. Check your details and try again."
         normalized.contains("user_disabled") || normalized.contains("account has been disabled") -> "This account has been disabled. Contact support."
         normalized.contains("too_many_attempts") || normalized.contains("too many attempts") || normalized.contains("too many requests") || normalized.contains("quota exceeded") -> "Too many attempts. Wait a little and try again."
-        normalized.contains("operation_not_allowed") -> "Email and password sign-in is not enabled for this Firebase project."
         normalized.contains("not found") || normalized.contains("does not exist") -> "This item could not be found. Refresh and try again."
         normalized.contains("network") || normalized.contains("timeout") || normalized.contains("unable to resolve host") || normalized.contains("connection") -> "Network request failed. Check your connection and try again."
         normalized.contains("call") || normalized.contains("websocket") || normalized.contains("signal") -> "Calls are unavailable right now. Try again later."
@@ -1248,7 +1251,7 @@ private fun localizedApiError(result: ApiResult?, language: AppLanguage): String
     if (result == null) return appText(appText("The service is temporarily unavailable. Try again shortly.", activeAppLanguage), language)
     return when (result.status) {
         0 -> appText(appText("Network request failed. Check your connection and try again.", activeAppLanguage), language)
-        401 -> appText(appText("Your session has expired. Sign in again.", activeAppLanguage), language)
+        401 -> localizedServerError(result.errorMessage, language)
         403 -> localizedServerError(result.errorMessage, language)
         404 -> appText(appText("This item could not be found. Refresh and try again.", activeAppLanguage), language)
         408 -> appText(appText("Network request failed. Check your connection and try again.", activeAppLanguage), language)
