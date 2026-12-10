@@ -5503,6 +5503,39 @@ private fun ContactsPanel(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = LocalOwlPalette.current.surfaceAlt,
+            shape = RoundedCornerShape(50.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+        ) {
+            Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(false, true).forEach { phoneContacts ->
+                    val selectedMode = contactsMode == phoneContacts
+                    Box(
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(50.dp))
+                            .background(if (selectedMode) LocalOwlPalette.current.primary else Color.Transparent)
+                            .clickable(enabled = signedIn && !searching) {
+                                if (phoneContacts) findFromContacts() else {
+                                    requestGeneration += 1
+                                    contactsMode = false
+                                    result = null
+                                    actionError = null
+                                }
+                            }
+                            .padding(horizontal = 10.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            appText(if (phoneContacts) "Phone contacts" else "HangOwler users", activeAppLanguage),
+                            color = if (selectedMode) Color.White else LocalOwlPalette.current.muted,
+                            fontSize = 12.sp,
+                            fontWeight = if (selectedMode) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                }
+            }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = LocalOwlPalette.current.surfaceAlt,
             shape = RoundedCornerShape(20.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
         ) {
