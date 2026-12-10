@@ -5262,29 +5262,41 @@ private fun ContactsPanel(
     val scope = rememberCoroutineScope()
     val contactsContext = LocalContext.current
     var contactsMode by remember { mutableStateOf(false) }
+    // Ignore late search/contact responses after the user changes the query or starts a new lookup.
+    var requestGeneration by remember { mutableIntStateOf(0) }
 
     // Consent-first contact discovery: the email addresses in the person's address book are only
     // read after they tap the button and grant READ_CONTACTS, and are sent solely to find matches.
     val syncContacts: () -> Unit = {
+        val generation = ++requestGeneration
         scope.launch {
             searching = true
             actionError = null
             contactsMode = true
-            val emails = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { readDeviceEmails(contactsContext) }
-            val merged = org.json.JSONArray()
-            var failure: ApiResult? = null
-            val seen = HashSet<String>()
-            for (chunk in emails.chunked(100)) {
-                val response = api.matchContacts(chunk)
-                if (!response.isSuccess) { failure = response; break }
-                val users = response.json?.optJSONArray("users") ?: continue
-                for (i in 0 until users.length()) {
-                    val match = users.optJSONObject(i) ?: continue
-                    if (seen.add(match.optString("id"))) merged.put(match)
+            try {
+                val emails = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { readDeviceEmails(contactsContext) }
+                val merged = org.json.JSONArray()
+                var failure: ApiResult? = null
+                val seen = HashSet<String>()
+                for (chunk in emails.chunked(100)) {
+                    if (generation != requestGeneration) return@launch
+                    val response = api.matchContacts(chunk)
+                    if (generation != requestGeneration) return@launch
+                    if (!response.isSuccess) { failure = response; break }
+                    val users = response.json?.optJSONArray("users") ?: continue
+                    for (i in 0 until users.length()) {
+                        val match = users.optJSONObject(i) ?: continue
+                        if (seen.add(match.optString("id"))) merged.put(match)
+                    }
                 }
+                if (generation == requestGeneration) {
+                    result = failure ?: ApiResult(200, merged.toString(), JSONObject().put("users", merged))
+                }
+            } catch (failure: Exception) {
+                if (generation == requestGeneration) actionError = localizedExceptionError(failure, activeAppLanguage)
+            } finally {
+                if (generation == requestGeneration) searching = false
             }
-            result = failure ?: ApiResult(200, merged.toString(), JSONObject().put("users", merged))
-            searching = false
         }
     }
     val contactsPermission = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -5308,13 +5320,21 @@ private fun ContactsPanel(
     }
 
     val search: () -> Unit = {
-        if (query.trim().length >= 2) {
+        val searchTerm = query.trim()
+        if (searchTerm.length >= 2) {
+            val generation = ++requestGeneration
             scope.launch {
                 searching = true
                 actionError = null
                 contactsMode = false
-                result = api.searchUsers(query.trim())
-                searching = false
+                try {
+                    val response = api.searchUsers(searchTerm)
+                    if (generation == requestGeneration) result = response
+                } catch (failure: Exception) {
+                    if (generation == requestGeneration) actionError = localizedExceptionError(failure, activeAppLanguage)
+                } finally {
+                    if (generation == requestGeneration) searching = false
+                }
             }
         }
     }
@@ -5332,7 +5352,14 @@ private fun ContactsPanel(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = query,
-                        onValueChange = { query = it; result = null; actionError = null; contactsMode = false },
+                        onValueChange = {
+                            query = it
+                            requestGeneration += 1
+                            searching = false
+                            result = null
+                            actionError = null
+                            contactsMode = false
+                        },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         shape = RoundedCornerShape(17.dp),
