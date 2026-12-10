@@ -170,7 +170,8 @@ object OrionUpdateEngine {
                 throw SecurityException("The downloaded APK failed its SHA-256 integrity check.")
             }
             verifyNativeBetaPackageAndSigner(context, apk, release)
-            onProgress(100)
+            // Compose observes progress on the UI thread; completion must use Main too.
+            withContext(Dispatchers.Main) { onProgress(100) }
             val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", apk)
             val install = Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, "application/vnd.android.package-archive")
