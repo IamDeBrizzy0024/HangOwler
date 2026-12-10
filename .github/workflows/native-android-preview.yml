@@ -58,11 +58,11 @@ jobs:
           grep -F 'applicationId = "com.hangowler.beta"' app/build.gradle.kts
           grep -F 'package com.hangowler.nativebeta' app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
 
-      - name: Download and verify the existing EAS Android signing key
+      - name: Download and verify the ORIGINAL HangOwler Android signing key
         if: env.BUILD_TYPE == 'release'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EXPECTED_CERT_SHA256: E8:92:F1:28:8A:97:15:55:BD:87:12:E9:05:23:32:12:7B:E3:04:62:86:81:AF:9D:B9:86:74:3D:BC:2D:08:96
+          EXPECTED_CERT_SHA256: 18:90:A4:0C:73:FE:1A:AE:6F:F5:16:44:EE:EF:39:E1:C9:A7:97:24:6C:21:FF:AE:48:D8:ED:BF:69:FF:45:9C
         run: |
           set -euo pipefail
           if [ -z "${EXPO_TOKEN:-}" ]; then
@@ -117,7 +117,7 @@ jobs:
           ACTUAL_SHA1=$(printf '%s\n' "$CERT_OUTPUT" | sed -n 's/.*SHA1: //p' | head -1)
           NORMAL_ACTUAL=$(printf '%s' "$ACTUAL" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           NORMAL_EXPECTED=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          test -n "$NORMAL_ACTUAL" && test "$NORMAL_ACTUAL" = "$NORMAL_EXPECTED" || { echo "::error::Downloaded EAS key does not match the verified EAS release certificate."; exit 1; }
+          test -n "$NORMAL_ACTUAL" && test "$NORMAL_ACTUAL" = "$NORMAL_EXPECTED" || { echo "::error::Downloaded EAS key is NOT the original HangOwler release key. Refusing to build an APK that could not update the existing installation."; exit 1; }
           EXPECTED_SHA1=$(python3 - <<'PY_SHA1'
           import json
           with open("native-android/app/google-services.json", encoding="utf-8") as f:
@@ -135,10 +135,11 @@ jobs:
           )
           NORMAL_SHA1=$(printf '%s' "$ACTUAL_SHA1" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           NORMAL_EXPECTED_SHA1=$(printf '%s' "$EXPECTED_SHA1" | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          echo "EAS signing certificate SHA-256: $ACTUAL"
+          echo "Original HangOwler release certificate SHA-256 expected: $EXPECTED_CERT_SHA256
+Downloaded EAS signing certificate SHA-256: $ACTUAL"
           echo "EAS signing certificate SHA-1: $ACTUAL_SHA1"
           echo "Firebase Android OAuth certificate SHA-1: $EXPECTED_SHA1"
-          test -n "$NORMAL_SHA1" && test "$NORMAL_SHA1" = "$NORMAL_EXPECTED_SHA1" || { echo "::error::EAS signing certificate SHA-1 does not match the Firebase Android OAuth client. Add the EAS SHA-1 shown above in Firebase and download the updated google-services.json."; exit 1; }
+          test -n "$NORMAL_SHA1" && test "$NORMAL_SHA1" = "$NORMAL_EXPECTED_SHA1" || { echo "::error::EAS signing certificate SHA-1 does not match the Firebase Android OAuth client. Do not replace the original Firebase OAuth fingerprint. Restore the original signing key in EAS, then rerun this workflow."; exit 1; }
           keytool -certreq -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null
           echo "Verified existing EAS signing identity and Firebase Android OAuth certificate for com.hangowler.beta."
 
@@ -178,7 +179,7 @@ jobs:
         if: env.BUILD_TYPE == 'release'
         working-directory: native-android
         env:
-          EXPECTED_CERT_SHA256: E8:92:F1:28:8A:97:15:55:BD:87:12:E9:05:23:32:12:7B:E3:04:62:86:81:AF:9D:B9:86:74:3D:BC:2D:08:96
+          EXPECTED_CERT_SHA256: 18:90:A4:0C:73:FE:1A:AE:6F:F5:16:44:EE:EF:39:E1:C9:A7:97:24:6C:21:FF:AE:48:D8:ED:BF:69:FF:45:9C
         run: |
           set -euo pipefail
           APK=app/build/outputs/apk/release/app-release.apk
