@@ -41,8 +41,61 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
             ?: message.notification?.body
             ?: return
         val conversationId = data["conversationId"].orEmpty()
+        if (data["kind"] == "call-incoming") {
+            showIncomingCallNotification(
+                title,
+                body,
+                conversationId,
+                data["callId"].orEmpty(),
+                data["media"].orEmpty()
+            )
+            return
+        }
         val messageId = data["messageId"].orEmpty()
         showNotification(title, body, conversationId, messageId, data["isGroup"] == "true" || data["kind"] == "group")
+    }
+
+    private fun showIncomingCallNotification(title: String, body: String, conversationId: String, callId: String, media: String) {
+        if (callId.isBlank()) return
+        val prefs = HangOwlerNotifications.prefs(this)
+        if (!prefs.getBoolean("calls", true)) return
+        val language = AppLanguage.fromCode(
+            getSharedPreferences("hangowler_preferences", MODE_PRIVATE).getString("app_language", "en") ?: "en"
+        )
+        val shownBody = if (prefs.getBoolean("previews", true)) body else appText("Incoming HangOwler call", language)
+        val launch = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_CALL_ID, callId)
+            putExtra(EXTRA_CONVERSATION_ID, conversationId)
+            putExtra(EXTRA_CALL_MEDIA, media)
+        }
+        val pending = PendingIntent.getActivity(
+            this,
+            callId.hashCode(),
+            launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val builder = NotificationCompat.Builder(this, HangOwlerNotifications.callChannelId(this))
+            .setSmallIcon(android.R.drawable.stat_notify_chat)
+            .setContentTitle(title.take(80))
+            .setContentText(shownBody.take(240))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(shownBody.take(500)))
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .setTimeoutAfter(45_000)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            if (HangOwlerNotifications.soundMode(this) == HangOwlerNotifications.SOUND_OWL) {
+                builder.setSound(HangOwlerNotifications.owlRingUri(this))
+            } else if (HangOwlerNotifications.soundMode(this) == HangOwlerNotifications.SOUND_SYSTEM) {
+                builder.setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE))
+            }
+            if (HangOwlerNotifications.vibrationEnabled(this)) builder.setVibrate(longArrayOf(0, 800, 500, 800, 500))
+        }
+        val notification = builder.build()
+        runCatching { NotificationManagerCompat.from(this).notify(callId.hashCode(), notification) }
+            .onFailure { android.util.Log.w(TAG, "Unable to display incoming-call notification.", it) }
     }
 
     private fun showNotification(title: String, body: String, conversationId: String, messageId: String, isGroup: Boolean) {
@@ -90,6 +143,8 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
     companion object {
         const val EXTRA_CONVERSATION_ID = "hangowler.conversation_id"
         const val EXTRA_MESSAGE_ID = "hangowler.message_id"
+        const val EXTRA_CALL_ID = "hangowler.call_id"
+        const val EXTRA_CALL_MEDIA = "hangowler.call_media"
         private const val TAG = "HangOwlerPush"
     }
 }
