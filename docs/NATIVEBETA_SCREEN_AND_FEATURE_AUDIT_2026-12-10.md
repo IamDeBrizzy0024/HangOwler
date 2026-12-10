@@ -271,3 +271,12 @@ The native Compose implementation is already the primary UI; this is not a WebVi
 - Primary destination headers were consolidated into one compact owl-branded app bar. The previous two-level brand header plus oversized title card is removed, reducing repeated chrome and returning vertical space to chat, calls, contacts, profile and settings content.
 - The Google cancellation message is now translated in all ten native languages. The first test run correctly caught the missing translation; the catalogue was completed rather than weakening or bypassing the localization test.
 - The ten-language test remains a hard gate: every literal native `appText` key must exist in the shared catalogue or the selected language catalogue, and every translation list must provide all ten values.
+
+
+### Final verification snapshot before the next signed release
+
+- Latest source commit in the audit sequence: `16b97e82a67e5e22780a4e5fd0c8e6cd30b343ed`.
+- NativeBeta preview run `48644908365` completed successfully. Kotlin unit tests and Android debug build passed; package/version identity passed. Artifact: `NativeBeta-2.0-debug-350` (40,341,944 bytes). This is a debug validation build, not the release artifact to install over the existing app.
+- Validation run `48644869377`: type-check, Worker/auth/messaging/attachment/API tests, frontend build, Wrangler dry-run, production updater smoke check, local D1 migrations, outgoing-call placement and updater/signing static checks all passed. Its duplicate Android compile/test step was still running at the last status poll; the separate preview build above had already completed successfully on the same source tree.
+- The read-only production updater smoke check returned HTTP 200 for both the NativeBeta manifest and APK endpoint. This confirms a feed is currently served, but it does not identify the currently published version or prove that the new debug build is installable. The next release run must publish the new **release-signed** APK and verify public download hashes.
+- Cloudflare storage audit remains blocked: the configured API token is present but R2 bucket listing fails with authentication code 10000. The Worker configuration still lacks the `CHAT_ATTACHMENTS` R2 binding, so large cloud attachments remain unavailable.
