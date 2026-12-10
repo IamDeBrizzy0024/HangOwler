@@ -58,6 +58,8 @@ test("NativeBeta keeps its own package identity and exposes the Google sign-in p
   assert.match(gradle, /applicationId = "com\\.hangowler\\.nativebeta"/);
   assert.match(activity, /Continue with Google/);
   assert.match(activity, /firebaseSignInWithGoogle/);
+  assert.match(activity, /R\.drawable\.ic_launcher_art/);
+  assert.doesNotMatch(activity, /R\.mipmap\.ic_launcher_foreground/);
   assert.match(api, /accounts:signInWithIdp/);
 });
 test("NativeBeta preserves legacy pre-Firebase account login", () => {
