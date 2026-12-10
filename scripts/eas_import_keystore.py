@@ -75,7 +75,7 @@ def want(question, opts):
         # the preview profile's exact signing credentials. Production currently
         # extends preview, but selecting preview avoids silently switching identity
         # if the profiles are separated later.
-        return find(lambda option: option == "preview")
+        return find(lambda option: option == "preview" or option.startswith("preview "))
 
     if mode == "download":
         # Only choose the explicitly documented download route. Never fall back
