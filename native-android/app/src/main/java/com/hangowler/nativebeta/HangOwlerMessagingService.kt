@@ -20,6 +20,7 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         super.onNewToken(token)
         if (token.isBlank()) return
+        HangOwlerNotifications.rememberFcmToken(applicationContext, token)
         // Do not attempt an unauthenticated registration. HangOwlerNativeApp registers
         // the latest FCM token as soon as an authenticated session is restored.
         val api = HangOwlerApi(applicationContext)
@@ -33,6 +34,8 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
+        // A stale FCM registration must never display account notifications after logout.
+        if (HangOwlerApi(applicationContext).sessionCookieHeader().isNullOrBlank()) return
         val data = message.data
         val title = data["title"]
             ?: message.notification?.title
