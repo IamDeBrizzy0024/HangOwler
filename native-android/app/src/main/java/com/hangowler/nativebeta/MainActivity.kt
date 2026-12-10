@@ -5189,7 +5189,7 @@ private fun ContactsPanel(
                                  actionError = localizedExceptionError(failure, activeAppLanguage)
                              } finally { busy = false }
                         }
-                    }) { Text(if (busy) appText(appText("Inviting…", activeAppLanguage), activeAppLanguage) else "Invite", color = LocalOwlPalette.current.primary) }
+                    }) { Text(if (busy) appText("Inviting…", activeAppLanguage) else appText("Invite", activeAppLanguage), color = LocalOwlPalette.current.primary) }
                     TextButton(enabled = !busy, onClick = {
                         val id = createdGroupId!!
                         creatingGroup = false
