@@ -56,7 +56,7 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
     }
 
     private fun showIncomingCallNotification(title: String, body: String, conversationId: String, callId: String, media: String) {
-        if (callId.isBlank()) return
+        if (callId.isBlank() || NativeCallRuntime.activeCallId == callId) return
         val prefs = HangOwlerNotifications.prefs(this)
         if (!prefs.getBoolean("calls", true)) return
         val language = AppLanguage.fromCode(
