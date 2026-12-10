@@ -564,7 +564,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === "GET" && attachmentDownloadMatch) {
     if (!env.CHAT_ATTACHMENTS) return error("Cloud file storage is not configured.",503);
     const attachmentId = attachmentDownloadMatch[1];
-    const attachment = await env.DB.prepare("SELECT id,conversation_id,sender_id,original_name,mime_type,size_bytes,object_key,deleted_at FROM attachments WHERE id=?").bind(attachmentId).first<{id:string;conversation_id:string;sender_id:string;original_name:string;mime_type:string;size_bytes:number;object_key:string;deleted_at:string|null}>();
+    const attachment = await env.DB.prepare("SELECT id,conversation_id,sender_id,original_name,mime_type,size_bytes,sha256,object_key,deleted_at FROM attachments WHERE id=?").bind(attachmentId).first<{id:string;conversation_id:string;sender_id:string;original_name:string;mime_type:string;size_bytes:number;sha256:string;object_key:string;deleted_at:string|null}>();
     if (!attachment || attachment.deleted_at) return error("Attachment not found.",404);
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(attachment.conversation_id,user!.id).first();
     if (!member) return error("Attachment not found.",404);
