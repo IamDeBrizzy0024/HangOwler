@@ -12,6 +12,23 @@ const activity = readFileSync(
   "utf8",
 );
 
+const callEngine = readFileSync(
+  new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/NativeCallEngine.kt", import.meta.url),
+  "utf8",
+);
+const messaging = readFileSync(
+  new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/HangOwlerMessagingService.kt", import.meta.url),
+  "utf8",
+);
+const notifications = readFileSync(
+  new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/HangOwlerNotifications.kt", import.meta.url),
+  "utf8",
+);
+const callInvitationsMigration = readFileSync(
+  new URL("../migrations/0030_call_invitations.sql", import.meta.url),
+  "utf8",
+);
+
 test("worker still rejects state-changing /api requests without its own Origin", () => {
   assert.match(worker, /origin !== url\.origin\) return error\("Cross-origin request blocked\.", 403\)/);
 });
@@ -120,6 +137,21 @@ test("Firebase email and Google sign-in persist refresh tokens for session recov
   assert.ok(api.includes("fun rememberFirebaseRefreshToken(refreshToken: String)"));
   assert.ok(activity.includes("api.rememberFirebaseRefreshToken(firebaseRefreshToken)"));
   assert.ok(activity.includes('api.rememberFirebaseRefreshToken(signed.json?.optString("refreshToken").orEmpty())'));
+});
+test("incoming calls persist offline offers and wake Android through FCM", () => {
+  assert.ok(callInvitationsMigration.includes("CREATE TABLE IF NOT EXISTS call_invitations"));
+  assert.ok(worker.includes('path === "/api/calls/pending"'));
+  assert.ok(worker.includes("INSERT OR IGNORE INTO call_invitations"));
+  assert.ok(worker.includes("sendFcmIncomingCallPush"));
+  assert.ok(worker.includes('kind: "call-incoming"'));
+  assert.ok(api.includes('request("/api/calls/pending")'));
+  assert.ok(callEngine.includes("loadPendingCallInvitations()"));
+  assert.ok(callEngine.includes("api.pendingCallInvitations()"));
+  assert.ok(messaging.includes('data["kind"] == "call-incoming"'));
+  assert.ok(messaging.includes("HangOwlerNotifications.callChannelId(this)"));
+  assert.ok(notifications.includes("fun callChannelId(context: Context)"));
+  assert.ok(activity.includes("HangOwlerMessagingService.EXTRA_CALL_ID"));
+  assert.ok(activity.includes("selected = Destination.Calls"));
 });
 test("Orion updater and Worker agree on the chunked NativeBeta APK download route", () => {
   const updater = readFileSync(new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/OrionUpdateEngine.kt", import.meta.url), "utf8");
