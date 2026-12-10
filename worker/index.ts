@@ -422,21 +422,29 @@ async function route(request: Request, env: Env): Promise<Response> {
         catch { return error("Published beta update metadata is invalid.", 503); }
         if (metadata.apkStorage === "kv-chunks") {
           if (!isNativeApkChunkManifest(metadata)) return error("Published beta APK chunk metadata is invalid.", 503);
-          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number);
-          if (!stream) return error("Beta APK storage is unavailable.", 503);
-          return new Response(request.method === "HEAD" ? null : stream, { headers: {
+          const headers = {
             "content-type": "application/vnd.android.package-archive",
             "content-disposition": 'attachment; filename="HangOwler-beta.apk"',
             "content-length": String(metadata.sizeBytes),
             "cache-control": "no-store",
             ...SECURITY_HEADERS
-          } });
+          };
+          if (request.method === "HEAD") return new Response(null, { headers });
+          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number);
+          if (!stream) return error("Beta APK storage is unavailable.", 503);
+          return new Response(stream, { headers });
         }
       }
     }
+    const legacyHeaders = { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-beta.apk"', "cache-control": "no-store", ...SECURITY_HEADERS };
+    if (request.method === "HEAD") {
+      const head = env.APP_UPDATES ? await env.APP_UPDATES.head("latest.apk") : null;
+      if (!head) return error("No beta APK has been published.", 404);
+      return new Response(null, { headers: { ...legacyHeaders, "content-length": String(head.size) } });
+    }
     const apk = await readUpdateObject(env, "latest.apk");
     if (!apk) return error("No beta APK has been published.", 404);
-    return new Response(request.method === "HEAD" ? null : apk, { headers: { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-beta.apk"', "cache-control": "no-store", ...SECURITY_HEADERS } });
+    return new Response(apk, { headers: legacyHeaders });
   }
   // NativeBeta has its own manifest, while the legacy Capacitor endpoints above
   // intentionally bridge the currently installed EAS APK to this same signed release.
@@ -468,21 +476,29 @@ async function route(request: Request, env: Env): Promise<Response> {
         catch { return error("Published nativebeta update metadata is invalid.", 503); }
         if (metadata.apkStorage === "kv-chunks") {
           if (!isNativeApkChunkManifest(metadata)) return error("Published nativebeta APK chunk metadata is invalid.", 503);
-          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number);
-          if (!stream) return error("Nativebeta APK storage is unavailable.", 503);
-          return new Response(request.method === "HEAD" ? null : stream, { headers: {
+          const headers = {
             "content-type": "application/vnd.android.package-archive",
             "content-disposition": 'attachment; filename="HangOwler-nativebeta.apk"',
             "content-length": String(metadata.sizeBytes),
             "cache-control": "no-store",
             ...SECURITY_HEADERS
-          } });
+          };
+          if (request.method === "HEAD") return new Response(null, { headers });
+          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number);
+          if (!stream) return error("Nativebeta APK storage is unavailable.", 503);
+          return new Response(stream, { headers });
         }
       }
     }
+    const nativebetaHeaders = { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-nativebeta.apk"', "cache-control": "no-store", ...SECURITY_HEADERS };
+    if (request.method === "HEAD") {
+      const head = env.APP_UPDATES ? await env.APP_UPDATES.head("nativebeta-latest.apk") : null;
+      if (!head) return error("No nativebeta APK has been published.", 404);
+      return new Response(null, { headers: { ...nativebetaHeaders, "content-length": String(head.size) } });
+    }
     const apk = await readUpdateObject(env, "nativebeta-latest.apk");
     if (!apk) return error("No nativebeta APK has been published.", 404);
-    return new Response(request.method === "HEAD" ? null : apk, { headers: { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-nativebeta.apk"', "cache-control": "no-store", ...SECURITY_HEADERS } });
+    return new Response(apk, { headers: nativebetaHeaders });
   }
   if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
   if (request.method === "GET" && path === "/api/push/public-key") {

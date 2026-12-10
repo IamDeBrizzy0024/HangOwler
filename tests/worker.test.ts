@@ -1093,3 +1093,35 @@ test("private conversation presence does not reveal another conversation's peer 
   assert.equal(response.status, 404);
   assert.equal(peerLookupCalled, false);
 });
+
+
+test("legacy Orion APK HEAD reports manifest size without opening KV chunks", async () => {
+  const payload = "legacy-head-check";
+  const manifest = JSON.stringify({
+    versionCode: 141,
+    versionName: "2.0.141",
+    sha256: "d".repeat(64),
+    sizeBytes: payload.length,
+    apkStorage: "kv-chunks",
+    apkKeyPrefix: "nativebeta-release-141",
+    chunkCount: 1,
+    chunkSizeBytes: payload.length
+  });
+  let chunkReads = 0;
+  const kv = {
+    get: async (key: string, type: "stream" | "text") => {
+      if (type === "text") return key === "latest.json" ? manifest : null;
+      if (key === "nativebeta-release-141-part-0000") {
+        chunkReads += 1;
+        return new Response(payload).body;
+      }
+      return null;
+    }
+  };
+  const { env } = makeEnv(fakeDb(), { APP_UPDATES_KV: kv });
+  const response = await call(env, "/api/app-update/apk", { method: "HEAD" });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-length"), String(payload.length));
+  assert.equal(response.body, null);
+  assert.equal(chunkReads, 0);
+});
