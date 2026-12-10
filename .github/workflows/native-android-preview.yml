@@ -261,8 +261,8 @@ jobs:
           # readable immediately from another edge/API path, so retry read-back
           # before declaring a release corrupt or publishing its manifest.
           kv_get_retry() {
-            local key="$1" output="$2" attempt
-            for attempt in $(seq 1 30); do
+            local key="$1" output="$2"
+            for _ in $(seq 1 30); do
               if curl --silent --fail "$API/$key" --header "$AUTH" --output "$output"; then
                 return 0
               fi
