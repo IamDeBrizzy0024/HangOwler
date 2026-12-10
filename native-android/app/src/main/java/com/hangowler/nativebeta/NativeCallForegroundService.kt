@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -83,17 +84,26 @@ class NativeCallForegroundService : Service() {
         private const val EXTRA_PEER_NAME = "com.hangowler.nativebeta.extra.ACTIVE_CALL_PEER"
         private const val EXTRA_VIDEO = "com.hangowler.nativebeta.extra.ACTIVE_CALL_VIDEO"
 
-        fun start(context: Context, callId: String, peerName: String, video: Boolean) {
+        private const val TAG = "HangOwlerCallService"
+
+        fun start(context: Context, callId: String, peerName: String, video: Boolean): Boolean {
             val intent = Intent(context, NativeCallForegroundService::class.java).apply {
                 putExtra(EXTRA_CALL_ID, callId)
                 putExtra(EXTRA_PEER_NAME, peerName)
                 putExtra(EXTRA_VIDEO, video)
             }
-            runCatching { ContextCompat.startForegroundService(context, intent) }
+            return try {
+                ContextCompat.startForegroundService(context, intent)
+                true
+            } catch (failure: Exception) {
+                Log.e(TAG, "Android refused to start the active-call foreground service.", failure)
+                false
+            }
         }
 
         fun stop(context: Context) {
             runCatching { context.stopService(Intent(context, NativeCallForegroundService::class.java)) }
+                .onFailure { Log.w(TAG, "Could not stop the active-call foreground service.", it) }
         }
     }
 }
