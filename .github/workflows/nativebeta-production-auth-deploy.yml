@@ -49,6 +49,8 @@ jobs:
           NODE
       - name: Install locked dependencies
         run: npm ci --no-fund
+      - name: Install optional Capacitor type packages used by the legacy web shell
+        run: npm install --no-save --package-lock=false --ignore-scripts --legacy-peer-deps @capacitor/core@7 @capacitor-firebase/authentication@7.2.0
       - name: Type-check and run automated tests
         run: |
           npm run typecheck
