@@ -141,7 +141,8 @@ test("Firebase email and Google sign-in persist refresh tokens for session recov
 });
 test("call ringtone is independent and signed-out devices stop showing FCM alerts", () => {
   assert.ok(notifications.includes("fun callSoundMode(context: Context)"));
-  assert.ok(notifications.includes('getString("call_sound_choice", SOUND_OWL)'));
+  assert.ok(notifications.includes('getString("call_sound_choice", null)'));
+  assert.ok(notifications.includes('getString("sound_choice", SOUND_OWL)'));
   assert.ok(notifications.includes("fun rememberFcmToken(context: Context, token: String)"));
   assert.ok(notifications.includes("fun savedFcmToken(context: Context): String?"));
   assert.ok(api.includes("HangOwlerNotifications.savedFcmToken(appContext)"));
