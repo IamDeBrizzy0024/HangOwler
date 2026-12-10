@@ -62,7 +62,8 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
         val language = AppLanguage.fromCode(
             getSharedPreferences("hangowler_preferences", MODE_PRIVATE).getString("app_language", "en") ?: "en"
         )
-        val shownBody = if (prefs.getBoolean("previews", true)) body else appText("Incoming HangOwler call", language)
+        val localizedTitle = appText(if (media == "video") "Incoming video call" else "Incoming audio call", language)
+        val shownBody = if (prefs.getBoolean("previews", true)) body else localizedTitle
         val launch = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(EXTRA_CALL_ID, callId)
@@ -77,7 +78,7 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
         )
         val builder = NotificationCompat.Builder(this, HangOwlerNotifications.callChannelId(this))
             .setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setContentTitle(title.take(80))
+            .setContentTitle(localizedTitle.take(80))
             .setContentText(shownBody.take(240))
             .setStyle(NotificationCompat.BigTextStyle().bigText(shownBody.take(500)))
             .setContentIntent(pending)
