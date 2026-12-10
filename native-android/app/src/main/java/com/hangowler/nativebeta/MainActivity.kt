@@ -3520,9 +3520,7 @@ private fun ConversationDetail(
     callEngine: NativeCallEngine,
     onBack: () -> Unit
 ) {
-    var peerId by remember(conversationId) { mutableStateOf("") }
     var isGroup by remember(conversationId) { mutableStateOf(false) }
-    var peerLookupError by remember(conversationId) { mutableStateOf<String?>(null) }
     var groupMembersResult by remember { mutableStateOf<ApiResult?>(null) }
     var showGroupMembers by remember { mutableStateOf(false) }
     var groupInviteUsername by remember { mutableStateOf("") }
@@ -3745,59 +3743,21 @@ private fun ConversationDetail(
             }
         }
     }
-    val callPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-        val audio = grants[Manifest.permission.RECORD_AUDIO] == true
-        val video = callEngine.state.value.video
-        if (audio && (!video || grants[Manifest.permission.CAMERA] == true) &&
-            peerId.isNotBlank() && !isGroup) {
-            callEngine.startCall(conversationId, peerId, title, video)
-        } else if (!audio || (video && grants[Manifest.permission.CAMERA] != true)) {
-            sendError = appText(appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", activeAppLanguage), activeAppLanguage)
-        }
-    }
-
-    val requestConversationCall: (Boolean) -> Unit = { video ->
-        when {
-            isGroup -> sendError = appText(appText("Voice and video calls are unavailable in group conversations.", activeAppLanguage), activeAppLanguage)
-            peerId.isBlank() || peerLookupError != null -> sendError = appText(appText("Call details are not ready yet. Try again in a moment.", activeAppLanguage), activeAppLanguage)
-            callEngine.state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED) ->
-                sendError = appText(appText("A call is already in progress.", activeAppLanguage), activeAppLanguage)
-            else -> {
-                sendError = null
-                callEngine.prepareOutgoing(video)
-                val permissions = if (video) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
-                    else arrayOf(Manifest.permission.RECORD_AUDIO)
-                callPermissions.launch(permissions)
-            }
-        }
-    }
+    // Group membership is needed for group-only conversation actions. Outgoing calls
+    // are initiated exclusively from the Calls destination, never from chat detail.
     LaunchedEffect(conversationId) {
-        peerId = ""
         isGroup = false
-        peerLookupError = null
-        try {
+        runCatching {
             val conversationsResult = api.conversations()
-            if (!conversationsResult.isSuccess) {
-                peerLookupError = appText(appText("Call details couldn't load.", activeAppLanguage), activeAppLanguage) + " " + localizedApiError(conversationsResult, activeAppLanguage)
-            } else {
+            if (conversationsResult.isSuccess) {
                 val list = conversationsResult.json?.optJSONArray("conversations")
-                var found = false
-                for (index in 0 until (list?.length() ?: 0)) {
-                    val item = list?.optJSONObject(index) ?: continue
-                    if (item.optString("id") == conversationId) {
-                        found = true
-                        isGroup = item.optBoolean("is_group", false)
-                        peerId = item.optString("peer_id")
-                        if (!isGroup && peerId.isBlank()) {
-                            peerLookupError = appText(appText("The other participant couldn't be identified, so calling is unavailable.", activeAppLanguage), activeAppLanguage)
-                        }
-                        break
-                    }
-                }
-                if (!found) peerLookupError = appText(appText("This conversation is no longer available. Refresh your chats and try again.", activeAppLanguage), activeAppLanguage)
+                val current = (0 until (list?.length() ?: 0))
+                    .mapNotNull { list?.optJSONObject(it) }
+                    .firstOrNull { it.optString("id") == conversationId }
+                isGroup = current?.optBoolean("is_group", false) == true
             }
-        } catch (error: Exception) {
-            peerLookupError = appText(appText("Call details couldn't load.", activeAppLanguage), activeAppLanguage) + " " + localizedExceptionError(error, activeAppLanguage)
+        }.onFailure {
+            android.util.Log.w("HangOwlerChat", "Unable to determine conversation type.", it)
         }
     }
 
@@ -3824,13 +3784,6 @@ private fun ConversationDetail(
     }
 
     Column(Modifier.fillMaxSize().background(LocalOwlPalette.current.canvas)) {
-        if (peerLookupError != null) {
-            Text(peerLookupError!!, color = LocalOwlPalette.current.danger, fontSize = 11.sp,
-                modifier = Modifier.fillMaxWidth().background(LocalOwlPalette.current.surface).padding(horizontal = 16.dp, vertical = 6.dp))
-        } else if (isGroup) {
-            Text(appText(appText("Voice and video calls are unavailable in group conversations.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp,
-                modifier = Modifier.fillMaxWidth().background(LocalOwlPalette.current.surface).padding(horizontal = 16.dp, vertical = 6.dp))
-        }
         Surface(color = LocalOwlPalette.current.surface, shadowElevation = 1.dp) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
