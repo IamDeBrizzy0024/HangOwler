@@ -1,0 +1,24 @@
+name: NativeBeta post-fix workflow validation
+
+on:
+  push:
+    branches:
+      - nativebeta-2.0
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Lint all NativeBeta workflows
+        run: |
+          set -euo pipefail
+          go install github.com/rhysd/actionlint/cmd/actionlint@latest
+          "$(go env GOPATH)/bin/actionlint" -color .github/workflows/native-android-preview.yml .github/workflows/nativebeta-actionlint.yml .github/workflows/nativebeta-runner-diagnostic.yml
