@@ -7,7 +7,8 @@ APK=${1:?usage: publish-nativebeta-apk.sh <nativebeta-release.apk>}
 : "${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN}"
 ACCOUNT=${CLOUDFLARE_ACCOUNT_ID:-316ef76f207f29f188b160485f538f9f}
 NAMESPACE=eb0ad82fee6041099c56a995a934b2b1
-EXPECTED_CERT=1890a40c73fe1aae6ff51644eeef39e1c9a797246c21ffae48d8edbf69ff459c
+# Must match the NativeBeta release workflow and the verified EAS preview-1005 signer.
+EXPECTED_CERT=e892f1288a971555bd8712e9052332127be304628681af9db986743dbc2d0896
 CHUNK_SIZE=$((20 * 1024 * 1024))
 MAX_CHUNKS=64
 API="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/storage/kv/namespaces/$NAMESPACE/values"
@@ -18,11 +19,11 @@ trap 'rm -rf "$WORK"' EXIT
 test -s "$APK"
 apksigner verify --verbose "$APK" >/dev/null
 CERT=$(apksigner verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | tr -d ':' | tr '[:upper:]' '[:lower:]' | sort -u)
-[ "$CERT" = "$EXPECTED_CERT" ] || { echo "FAIL: APK is not signed with the original HangOwler release certificate"; exit 1; }
+[ "$CERT" = "$EXPECTED_CERT" ] || { echo "FAIL: APK is not signed with the verified NativeBeta release certificate"; exit 1; }
 BADGING=$(aapt2 dump badging "$APK")
-PACKAGE=$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* name='\([^']*\)'.*/\1/p")
-CODE=$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* versionCode='\([0-9]*\)'.*/\1/p")
-NAME=$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")
+PACKAGE=$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* name='\\([^']*\\)'.*/\\1/p")
+CODE=$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* versionCode='\\([0-9]*\\)'.*/\\1/p")
+NAME=$(printf '%s\n' "$BADGING" | sed -n "s/^package:.* versionName='\\([^']*\\)'.*/\\1/p")
 [ "$PACKAGE" = "com.hangowler.beta" ] || { echo "FAIL: expected existing upgrade package com.hangowler.beta, got $PACKAGE"; exit 1; }
 [ -n "$CODE" ] && [ -n "$NAME" ] || { echo "FAIL: APK version metadata is missing"; exit 1; }
 
