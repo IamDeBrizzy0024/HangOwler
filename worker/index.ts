@@ -404,15 +404,42 @@ async function route(request: Request, env: Env): Promise<Response> {
         typeof (metadata as any).versionName !== "string" || !/^[0-9a-f]{64}$/.test((metadata as any).sha256 ?? "")) {
       return error("Published beta update metadata is incomplete.", 503);
     }
+    if ((metadata as any).apkStorage === "kv-chunks" && !isNativeApkChunkManifest(metadata)) {
+      return error("Published beta APK chunk metadata is invalid.", 503);
+    }
     return json(metadata, 200, { "cache-control": "no-store" });
   }
   if ((request.method === "GET" || request.method === "HEAD") && path === "/api/app-update/apk") {
+    // The currently distributed EAS/Capacitor APK still calls the legacy route.
+    // During the NativeBeta migration, latest.json points at the same bounded KV
+    // chunks as nativebeta-latest.json so the installed app can receive its first
+    // Kotlin APK without requiring a manual reinstall.
+    if (env.APP_UPDATES_KV) {
+      const updateText = await env.APP_UPDATES_KV.get("latest.json", "text");
+      if (updateText) {
+        let metadata: Record<string, unknown>;
+        try { metadata = JSON.parse(updateText.replace(/^\\uFEFF/, "").trim()) as Record<string, unknown>; }
+        catch { return error("Published beta update metadata is invalid.", 503); }
+        if (metadata.apkStorage === "kv-chunks") {
+          if (!isNativeApkChunkManifest(metadata)) return error("Published beta APK chunk metadata is invalid.", 503);
+          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number);
+          if (!stream) return error("Beta APK storage is unavailable.", 503);
+          return new Response(request.method === "HEAD" ? null : stream, { headers: {
+            "content-type": "application/vnd.android.package-archive",
+            "content-disposition": 'attachment; filename="HangOwler-beta.apk"',
+            "content-length": String(metadata.sizeBytes),
+            "cache-control": "no-store",
+            ...SECURITY_HEADERS
+          } });
+        }
+      }
+    }
     const apk = await readUpdateObject(env, "latest.apk");
     if (!apk) return error("No beta APK has been published.", 404);
     return new Response(request.method === "HEAD" ? null : apk, { headers: { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-beta.apk"', "cache-control": "no-store", ...SECURITY_HEADERS } });
   }
-  // Nativebeta has a separate feed and object keys from the legacy Capacitor beta.
-  // Never let com.hangowler.nativebeta download the legacy com.hangowler.beta APK.
+  // NativeBeta has its own manifest, while the legacy Capacitor endpoints above
+  // intentionally bridge the currently installed EAS APK to this same signed release.
   if (request.method === "GET" && path === "/api/nativebeta/app-update") {
     const updateText = env.APP_UPDATES_KV
       ? await env.APP_UPDATES_KV.get("nativebeta-latest.json", "text")

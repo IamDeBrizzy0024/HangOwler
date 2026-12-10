@@ -206,6 +206,21 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - uses: actions/setup-node@v4
+        if: env.BUILD_TYPE == 'release' && ((github.event_name == 'workflow_dispatch' && github.event.inputs.publish_orion == 'true') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[nativebeta-release]')))
+        with:
+          node-version: 24
+          cache: npm
+      - name: Deploy the chunk-capable bridge used by the installed EAS APK
+        if: env.BUILD_TYPE == 'release' && ((github.event_name == 'workflow_dispatch' && github.event.inputs.publish_orion == 'true') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[nativebeta-release]')))
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          npm ci --no-fund
+          VITE_API_BASE_URL=https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev npm run build
+          npx wrangler deploy --config wrangler.nativebeta-test.jsonc
+
       - name: Publish signed NativeBeta APK and Orion update feed
         if: env.BUILD_TYPE == 'release' && ((github.event_name == 'workflow_dispatch' && github.event.inputs.publish_orion == 'true') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[nativebeta-release]')))
         env:
@@ -283,7 +298,41 @@ jobs:
           jq -e '.success == true' "$RUNNER_TEMP/nativebeta-put-metadata.json" >/dev/null
           curl --fail-with-body --silent --show-error "$API/nativebeta-latest.json" --header "$AUTH" --output "$RUNNER_TEMP/nativebeta-roundtrip.json"
           cmp "$RUNNER_TEMP/nativebeta-roundtrip.json" "$RUNNER_TEMP/nativebeta-update.json"
-          echo "NativeBeta APK chunks and Orion metadata are published and verified in Cloudflare KV."
+          # The installed EAS/Capacitor build still requests /api/app-update. Mirror
+          # the exact same chunk manifest there so it can install the first Kotlin APK.
+          curl --fail-with-body --silent --show-error --request PUT "$API/latest.json" --header "$AUTH" --header "Content-Type: application/json" --data-binary @"$RUNNER_TEMP/nativebeta-update.json" --output "$RUNNER_TEMP/legacy-put-metadata.json"
+          jq -e '.success == true' "$RUNNER_TEMP/legacy-put-metadata.json" >/dev/null
+          curl --fail-with-body --silent --show-error "$API/latest.json" --header "$AUTH" --output "$RUNNER_TEMP/legacy-roundtrip.json"
+          cmp "$RUNNER_TEMP/legacy-roundtrip.json" "$RUNNER_TEMP/nativebeta-update.json"
+          echo "NativeBeta and legacy Capacitor manifests now point to the same verified APK chunks in Cloudflare KV."
+
+          # Verify the production Kotlin updater and the installed EAS app's legacy
+          # updater can both retrieve the exact same signed APK through their public routes.
+          WORKER_BASE="https://hangowler.iamdebrizzy.workers.dev"
+          TEST_WORKER_BASE="https://test-firebase-auth-verification-hangowler.workers.dev"
+          for TARGET in "$WORKER_BASE|/api/nativebeta/app-update" "$TEST_WORKER_BASE|/api/app-update"; do
+            BASE="${TARGET%%|*}"
+            ROUTE="${TARGET#*|}"
+            MANIFEST="$RUNNER_TEMP/manifest-$RANDOM.json"
+            READY=0
+            for ATTEMPT in $(seq 1 30); do
+              if curl --fail --silent --show-error "$BASE$ROUTE" --output "$MANIFEST"; then
+                if jq -e --argjson version "$HANGOWLER_VERSION_CODE" --arg name "$HANGOWLER_VERSION_NAME" --arg sha "$SHA" --argjson size "$SIZE" '.versionCode == $version and .versionName == $name and .sha256 == $sha and .sizeBytes == $size and .apkStorage == "kv-chunks"' "$MANIFEST" >/dev/null; then
+                  READY=1
+                  break
+                fi
+              fi
+              sleep 3
+            done
+            test "$READY" = "1" || { echo "::error::Public update manifest is not ready at $BASE$ROUTE"; exit 1; }
+          done
+          curl --fail-with-body --silent --show-error --retry 3 "$WORKER_BASE/api/nativebeta/app-update/apk" --output "$RUNNER_TEMP/nativebeta-public.apk"
+          curl --fail-with-body --silent --show-error --retry 3 "$TEST_WORKER_BASE/api/app-update/apk" --output "$RUNNER_TEMP/nativebeta-legacy-public.apk"
+          for PUBLIC_APK in "$RUNNER_TEMP/nativebeta-public.apk" "$RUNNER_TEMP/nativebeta-legacy-public.apk"; do
+            test "$(stat -c '%s' "$PUBLIC_APK")" = "$SIZE"
+            test "$(sha256sum "$PUBLIC_APK" | awk '{print $1}')" = "$SHA"
+          done
+          echo "PASS: production NativeBeta updater and the installed EAS app's legacy updater both download the exact signed APK."
           if [[ "$OLD_PREFIX" =~ ^nativebeta-release-[A-Za-z0-9._-]+$ ]] && [[ "$OLD_COUNT" =~ ^[0-9]+$ ]] && [ "$OLD_COUNT" -gt 0 ] && [ "$OLD_COUNT" -le 64 ] && [ "$OLD_PREFIX" != "$PREFIX" ]; then
             # Keep the previous release available while Cloudflare KV edge caches converge.
             sleep 65

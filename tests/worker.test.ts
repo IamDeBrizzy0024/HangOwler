@@ -927,9 +927,10 @@ test("nativebeta Orion rejects invalid chunk manifests", async () => {
     sizeBytes: 20 * 1024 * 1024
   });
   const kv = { get: async (key: string, type: "stream" | "text") =>
-    type === "text" && key === "nativebeta-latest.json" ? nativeManifest : null };
+    type === "text" && (key === "nativebeta-latest.json" || key === "latest.json") ? nativeManifest : null };
   const { env } = makeEnv(fakeDb(), { APP_UPDATES_KV: kv });
   assert.equal((await call(env, "/api/nativebeta/app-update")).status, 503);
+  assert.equal((await call(env, "/api/app-update")).status, 503);
 });
 
 test("nativebeta Orion rejects missing or unsafe APK sizes", async () => {
@@ -950,21 +951,40 @@ test("nativebeta Orion rejects missing or unsafe APK sizes", async () => {
   }
 });
 
-test("nativebeta Orion update feed is isolated from the legacy Capacitor APK feed", async () => {
-  const nativeManifest = JSON.stringify({ versionCode: 12, versionName: "1.0.12-nativebeta", sha256: "a".repeat(64), sizeBytes: 14, releaseNotes: "Nativebeta release" });
+test("NativeBeta release is bridged to the legacy Capacitor updater for the first in-app migration", async () => {
+  const apkPayload = "nativebeta-apk";
+  const manifestText = JSON.stringify({
+    versionCode: 1316,
+    versionName: "2.0.316",
+    sha256: "a".repeat(64),
+    sizeBytes: apkPayload.length,
+    apkStorage: "kv-chunks",
+    apkKeyPrefix: "nativebeta-release-1316",
+    chunkCount: 1,
+    chunkSizeBytes: apkPayload.length,
+    releaseNotes: "NativeBeta 2.0 migration"
+  });
   const kv = {
     get: async (key: string, type: "stream" | "text") => {
-      if (type === "text") return key === "nativebeta-latest.json" ? nativeManifest : null;
-      return key === "nativebeta-latest.apk" ? new Response("nativebeta-apk").body : null;
+      if (type === "text") return key === "nativebeta-latest.json" || key === "latest.json" ? manifestText : null;
+      return key === "nativebeta-release-1316-part-0000" ? new Response(apkPayload).body : null;
     }
   };
   const { env } = makeEnv(fakeDb(), { APP_UPDATES_KV: kv });
-  const manifest = await call(env, "/api/nativebeta/app-update");
-  assert.equal(manifest.status, 200);
-  assert.deepEqual(await manifest.json(), JSON.parse(nativeManifest));
-  const apk = await call(env, "/api/nativebeta/app-update/apk");
-  assert.equal(apk.status, 200);
-  assert.equal(await apk.text(), "nativebeta-apk");
-  assert.equal((await call(env, "/api/app-update")).status, 404);
-  assert.equal((await call(env, "/api/app-update/apk")).status, 404);
+
+  const nativeManifest = await call(env, "/api/nativebeta/app-update");
+  const legacyManifest = await call(env, "/api/app-update");
+  assert.equal(nativeManifest.status, 200);
+  assert.equal(legacyManifest.status, 200);
+  assert.deepEqual(await nativeManifest.json(), JSON.parse(manifestText));
+  assert.deepEqual(await legacyManifest.json(), JSON.parse(manifestText));
+
+  const nativeApk = await call(env, "/api/nativebeta/app-update/apk");
+  const legacyApk = await call(env, "/api/app-update/apk");
+  assert.equal(nativeApk.status, 200);
+  assert.equal(legacyApk.status, 200);
+  assert.equal(nativeApk.headers.get("content-length"), String(apkPayload.length));
+  assert.equal(legacyApk.headers.get("content-length"), String(apkPayload.length));
+  assert.equal(await nativeApk.text(), apkPayload);
+  assert.equal(await legacyApk.text(), apkPayload);
 });
