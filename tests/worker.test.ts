@@ -392,7 +392,29 @@ test("call signals with malformed content are rejected", async () => {
   }
 });
 
-test("pending call inbox restores only unexpired offers for the authenticated recipient", async () => {\n  const offer = { type: "offer", callId: "call-abc12345", media: "audio", sdp: "v=0" };\n  const conversationId = "11111111-1111-4111-8111-111111111111";\n  const callerId = "22222222-2222-4222-8222-222222222222";\n  const db = fakeDb([\n    userRule,\n    { match: /UPDATE call_invitations SET status=.expired./, run: () => ({ changes: 1 }) },\n    {\n      match: /FROM call_invitations WHERE recipient_id=\\? AND status=.pending./,\n      all: () => [{ callId: offer.callId, conversationId, callerId, callerName: "Owl", offerJson: JSON.stringify(offer) }]\n    }\n  ]);\n  const { env } = makeEnv(db);\n  const response = await call(env, "/api/calls/pending", await authed());\n  assert.equal(response.status, 200);\n  const result = await response.json() as { pendingAvailable: boolean; calls: Array<Record<string, unknown>> };\n  assert.equal(result.pendingAvailable, true);\n  assert.deepEqual(result.calls, [{\n    kind: "call-signal", conversationId, senderId: callerId, senderName: "Owl", signal: offer\n  }]);\n  assert.ok(db.writes.some((write) => /UPDATE call_invitations SET status=.expired./.test(write.sql)));\n});\ntest("call inbox socket requires authentication and is tagged with the verified user", async () => {
+test("pending call inbox restores only unexpired offers for the authenticated recipient", async () => {
+  const offer = { type: "offer", callId: "call-abc12345", media: "audio", sdp: "v=0" };
+  const conversationId = "11111111-1111-4111-8111-111111111111";
+  const callerId = "22222222-2222-4222-8222-222222222222";
+  const db = fakeDb([
+    userRule,
+    { match: /UPDATE call_invitations SET status=.expired./, run: () => ({ changes: 1 }) },
+    {
+      match: /FROM call_invitations WHERE recipient_id=\\? AND status=.pending./,
+      all: () => [{ callId: offer.callId, conversationId, callerId, callerName: "Owl", offerJson: JSON.stringify(offer) }]
+    }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/calls/pending", await authed());
+  assert.equal(response.status, 200);
+  const result = await response.json() as { pendingAvailable: boolean; calls: Array<Record<string, unknown>> };
+  assert.equal(result.pendingAvailable, true);
+  assert.deepEqual(result.calls, [{
+    kind: "call-signal", conversationId, senderId: callerId, senderName: "Owl", signal: offer
+  }]);
+  assert.ok(db.writes.some((write) => /UPDATE call_invitations SET status=.expired./.test(write.sql)));
+});
+test("call inbox socket requires authentication and is tagged with the verified user", async () => {
   const { env } = makeEnv(fakeDb([userRule]));
   assert.equal((await call(env, "/api/calls/live", { headers: { upgrade: "websocket" } })).status, 401);
   const seen: Array<{ room: string; user: string | null }> = [];
