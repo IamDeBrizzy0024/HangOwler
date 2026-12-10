@@ -121,6 +121,14 @@ test("Firebase email and Google sign-in persist refresh tokens for session recov
   assert.ok(activity.includes("api.rememberFirebaseRefreshToken(firebaseRefreshToken)"));
   assert.ok(activity.includes('api.rememberFirebaseRefreshToken(signed.json?.optString("refreshToken").orEmpty())'));
 });
+test("Orion updater and Worker agree on the chunked NativeBeta APK download route", () => {
+  const updater = readFileSync(new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/OrionUpdateEngine.kt", import.meta.url), "utf8");
+  assert.ok(updater.includes("/api/nativebeta/app-update/apk"));
+  assert.ok(worker.includes('path === "/api/nativebeta/app-update/apk"'));
+  assert.ok(worker.includes("function nativeApkChunksStream"));
+  assert.ok(worker.includes('metadata.apkStorage === "kv-chunks"'));
+  assert.ok(worker.includes("NATIVE_APK_KV_MAX_CHUNKS"));
+});
 test("NativeBeta requests Android 13+ notification permission after sign-in", () => {
   const manifest = readFileSync(new URL("../native-android/app/src/main/AndroidManifest.xml", import.meta.url), "utf8");
   const activity = readFileSync(
