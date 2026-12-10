@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-10  
 **Target branch:** `nativebeta-2.0` only  
-**Audited source head:** `a6cac168e4836374d64be4dfb5121c64f6726b52` (the follow-up test assertion correction is a separate commit)  
+**Audit baseline:** initial static pass on `a6cac168e4836374d64be4dfb5121c64f6726b52`; this document is being reconciled against the current `nativebeta-2.0` head and CI evidence.  
 **Method:** Static inspection of the complete tracked NativeBeta source tree, Compose screen functions, native API client, Worker routes, migrations, Android manifest/build config, update workflow and existing automated tests.  
 **Not performed:** Emulator/physical-device interaction, visual screenshot inspection, live Firebase sign-in, production Worker deployment, real two-device call, FCM delivery, large-file transfer benchmark, or signed update installation. Therefore all runtime-dependent items remain unverified.
 
@@ -15,8 +15,8 @@ However, **the source is not release-ready**. The most important remaining work 
 ### Highest-priority blockers
 
 1. **Firebase / Google sign-in HTTP 401 — Blocked.** The Android path exchanges Google credentials for a Firebase ID token and then posts it to the production Worker. The new Worker diagnostics distinguish wrong Firebase project from Identity Toolkit rejection, but the diagnostic Worker code is not yet deployed to production. The actual live 401 cause is therefore not confirmed. Confirm production `FIREBASE_PROJECT_ID` and `FIREBASE_API_KEY`, Firebase provider state, Google OAuth web client and the exact NativeBeta package/signing fingerprints.
-2. **FCM native configuration — Blocked.** The Kotlin app includes `FirebaseMessagingService` and checks for an initialized `FirebaseApp`, but the NativeBeta module has no `google-services.json` or Google Services Gradle plugin in its build. The only checked-in Firebase Android config belongs to legacy package `com.hangowler.beta`, not `com.hangowler.nativebeta`. In this state `FirebaseApp.getApps()` can be empty and the native token registration path is skipped. Register the NativeBeta package and signing fingerprints in Firebase, add its own config, and wire initialization before accepting push as functional.
-3. **Outgoing-call navigation violates the latest placement requirement — In progress.** Outgoing audio/video actions are still in the conversation detail UI, while the Calls destination only displays incoming/active call controls and history; it has no contact/recipient picker to start a new call. The required correction is to remove call initiation from the chat screen and build the outgoing recipient flow in Calls.
+2. **FCM delivery — In progress / device-unverified.** The current `native-android` Gradle build applies `com.google.gms.google-services`, and `native-android/app/google-services.json` is present for project `nightowler-15dd5` and Android application ID `com.hangowler.beta`. That package is intentional: `com.hangowler.nativebeta` is the Kotlin namespace, while `applicationId = com.hangowler.beta` preserves the installed app identity. The remaining gates are a valid Worker `FCM_SERVICE_ACCOUNT_JSON`, token registration, and real-device message/call notification delivery and tap-through.
+3. **Outgoing-call placement — Source-level check passed.** `CallsPanel` contains the recipient list and audio/video start actions. The latest validation step confirms the outgoing actions are in Calls and rejects the old conversation-level call handler. Real two-device call acceptance is still outstanding.
 4. **Release and Orion publication — Blocked.** Latest push workflow builds and uploads a debug APK. Release signing and publication are intentionally skipped on push and require manual release dispatch plus the dedicated NativeBeta signing secrets and Cloudflare token. No signed release or Orion feed publication is verified.
 5. **No device acceptance — Blocked.** No physical-device test proves authentication, profile/contact/chat data loading, calls, background notifications, attachment resume, permission behavior, or in-place APK update.
 6. **The current Worker CI test run failed one assertion.** 121 of 122 tests passed; the only failure was an expected-string regex that omitted the closing parenthesis in the new diagnostic text. The assertion was corrected in a follow-up commit; a fresh validation run is required to verify the correction.
@@ -35,7 +35,7 @@ Statuses follow the repository acceptance vocabulary: **Implemented—not tested
 | Conversation detail | Message list, composer, emoji, reply, edit/delete, pin, reactions, forward/share/copy, read receipts, disappearing-message controls, More menu, schedule, polls/quizzes, attachments, voice recording and location sharing | In progress | Full interaction pass for every menu/action and lifecycle; verify attachment previews/opening, upload cancel/resume, message ordering/duplicate prevention, media playback, accessibility and all empty/error states. |
 | Channels discovery | Public/private channel discovery, create, follow/leave, owner/manage, invite acceptance | Implemented—not tested | Exercise owner/admin/member/visitor roles, private invite lifecycle, duplicate actions, pagination/refresh, and authorization failures. |
 | Channel detail | Description, posts, publish, invite by username, follow/leave | Implemented—not tested | Verify role-specific UI, post limits, moderation/reporting, private membership enforcement and failure recovery. |
-| Calls destination | Incoming call answer/decline, active call state, mute, camera toggle, camera flip, remote/local video, end/dismiss, server call history | In progress | Add compliant outgoing-call entry point here; remove call buttons from conversation screen; test two physical devices, audio route, ringtone/vibration, camera, TURN relay, network handoff, backgrounding and call cleanup. |
+| Calls destination | Incoming call answer/decline, active call state, recipient discovery, outgoing audio/video start, mute, camera toggle, camera flip, remote/local video, end/dismiss, server call history | In progress | Source-level placement check passes; test two physical devices, audio route, ringtone/vibration, camera, TURN relay, network handoff, backgrounding and call cleanup. |
 | Contacts | Username search, consent-first device email matching, invite friends, open private chat, block user, create group | In progress | Verify permission denied/permanently denied, large address book, duplicates, no-match and server errors; ensure contacts are not uploaded before explicit permission. |
 | Group creation / management | Create group, invite by username, pending invitations, member listing, 250-participant display/cap, report group | In progress | Add/verify leave-group and broader group controls; test owner/member roles, invite acceptance/expiry, full-capacity race and 250th/251st member. |
 | Profile | Display name, bio, public/private visibility, Online/Busy/Idle presence, save/refresh | In progress | Avatar/photo, username/account details and account lifecycle are absent or not evidenced; verify data load/save and visibility enforcement across accounts. |
@@ -68,7 +68,7 @@ Statuses follow the repository acceptance vocabulary: **Implemented—not tested
 | Call history | Account-scoped Worker API and local fallback records | Implemented—not tested | Confirm server records are authoritative, deduplication, correct timezone/direction/outcome and cross-device sync. |
 | Contacts matching | Runtime READ_CONTACTS consent, local email extraction, exact-match Worker API, invitation share sheet | In progress | Privacy review, permission edge cases, large contact lists and no-email-exposure tests. |
 | Location sharing | Per-recipient approval in Worker, runtime location permission, expiry, stop | Implemented—not tested | Device/location provider tests and security test that direct publish without approval is rejected. |
-| Push notifications | FCM Worker sender, token routes, native service, sound/vibration preferences | Blocked | Native Firebase app config and SDK initialization; valid service-account secret; token registration, delivery and tap-through on device. |
+| Push notifications | FCM Worker sender, token routes, Google Services Gradle plugin/config, native service, sound/vibration preferences | In progress | Verify the Worker service-account secret, token registration, delivery and tap-through on a physical device. |
 | Owl-hoots | Raw sound resources, notification channel IDs derived from sound/vibration settings, call ring URI | Implemented—not tested | Confirm sound selection actually takes effect on Android 8+ where channel settings are user-controlled; test call and message sounds separately. |
 | Themes | Light, Dark and System palette selection persisted in preferences | Implemented—not tested | Full screen contrast/visual check, system mode change while app open, dialogs/keyboard/status/navigation bars. |
 | Localization | English, Kiswahili, French, Arabic, Portuguese, Spanish, Simplified Chinese (Mainland), Traditional Chinese (Taiwan), Korean, Japanese; automated literal-key coverage tests | In progress | Validate all screens and dynamic server text, plurals/date/time/number formatting, text expansion, font fallback and Arabic RTL. |
@@ -78,10 +78,10 @@ Statuses follow the repository acceptance vocabulary: **Implemented—not tested
 
 ## Concrete source-level defects / mismatches to fix
 
-1. **Outbound call placement:** Conversation detail still exposes voice/video call controls (current `MainActivity.kt` around lines 3582–3706). CallsPanel has no new-recipient selection flow. Move the complete start-call flow into Calls and remove the conversation-level controls, in line with the latest requirement.
-2. **Native Firebase app configuration:** `native-android/app/build.gradle.kts` includes Firebase Messaging but no Google Services plugin; there is no `native-android/app/google-services.json`. `HangOwlerNativeApp` only requests FCM token when `FirebaseApp.getApps(appContext)` is non-empty. Thus push token registration is conditional and currently has no native module config to initialize it.
-3. **Google OAuth identity mismatch:** existing `android-native/google-services.json` is for `com.hangowler.beta`; NativeBeta package is `com.hangowler.nativebeta`. A dedicated Firebase Android app registration and release SHA fingerprints are required.
-4. **Live 401 not root-caused:** diagnostics have been added to Worker source, but until deployed they cannot reveal the live production environment. Confirm the exact Firebase project/key/provider configuration rather than guessing.
+1. **Live Firebase/Google sign-in 401 remains unresolved.** The code path and static configuration are present, but the production Worker environment and real Google sign-in exchange have not been verified on a device. Confirm the deployed `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, enabled providers and OAuth client configuration; do not infer the cause from the generic 401.
+2. **Firebase config audit correction:** the current branch does include the Google Services Gradle plugin and `native-android/app/google-services.json`. Its `com.hangowler.beta` package is correct because that is the Gradle `applicationId`; `com.hangowler.nativebeta` is only the Kotlin namespace.
+3. **Call placement audit correction:** outgoing call recipient selection and audio/video actions are already in `CallsPanel`; the latest source-contract CI step passes. The outstanding call work is runtime/network acceptance, not moving the buttons again.
+4. **Legacy Capacitor APK updater:** `src/nativeApkUpdater.ts` was found using the isolated test Worker. It has now been changed to the production Worker and a regression test has been added; the post-fix CI run must verify it.
 5. **Update release is not live:** the current Android push workflow selects debug build; signing and Cloudflare KV publish steps are skipped unless manually dispatched as release with all required `NATIVEBETA_KEYSTORE_*` and `CLOUDFLARE_API_TOKEN` secrets. Debug APK cannot update an installed release with a different signer.
 6. **No verified native UI test suite:** repository tests are primarily Node Worker/source-contract tests. The Android workflow runs Kotlin unit-test task and assembles APK, but there is no tracked Compose UI/instrumentation test suite in the inspected tree. Build success is not screen-level interaction proof.
 7. **Finite transfer budget:** current product code uses quota/budget controls. The earlier audit records an 8 GiB per-file ceiling and 8 GiB total account storage budget. This does not meet an unlimited-size/unlimited-storage promise; keep this explicit and benchmark the real free-tier path.
@@ -89,20 +89,26 @@ Statuses follow the repository acceptance vocabulary: **Implemented—not tested
 9. **UI redesign is not yet accepted:** Compose source uses cards, rounded controls, colors and transitions, but there has been no device screenshot pass. The whole-screen redesign acceptance remains open until each screen, dialog, menu and state is visually inspected on device.
 10. **Notification deep-link acceptance:** Activity recreates on new intent, but the actual warm/cold app tap path has not been device-tested. Verify both conversation and message targeting.
 
-## CI evidence at audit time
+## CI evidence — current follow-up
 
-- NativeBeta Android workflow run **48520964019** completed successfully as a **debug** build. Package/version checks and artifact upload passed. Release signing and Orion publish were skipped.
-- Worker validation run **48520964006** failed in tests: **121 passed, 1 failed**. The sole failure was `tests/worker.test.ts` expecting `HTTP 400: INVALID_ID_TOKEN`, while the implementation correctly returned `(HTTP 400): INVALID_ID_TOKEN`. The test assertion was corrected in commit `706b623d4069aee19d35249406180f782da255fa`; its fresh CI run must pass before validation is accepted.
-- No production Worker deploy, remote D1 change, signed APK, or Orion publish was performed.
+- Validation run **48537485432** on `nativebeta-2.0` passed frontend/Worker type-check, Worker/auth/messaging/attachment/API tests, frontend build, Wrangler dry-run, local D1 migration checks, call-placement checks, and production-host checks for the Kotlin API and Orion updater.
+- Android `:app:testDebugUnitTest` and `:app:assembleDebug` were still running at the time of this audit update; package verification and artifact upload had not yet run.
+- The legacy Capacitor updater production-host regression test was added after run **48537485432** started, so a newer run must verify that fix.
+- No production Worker deploy, remote D1 change, signed release APK, or Orion publish was performed.
 
 ## Recommended execution order
 
 1. Re-run Worker validation after the assertion correction; resolve any real failures.
-2. Root-cause the live Firebase 401 and verify Google sign-in on a NativeBeta-signed physical device.
-3. Register NativeBeta in Firebase and wire native Firebase initialization + FCM token registration; test message/call notifications.
-4. Move outbound calling from Conversation to Calls; add a recipient picker and test two devices/networks with TURN.
+2. Root-cause the live Firebase 401 and verify Google sign-in on a physical device using the preserved app identity and original signing certificate.
+3. Verify FCM token registration, service-account configuration, delivery and notification tap-through on a physical device.
+4. Test outgoing and incoming audio/video calls on two devices and different networks, including TURN relay, permissions, audio routing and lifecycle cleanup.
 5. Complete screen-by-screen UX review and redesign, including Arabic RTL, accessibility, empty/loading/error/offline states.
 6. Complete feature E2E for messaging, groups (250), channels, contacts, location, call history, polls, scheduled messages and resumable file transfer.
 7. Configure and verify the permanent NativeBeta signing identity, manually build release, publish Orion metadata/APK, and test in-place update over the installed signed app.
 
 **Audit conclusion:** The source inventory and implementation gaps are now mapped. NativeBeta is a substantial implementation, but it is still **not release-ready**. Do not label the full audit passed, the app fully functional, or the Orion update published until the remaining device, integration, visual and release gates have evidence.
+
+
+## Reconciliation note — 2026-12-10
+
+This pass corrected stale findings from the earlier audit snapshot. In particular, the native Firebase Gradle/config files are present, the Firebase JSON package matches the actual Android `applicationId`, and outgoing call initiation is already located in the Calls destination. These are not current source defects. The current source and CI checks still do not substitute for live Firebase, FCM, call, visual, or signed-update testing.
