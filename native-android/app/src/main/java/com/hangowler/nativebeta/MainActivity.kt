@@ -178,6 +178,10 @@ private fun appText(key: String, language: AppLanguage): String {
     )
     val additional = when (language) {
         AppLanguage.ChineseSimplified -> mapOf(
+            "Check for updates" to "检查更新",
+            "Install" to "安装",
+            "Wi-Fi only downloads" to "仅通过 Wi-Fi 下载",
+            "Avoid mobile-data charges when downloading APK updates." to "下载 APK 更新时避免产生移动数据费用。",
             "Chats" to "聊天", "Calls" to "通话", "Contacts" to "联系人", "Settings" to "设置", "Profile" to "个人资料",
             "Language" to "语言", "Choose the language used throughout HangOwler." to "选择 HangOwler 全应用使用的语言。",
             "Privacy" to "隐私", "Control the activity information other people can see." to "管理其他人可以看到的活动信息。",
@@ -352,6 +356,10 @@ private fun appText(key: String, language: AppLanguage): String {
         "@username" to "@用户名",
     )
         AppLanguage.ChineseTraditionalTaiwan -> mapOf(
+            "Check for updates" to "檢查更新",
+            "Install" to "安裝",
+            "Wi-Fi only downloads" to "僅透過 Wi-Fi 下載",
+            "Avoid mobile-data charges when downloading APK updates." to "下載 APK 更新時避免產生行動數據費用。",
             "Chats" to "聊天", "Calls" to "通話", "Contacts" to "聯絡人", "Settings" to "設定", "Profile" to "個人資料",
             "Language" to "語言", "Choose the language used throughout HangOwler." to "選擇 HangOwler 全應用程式使用的語言。",
             "Privacy" to "隱私", "Control the activity information other people can see." to "管理其他人可以看到的活動資訊。",
@@ -524,6 +532,10 @@ private fun appText(key: String, language: AppLanguage): String {
         "You can also finish now and invite members later." to "你也可以先完成建立，稍後再邀請成員。",
     )
         AppLanguage.Korean -> mapOf(
+            "Check for updates" to "업데이트 확인",
+            "Install" to "설치",
+            "Wi-Fi only downloads" to "Wi-Fi로만 다운로드",
+            "Avoid mobile-data charges when downloading APK updates." to "APK 업데이트 다운로드 시 모바일 데이터 요금이 발생하지 않도록 합니다.",
             "Chats" to "채팅", "Calls" to "통화", "Contacts" to "연락처", "Settings" to "설정", "Profile" to "프로필",
             "Language" to "언어", "Choose the language used throughout HangOwler." to "HangOwler 전체에서 사용할 언어를 선택하세요.",
             "Privacy" to "개인정보 보호", "Control the activity information other people can see." to "다른 사람에게 표시되는 활동 정보를 관리하세요.",
@@ -696,6 +708,10 @@ private fun appText(key: String, language: AppLanguage): String {
         "You can also finish now and invite members later." to "지금 완료하고 나중에 멤버를 초대해도 됩니다.",
     )
         AppLanguage.Japanese -> mapOf(
+            "Check for updates" to "アップデートを確認",
+            "Install" to "インストール",
+            "Wi-Fi only downloads" to "Wi-Fi 接続時のみダウンロード",
+            "Avoid mobile-data charges when downloading APK updates." to "APK の更新時にモバイルデータ通信料が発生しないようにします。",
             "Chats" to "チャット", "Calls" to "通話", "Contacts" to "連絡先", "Settings" to "設定", "Profile" to "プロフィール",
             "Language" to "言語", "Choose the language used throughout HangOwler." to "HangOwler 全体で使用する言語を選択してください。",
             "Privacy" to "プライバシー", "Control the activity information other people can see." to "他のユーザーに表示するアクティビティ情報を管理します。",
