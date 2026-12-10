@@ -1978,6 +1978,7 @@ private fun NativePage(
         modifier = Modifier
             .fillMaxSize()
             .background(LocalOwlPalette.current.canvas)
+            .animateContentSize()
     ) {
         val pageTitle = if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label
         val pageSubtitle = when (destination) {
@@ -3249,7 +3250,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         Text(appLanguage.nativeName, modifier = Modifier.weight(1f))
                         Text(appText(appText("⌄", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary)
                     }
-                    DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }) {
+                    DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }, shape = RoundedCornerShape(20.dp), containerColor = LocalOwlPalette.current.surface) {
                         AppLanguage.entries.forEach { option ->
                             DropdownMenuItem(text = { Text(option.nativeName) }, onClick = { onLanguageChange(option); languageMenuOpen = false }, trailingIcon = { if (option == appLanguage) Text(appText(appText("✓", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) })
                         }
@@ -4104,7 +4105,9 @@ private fun ConversationDetail(
                     }
                     DropdownMenu(
                         expanded = conversationMenuExpanded,
-                        onDismissRequest = { conversationMenuExpanded = false }
+                        onDismissRequest = { conversationMenuExpanded = false },
+                        shape = RoundedCornerShape(20.dp),
+                        containerColor = LocalOwlPalette.current.surface
                     ) {
                         DropdownMenuItem(
                             text = { Text(appText(appText("Refresh messages", activeAppLanguage), activeAppLanguage)) },
@@ -4456,7 +4459,9 @@ private fun ConversationDetail(
                                 }
                                 DropdownMenu(
                                     expanded = messageMenuExpanded && selectedMessage?.optString("id") == message.optString("id"),
-                                    onDismissRequest = { messageMenuExpanded = false; selectedMessage = null }
+                                    onDismissRequest = { messageMenuExpanded = false; selectedMessage = null },
+                                    shape = RoundedCornerShape(20.dp),
+                                    containerColor = LocalOwlPalette.current.surface
                                 ) {
                                     DropdownMenuItem(
                                         text = { Text(appText(appText("Copy text", activeAppLanguage), activeAppLanguage)) },
@@ -4659,7 +4664,9 @@ private fun ConversationDetail(
                         }
                         DropdownMenu(
                             expanded = emojiMenuExpanded,
-                            onDismissRequest = { emojiMenuExpanded = false }
+                            onDismissRequest = { emojiMenuExpanded = false },
+                            shape = RoundedCornerShape(20.dp),
+                            containerColor = LocalOwlPalette.current.surface
                         ) {
                             listOf("😀", "😂", "🥰", "❤️", "👍", "🎉", "🙏", "👋").forEach { emoji ->
                                 DropdownMenuItem(
@@ -5523,7 +5530,9 @@ private fun ContactsPanel(
                                     }
                                     DropdownMenu(
                                         expanded = userMenuExpanded,
-                                        onDismissRequest = { userMenuExpanded = false }
+                                        onDismissRequest = { userMenuExpanded = false },
+                                        shape = RoundedCornerShape(20.dp),
+                                        containerColor = LocalOwlPalette.current.surface
                                     ) {
                                         DropdownMenuItem(
                                             text = { Text(appText(appText("Block user", activeAppLanguage), activeAppLanguage), color = MaterialTheme.colorScheme.error) },
