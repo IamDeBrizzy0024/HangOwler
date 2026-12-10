@@ -401,7 +401,10 @@ class NativeCallEngine(
         if (_state.value.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) return
         conversationId = conversation; remoteId = peer; currentVideo = video; callId = java.util.UUID.randomUUID().toString()
         NativeCallRuntime.activeCallId = callId
-        NativeCallForegroundService.start(app, callId.orEmpty(), name, video)
+        if (!NativeCallForegroundService.start(app, callId.orEmpty(), name, video)) {
+            fail("Android could not start the call service. Please try the call again.")
+            return
+        }
         callStartedAt = System.currentTimeMillis(); callConnectedAt = null; callDirection = "outgoing"
         _state.value = NativeCallState(NativeCallPhase.CALLING, conversation, peer, name, video)
         scope.launch {
@@ -434,7 +437,10 @@ class NativeCallEngine(
         stopRinging()
         currentVideo = offer.optString("media") == "video"
         NativeCallRuntime.activeCallId = callId
-        NativeCallForegroundService.start(app, callId.orEmpty(), _state.value.peerName, currentVideo)
+        if (!NativeCallForegroundService.start(app, callId.orEmpty(), _state.value.peerName, currentVideo)) {
+            fail("Android could not start the call service. Please try the call again.")
+            return
+        }
         scope.launch {
             try {
                 buildMedia(currentVideo); buildPeer()
