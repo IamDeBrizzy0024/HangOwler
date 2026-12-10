@@ -3193,7 +3193,8 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                 notificationPrefs.edit().putString("sound_choice", value).apply()
                             },
                             label = { Text(appText(label, activeAppLanguage), maxLines = 1, fontSize = 12.sp) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shape = CircleShape
                         )
                     }
                 }
@@ -3214,7 +3215,8 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                 notificationPrefs.edit().putString("call_sound_choice", value).apply()
                             },
                             label = { Text(appText(label, activeAppLanguage), maxLines = 1, fontSize = 12.sp) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shape = CircleShape
                         )
                     }
                 }
@@ -3230,7 +3232,8 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                             selected = appearanceMode == mode,
                             onClick = { onAppearanceChange(mode) },
                             label = { Text(appText(mode.key, activeAppLanguage), maxLines = 1, fontSize = 11.sp) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shape = CircleShape
                         )
                     }
                 }
