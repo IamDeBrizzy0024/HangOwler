@@ -248,6 +248,62 @@ async function readUpdateObject(env: Env, key: string): Promise<ReadableStream<U
   return fromR2?.body ?? null;
 }
 
+const NATIVE_APK_KV_CHUNK_BYTES = 20 * 1024 * 1024;
+const NATIVE_APK_KV_MAX_CHUNKS = 64;
+
+function isNativeApkChunkManifest(value: any): boolean {
+  if (!value || value.apkStorage !== "kv-chunks") return false;
+  const prefix = value.apkKeyPrefix;
+  const count = value.chunkCount;
+  const chunkSize = value.chunkSizeBytes;
+  const size = value.sizeBytes;
+  return typeof prefix === "string" &&
+    /^nativebeta-release-[A-Za-z0-9._-]+$/.test(prefix) &&
+    Number.isInteger(count) && count >= 1 && count <= NATIVE_APK_KV_MAX_CHUNKS &&
+    Number.isInteger(chunkSize) && chunkSize > 0 && chunkSize <= NATIVE_APK_KV_CHUNK_BYTES &&
+    Number.isSafeInteger(size) && size > 0 &&
+    count === Math.ceil(size / chunkSize);
+}
+
+/** Streams bounded KV values in order, keeping APK downloads below the 25 MiB/value limit. */
+function nativeApkChunksStream(env: Env, prefix: string, count: number): ReadableStream<Uint8Array> | null {
+  if (!env.APP_UPDATES_KV) return null;
+  let nextChunk = 0;
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        while (true) {
+          if (!reader) {
+            if (nextChunk >= count) {
+              controller.close();
+              return;
+            }
+            const key = prefix + "-part-" + String(nextChunk).padStart(4, "0");
+            const stream = await env.APP_UPDATES_KV!.get(key, "stream");
+            if (!stream) throw new Error("A NativeBeta APK chunk is missing.");
+            reader = stream.getReader();
+            nextChunk += 1;
+          }
+          const part = await reader.read();
+          if (part.done) {
+            reader.releaseLock();
+            reader = null;
+            continue;
+          }
+          controller.enqueue(part.value);
+          return;
+        }
+      } catch (cause) {
+        controller.error(cause);
+      }
+    },
+    async cancel(reason) {
+      if (reader) await reader.cancel(reason);
+    }
+  });
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -291,9 +347,30 @@ async function route(request: Request, env: Env): Promise<Response> {
         typeof (metadata as any).versionName !== "string" || !/^[0-9a-f]{64}$/.test((metadata as any).sha256 ?? "")) {
       return error("Published nativebeta update metadata is incomplete.", 503);
     }
+    if ((metadata as any).apkStorage === "kv-chunks" && !isNativeApkChunkManifest(metadata)) {
+      return error("Published nativebeta APK chunk metadata is invalid.", 503);
+    }
     return json(metadata, 200, { "cache-control": "no-store" });
   }
   if ((request.method === "GET" || request.method === "HEAD") && path === "/api/nativebeta/app-update/apk") {
+    if (env.APP_UPDATES_KV) {
+      const updateText = await env.APP_UPDATES_KV.get("nativebeta-latest.json", "text");
+      if (updateText) {
+        const metadata = JSON.parse(updateText.replace(/^\uFEFF/, "").trim()) as Record<string, unknown>;
+        if (metadata.apkStorage === "kv-chunks") {
+          if (!isNativeApkChunkManifest(metadata)) return error("Published nativebeta APK chunk metadata is invalid.", 503);
+          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number);
+          if (!stream) return error("Nativebeta APK storage is unavailable.", 503);
+          return new Response(request.method === "HEAD" ? null : stream, { headers: {
+            "content-type": "application/vnd.android.package-archive",
+            "content-disposition": 'attachment; filename="HangOwler-nativebeta.apk"',
+            "content-length": String(metadata.sizeBytes),
+            "cache-control": "no-store",
+            ...SECURITY_HEADERS
+          } });
+        }
+      }
+    }
     const apk = await readUpdateObject(env, "nativebeta-latest.apk");
     if (!apk) return error("No nativebeta APK has been published.", 404);
     return new Response(request.method === "HEAD" ? null : apk, { headers: { "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="HangOwler-nativebeta.apk"', "cache-control": "no-store", ...SECURITY_HEADERS } });
