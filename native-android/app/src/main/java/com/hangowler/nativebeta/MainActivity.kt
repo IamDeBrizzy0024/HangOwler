@@ -232,7 +232,7 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Back to chats" to listOf("Back to chats","Rudi kwenye mazungumzo","Retour aux discussions","العودة إلى المحادثات","Voltar às conversas","Volver a los chats", "返回聊天", "返回聊天", "채팅으로 돌아가기", "チャットに戻る"),
         "Channels" to listOf("Channels","Chaneli","Chaînes","القنوات","Canais","Canales", "频道", "頻道", "채널", "チャンネル"),
         "Refresh" to listOf("Refresh","Onyesha upya","Actualiser","تحديث","Atualizar","Actualizar", "刷新", "重新整理", "새로고침", "更新"),
-        "Syncing…" to listOf("Syncing…","Inasawazisha…","Synchronisation…","جارٍ المزامنة…","A sincronizar…","Sincronizando…", "正在同步…", "正在同步…", "동기화 중…", "同期中…")
+        "Syncing…" to listOf("Syncing…","Inasawazisha…","Synchronisation…","جارٍ المزامنة…","A sincronizar…","Sincronizando…", "正在同步…", "正在同步…", "동기화 중…", "同期中…"),
         "@username" to listOf("@username", "@jina", "@nomutilisateur", "@اسم_المستخدم", "@utilizador", "@usuario", "@用户名", "@使用者名稱", "@사용자이름", "@ユーザー名"),
     )
     val additional = when (language) {
