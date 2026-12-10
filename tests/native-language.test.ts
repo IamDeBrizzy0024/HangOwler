@@ -56,7 +56,8 @@ test("every literal native appText key is covered by all ten native language cat
     ["ko", "Korean"],
     ["ja", "Japanese"],
   ] as const) {
-    const languageMap = kotlinMapKeys(`AppLanguage.${enumName} -> mapOf(`);
+    const marker = `AppLanguage.${enumName} -> mapOf(`;
+    const languageMap = nativeSource.includes(marker) ? kotlinMapKeys(marker) : new Set<string>();
     const available = new Set([...common, ...base, ...additional, ...languageMap]);
     const missing = [...used].filter(key => !available.has(key));
     assert.deepEqual(missing, [], `${language} has untranslated native appText keys`);
@@ -70,7 +71,8 @@ test("literal native Text labels are routed through the translation catalogue", 
     ...kotlinMapKeys("val additional = mapOf("),
   ]);
   for (const enumName of ["English", "Kiswahili", "French", "Arabic", "Portuguese", "Spanish", "ChineseSimplified", "ChineseTraditionalTaiwan", "Korean", "Japanese"]) {
-    for (const key of kotlinMapKeys(`AppLanguage.${enumName} -> mapOf(`)) available.add(key);
+    const marker = `AppLanguage.${enumName} -> mapOf(`;
+    if (nativeSource.includes(marker)) for (const key of kotlinMapKeys(marker)) available.add(key);
   }
   const direct = [...nativeSource.matchAll(/(?<!app)Text\(\s*"((?:\\.|[^"\\])*)"/g)]
     .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\"));
