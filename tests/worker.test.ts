@@ -248,7 +248,7 @@ test("Firebase Identity Toolkit rejection detail is returned for diagnosis", asy
   try {
     const response = await firebaseCall(makeEnv(fakeDb()).env, idTokenFor(PROJECT));
     assert.equal(response.status, 401);
-    assert.match((await response.json() as { error: string }).error, /HTTP 400: INVALID_ID_TOKEN/);
+    assert.match((await response.json() as { error: string }).error, /\(HTTP 400\): INVALID_ID_TOKEN/);
   } finally { globalThis.fetch = original; }
 });
 
