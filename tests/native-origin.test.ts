@@ -32,8 +32,8 @@ test("native API and Orion updater target the production Worker, not the isolate
     new URL("../native-android/app/src/main/java/com/hangowler/nativebeta/OrionUpdateEngine.kt", import.meta.url),
     "utf8",
   );
-  assert.match(api, /https:\\/\\/hangowler\\.iamdebrizzy\\.workers\\.dev/);
-  assert.match(updater, /https:\\/\\/hangowler\\.iamdebrizzy\\.workers\\.dev/);
+  assert.match(api, /https:\/\/hangowler\.iamdebrizzy\.workers\.dev/);
+  assert.match(updater, /https:\/\/hangowler\.iamdebrizzy\.workers\.dev/);
   assert.doesNotMatch(updater, /test-firebase-auth-verification-hangowler/);
 });
 
