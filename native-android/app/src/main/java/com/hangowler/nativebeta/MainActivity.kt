@@ -1337,7 +1337,7 @@ private fun HangOwlerNativeApp() {
             // Authentication and account-setup screens must not expose the app's
             // primary navigation. Show it only after a valid account is ready.
             bottomBar = {
-                if (account?.isSuccess == true && !account.usernameRequired) {
+                if (account?.let { it.isSuccess && !it.usernameRequired } == true) {
                     NavigationBar(
                         containerColor = LocalOwlPalette.current.surface,
                         tonalElevation = 0.dp,
@@ -1479,7 +1479,7 @@ private fun HangOwlerStartupSplash() {
         )
         Spacer(Modifier.height(22.dp))
         Text(
-            appText("HangOwler", appLanguage),
+            appText("HangOwler", LocalAppLanguage.current),
             color = palette.ink,
             fontSize = 29.sp,
             fontWeight = FontWeight.Bold,
@@ -2341,7 +2341,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                             }
                         },
                         modifier = Modifier.weight(1f)
-                    ) { Text("Check for updates") }
+                    ) { Text(appText("Check for updates", activeAppLanguage)) }
                     if (updateRelease != null) {
                         Button(
                             enabled = !updateBusy,
@@ -2367,13 +2367,13 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                 }
                             },
                             modifier = Modifier.weight(1f)
-                        ) { Text("Install") }
+                        ) { Text(appText("Install", activeAppLanguage)) }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Wi-Fi only downloads", color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text("Avoid mobile-data charges when downloading APK updates.", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        Text(appText("Wi-Fi only downloads", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(appText("Avoid mobile-data charges when downloading APK updates.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                     }
                     Switch(checked = updateWifiOnly, onCheckedChange = {
                         updateWifiOnly = it
