@@ -78,7 +78,8 @@ jobs:
           fi
           umask 077
           WORK="$RUNNER_TEMP/nativebeta-eas-credentials"
-          mkdir -m 700 -p "$WORK"
+          mkdir -p "$WORK"
+          chmod 700 "$WORK"
           cp app.json eas.json package.json "$WORK/"
           python3 -m pip install --quiet pexpect
           (
