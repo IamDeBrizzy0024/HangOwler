@@ -15,6 +15,8 @@ on:
       - "tsconfig*.json"
       - "wrangler.jsonc"
       - ".github/workflows/nativebeta-validation.yml"
+      - ".github/workflows/native-android-preview.yml"
+      - ".github/workflows/nativebeta-storage-audit.yml"
       - ".github/workflows/nativebeta-production-auth-deploy.yml"
   pull_request:
     branches: [nativebeta-2.0]
