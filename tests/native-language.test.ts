@@ -57,6 +57,9 @@ function assertTenLanguageLists(marker: string): void {
 test("every literal native appText key is covered by all ten native language catalogues", () => {
   const common = kotlinMapKeys("val common = mapOf(");
   const base = kotlinMapKeys("val t = mapOf(");
+  for (const key of ["Incoming call", "Audio call", "Video call"]) {
+    assert.ok(common.has(key) || base.has(key), "Missing localized notification label: " + key);
+  }
   const used = new Set([...nativeSource.matchAll(/appText\(\s*"((?:\\.|[^"\\])*)"/g)]
     .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\"))
     .filter(key => !["@","⌄","✓"].includes(key)));
