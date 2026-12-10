@@ -680,7 +680,7 @@ class HangOwlerApi(
                 requestMethod = "GET"
                 connectTimeout = 15_000
                 readTimeout = 120_000
-                cookieForRequest?.let { setRequestProperty("Cookie", it) }
+                sessionCookie?.let { setRequestProperty("Cookie", it) }
                 if (resumeOffset > 0L) setRequestProperty("Range", "bytes=$resumeOffset-")
             }
             val code = activeConnection.responseCode
