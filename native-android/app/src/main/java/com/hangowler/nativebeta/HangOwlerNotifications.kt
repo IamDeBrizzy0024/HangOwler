@@ -52,8 +52,10 @@ object HangOwlerNotifications {
         val p = prefs(context)
         // Preserve the previous shared sound choice for existing installs, then keep
         // message and call sounds independent after the user changes the ringtone.
-        val selected = p.getString("call_sound_choice", null)
+        val saved = p.getString("call_sound_choice", null)
+        val selected = saved
             ?: if (!p.getBoolean("sound", true)) SOUND_MUTE else p.getString("sound_choice", SOUND_OWL)
+        if (saved == null) p.edit().putString("call_sound_choice", selected).apply()
         return when (selected) {
             SOUND_SYSTEM -> SOUND_SYSTEM
             SOUND_MUTE -> SOUND_MUTE
