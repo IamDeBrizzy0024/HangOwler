@@ -2646,9 +2646,9 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val authContext = LocalContext.current
-    // Credential Manager must be hosted by the foreground Activity, not an application or
-    // themed wrapper context; otherwise the Google account sheet may fail to launch.
-    val hostActivity = remember(authContext) { findHostActivity(authContext) }
+    // Resolve the foreground Activity at tap time. A remembered Activity can become stale
+    // after configuration changes or activity recreation, causing Credential Manager's sheet
+    // to fail to launch even though the button appears responsive.
     val authPreferences = remember(authContext) {
         authContext.getSharedPreferences("hangowler_auth_preferences", android.content.Context.MODE_PRIVATE)
     }
@@ -2670,7 +2670,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                         scope.launch {
                             busy = true; error = null; message = null
                             try {
-                                val activity = hostActivity
+                                val activity = findHostActivity(authContext)
                                     ?: throw IllegalStateException("HangOwler could not open Google sign-in because the Android activity is unavailable. Close and reopen the app, then try again.")
                                 // Show all Google accounts, including accounts that have never
                                 // signed into HangOwler. The dedicated button-only option could
@@ -2715,7 +2715,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                     error = appText(appText("Google sign-in could not be completed. Try again.", activeAppLanguage), activeAppLanguage)
                                 }
                             } catch (cancelled: androidx.credentials.exceptions.GetCredentialCancellationException) {
-                                // The person closed the Google sheet; nothing to report.
+                                error = appText("Google sign-in was cancelled. Tap Continue with Google to try again.", activeAppLanguage)
                             } catch (none: androidx.credentials.exceptions.NoCredentialException) {
                                 error = appText(appText("Google sign-in isn’t available on this device. Update Google Play services or add a Google account, then try again.", activeAppLanguage), activeAppLanguage)
                             } catch (failure: Exception) {
