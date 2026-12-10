@@ -3209,7 +3209,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                             Row(Modifier.padding(vertical = 11.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(7.dp).clip(CircleShape).background(color))
                                 Spacer(Modifier.width(5.dp))
-                                Text(option, color = if (selected) color else LocalOwlPalette.current.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(appText(option, activeAppLanguage), color = if (selected) color else LocalOwlPalette.current.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
