@@ -15,6 +15,7 @@ on:
       - "tsconfig*.json"
       - "wrangler.jsonc"
       - ".github/workflows/nativebeta-validation.yml"
+      - ".github/workflows/nativebeta-production-auth-deploy.yml"
   pull_request:
     branches: [nativebeta-2.0]
   workflow_dispatch:
