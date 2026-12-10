@@ -134,6 +134,7 @@ object OrionUpdateEngine {
                 apk.delete()
                 throw SecurityException("The downloaded APK failed its SHA-256 integrity check.")
             }
+            verifyNativeBetaPackageAndSigner(context, apk, release)
             onProgress(100)
             val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", apk)
             val install = Intent(Intent.ACTION_VIEW)
@@ -141,8 +142,65 @@ object OrionUpdateEngine {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
             context.startActivity(install)
         } catch (failure: Exception) {
-            if (apk.exists() && failure !is SecurityException) apk.delete()
+            if (apk.exists()) apk.delete()
             throw failure
         } finally { connection.disconnect() }
+    }
+
+    /**
+     * Fail closed before invoking Android's package installer. This prevents a
+     * wrong-package APK or a differently signed build from being offered as an
+     * in-place NativeBeta update.
+     */
+    private fun verifyNativeBetaPackageAndSigner(context: Context, apk: File, release: OrionRelease) {
+        if (context.packageName != "com.hangowler.nativebeta") {
+            throw SecurityException("This updater is only for com.hangowler.nativebeta.")
+        }
+        val flags = if (Build.VERSION.SDK_INT >= 28) {
+            android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            @Suppress("DEPRECATION")
+            android.content.pm.PackageManager.GET_SIGNATURES
+        }
+        val manager = context.packageManager
+        val archive = if (Build.VERSION.SDK_INT >= 33) {
+            manager.getPackageArchiveInfo(apk.absolutePath, android.content.pm.PackageManager.PackageInfoFlags.of(flags.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            manager.getPackageArchiveInfo(apk.absolutePath, flags)
+        } ?: throw SecurityException("The downloaded file is not a valid Android APK.")
+        if (archive.packageName != context.packageName) {
+            throw SecurityException("The update APK belongs to a different Android app.")
+        }
+        val archiveVersion = if (Build.VERSION.SDK_INT >= 28) archive.longVersionCode.toInt() else {
+            @Suppress("DEPRECATION")
+            archive.versionCode
+        }
+        if (archiveVersion != release.versionCode) {
+            throw SecurityException("The APK version does not match the Orion release manifest.")
+        }
+        val installed = if (Build.VERSION.SDK_INT >= 33) {
+            manager.getPackageInfo(context.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(flags.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            manager.getPackageInfo(context.packageName, flags)
+        }
+        val installedSigners = if (Build.VERSION.SDK_INT >= 28) {
+            installed.signingInfo?.apkContentsSigners
+        } else {
+            @Suppress("DEPRECATION")
+            installed.signatures
+        } ?: emptyArray()
+        val archiveSigners = if (Build.VERSION.SDK_INT >= 28) {
+            archive.signingInfo?.apkContentsSigners
+        } else {
+            @Suppress("DEPRECATION")
+            archive.signatures
+        } ?: emptyArray()
+        if (installedSigners.isEmpty() || archiveSigners.isEmpty() ||
+            installedSigners.size != archiveSigners.size ||
+            installedSigners.any { current -> archiveSigners.none { candidate -> current.toByteArray().contentEquals(candidate.toByteArray()) } }) {
+            throw SecurityException("The update is signed with a different certificate. Your installed app was not changed.")
+        }
     }
 }
