@@ -1,8 +1,8 @@
 # HangOwler NativeBeta 2.0 — Screen-by-Screen and Feature-by-Feature Audit
 
-**Audit date:** 2026-12-10  
+**Audit date:** 2026-12-11  
 **Target branch:** `nativebeta-2.0` only  
-**Audit baseline:** current continuation pass on `9d2cd6335f9f959ce09c5de0d461909b8f87485b` (branch `nativebeta-2.0`).  
+**Audit baseline:** redesign pass on `17c53220dc2c4025b4c7aa35998d260b13c72c26` (branch `nativebeta-2.0`).  
 **Method:** Static inspection of the complete tracked NativeBeta source tree, Compose screen functions, native API client, Worker routes, migrations, Android manifest/build config, update workflow and existing automated tests.  
 **Not performed:** Emulator/physical-device interaction, visual screenshot inspection, live Firebase sign-in using a real account, real two-device call, FCM delivery, large-file transfer benchmark, or signed update installation. Production Worker deployment and health checks have passed, but these do not replace device acceptance.
 
@@ -17,7 +17,7 @@ However, **the source is not release-ready**. The most important remaining work 
 1. **Firebase username sign-in — Implemented and deployed; device acceptance pending.** The Worker now resolves a public username to its Firebase identity email internally, verifies the password and verified-email status with Firebase, checks the Firebase UID against the linked identity, and issues the normal HttpOnly HangOwler session. A D1-backed per-username/per-IP throttle is in place. The API response contains the public username, not the private email. Existing legacy username login remains as a fallback. The Worker deployment, production D1 migration guard, and health check passed. Test real Firebase email and username sign-in on the installed NativeBeta build; Google sign-in still needs real-device/OAuth fingerprint verification.
 2. **FCM delivery — In progress / device-unverified.** The current `native-android` Gradle build applies `com.google.gms.google-services`, and `native-android/app/google-services.json` is present for project `nightowler-15dd5` and Android application ID `com.hangowler.beta`. That package is intentional: `com.hangowler.nativebeta` is the Kotlin namespace, while `applicationId = com.hangowler.beta` preserves the installed app identity. The remaining gates are a valid Worker `FCM_SERVICE_ACCOUNT_JSON`, token registration, and real-device message/call notification delivery and tap-through.
 3. **Outgoing-call placement — Source-level check passed.** `CallsPanel` contains the recipient list and audio/video start actions. The latest validation step confirms the outgoing actions are in Calls and rejects the old conversation-level call handler. Real two-device call acceptance is still outstanding.
-4. **Release and Orion publication — Blocked.** Latest push workflow builds and uploads a debug APK. Release signing and publication are intentionally skipped on push and require manual release dispatch plus the dedicated NativeBeta signing secrets and Cloudflare token. No signed release or Orion feed publication is verified.
+4. **Release and Orion publication — awaiting the deliberate signed-release trigger.** Ordinary pushes build debug APKs. A deliberate `[nativebeta-release]` commit on `nativebeta-2.0` now triggers the release path, which retrieves and verifies the original EAS signer, builds a release APK, checks package/version/signature, publishes the APK and manifest, then downloads both public updater routes and compares size and SHA-256. The latest successful debug build does not publish the live feed.
 5. **No device acceptance — Blocked.** No physical-device test proves authentication, profile/contact/chat data loading, calls, background notifications, attachment resume, permission behavior, or in-place APK update.
 6. **Authentication regression tests — Passed in the production deployment workflow.** Type-check, automated Worker/auth tests (including username sign-in, generic invalid-identifier behavior, and rate-limit blocking), frontend build, Worker dry-run, and the production D1 migration guard all passed. The separate full NativeBeta validation workflow is still running through local migration and Android compile/artifact checks.
 
@@ -280,3 +280,66 @@ The native Compose implementation is already the primary UI; this is not a WebVi
 - Validation run `48644869377`: type-check, Worker/auth/messaging/attachment/API tests, frontend build, Wrangler dry-run, production updater smoke check, local D1 migrations, outgoing-call placement and updater/signing static checks all passed. Its duplicate Android compile/test step was still running at the last status poll; the separate preview build above had already completed successfully on the same source tree.
 - The read-only production updater smoke check returned HTTP 200 for both the NativeBeta manifest and APK endpoint. This confirms a feed is currently served, but it does not identify the currently published version or prove that the new debug build is installable. The next release run must publish the new **release-signed** APK and verify public download hashes.
 - Cloudflare storage audit remains blocked: the configured API token is present but R2 bucket listing fails with authentication code 10000. The Worker configuration still lacks the `CHAT_ATTACHMENTS` R2 binding, so large cloud attachments remain unavailable.
+
+
+---
+
+## 2026-12-11 — full native redesign and animation continuation
+
+**Source commit:** `17c53220dc2c4025b4c7aa35998d260b13c72c26`  
+**Branch:** `nativebeta-2.0` only. No main-branch changes.
+
+### Design-system and interaction changes implemented
+
+- **Primary navigation:** replaced the full-width flat bottom bar with a floating, rounded pill surface; added a subtle selected-icon scale animation; kept all five destinations; preserved Android navigation-bar insets; constrained long translated labels to one line with ellipsis.
+- **Selection controls:** standardized notification sound, call ringtone, appearance, chat filter, folder, profile visibility, pinned-message and quiz selectors to circular pill shapes. Language and disappearing-message choices are pill-shaped as well.
+- **Menus and submenus:** all five native dropdown surfaces (language, conversation actions, message actions, emoji picker and contact actions) now share the same rounded surface and palette. Their existing actions and dismissal callbacks are retained.
+- **Motion:** page navigation retains the existing slide/fade `AnimatedContent`; selected navigation icons scale with `animateFloatAsState`; navigation, destination content and the branded app bar use `animateContentSize`. Existing startup pulse code remains in source but the second Compose splash is deliberately disabled to avoid a double-splash flash.
+- **Shared destination header:** the previous two-tier brand header and oversized title card are consolidated into one compact owl-branded app bar, returning vertical space to destination content.
+- **Brand and theme:** the purple HangOwler palette, owl identity, light/dark palettes and rounded Material shapes are retained. No generic rebrand or web-style controls were introduced.
+
+### Surface-by-surface redesign audit
+
+| Surface | Source-level result | Remaining acceptance |
+|---|---|---|
+| Chats list and filters | Shared compact header; pill filters/folders; animated page/content changes | Screenshot review, small-width and long-translation fit, real chat list data |
+| Conversation detail | Rounded action menu surfaces for conversation and message actions; pill pinned/all-message selector; existing message tools retained | Walk every More-menu action and nested dialog, check menu scrolling, message long-press, attachment and composer states |
+| Calls | Shared header/navigation and existing native call controls retained | Two-device call UX, incoming-call overlay, all call controls, device rotation/background/foreground |
+| Contacts | Contact action menu shares the rounded dropdown style; consent-first matching remains | Permission denied/permanently denied, empty/search/loading/error states, group creation and invitation flows |
+| Profile | Public/private visibility selector is pill-shaped; compact shared header | Verify all profile data loads and saves; avatar/account details; visual and cross-account privacy checks |
+| Settings | Owl/system ringtone and notification sound, appearance and language selectors use pills; language menu rounded | Toggle persistence, all notification channel behaviors, dark mode, all ten languages and long labels |
+| Channels | Compact shared header and existing rounded cards/actions | Discovery, create, follow, manage, invite, private membership and role-specific error/empty states |
+| Dialogs and action sheets | Existing AlertDialogs inherit the shared rounded Material shape; dropdown menus now use a consistent 20dp surface | Inspect every dialog at small screen height, keyboard open, large font and RTL |
+| Update Center | Existing progress, check, install, Wi-Fi and reminder controls retained | Release feed publication, actual in-place install, permission denied/retry and corrupted download cases |
+| Splash/loading/error/empty | Existing native splash and loading/empty/error panels retained; duplicate Compose startup splash remains disabled | Cold/warm launch, no network, session expiry, retry, TalkBack and screenshot review |
+
+### Animation audit
+
+- Destination-to-destination navigation: slide + fade.
+- Selected bottom-navigation icon: subtle scale animation.
+- Navigation container, app bar and destination content: content-size animation.
+- Startup: native system splash remains the sole active splash; Compose pulse implementation is retained but not shown.
+- Material controls and dropdowns retain native ripple/open-close motion.
+- **Still required:** physical-device frame/jank check, reduced-motion/accessibility review, animation behavior under large font scale and low-end Android performance.
+
+### Verification for this source snapshot
+
+- Android preview run `48648164957`: **success**.
+- Kotlin unit tests and debug APK assembly: **passed**.
+- Package/version identity check: **passed**.
+- Artifact: `NativeBeta-2.0-debug-356`, 40,346,437 bytes. This is a debug validation artifact, not an update APK to install over the current signed release.
+- Full validation run `48648164935`: Worker/auth/messaging/attachment tests, frontend type-check/build, production updater smoke test, D1 migration checks, outgoing-call placement and native API/updater/signing static checks passed; its duplicate Android validation build was still in progress at the last poll.
+- Final workflow/YAML/shell verification run `48648164906`: **success**.
+- A signed release has not yet been published from this redesigned snapshot. The next commit uses the explicit `[nativebeta-release]` trigger and must pass the original EAS certificate check plus public APK size/SHA round-trip checks.
+
+### Remaining blockers — do not mark complete
+
+1. **Real-device visual acceptance:** no current screenshots or emulator/physical-device session are available to inspect the actual rendering. All screen-level visual statuses remain source-reviewed, not visually accepted.
+2. **Live update acceptance:** a release-signed APK and manifest must publish successfully, and the installed app must discover and install it without uninstalling. Server-side publication cannot prove the user's Android package installer completed.
+3. **Authentication:** Firebase email/username and Google sign-in still need real-account/device acceptance, including the installed signing fingerprint and OAuth configuration.
+4. **Calls and notifications:** two-device WebRTC, TURN relay, audio route, incoming ringtone/vibration, FCM token delivery and cold/warm notification taps remain device tests.
+5. **Cloud attachments:** R2 token/binding issue noted in the previous audit remains open; verify actual bucket permissions and `CHAT_ATTACHMENTS` binding before claiming large cloud transfers are complete.
+6. **Accessibility/responsive:** TalkBack, touch target, landscape, RTL Arabic, large text, reduced motion and smaller screens remain unverified.
+7. **Repository privacy:** GitHub API currently reports the repository as public. No visibility change was made during this audit; confirm repository visibility separately if it is intended to remain private.
+
+**Current status:** the source-level redesign pass and debug build are complete. The overall redesign/full audit is **not complete** until the signed live update, device functionality, screenshots, accessibility and external-service checks above pass.
