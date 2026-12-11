@@ -4165,6 +4165,18 @@ private fun ConversationDetail(
     var conversationMenuExpanded by remember { mutableStateOf(false) }
     var emojiMenuExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val launchConversationAction: (suspend () -> Unit) -> Unit = { action ->
+        scope.launch {
+            try {
+                action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                sendError = localizedExceptionError(failure, activeAppLanguage)
+                    ?: appText("Check your connection and try again.", activeAppLanguage)
+            }
+        }
+    }
     var myLocationExpiresAt by remember(conversationId) {
         mutableLongStateOf(
             context.getSharedPreferences("hangowler_location_shares", android.content.Context.MODE_PRIVATE)
@@ -4461,9 +4473,9 @@ private fun ConversationDetail(
                             text = { Text(appText(appText("Mark as read", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
-                                scope.launch {
+                                launchConversationAction {
                                     val marked = api.markConversationRead(conversationId)
-                                    if (!marked.isSuccess) sendError = localizedApiError(marked, activeAppLanguage).ifBlank { appText(appText("Mark as read failed. Try again.", activeAppLanguage), activeAppLanguage) }
+                                    if (!marked.isSuccess) sendError = localizedApiError(marked, activeAppLanguage).ifBlank { appText("Mark as read failed. Try again.", activeAppLanguage) }
                                 }
                             }
                         )
@@ -4471,9 +4483,9 @@ private fun ConversationDetail(
                             text = { Text(appText(appText("Clear read status", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
-                                scope.launch {
+                                launchConversationAction {
                                     val cleared = api.clearConversationRead(conversationId)
-                                    if (!cleared.isSuccess) sendError = localizedApiError(cleared, activeAppLanguage).ifBlank { appText(appText("Clear read status failed. Try again.", activeAppLanguage), activeAppLanguage) }
+                                    if (!cleared.isSuccess) sendError = localizedApiError(cleared, activeAppLanguage).ifBlank { appText("Clear read status failed. Try again.", activeAppLanguage) }
                                 }
                             }
                         )
@@ -4481,7 +4493,7 @@ private fun ConversationDetail(
                             text = { Text(appText(appText("Mute for 8 hours", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
-                                scope.launch {
+                                launchConversationAction {
                                     val until = java.time.Instant.now().plusSeconds(8 * 60 * 60L).toString()
                                     val changed = api.updateConversationPreferences(conversationId, mutedUntil = until)
                                     if (!changed.isSuccess) sendError = localizedApiError(changed, activeAppLanguage)
@@ -4492,7 +4504,7 @@ private fun ConversationDetail(
                             text = { Text(appText(appText("Polls and quizzes", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
-                                scope.launch {
+                                launchConversationAction {
                                     val loaded = api.conversationPolls(conversationId)
                                     if (loaded.isSuccess) {
                                         pollRows = loaded.json?.optJSONArray("polls") ?: org.json.JSONArray()
@@ -4505,7 +4517,7 @@ private fun ConversationDetail(
                             text = { Text(appText(appText("Scheduled messages", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
-                                scope.launch {
+                                launchConversationAction {
                                     val pending = api.scheduledMessages(conversationId)
                                     if (pending.isSuccess) {
                                         scheduledRows = pending.json?.optJSONArray("scheduledMessages") ?: org.json.JSONArray()
@@ -4526,7 +4538,7 @@ private fun ConversationDetail(
                                 text = { Text(appText(appText("Group members", activeAppLanguage), activeAppLanguage)) },
                                 onClick = {
                                     conversationMenuExpanded = false
-                                    scope.launch {
+                                    launchConversationAction {
                                         groupMembersResult = api.groupMembers(conversationId)
                                         showGroupMembers = true
                                     }
