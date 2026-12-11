@@ -50,10 +50,10 @@ export const AUTH_TRANSLATIONS_ASIAN: Partial<Record<AppLanguage, TextPack>> = {
 };
 
 export const AUTH_EXTRA_ASIAN: Partial<Record<AppLanguage, TextPack>> = {
-  "zh-CN": { nameLabel:"姓名", emailLabel:"邮箱地址", passwordLabel:"密码", hint8:"至少使用 8 个字符", verifyNote:"我们会发送一封邮件来验证你的邮箱。", showPassword:"显示", hidePassword:"隐藏", or:"或" },
-  "zh-TW": { nameLabel:"姓名", emailLabel:"電子郵件地址", passwordLabel:"密碼", hint8:"至少使用 8 個字元", verifyNote:"我們會寄送驗證連結到你的電子郵件。", showPassword:"顯示", hidePassword:"隱藏", or:"或" },
-  ko: { nameLabel:"이름", emailLabel:"이메일 주소", passwordLabel:"비밀번호", hint8:"8자 이상 사용하세요", verifyNote:"이메일 인증 링크를 보내드립니다.", showPassword:"표시", hidePassword:"숨기기", or:"또는" },
-  ja: { nameLabel:"名前", emailLabel:"メールアドレス", passwordLabel:"パスワード", hint8:"8文字以上で入力してください", verifyNote:"メール認証リンクを送信します。", showPassword:"表示", hidePassword:"隠す", or:"または" }
+  "zh-CN": { nameLabel:"姓名", emailLabel:"邮箱地址", passwordLabel:"密码", hint8:"至少使用 8 个字符", verifyNote:"我们会发送一封邮件来验证你的邮箱。", nameRequired:"请输入姓名以创建账户。", showPassword:"显示", hidePassword:"隐藏", or:"或" },
+  "zh-TW": { nameLabel:"姓名", emailLabel:"電子郵件地址", passwordLabel:"密碼", hint8:"至少使用 8 個字元", verifyNote:"我們會寄送驗證連結到你的電子郵件。", nameRequired:"請輸入姓名以建立帳戶。", showPassword:"顯示", hidePassword:"隱藏", or:"或" },
+  ko: { nameLabel:"이름", emailLabel:"이메일 주소", passwordLabel:"비밀번호", hint8:"8자 이상 사용하세요", verifyNote:"이메일 인증 링크를 보내드립니다.", nameRequired:"계정을 만들려면 이름을 입력하세요.", showPassword:"표시", hidePassword:"숨기기", or:"또는" },
+  ja: { nameLabel:"名前", emailLabel:"メールアドレス", passwordLabel:"パスワード", hint8:"8文字以上で入力してください", verifyNote:"メール認証リンクを送信します。", nameRequired:"アカウントを作成するには名前を入力してください。", showPassword:"表示", hidePassword:"隠す", or:"または" }
 };
 
 export const CHANNEL_TRANSLATIONS_ASIAN: Partial<Record<AppLanguage, TextPack>> = {
