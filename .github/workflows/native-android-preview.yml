@@ -2,7 +2,7 @@ name: NativeBeta 2.0 Android APK and Orion publishing
 # Release trigger: publish the verified NativeBeta APK through the in-app updater.
 
 on:
-  # Ordinary pushes build debug previews. A deliberate [nativebeta-release] commit on nativebeta-2.0 builds, verifies, and publishes the signed APK to the live Orion update feed.
+  # NativeBeta is release-only: every branch push builds and verifies the signed release APK.
   push:
     branches:
       - nativebeta-2.0
@@ -14,7 +14,6 @@ on:
         type: choice
         options:
           - release
-          - debug
         default: release
       publish_orion:
         description: "Publish the verified release to the live Orion update feed"
@@ -26,20 +25,17 @@ permissions:
   contents: read
 
 concurrency:
-  # Debug previews and signed releases use separate groups, so a newer push can only ever cancel an
-  # older debug build. A signed release or Orion publish in flight is never cancelled; a newer
-  # release waits behind it instead.
-  group: nativebeta-android-${{ github.ref }}-${{ (contains(github.event.head_commit.message, '[nativebeta-release]') || github.event.inputs.build_type == 'release') && 'release' || 'debug' }}
-  cancel-in-progress: ${{ !(contains(github.event.head_commit.message, '[nativebeta-release]') || github.event.inputs.build_type == 'release') }}
+  # Never cancel an in-flight signed release.
+  group: nativebeta-android-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   assemble:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      # Release is opt-in: an explicit manual release dispatch or a deliberate
-      # [nativebeta-release] commit on this branch. Both paths verify the original signer.
-      BUILD_TYPE: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.build_type == 'release' && 'release') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[nativebeta-release]') && 'release') || 'debug' }}
+      # All NativeBeta builds are signed release builds. Debug APKs are not produced.
+      BUILD_TYPE: release
     steps:
       - name: Verify NativeBeta branch
         run: |
