@@ -2191,7 +2191,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                 val invited = channel.optBoolean("invited")
                                 val isPublic = channel.optInt("is_public", 1) == 1
                                 val role = channel.optString("role")
-                                Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+                                Surface(modifier = Modifier.animateItem(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
                                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
                                             Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -2354,7 +2354,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                         val posts = remember(postsResult?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
                             items(posts, key = { it.optString("id") }) { post ->
-                                Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+                                Surface(modifier = Modifier.animateItem(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
                                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Text(post.optString("author_name"), color = LocalOwlPalette.current.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                         Text(post.optString("text"), color = LocalOwlPalette.current.ink, fontSize = 14.sp, lineHeight = 20.sp)
@@ -3826,7 +3826,8 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                                 }
                             }
                         },
-                        onFolder = { folderDialogConversation = id; folderDraft = folder.orEmpty() }
+                        onFolder = { folderDialogConversation = id; folderDraft = folder.orEmpty() },
+                        modifier = Modifier.animateItem()
                     )
                 }
             }
@@ -3883,7 +3884,8 @@ private fun ConversationRow(
     folder: String?,
     onArchive: () -> Unit,
     onFavorite: () -> Unit,
-    onFolder: () -> Unit
+    onFolder: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val title = item.optString("title").ifBlank { "Conversation" }
     val preview = item.optString("last_message").ifBlank { "No messages yet" }
@@ -3898,7 +3900,7 @@ private fun ConversationRow(
         }.getOrDefault("")
     }
     var actionsExpanded by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 4.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
@@ -4879,7 +4881,7 @@ private fun ConversationDetail(
                     items(visibleMessages, key = { it.optString("id") }) { message ->
                         val bubbleText = message.optString("text").ifBlank { message.optString("attachment_name", "Attachment") }
                         val mine = currentUserId.isNotBlank() && message.optString("sender_id") == currentUserId
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                        Row(Modifier.fillMaxWidth().animateItem(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                             Box {
                                 Surface(
                                     color = if (mine) LocalOwlPalette.current.lilac else LocalOwlPalette.current.surface,
@@ -6381,7 +6383,7 @@ private fun ContactsPanel(
                             val displayName = user.optString("displayName").ifBlank { username.ifBlank { "HangOwler user" } }
                             val userId = user.optString("id")
                             var userMenuExpanded by remember(userId) { mutableStateOf(false) }
-                            Column(Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().animateItem()) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
