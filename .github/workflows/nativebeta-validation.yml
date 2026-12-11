@@ -17,6 +17,7 @@ on:
       - "wrangler.nativebeta-test.jsonc"
       - ".eas/scripts/publish-nativebeta-apk.sh"
       - ".github/workflows/nativebeta-validation.yml"
+      - ".eas/scripts/**"
       - ".github/workflows/native-android-preview.yml"
       - ".github/workflows/nativebeta-storage-audit.yml"
       - ".github/workflows/nativebeta-production-auth-deploy.yml"
@@ -37,6 +38,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Orion live-feed verifier rejects bad feeds
+        run: bash .eas/scripts/test-verify-nativebeta-live.sh
       - uses: actions/setup-node@v4
         with:
           node-version: 24

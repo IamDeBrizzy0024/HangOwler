@@ -25,8 +25,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: nativebeta-android-${{ github.ref }}
-  cancel-in-progress: true
+  # Debug previews and signed releases use separate groups, so a newer push can only ever cancel an
+  # older debug build. A signed release or Orion publish in flight is never cancelled; a newer
+  # release waits behind it instead.
+  group: nativebeta-android-${{ github.ref }}-${{ (contains(github.event.head_commit.message, '[nativebeta-release]') || github.event.inputs.build_type == 'release') && 'release' || 'debug' }}
+  cancel-in-progress: ${{ !(contains(github.event.head_commit.message, '[nativebeta-release]') || github.event.inputs.build_type == 'release') }}
 
 jobs:
   assemble:
@@ -161,11 +164,23 @@ jobs:
         working-directory: native-android
         run: |
           set -euo pipefail
-          gradle --no-daemon :app:testDebugUnitTest
+          # Republish Gradle compiler and test failures as workflow annotations so a failing build
+          # is diagnosable from the run page without downloading raw logs.
+          run_gradle() {
+            LOG="$RUNNER_TEMP/gradle-$1.log"
+            shift
+            if ! gradle --no-daemon --console=plain "$@" 2>&1 | tee "$LOG"; then
+              grep -E '^e: |error:|FAILED|AssertionError|Execution failed|What went wrong' -A1 "$LOG" | head -40 | while IFS= read -r LINE; do
+                echo "::error::${LINE//$'\r'/}"
+              done || true
+              return 1
+            fi
+          }
+          run_gradle tests :app:testDebugUnitTest
           if [ "$BUILD_TYPE" = "release" ]; then
-            gradle --no-daemon :app:assembleRelease
+            run_gradle assemble :app:assembleRelease
           else
-            gradle --no-daemon :app:assembleDebug
+            run_gradle assemble :app:assembleDebug
           fi
 
       - name: Verify APK package and version
