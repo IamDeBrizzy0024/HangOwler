@@ -23,7 +23,12 @@ function fakeDb(rules: Rule[] = []) {
   const find = (sql: string, kind: "first" | "all" | "run") => rules.find((rule) => rule.match.test(sql) && rule[kind]);
   const statement = (sql: string, args: unknown[] = []) => ({
     bind: (...values: unknown[]) => statement(sql, values),
-    first: async () => find(sql, "first")?.first!(args) ?? null,
+    first: async () => {
+      const rule = find(sql, "first");
+      if (rule) return rule.first!(args) ?? null;
+      if (/SELECT 1 AS ok FROM firebase_identities WHERE user_id = \\?/.test(sql)) return { ok: 1 };
+      return null;
+    },
     all: async () => ({ results: find(sql, "all")?.all!(args) ?? [], success: true }),
     run: async () => { writes.push({ sql, args }); find(sql, "run")?.run!(args); return { results: [], success: true, meta: { changes: 1 } }; },
     __sql: sql, __args: args
@@ -231,19 +236,24 @@ test("legacy registration is closed in favour of Firebase", async () => {
   assert.equal((await call(env, "/api/auth/register", { method: "POST", body: "{}" })).status, 410);
 });
 
-test("legacy email login matches old accounts regardless of email letter casing", async () => {
+test("legacy email login proves the old password but cannot access the app until Firebase verifies and links the email", async () => {
   const { passwordHash } = await import("../worker/auth.ts");
   const hash = await passwordHash("right-password", "salt");
   const legacy: Row = { ...owl, username: "Old.Email@Example.com", password_salt: "salt", password_hash: hash };
   const db = fakeDb([
-    { match: /FROM users WHERE lower\(username\) = \?/, first: () => legacy }
+    { match: /FROM users WHERE lower\\(username\\) = \\?/, first: () => legacy },
+    { match: /FROM users WHERE id = \\?/, first: () => legacy },
+    { match: /SELECT 1 AS ok FROM firebase_identities WHERE user_id = \\?/, first: () => null }
   ]);
   const response = await call(makeEnv(db).env, "/api/auth/login", {
     method: "POST",
     body: JSON.stringify({ username: "old.email@example.com", password: "right-password" })
   });
   assert.equal(response.status, 200);
-  assert.match(response.headers.get("set-cookie") ?? "", /HttpOnly/);
+  const cookie = response.headers.get("set-cookie") ?? "";
+  assert.match(cookie, /HttpOnly/);
+  const blocked = await call(makeEnv(db).env, "/api/auth/me", { headers: { cookie: cookie.split(";")[0] } });
+  assert.equal(blocked.status, 401);
 });
 
 test("legacy login preserves the original password for migrated accounts and rejects wrong passwords", async () => {
