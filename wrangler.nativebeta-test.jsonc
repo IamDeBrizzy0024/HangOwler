@@ -9,6 +9,7 @@
   "kv_namespaces": [
     { "binding": "APP_UPDATES_KV", "id": "eb0ad82fee6041099c56a995a934b2b1" }
   ],
+  "ai": { "binding": "AI" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
