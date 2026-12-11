@@ -250,6 +250,7 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Your identity on HangOwler" to listOf("Your identity on HangOwler","Utambulisho wako kwenye HangOwler","Votre identité sur HangOwler","هويتك على HangOwler","A tua identidade no HangOwler","Tu identidad en HangOwler", "你在 HangOwler 上的身份", "你在 HangOwler 上的身分", "HangOwler에서의 내 프로필", "HangOwlerでのあなたのプロフィール"),
         "Discover and follow HangOwler channels" to listOf("Discover and follow HangOwler channels","Gundua na ufuatilie chaneli za HangOwler","Découvrez et suivez les chaînes HangOwler","اكتشف قنوات HangOwler وتابعها","Descobre e segue canais do HangOwler","Descubre y sigue canales de HangOwler", "发现并关注 HangOwler 频道", "探索並追蹤 HangOwler 頻道", "HangOwler 채널을 찾아 팔로우하세요", "HangOwlerのチャンネルを見つけてフォロー"),
         "Back to chats" to listOf("Back to chats","Rudi kwenye mazungumzo","Retour aux discussions","العودة إلى المحادثات","Voltar às conversas","Volver a los chats", "返回聊天", "返回聊天", "채팅으로 돌아가기", "チャットに戻る"),
+        "New chat" to listOf("New chat","Mazungumzo mapya","Nouvelle discussion","محادثة جديدة","Nova conversa","Nuevo chat","新聊天","新增聊天","새 채팅","新しいチャット"),
         "Channels" to listOf("Channels","Chaneli","Chaînes","القنوات","Canais","Canales", "频道", "頻道", "채널", "チャンネル"),
         "Refresh" to listOf("Refresh","Onyesha upya","Actualiser","تحديث","Atualizar","Actualizar", "刷新", "重新整理", "새로고침", "更新"),
         "Syncing…" to listOf("Syncing…","Inasawazisha…","Synchronisation…","جارٍ المزامنة…","A sincronizar…","Sincronizando…", "正在同步…", "正在同步…", "동기화 중…", "同期中…"),
