@@ -349,8 +349,7 @@ jobs:
           # Verify the production Kotlin updater and the installed EAS app's legacy
           # updater can both retrieve the exact same signed APK through their public routes.
           WORKER_BASE="https://hangowler.iamdebrizzy.workers.dev"
-          TEST_WORKER_BASE="https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev"
-          for TARGET in "$WORKER_BASE|/api/nativebeta/app-update" "$TEST_WORKER_BASE|/api/app-update"; do
+          for TARGET in "$WORKER_BASE|/api/nativebeta/app-update" "$WORKER_BASE|/api/app-update"; do
             BASE="${TARGET%%|*}"
             ROUTE="${TARGET#*|}"
             MANIFEST="$RUNNER_TEMP/manifest-$RANDOM.json"
@@ -367,12 +366,12 @@ jobs:
             test "$READY" = "1" || { echo "::error::Public update manifest is not ready at $BASE$ROUTE"; exit 1; }
           done
           curl --fail-with-body --silent --show-error --retry 3 "$WORKER_BASE/api/nativebeta/app-update/apk" --output "$RUNNER_TEMP/nativebeta-public.apk"
-          curl --fail-with-body --silent --show-error --retry 3 "$TEST_WORKER_BASE/api/app-update/apk" --output "$RUNNER_TEMP/nativebeta-legacy-public.apk"
+          curl --fail-with-body --silent --show-error --retry 3 "$WORKER_BASE/api/app-update/apk" --output "$RUNNER_TEMP/nativebeta-legacy-public.apk"
           for PUBLIC_APK in "$RUNNER_TEMP/nativebeta-public.apk" "$RUNNER_TEMP/nativebeta-legacy-public.apk"; do
             test "$(stat -c '%s' "$PUBLIC_APK")" = "$SIZE"
             test "$(sha256sum "$PUBLIC_APK" | awk '{print $1}')" = "$SHA"
           done
-          echo "PASS: production NativeBeta updater and the installed EAS app's legacy updater both download the exact signed APK."
+          echo "PASS: both production updater routes (NativeBeta and the installed EAS app's legacy route) download the exact signed APK."
           if [[ "$OLD_PREFIX" =~ ^nativebeta-release-[A-Za-z0-9._-]+$ ]] && [[ "$OLD_COUNT" =~ ^[0-9]+$ ]] && [ "$OLD_COUNT" -gt 0 ] && [ "$OLD_COUNT" -le 64 ] && [ "$OLD_PREFIX" != "$PREFIX" ]; then
             # Keep the previous release available while Cloudflare KV edge caches converge.
             sleep 65
