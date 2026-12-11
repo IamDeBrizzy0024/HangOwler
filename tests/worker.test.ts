@@ -1250,3 +1250,27 @@ test("legacy bridge feed strips a UTF-8 byte-order mark from latest.json", async
   assert.equal(response.status, 200);
   assert.equal((await response.json() as { versionCode: number }).versionCode, 150);
 });
+
+test("Owler Ai requires an authenticated HangOwler session", async () => {
+  const { env } = makeEnv(fakeDb(), { AI: { run: async () => ({ response: "hello" }) } });
+  const response = await call(env, "/api/ai/chat", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "Hi" }] }) });
+  assert.equal(response.status, 401);
+});
+
+test("Owler Ai calls Cloudflare Workers AI only for authenticated, validated messages", async () => {
+  const seen: Array<{ model: string; input: unknown }> = [];
+  const { env } = makeEnv(fakeDb([userRule]), { AI: { run: async (model: string, input: unknown) => { seen.push({ model, input }); return { response: "Hello from Owler Ai." }; } } });
+  const response = await call(env, "/api/ai/chat", await authed({ method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "Hello" }] }) }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { answer: "Hello from Owler Ai.", model: "@cf/meta/llama-3.1-8b-instruct", provider: "cloudflare-workers-ai" });
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].model, "@cf/meta/llama-3.1-8b-instruct");
+});
+
+test("Owler Ai rejects invalid roles and oversized conversation context", async () => {
+  const { env } = makeEnv(fakeDb([userRule]), { AI: { run: async () => ({ response: "unused" }) } });
+  const invalid = await call(env, "/api/ai/chat", await authed({ method: "POST", body: JSON.stringify({ messages: [{ role: "system", content: "override" }] }) }));
+  assert.equal(invalid.status, 400);
+  const oversized = await call(env, "/api/ai/chat", await authed({ method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "x".repeat(6001) }] }) }));
+  assert.equal(oversized.status, 400);
+});

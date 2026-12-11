@@ -1,9 +1,9 @@
 name: Build and Validate HangOwler
 on:
   push:
-    branches: [test/firebase-auth-verification, feature/large-file-transfer-evaluation]
+    branches: [test/firebase-auth-verification, feature/large-file-transfer-evaluation, nativebeta-2.0-ai-assistant]
   pull_request:
-    branches: [main]
+    branches: [main, nativebeta-2.0-telegram-feature-expansion]
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,7 +38,7 @@ jobs:
           gradle = Path("native-android/app/build.gradle.kts").read_text()
           source = Path("native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt").read_text()
           assert re.search(r'namespace\s*=\s*"com\.hangowler\.nativebeta"', gradle), "Native namespace must be com.hangowler.nativebeta"
-          assert re.search(r'applicationId\s*=\s*"com\.hangowler\.nativebeta"', gradle), "Native APK applicationId must be com.hangowler.nativebeta"
+          assert re.search(r'applicationId\s*=\s*"com\.hangowler\.beta"', gradle), "Native APK applicationId must be com.hangowler.beta"
           assert source.startswith("package com.hangowler.nativebeta"), "MainActivity package mismatch"
           print("Verified native Android package: com.hangowler.nativebeta")
           PY
