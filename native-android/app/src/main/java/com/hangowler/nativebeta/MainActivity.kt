@@ -4385,6 +4385,7 @@ private fun ConversationDetail(
     var conversationMenuSection by remember { mutableStateOf(false) }
     var emojiMenuExpanded by remember { mutableStateOf(false) }
     var composerMenuExpanded by remember { mutableStateOf(false) }
+    var attachmentMenuExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val launchConversationAction: (suspend () -> Unit) -> Unit = { action ->
         scope.launch {
@@ -5233,8 +5234,31 @@ private fun ConversationDetail(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { attachmentPicker.launch(arrayOf("*/*")) }, enabled = !sending) {
-                        Icon(Icons.Filled.AttachFile, contentDescription = appText("Attach file", activeAppLanguage), tint = LocalOwlPalette.current.primary)
+                    Box {
+                        IconButton(onClick = { attachmentMenuExpanded = true }, enabled = !sending) {
+                            Icon(Icons.Filled.AttachFile, contentDescription = appText("Attach file", activeAppLanguage), tint = LocalOwlPalette.current.primary)
+                        }
+                        DropdownMenu(
+                            expanded = attachmentMenuExpanded,
+                            onDismissRequest = { attachmentMenuExpanded = false },
+                            shape = RoundedCornerShape(20.dp),
+                            containerColor = LocalOwlPalette.current.surface
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(appText("Photos and videos", activeAppLanguage)) },
+                                onClick = {
+                                    attachmentMenuExpanded = false
+                                    attachmentPicker.launch(arrayOf("image/*", "video/*"))
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(appText("Files and documents", activeAppLanguage)) },
+                                onClick = {
+                                    attachmentMenuExpanded = false
+                                    attachmentPicker.launch(arrayOf("*/*"))
+                                }
+                            )
+                        }
                     }
                     IconButton(onClick = {
                         if (recordingVoice) stopVoiceRecording()
