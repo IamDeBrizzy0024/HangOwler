@@ -2855,7 +2855,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     onClick = {
                         if (busy) return@Button
                         scope.launch {
-                            busy = true; error = null; message = null
+                            busy = true; error = null; message = null; googleAccountMissing = false
                             try {
                                 val activity = findHostActivity(authContext)
                                     ?: throw IllegalStateException("HangOwler could not open Google sign-in because the Android activity is unavailable. Close and reopen the app, then try again.")
