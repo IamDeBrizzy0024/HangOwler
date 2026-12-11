@@ -1692,6 +1692,13 @@ input, textarea, [contenteditable="true"] {
 .hangowler-chat-room .emoji-bar button:active,
 .hangowler-chat-room .sticker-grid button:active,
 .hangowler-chat-room .attachment-picker button:active{transform:scale(.94);background:#493761}
+.hangowler-chat-room .attachment-bar>span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.hangowler-chat-room .attachment-bar>span small{color:#a9a2b8;font-size:.72rem}
+.hangowler-chat-room .attachment-picker button:focus-visible,
+.hangowler-chat-room .sticker-grid button:focus-visible,
+.hangowler-chat-room .emoji-bar button:focus-visible,
+.hangowler-chat-room .emoji-picker-panel button:focus-visible{outline:2px solid #b99aff;outline-offset:2px}
+.hangowler-chat-room .chat-input-bar>button[type="submit"]:disabled{opacity:.45;filter:saturate(.55);cursor:not-allowed}
 .hangowler-chat-room .chat-room-messages{min-height:0}
 
 
