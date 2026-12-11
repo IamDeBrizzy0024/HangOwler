@@ -1545,7 +1545,7 @@ export function HangOwlerApp() {
           {typingActive && <span className="typing-indicator" role="status" aria-live="polite" data-testid="typing-indicator">{activeConversation.isGroup ? chatText.typingGroup : chatText.typing}</span>}
 
           {!activeConversation.isGroup && activeConversation.peerId && callsEnabled && (
-            <div className="chat-header-call-actions" role="group" aria-label="Call actions">
+            <div className="chat-call-actions" role="group" aria-label="Call actions">
               <button type="button" className="chat-call-button" aria-label={`Voice call ${headerLabel}`} title={callT.voiceCall} disabled={callState.phase !== "idle"} onClick={() => void callController.startCall(activeConversation.id, activeConversation.peerId!, headerLabel, "audio")}>☎</button>
               <button type="button" className="chat-call-button" aria-label={`Video call ${headerLabel}`} title={callT.videoCall} disabled={callState.phase !== "idle"} onClick={() => void callController.startCall(activeConversation.id, activeConversation.peerId!, headerLabel, "video")}>▣</button>
             </div>
