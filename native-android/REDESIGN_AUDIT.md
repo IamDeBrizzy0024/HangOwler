@@ -72,3 +72,11 @@ This work log does not mark the nine audit areas complete. The complete visual r
 - Rebuild the current `nativebeta-2.0` app as a signed release using the existing EAS signing credential.
 - Publish the release to the Orion in-app update feed only if the workflow verifies the original signing certificate and both updater routes.
 - This entry triggers the protected release workflow; it does not claim a release has been built or published.
+
+
+## Work log — 2026-12-11 (Device-inclusive Settings integration)
+
+- Ported the Sounds and Device Settings sections, preserving the existing privacy, account, and Orion Update Center flows.
+- Integrated the matching notification service, channel handling, in-chat owl sound resources, and regression test coverage.
+- This integration is based on the latest `nativebeta-2.0` branch; its newer auth, security, contact, and updater changes remain intact.
+- Build and device verification are pending; this entry does not mark the release as complete.
