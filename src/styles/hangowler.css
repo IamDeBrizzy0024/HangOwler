@@ -3037,3 +3037,87 @@ button:focus-visible, a:focus-visible {
   .hangowler-signed-out.username-required-screen { padding-inline: 16px; }
   .username-required-card { padding: 19px 16px; }
 }
+
+
+/* Signup refinement: calmer hierarchy, tighter spacing and clearer form focus. */
+.hangowler-signed-out.auth-figma:has(.auth-figma-note) {
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(132,108,224,.13), transparent 52%),
+    #100e16;
+}
+.hangowler-signed-out.auth-figma:has(.auth-figma-note)::before,
+.hangowler-signed-out.auth-figma:has(.auth-figma-note)::after {
+  display: none;
+}
+.auth-figma:has(.auth-figma-note) .auth-figma-brand {
+  margin-top: clamp(18px, 4vh, 34px);
+  margin-bottom: 22px;
+}
+.auth-figma:has(.auth-figma-note) .auth-figma-mark {
+  width: 50px;
+  height: 50px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  box-shadow: 0 7px 20px rgba(116,87,220,.2);
+  font-size: 1.5rem;
+}
+.auth-figma:has(.auth-figma-note) .auth-figma-brand h1 {
+  font-size: clamp(1.65rem, 6vw, 1.95rem);
+  letter-spacing: -.045em;
+}
+.auth-figma:has(.auth-figma-note) .auth-figma-brand p {
+  margin-top: 7px;
+  font-size: .88rem;
+}
+.auth-figma:has(.auth-figma-note) .auth-figma-form {
+  gap: 13px;
+  padding: 19px;
+  border-color: rgba(224,216,255,.09);
+  border-radius: 20px;
+  background: #1b1823;
+  box-shadow: 0 12px 34px rgba(0,0,0,.16);
+}
+.auth-figma:has(.auth-figma-note) .auth-figma-field {
+  gap: 7px;
+  font-size: .8rem;
+}
+.auth-figma:has(.auth-figma-note) .auth-figma-field input {
+  min-height: 50px;
+  border-radius: 12px;
+  border-color: rgba(224,216,255,.12);
+  background: #15121c;
+}
+.auth-figma:has(.auth-figma-note) .auth-figma-primary {
+  min-height: 50px;
+  border-radius: 13px;
+  box-shadow: 0 5px 15px rgba(117,91,224,.18);
+}
+.auth-figma:has(.auth-figma-note) .auth-figma-divider {
+  margin: 17px 0 12px;
+}
+.auth-figma:has(.auth-figma-note) .auth-figma-google {
+  min-height: 49px;
+  border-radius: 13px;
+  background: #1b1823;
+}
+.auth-figma:has(.auth-figma-note) .auth-figma-note {
+  margin-top: 13px;
+  max-width: 350px;
+  font-size: .75rem;
+}
+.auth-figma:has(.auth-figma-note) .auth-figma-switch {
+  margin-top: 15px;
+}
+@media (max-height: 760px) {
+  .auth-figma:has(.auth-figma-note) .auth-figma-brand {
+    margin-top: 12px;
+    margin-bottom: 14px;
+  }
+  .auth-figma:has(.auth-figma-note) .auth-figma-form {
+    gap: 10px;
+    padding: 15px;
+  }
+  .auth-figma:has(.auth-figma-note) .auth-figma-field input {
+    min-height: 46px;
+  }
+}
