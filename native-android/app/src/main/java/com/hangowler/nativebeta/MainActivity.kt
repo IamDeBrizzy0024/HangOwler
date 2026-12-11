@@ -6500,81 +6500,167 @@ private fun ContactsPanel(
     }
 
     if (creatingGroup) {
-        AlertDialog(
+        ModalBottomSheet(
             onDismissRequest = { if (!busy) creatingGroup = false },
-            title = { Text(if (createdGroupId == null) appText("Create a group", activeAppLanguage) else appText("Invite group members", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (createdGroupId == null) {
-                        Text(appText("Choose a group name. You can invite members next. Groups support up to 250 participants.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
-                        OutlinedTextField(value = groupTitle, onValueChange = { groupTitle = it.take(60); actionError = null },
-                            singleLine = true, label = { Text(appText("Group name", activeAppLanguage)) },
-                            supportingText = { Text("${groupTitle.length}/60", color = LocalOwlPalette.current.muted) },
-                            shape = RoundedCornerShape(14.dp))
-                    } else {
-                        Text(appText("Invite people by their public HangOwler username. You can add more members later, up to 250 participants.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
-                        OutlinedTextField(
-                            value = inviteUsername,
-                            onValueChange = { inviteUsername = it.trim().removePrefix("@").take(24); actionError = null },
-                            singleLine = true,
-                            label = { Text(appText("Member username", activeAppLanguage)) },
-                            leadingIcon = { Text(appText("@", activeAppLanguage), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
-                            shape = RoundedCornerShape(14.dp)
+            containerColor = LocalOwlPalette.current.surface,
+            shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+            dragHandle = { BottomSheetDefaults.DragHandle(color = LocalOwlPalette.current.muted) }
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(
+                        Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Filled.GroupAdd, contentDescription = null, tint = LocalOwlPalette.current.primary, modifier = Modifier.size(24.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            appText(if (createdGroupId == null) "Create a group" else "Invite group members", activeAppLanguage),
+                            color = LocalOwlPalette.current.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold
                         )
-                        Text(appText("You can also finish now and invite members later.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                    }
-                    actionError?.let {
-                        Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp, lineHeight = 17.sp)
+                        Text(
+                            appText(if (createdGroupId == null) "Choose a group name. You can invite members next. Groups support up to 250 participants." else "Invite people by their public HangOwler username. You can add more members later, up to 250 participants.", activeAppLanguage),
+                            color = LocalOwlPalette.current.muted, fontSize = 12.sp, lineHeight = 17.sp
+                        )
                     }
                 }
-            },
-            confirmButton = {
+
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(50.dp)).background(LocalOwlPalette.current.surfaceAlt).padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("Create a group", "Invite group members").forEachIndexed { index, label ->
+                        val active = if (createdGroupId == null) index == 0 else index == 1
+                        Box(
+                            Modifier.weight(1f).clip(RoundedCornerShape(50.dp))
+                                .background(if (active) LocalOwlPalette.current.primary else Color.Transparent)
+                                .padding(vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                appText(label, activeAppLanguage),
+                                color = if (active) Color.White else LocalOwlPalette.current.muted,
+                                fontSize = 11.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
                 if (createdGroupId == null) {
-                    TextButton(enabled = groupTitle.trim().isNotEmpty() && !busy, onClick = {
-                        scope.launch {
-                            busy = true
-                             actionError = null
-                             try {
-                                 val created = api.createConversation(groupTitle.trim(), true)
-                                 if (created.isSuccess) {
-                                     val conversation = created.json?.optJSONObject("conversation")
-                                     val id = conversation?.optString("id").orEmpty()
-                                     if (id.isNotBlank()) createdGroupId = id
-                                     else actionError = appText("Group created, but its ID was missing.", activeAppLanguage)
-                                 } else actionError = localizedApiError(created, activeAppLanguage)
-                             } catch (failure: Exception) {
-                                 actionError = localizedExceptionError(failure, activeAppLanguage)
-                             } finally { busy = false }
-                        }
-                    }) { Text(if (busy) appText("Creating…", activeAppLanguage) else appText("Create group", activeAppLanguage), color = LocalOwlPalette.current.primary) }
+                    OutlinedTextField(
+                        value = groupTitle,
+                        onValueChange = { groupTitle = it.take(60); actionError = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(appText("Group name", activeAppLanguage)) },
+                        supportingText = { Text("${groupTitle.length}/60", color = LocalOwlPalette.current.muted) },
+                        shape = RoundedCornerShape(20.dp)
+                    )
+                    FilledTonalButton(
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                actionError = null
+                                try {
+                                    val created = api.createConversation(groupTitle.trim(), true)
+                                    if (created.isSuccess) {
+                                        val conversation = created.json?.optJSONObject("conversation")
+                                        val id = conversation?.optString("id").orEmpty()
+                                        if (id.isNotBlank()) createdGroupId = id
+                                        else actionError = appText("Group created, but its ID was missing.", activeAppLanguage)
+                                    } else actionError = localizedApiError(created, activeAppLanguage)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    actionError = localizedExceptionError(failure, activeAppLanguage)
+                                } finally { busy = false }
+                            }
+                        },
+                        enabled = groupTitle.trim().isNotEmpty() && !busy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                        shape = RoundedCornerShape(50.dp)
+                    ) {
+                        if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                        else Icon(Icons.Filled.GroupAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (busy) appText("Creating…", activeAppLanguage) else appText("Create group", activeAppLanguage), fontWeight = FontWeight.SemiBold)
+                    }
                 } else {
-                    TextButton(enabled = inviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
-                        scope.launch {
-                            busy = true
-                             actionError = null
-                             try {
-                                 val invited = api.inviteToGroup(createdGroupId!!, inviteUsername.trim())
-                                 if (invited.isSuccess) inviteUsername = ""
-                                 else actionError = localizedApiError(invited, activeAppLanguage)
-                             } catch (failure: Exception) {
-                                 actionError = localizedExceptionError(failure, activeAppLanguage)
-                             } finally { busy = false }
-                        }
-                    }) { Text(if (busy) appText("Inviting…", activeAppLanguage) else appText("Invite", activeAppLanguage), color = LocalOwlPalette.current.primary) }
-                    TextButton(enabled = !busy, onClick = {
-                        val id = createdGroupId!!
-                        creatingGroup = false
-                        openConversation(id, groupTitle.trim())
-                    }) { Text(appText("Done", activeAppLanguage), color = LocalOwlPalette.current.primary) }
+                    OutlinedTextField(
+                        value = inviteUsername,
+                        onValueChange = { inviteUsername = it.trim().removePrefix("@").take(24); actionError = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(appText("Member username", activeAppLanguage)) },
+                        leadingIcon = { Text("@", color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
+                        shape = RoundedCornerShape(20.dp)
+                    )
+                    Text(
+                        appText("You can also finish now and invite members later.", activeAppLanguage),
+                        color = LocalOwlPalette.current.muted, fontSize = 12.sp
+                    )
+                    FilledTonalButton(
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                actionError = null
+                                try {
+                                    val invited = api.inviteToGroup(createdGroupId!!, inviteUsername.trim())
+                                    if (invited.isSuccess) inviteUsername = ""
+                                    else actionError = localizedApiError(invited, activeAppLanguage)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    actionError = localizedExceptionError(failure, activeAppLanguage)
+                                } finally { busy = false }
+                            }
+                        },
+                        enabled = inviteUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                        shape = RoundedCornerShape(50.dp)
+                    ) {
+                        if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                        else Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (busy) appText("Inviting…", activeAppLanguage) else appText("Invite", activeAppLanguage), fontWeight = FontWeight.SemiBold)
+                    }
+                    TextButton(
+                        enabled = !busy,
+                        onClick = {
+                            val id = createdGroupId!!
+                            creatingGroup = false
+                            openConversation(id, groupTitle.trim())
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(appText("Done", activeAppLanguage), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.SemiBold) }
                 }
-            },
-            dismissButton = { TextButton(enabled = !busy, onClick = {
-                if (createdGroupId != null) {
-                    val id = createdGroupId!!
-                    creatingGroup = false
-                    openConversation(id, groupTitle.trim())
-                } else creatingGroup = false
-            }) { Text(if (createdGroupId == null) "Cancel" else appText("Finish later", activeAppLanguage), color = LocalOwlPalette.current.muted) } }
-        )
+
+                actionError?.let {
+                    Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp, lineHeight = 17.sp)
+                }
+
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        if (createdGroupId != null) {
+                            val id = createdGroupId!!
+                            creatingGroup = false
+                            openConversation(id, groupTitle.trim())
+                        } else creatingGroup = false
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        appText(if (createdGroupId == null) "Cancel" else "Finish later", activeAppLanguage),
+                        color = LocalOwlPalette.current.muted
+                    )
+                }
+            }
+        }
     }
 }
