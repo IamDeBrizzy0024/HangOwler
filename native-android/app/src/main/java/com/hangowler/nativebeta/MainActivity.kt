@@ -4179,13 +4179,22 @@ private fun ConversationDetail(
                     .edit().remove(conversationId).apply()
             }
             locationBusy = true
-            val pending = api.pendingLocationRequests(conversationId)
-            val shared = api.sharedLocations(conversationId)
-            locationRequests = pending.json?.optJSONArray("requests") ?: org.json.JSONArray()
-            sharedLocations = shared.json?.optJSONArray("locations") ?: org.json.JSONArray()
-            if (!pending.isSuccess) locationMessage = localizedApiError(pending, activeAppLanguage)
-            else if (!shared.isSuccess) locationMessage = localizedApiError(shared, activeAppLanguage)
-            locationBusy = false
+            locationMessage = null
+            try {
+                val pending = api.pendingLocationRequests(conversationId)
+                val shared = api.sharedLocations(conversationId)
+                if (pending.isSuccess) locationRequests = pending.json?.optJSONArray("requests") ?: org.json.JSONArray()
+                if (shared.isSuccess) sharedLocations = shared.json?.optJSONArray("locations") ?: org.json.JSONArray()
+                if (!pending.isSuccess) locationMessage = localizedApiError(pending, activeAppLanguage)
+                else if (!shared.isSuccess) locationMessage = localizedApiError(shared, activeAppLanguage)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                locationMessage = localizedExceptionError(failure, activeAppLanguage)
+                    ?: appText("Check your connection and try again.", activeAppLanguage)
+            } finally {
+                locationBusy = false
+            }
         }
     }
     val locationPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
@@ -4342,20 +4351,36 @@ private fun ConversationDetail(
             peerPresence = null
         } else {
             while (true) {
-                peerPresence = api.conversationPresence(conversationId)
+                try {
+                    peerPresence = api.conversationPresence(conversationId)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    peerPresence = ApiResult(0, localizedExceptionError(failure, activeAppLanguage)
+                        ?: appText("Check your connection and try again.", activeAppLanguage), null)
+                }
                 kotlinx.coroutines.delay(45_000L)
             }
         }
     }
 
     val refreshMessages: suspend () -> Unit = {
-        val latest = api.conversationMessages(conversationId)
-        if (latest.isSuccess) {
-            val changed = result?.raw != latest.raw
-            result = latest
-            if (changed) api.markConversationRead(conversationId)
-        } else if (result == null) {
-            result = latest
+        try {
+            val latest = api.conversationMessages(conversationId)
+            if (latest.isSuccess) {
+                val changed = result?.raw != latest.raw
+                result = latest
+                if (changed) api.markConversationRead(conversationId)
+            } else if (result == null) {
+                result = latest
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            if (result == null) {
+                result = ApiResult(0, localizedExceptionError(failure, activeAppLanguage)
+                    ?: appText("Check your connection and try again.", activeAppLanguage), null)
+            }
         }
     }
     val loadMessages: () -> Unit = {
