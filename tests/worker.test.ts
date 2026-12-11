@@ -430,7 +430,7 @@ test("call signalling requires conversation membership and an authorized convers
 });
 
 test("call signals go only to the recipient's own inbox, sanitised, with the verified sender", async () => {
-  const db = fakeDb([userRule, { match: /FROM conversation_members WHERE/, first: () => ({ ok: 1 }) }]);
+  const db = fakeDb([userRule, { match: /FROM conversation_members WHERE/, first: () => ({ ok: 1 }) }, { match: /SELECT caller_id,recipient_id,status,expires_at FROM call_invitations/, first: () => ({ caller_id: owl.id, recipient_id: "22222222-2222-4222-8222-222222222222", status: "pending", expires_at: new Date(Date.now() + 60000).toISOString() }) }]);
   const seen: Array<{ room: string; body: string }> = [];
   const { env } = makeEnv(db, { CHAT_ROOMS: { idFromName: (n: string) => n, get: (room: string) => ({ fetch: async (_u: unknown, init?: RequestInit) => { seen.push({ room, body: String(init?.body) }); return new Response(JSON.stringify({ sockets: 2 })); } }) } });
   const target = "22222222-2222-4222-8222-222222222222";
@@ -469,7 +469,7 @@ test("call signals with malformed content are rejected", async () => {
   }
   for (const type of ["reject", "hangup", "busy"]) {
     const ok = await call(env, "/api/conversations/11111111-1111-4111-8111-111111111111/call-signal", await authed({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ targetId: "22222222-2222-4222-8222-222222222222", signal: { type, callId: "call-abc12345" } }) }));
-    assert.equal(ok.status, 200, type);
+    assert.equal(ok.status, 403, type, "signals without a stored invitation must not be relayed");
   }
 });
 
