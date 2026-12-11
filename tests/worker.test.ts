@@ -231,6 +231,21 @@ test("legacy registration is closed in favour of Firebase", async () => {
   assert.equal((await call(env, "/api/auth/register", { method: "POST", body: "{}" })).status, 410);
 });
 
+test("legacy email login matches old accounts regardless of email letter casing", async () => {
+  const { passwordHash } = await import("../worker/auth.ts");
+  const hash = await passwordHash("right-password", "salt");
+  const legacy: Row = { ...owl, username: "Old.Email@Example.com", password_salt: "salt", password_hash: hash };
+  const db = fakeDb([
+    { match: /FROM users WHERE lower\\(username\\) = \\?/, first: () => legacy }
+  ]);
+  const response = await call(makeEnv(db).env, "/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username: "old.email@example.com", password: "right-password" })
+  });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("set-cookie") ?? "", /HttpOnly/);
+});
+
 test("legacy login preserves the original password for migrated accounts and rejects wrong passwords", async () => {
   const { passwordHash } = await import("../worker/auth.ts");
   const hash = await passwordHash("right-password", "salt");
