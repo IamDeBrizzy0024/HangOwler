@@ -130,7 +130,7 @@ private data class OwlPalette(
 )
 private val OwlLightPalette = OwlPalette(
     Color(0xFF6847D8), Color(0xFF39236F), Color(0xFFF7F5FC), Color(0xFF211B32),
-    Color(0xFF777184), Color(0xFFECE8F4), Color(0xFFF0ECFC), Color.White,
+    Color(0xFF6D667A), Color(0xFFECE8F4), Color(0xFFF0ECFC), Color.White,
     Color(0xFFF7F4FC), Color(0xFFB94B43)
 )
 private val OwlDarkPalette = OwlPalette(
@@ -6338,8 +6338,8 @@ private fun ContactsPanel(
             Text(
                 appText("HangOwler checks the email addresses in your contacts for matching accounts and doesn't store them. You choose whether to allow access.", activeAppLanguage),
                 color = LocalOwlPalette.current.muted,
-                fontSize = 10.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 modifier = Modifier.weight(1f)
             )
             TextButton(onClick = inviteFriends, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)) {
