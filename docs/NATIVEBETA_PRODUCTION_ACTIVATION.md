@@ -32,11 +32,15 @@ The Worker already has FCM delivery logic and the `fcm_device_tokens` table. It 
 
 ## Orion in-app update feed
 
-The Worker reads:
-- KV key `nativebeta-latest.json`
-- APK object key `nativebeta-latest.apk` from the configured update object store.
+The NativeBeta publisher and Worker use bounded Cloudflare KV chunks (not a single APK object):
+- Manifest key: `nativebeta-latest.json`
+- APK chunks: `nativebeta-release-<versionCode>-part-0000`, then sequential zero-padded chunk keys.
+- Each chunk is at most 20 MiB; the Worker streams the chunks from `GET /api/nativebeta/app-update/apk`.
+- The legacy Capacitor bridge uses `latest.json` and `GET /api/app-update/apk` so the currently distributed EAS APK can receive the same signed release.
 
-Publish the APK and matching metadata only after a signed release build has passed. Metadata must include integer `versionCode`, string `versionName`, lowercase SHA-256 `sha256`, `releaseNotes`, and `publishedAt`. The APK must be signed by the same release certificate as the installed app; Android will reject updates signed by a different key.
+Publish the APK and matching metadata only after a signed release build has passed. The manifest must include integer `versionCode`, string `versionName`, lowercase SHA-256 `sha256`, integer `sizeBytes`, `apkStorage: "kv-chunks"`, `apkKeyPrefix`, `chunkCount`, `chunkSizeBytes`, `releaseNotes`, and `publishedAt`. The publisher reads every uploaded chunk back, reconstructs the APK, and verifies exact size and SHA-256 before publishing the manifest last. The Android updater then downloads the streamed APK and independently verifies its size, SHA-256, package identity, and signing certificate before invoking Android's installer.
+
+The APK must be signed by the same release certificate as the installed app; Android will reject updates signed by a different key.
 
 The NativeBeta CI workflow creates signed release APKs only when the original release key is available. Debug APKs are not release updates. The workflow retrieves the EAS keystore and rejects it unless it matches the original release certificate. Never substitute a new signing key. Required GitHub Actions secret:
 - `EXPO_TOKEN` (read-only access to the EAS credentials for the original HangOwler signing key)
