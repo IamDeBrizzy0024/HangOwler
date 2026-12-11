@@ -3875,6 +3875,15 @@ private fun ConversationRow(
     val title = item.optString("title").ifBlank { "Conversation" }
     val preview = item.optString("last_message").ifBlank { "No messages yet" }
     val isGroup = item.optBoolean("is_group", false)
+    val updatedLabel = remember(item.optString("updated_at"), activeAppLanguage) {
+        runCatching {
+            val instant = java.time.Instant.parse(item.optString("updated_at"))
+            java.text.DateFormat.getTimeInstance(
+                java.text.DateFormat.SHORT,
+                java.util.Locale.forLanguageTag(activeAppLanguage.code)
+            ).format(java.util.Date.from(instant))
+        }.getOrDefault("")
+    }
     var actionsExpanded by remember { mutableStateOf(false) }
     Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line), shadowElevation = 1.dp) {
@@ -3889,6 +3898,7 @@ private fun ConversationRow(
                     Text(title, color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
                     if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 12.sp)
                     if (isGroup) Text(appText("GROUP", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    if (updatedLabel.isNotBlank()) Text(updatedLabel, color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                 }
                 Text(folder ?: preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
             }
