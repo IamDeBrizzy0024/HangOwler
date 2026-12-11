@@ -2300,36 +2300,6 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
         val channelId = channel.optString("id")
         val role = channel.optString("role")
         val canPublish = role == "owner" || role == "admin"
-        LaunchedEffect(api, query, searchMessagesEnabled) {
-        if (!searchMessagesEnabled || query.trim().length < 2) {
-            messageSearchResults = emptyList()
-            messageSearchError = null
-            messageSearchBusy = false
-        } else {
-            kotlinx.coroutines.delay(350)
-            messageSearchBusy = true
-            messageSearchError = null
-            try {
-                val found = api.searchMessages(query.trim())
-                if (found.isSuccess) {
-                    val rows = found.json?.optJSONArray("messages")
-                    messageSearchResults = if (rows == null) emptyList() else
-                        (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
-                } else {
-                    messageSearchError = localizedApiError(found, activeAppLanguage)
-                    messageSearchResults = emptyList()
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                messageSearchError = localizedExceptionError(failure, activeAppLanguage)
-                    ?: appText("Message search couldn't load. Try again.", activeAppLanguage)
-                messageSearchResults = emptyList()
-            } finally {
-                messageSearchBusy = false
-            }
-        }
-    }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { selectedChannel = null; postsResult = null; reloadChannels() }) {
@@ -3762,6 +3732,37 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
     }
     val folders = remember(preferences) { preferences.values.mapNotNull { it.optString("folderName").takeUnless { name -> name.isBlank() || name == "null" } }.distinct().sorted() }
     var query by remember { mutableStateOf("") }
+    LaunchedEffect(api, query, searchMessagesEnabled) {
+    if (!searchMessagesEnabled || query.trim().length < 2) {
+        messageSearchResults = emptyList()
+        messageSearchError = null
+        messageSearchBusy = false
+    } else {
+        kotlinx.coroutines.delay(350)
+        messageSearchBusy = true
+        messageSearchError = null
+        try {
+            val found = api.searchMessages(query.trim())
+            if (found.isSuccess) {
+                val rows = found.json?.optJSONArray("messages")
+                messageSearchResults = if (rows == null) emptyList() else
+                    (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+            } else {
+                messageSearchError = localizedApiError(found, activeAppLanguage)
+                messageSearchResults = emptyList()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            messageSearchError = localizedExceptionError(failure, activeAppLanguage)
+                ?: appText("Message search couldn't load. Try again.", activeAppLanguage)
+            messageSearchResults = emptyList()
+        } finally {
+            messageSearchBusy = false
+        }
+    }
+    }
+
     var filter by remember { mutableStateOf("All") }
     val visible = remember(conversations, query, filter, preferences, showArchived, favoritesOnly, selectedFolder) {
         conversations.filter { item ->
