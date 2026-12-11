@@ -248,6 +248,9 @@ class HangOwlerApi(
     suspend fun searchUsers(query: String): ApiResult =
         request("/api/users/search?q=" + URLEncoder.encode(query, "UTF-8"))
 
+    suspend fun searchMessages(query: String): ApiResult =
+        request("/api/messages/search?q=" + URLEncoder.encode(query, "UTF-8"))
+
     suspend fun sendCallSignal(conversationId: String, targetId: String, signal: JSONObject): ApiResult =
         request("/api/conversations/$conversationId/call-signal", "POST",
             JSONObject().put("targetId", targetId).put("signal", signal))
@@ -313,6 +316,7 @@ class HangOwlerApi(
     }
 
     suspend fun conversations(): ApiResult = request("/api/conversations")
+    suspend fun savedMessagesConversation(): ApiResult = request("/api/saved-messages")
     suspend fun conversationMessages(conversationId: String): ApiResult =
         request("/api/conversations/$conversationId/messages")
     suspend fun scheduledMessages(conversationId: String): ApiResult =

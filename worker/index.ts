@@ -1135,6 +1135,18 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ users: (result.results ?? []).map(publicUser) });
   }
 
+  if (request.method === "GET" && path === "/api/messages/search") {
+    const query = (url.searchParams.get("q") ?? "").trim();
+    if (query.length < 2) return json({ messages: [] });
+    if (query.length > 100) return error("Search query is too long.");
+    const escaped = query.replace(/[\\%_]/g, (character) => "\\" + character);
+    const pattern = "%" + escaped + "%";
+    const result = await env.DB.prepare(
+      "SELECT m.id, m.conversation_id AS conversationId, c.title AS conversationTitle, c.is_group AS isGroup, m.sender_id AS senderId, u.display_name AS senderName, m.text, m.attachment_name AS attachmentName, m.created_at AS createdAt FROM messages m JOIN conversation_members mine ON mine.conversation_id=m.conversation_id AND mine.user_id=? JOIN conversations c ON c.id=m.conversation_id JOIN users u ON u.id=m.sender_id WHERE m.deleted_at IS NULL AND (m.expires_at IS NULL OR m.expires_at>?) AND (COALESCE(m.text,'') LIKE ? ESCAPE '\\' OR COALESCE(m.attachment_name,'') LIKE ? ESCAPE '\\') AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=m.sender_id) OR (b.blocker_id=m.sender_id AND b.blocked_id=?)) ORDER BY m.created_at DESC LIMIT 50"
+    ).bind(user!.id, now(), pattern, pattern, user!.id, user!.id).all<Record<string, unknown>>();
+    return json({ messages: result.results ?? [] });
+  }
+
   if (request.method === "GET" && path === "/api/users/search") {
     const query = (url.searchParams.get("q") ?? "").trim().replace(/^@/, "").toLowerCase();
     if (query.length < 2) return json({ users: [] });
@@ -1234,10 +1246,39 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
   }
 
+  if (request.method === "GET" && path === "/api/saved-messages") {
+    const existing = await env.DB.prepare("SELECT conversation_id FROM saved_message_spaces WHERE user_id=?")
+      .bind(user!.id).first<{ conversation_id: string }>();
+    if (existing?.conversation_id) {
+      return json({ conversation: { id: existing.conversation_id, title: "Saved Messages", isGroup: false } });
+    }
+    const conversationId = id();
+    const created = now();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO conversations (id,title,is_group,created_at,updated_at,participant_limit) VALUES (?, 'Saved Messages', 0, ?, ?, 2)")
+        .bind(conversationId, created, created),
+      env.DB.prepare("INSERT INTO conversation_members (conversation_id,user_id,role,joined_at) VALUES (?,?,'owner',?)")
+        .bind(conversationId, user!.id, created),
+      env.DB.prepare("INSERT OR IGNORE INTO saved_message_spaces (user_id,conversation_id,created_at) VALUES (?,?,?)")
+        .bind(user!.id, conversationId, created)
+    ]);
+    const saved = await env.DB.prepare("SELECT conversation_id FROM saved_message_spaces WHERE user_id=?")
+      .bind(user!.id).first<{ conversation_id: string }>();
+    const savedId = saved?.conversation_id ?? conversationId;
+    // Two first opens can race after both observe no saved space. Keep the unique
+    // account mapping as the winner and remove the losing, now-unreferenced chat.
+    if (savedId !== conversationId) {
+      await env.DB.prepare("DELETE FROM conversations WHERE id=? AND NOT EXISTS (SELECT 1 FROM saved_message_spaces WHERE conversation_id=?)")
+        .bind(conversationId, conversationId).run();
+      return json({ conversation: { id: savedId, title: "Saved Messages", isGroup: false } });
+    }
+    return json({ conversation: { id: savedId, title: "Saved Messages", isGroup: false } }, 201);
+  }
+
   if (request.method === "GET" && path === "/api/conversations") {
     await touchLastSeen(env, user!.id);
     // For private chats the stored title is the creator's view of the other person; show each member the *other* person's name.
-    const result = await env.DB.prepare("SELECT c.id, CASE WHEN c.is_group = 1 THEN c.title ELSE COALESCE((SELECT u.display_name FROM conversation_members om JOIN users u ON u.id = om.user_id WHERE om.conversation_id = c.id AND om.user_id != ? LIMIT 1), c.title) END AS title, CASE WHEN c.is_group = 1 THEN NULL ELSE (SELECT pm.user_id FROM conversation_members pm WHERE pm.conversation_id = c.id AND pm.user_id != ? LIMIT 1) END AS peer_id, c.is_group, c.created_at, c.updated_at, c.last_message FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE m.user_id = ? ORDER BY c.updated_at DESC")
+    const result = await env.DB.prepare("SELECT c.id, CASE WHEN c.is_group = 1 THEN c.title ELSE COALESCE((SELECT u.display_name FROM conversation_members om JOIN users u ON u.id = om.user_id WHERE om.conversation_id = c.id AND om.user_id != ? LIMIT 1), c.title) END AS title, CASE WHEN c.is_group = 1 THEN NULL ELSE (SELECT pm.user_id FROM conversation_members pm WHERE pm.conversation_id = c.id AND pm.user_id != ? LIMIT 1) END AS peer_id, c.is_group, c.created_at, c.updated_at, c.last_message, EXISTS (SELECT 1 FROM saved_message_spaces sm WHERE sm.conversation_id = c.id AND sm.user_id = m.user_id) AS is_saved_messages FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id WHERE m.user_id = ? ORDER BY c.updated_at DESC")
       .bind(user!.id, user!.id, user!.id).all<ConversationRow>();
     return json({ conversations: result.results ?? [] });
   }
