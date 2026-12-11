@@ -3272,6 +3272,10 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     var blocksResult by remember { mutableStateOf<ApiResult?>(null) }
     var blockLoading by remember { mutableStateOf(true) }
     var blockError by remember { mutableStateOf<String?>(null) }
+    var deviceSessionsResult by remember { mutableStateOf<ApiResult?>(null) }
+    var deviceSessionsLoading by remember { mutableStateOf(true) }
+    var deviceSessionsError by remember { mutableStateOf<String?>(null) }
+    var deviceActionBusy by remember { mutableStateOf(false) }
     val settingsContext = LocalContext.current
     val notificationPrefs = remember(settingsContext) {
         settingsContext.getSharedPreferences("hangowler_notification_preferences", android.content.Context.MODE_PRIVATE)
@@ -3282,6 +3286,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     var notificationPreviews by remember { mutableStateOf(notificationPrefs.getBoolean("previews", true)) }
     var notificationVibration by remember { mutableStateOf(notificationPrefs.getBoolean("vibration", true)) }
     var notificationSound by remember { mutableStateOf(notificationPrefs.getBoolean("sound", true)) }
+    var inChatSoundEnabled by remember { mutableStateOf(notificationPrefs.getBoolean("in_chat_sound", true)) }
     var soundChoice by remember { mutableStateOf(notificationPrefs.getString("sound_choice", HangOwlerNotifications.SOUND_OWL) ?: HangOwlerNotifications.SOUND_OWL) }
     var callSoundChoice by remember {
         mutableStateOf(
@@ -3358,6 +3363,24 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
         }
     }
 
+    val loadDeviceSessions: () -> Unit = {
+        scope.launch {
+            deviceSessionsLoading = true
+            deviceSessionsError = null
+            try {
+                val result = api.deviceSessions()
+                deviceSessionsResult = result
+                if (!result.isSuccess) deviceSessionsError = localizedApiError(result, activeAppLanguage).ifBlank { appText("Device sessions couldn't load.", activeAppLanguage) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                deviceSessionsError = localizedExceptionError(failure, activeAppLanguage) ?: appText("Check your connection and try again.", activeAppLanguage)
+            } finally {
+                deviceSessionsLoading = false
+            }
+        }
+    }
+
     val runUpdateCheck: suspend () -> Unit = {
         updateChecking = true
         updateError = null
@@ -3414,6 +3437,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     LaunchedEffect(Unit) {
         loadPrivacy()
         loadBlockedUsers()
+        loadDeviceSessions()
         // Check the native release feed whenever Settings is opened so the
         // Update Center is useful without requiring a separate first tap.
         runUpdateCheck()
@@ -3476,6 +3500,26 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                             shape = CircleShape
                         )
                     }
+                }
+            }
+        }
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText("In-chat sound", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(appText("Play a sound for incoming chat messages", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(appText("Only plays while a conversation is open.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = inChatSoundEnabled, onCheckedChange = { enabled ->
+                        inChatSoundEnabled = enabled
+                        notificationPrefs.edit().putBoolean("in_chat_sound", enabled).apply()
+                    })
+                }
+                OutlinedButton(onClick = { HangOwlerNotifications.playSoundPreview(settingsContext, soundChoice) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(appText("Sound preview", activeAppLanguage))
                 }
             }
         }
@@ -3605,6 +3649,62 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 }
                 if (busy) Text(appText("Updating…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 blockError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+            }
+        }
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText("Device", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Review devices signed in to your HangOwler account.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                val sessions = deviceSessionsResult?.json?.optJSONArray("sessions")
+                val currentSessionId = deviceSessionsResult?.json?.optString("currentSessionId").orEmpty()
+                when {
+                    deviceSessionsLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                        Text(appText("Loading devices…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    }
+                    deviceSessionsResult?.isSuccess != true -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(deviceSessionsError ?: appText("Device sessions couldn't load.", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        TextButton(onClick = loadDeviceSessions) { Text(appText("Try again", activeAppLanguage), color = LocalOwlPalette.current.primary) }
+                    }
+                    sessions == null || sessions.length() == 0 -> Text(appText("No active device sessions were found. Sign in again on this device to register it.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    else -> {
+                        for (index in 0 until sessions.length()) {
+                            val session = sessions.optJSONObject(index) ?: continue
+                            val sessionId = session.optString("id")
+                            val isCurrent = sessionId == currentSessionId
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(session.optString("deviceName", "Unknown device"), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        if (isCurrent) Surface(color = LocalOwlPalette.current.lilac, shape = CircleShape) {
+                                            Text(appText("This device", activeAppLanguage), modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp), color = LocalOwlPalette.current.deepPurple, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                    Text(appText(session.optString("platform", "Device"), activeAppLanguage) + " · " + session.optString("lastSeenAt").replace("T", " ").take(16), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                                }
+                                if (!isCurrent) TextButton(enabled = !deviceActionBusy, onClick = {
+                                    scope.launch {
+                                        deviceActionBusy = true
+                                        deviceSessionsError = null
+                                        try {
+                                            val revoked = api.revokeDeviceSession(sessionId)
+                                            if (revoked.isSuccess) loadDeviceSessions()
+                                            else deviceSessionsError = localizedApiError(revoked, activeAppLanguage).ifBlank { appText("Couldn't sign out this device.", activeAppLanguage) }
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (failure: Exception) {
+                                            deviceSessionsError = localizedExceptionError(failure, activeAppLanguage) ?: appText("Check your connection and try again.", activeAppLanguage)
+                                        } finally {
+                                            deviceActionBusy = false
+                                        }
+                                    }
+                                }) { Text(appText("Sign out", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp) }
+                            }
+                            if (index < sessions.length() - 1) Divider(color = LocalOwlPalette.current.line)
+                        }
+                    }
+                }
+                deviceSessionsError?.takeIf { deviceSessionsResult?.isSuccess == true }?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 11.sp) }
             }
         }
         Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
