@@ -6,6 +6,7 @@ import { attachmentObjectKey, requireAttachmentBucket, safeAttachmentFilename } 
 import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, validUsername, verifyToken } from "./auth.ts";
 interface Env {
   DB: D1Database;
+  AI: Ai;
   ASSETS: Fetcher;
   JWT_SECRET: string;
   VAPID_PRIVATE_KEY: string;
@@ -536,6 +537,44 @@ async function route(request: Request, env: Env): Promise<Response> {
     const apk = await readUpdateObject(env, "nativebeta-latest.apk");
     if (!apk) return error("No nativebeta APK has been published.", 404);
     return new Response(apk, { headers: nativebetaHeaders });
+  }
+  if (request.method === "POST" && path === "/api/ai/chat") {
+    const user = await authUser(request, env);
+    if (!user) return error("Sign in to use Owler Ai.", 401);
+    if (!env.AI) return error("Owler Ai is not configured on this Worker yet.", 503);
+    const input = await body(request);
+    const rawMessages = Array.isArray(input?.messages) ? input.messages : [];
+    if (!rawMessages.length || rawMessages.length > 12) return error("Send between 1 and 12 recent messages.", 400);
+    const messages: Array<{role:"user"|"assistant";content:string}> = [];
+    let totalChars = 0;
+    for (const raw of rawMessages) {
+      if (!raw || typeof raw !== "object") return error("A message is invalid.", 400);
+      const item = raw as Record<string, unknown>;
+      if ((item.role !== "user" && item.role !== "assistant") || typeof item.content !== "string") return error("A message is invalid.", 400);
+      const messageContent = item.content.trim();
+      if (!messageContent || messageContent.length > 6000) return error("Each message must contain 1–6000 characters.", 400);
+      totalChars += messageContent.length;
+      messages.push({ role: item.role, content: messageContent });
+    }
+    if (totalChars > 24000 || messages[messages.length - 1]?.role !== "user") {
+      return error("The conversation is too large or does not end with a user message.", 400);
+    }
+    try {
+      const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+        messages: [
+          { role: "system", content: "You are Owler Ai, the helpful AI assistant inside HangOwler. Be clear, useful, respectful, and concise. Do not claim to access a user's HangOwler chats, contacts, calls, files, or private account data unless that information is explicitly included in the messages they submit." },
+          ...messages
+        ],
+        max_tokens: 1024,
+        temperature: 0.6
+      });
+      const answer = typeof result?.response === "string" ? result.response.trim() : "";
+      if (!answer) return error("Owler Ai did not return a response. Please try again.", 502);
+      return json({ answer, model: "@cf/meta/llama-3.1-8b-instruct", provider: "cloudflare-workers-ai" });
+    } catch (cause) {
+      console.error("Owler Ai inference failed", cause);
+      return error("Owler Ai is temporarily unavailable. Please try again shortly.", 503);
+    }
   }
   if (request.method === "GET" && path === "/api/health") return json({ ok: true, service: "HangOwler API", timestamp: now() });
   if (request.method === "GET" && path === "/api/push/public-key") {
