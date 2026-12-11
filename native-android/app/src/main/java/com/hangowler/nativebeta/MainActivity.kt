@@ -3374,7 +3374,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
         runUpdateCheck()
     }
 
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3994,12 +3994,12 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
             shadowElevation = 3.dp
         ) {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 24.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
-                    Modifier.size(88.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
+                    Modifier.size(72.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -4009,7 +4009,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                         contentScale = ContentScale.Fit
                     )
                 }
-                Text(displayName.ifBlank { appText("HangOwler member", activeAppLanguage) }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(displayName.ifBlank { appText("HangOwler member", activeAppLanguage) }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Surface(color = LocalOwlPalette.current.surface.copy(alpha = 0.14f), shape = CircleShape) {
                     Text("@${user.optString("username", "username-pending")}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp))
@@ -4021,9 +4021,8 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
             }
         }
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-            Column(Modifier.fillMaxWidth().padding(19.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText("Your details", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Keep your public profile up to date.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 OutlinedTextField(value = displayName, onValueChange = { displayName = it.take(40); notice = null; error = null },
                     modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(appText("Display name", activeAppLanguage)) },
                     supportingText = { Text("${displayName.length}/40", color = LocalOwlPalette.current.muted) },
@@ -4033,7 +4032,6 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                     supportingText = { Text("${bio.length}/160", color = LocalOwlPalette.current.muted) },
                     shape = RoundedCornerShape(14.dp))
                 Text(appText("Profile visibility", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
-                Text(appText("Choose who can discover your profile.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     listOf("public", "private").forEach { visibility ->
                         FilterChip(
