@@ -3121,3 +3121,91 @@ button:focus-visible, a:focus-visible {
     min-height: 46px;
   }
 }
+
+
+/* Signup completion states: username selection and email-verification feedback. */
+.username-required-screen .username-required-card {
+  display: grid;
+  gap: 0;
+}
+.username-required-screen .username-required-card .auth-form-premium {
+  gap: 9px;
+}
+.username-required-screen .username-required-card input {
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.username-required-screen .username-required-card input::placeholder {
+  color: #777184;
+  opacity: 1;
+}
+.username-required-screen .username-required-card input:focus-visible {
+  border-color: #9a84f1;
+  outline: 0;
+  background: #1b1728;
+  box-shadow: 0 0 0 3px rgba(139,114,237,.15);
+}
+.username-required-screen .username-required-card .username-handle-help {
+  display: block;
+  margin-top: 1px;
+}
+.username-required-screen .username-required-card .auth-error {
+  margin: 3px 0;
+}
+.username-required-screen .username-required-card .auth-primary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  font-size: .94rem;
+  font-weight: 740;
+  transition: transform .16s ease, filter .16s ease, opacity .16s ease;
+}
+.username-required-screen .username-required-card .auth-primary-button:not(:disabled):active {
+  transform: translateY(1px) scale(.99);
+}
+.username-required-screen .username-required-card .auth-primary-button:disabled {
+  cursor: wait;
+  opacity: .68;
+}
+.username-required-screen .auth-back-button {
+  min-height: 42px;
+  font-size: .84rem;
+}
+.auth-figma-form:has(.auth-success) {
+  border-color: rgba(84,201,149,.2);
+}
+.auth-figma-form .auth-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 12px 13px;
+  border-radius: 13px;
+  background: rgba(84,201,149,.075);
+  font-size: .82rem;
+  line-height: 1.5;
+}
+.auth-figma-form .auth-success::before {
+  content: "✓";
+  display: grid;
+  place-items: center;
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: rgba(84,201,149,.15);
+  color: #8be0b8;
+  font-size: .72rem;
+  font-weight: 800;
+}
+.auth-figma-form .auth-error:not(.auth-success) {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .username-required-screen .username-required-card input,
+  .username-required-screen .username-required-card .auth-primary-button {
+    transition: none;
+  }
+}
