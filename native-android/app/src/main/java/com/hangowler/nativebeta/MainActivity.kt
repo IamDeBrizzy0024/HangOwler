@@ -6132,6 +6132,7 @@ private fun ContactsPanel(
         val generation = ++requestGeneration
         scope.launch {
             searching = true
+            result = null
             actionError = null
             contactsMode = true
             try {
@@ -6170,6 +6171,9 @@ private fun ContactsPanel(
         else actionError = appText("Contacts permission was declined. Nothing was read or uploaded.", activeAppLanguage)
     }
     val findFromContacts: () -> Unit = {
+        contactsMode = true
+        result = null
+        actionError = null
         val granted = androidx.core.content.ContextCompat.checkSelfPermission(
             contactsContext, android.Manifest.permission.READ_CONTACTS
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -6194,6 +6198,7 @@ private fun ContactsPanel(
             val generation = ++requestGeneration
             scope.launch {
                 searching = true
+                result = null
                 actionError = null
                 contactsMode = false
                 try {
