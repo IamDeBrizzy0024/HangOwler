@@ -304,6 +304,7 @@ class HangOwlerApi(
                 // Chat messages are persisted objects with an id. Ignore typing hints and
                 // private call-signalling packets; they have their own UI/session path.
                 if (packet.optString("id").isNotBlank() && packet.optString("conversationId") == conversationId) {
+                    HangOwlerNotifications.playInChatSound(appContext)
                     onMessage()
                 }
             }
