@@ -2695,7 +2695,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                             IconButton(
                                 enabled = canStartCall,
                                 onClick = { startOutgoingCall(target, true) },
-                                modifier = Modifier.size(40.dp).clip(CircleShape)
+                                modifier = Modifier.size(48.dp).clip(CircleShape)
                                     .background(if (canStartCall) LocalOwlPalette.current.lilac else LocalOwlPalette.current.canvas)
                             ) {
                                 Icon(Icons.Filled.VideoCall, contentDescription = appText("Video call", activeAppLanguage),
