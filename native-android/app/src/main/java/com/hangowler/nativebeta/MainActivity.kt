@@ -2907,7 +2907,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                         listOf(false, true).forEach { signupMode ->
                             val selectedMode = createAccount == signupMode
                             Box(
-                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(50.dp))
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(50.dp))
                                     .background(if (selectedMode) LocalOwlPalette.current.primary else Color.Transparent)
                                     .clickable(enabled = !busy) {
                                         createAccount = signupMode
@@ -4025,7 +4025,7 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                         }
                         Surface(
                             onClick = { status = option; notice = null; error = null },
-                            modifier = Modifier.weight(1f).animateContentSize(),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).animateContentSize(),
                             color = if (selected) color.copy(alpha = 0.12f) else LocalOwlPalette.current.canvas,
                             shape = CircleShape,
                             border = androidx.compose.foundation.BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) color else LocalOwlPalette.current.line)
@@ -5649,7 +5649,7 @@ private fun ConversationDetail(
                                     val votes = option.optInt("votes")
                                     val percent = if (total > 0) votes * 100 / total else 0
                                     val selected = myVote == optionId
-                                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
                                         .background(if (selected) LocalOwlPalette.current.lilac else LocalOwlPalette.current.surface)
                                         .clickable(enabled = myVote == null) {
                                             scope.launch {
@@ -6000,7 +6000,7 @@ private fun ContactsPanel(
                 listOf(false, true).forEach { phoneContacts ->
                     val selectedMode = contactsMode == phoneContacts
                     Box(
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(50.dp))
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(50.dp))
                             .background(if (selectedMode) LocalOwlPalette.current.primary else Color.Transparent)
                             .clickable(enabled = signedIn && !searching) {
                                 if (phoneContacts) findFromContacts() else {
