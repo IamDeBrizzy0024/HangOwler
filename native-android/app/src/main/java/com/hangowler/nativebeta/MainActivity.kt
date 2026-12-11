@@ -2932,6 +2932,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                         createAccount = signupMode
                                         error = null
                                         message = null
+                                        googleAccountMissing = false
                                     }
                                     .padding(horizontal = 8.dp, vertical = 12.dp),
                                 contentAlignment = Alignment.Center
@@ -2970,7 +2971,21 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                     .addCredentialOption(googleOption)
                                     .build()
                                 val credentialManager = androidx.credentials.CredentialManager.create(activity)
-                                val googleResult = credentialManager.getCredential(activity, googleRequest)
+                                // Credential Manager's account-picker flow can return NoCredentialException
+                                // even when the device has Google accounts. Use Google's explicit
+                                // Sign in with Google button flow as the documented fallback before
+                                // telling the user to add an account in Android Settings.
+                                val googleResult = try {
+                                    credentialManager.getCredential(activity, googleRequest)
+                                } catch (noPickerCredential: androidx.credentials.exceptions.NoCredentialException) {
+                                    val buttonOption = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(
+                                        GOOGLE_WEB_CLIENT_ID
+                                    ).build()
+                                    val buttonRequest = androidx.credentials.GetCredentialRequest.Builder()
+                                        .addCredentialOption(buttonOption)
+                                        .build()
+                                    credentialManager.getCredential(activity, buttonRequest)
+                                }
                                 val googleCredential = googleResult.credential
                                 if (googleCredential is androidx.credentials.CustomCredential &&
                                     googleCredential.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
