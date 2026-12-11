@@ -49,7 +49,9 @@ export async function signToken(user: { id: string; username: string }, secret: 
 
 /** Returns the user id (`sub`) of a valid, unexpired token, or null for anything else. */
 export async function verifyToken(token: string, secret: string, nowSeconds = Math.floor(Date.now() / 1000)): Promise<string | null> {
-  if (!token || !secret) return null;
+  // Session cookies are compact HS256 JWTs; reject oversized values before splitting,
+  // decoding, or invoking Web Crypto to bound work on unauthenticated requests.
+  if (!token || token.length > 4096 || !secret) return null;
   try {
     const parts = token.split(".");
     if (parts.length !== 3 || parts.some((part) => !part)) return null;
