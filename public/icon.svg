@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>HangOwler</title>
   <rect width="512" height="512" rx="112" fill="#003b38"/>
+  <g transform="translate(35.84 35.84) scale(0.86)">
   <!-- branch and leaves -->
   <path d="M72 151C173 164 276 164 444 126" fill="none" stroke="#75401f" stroke-width="24" stroke-linecap="round"/>
   <path d="M92 150C71 121 45 112 27 119c8 26 28 42 65 42M148 157c-5-38-24-61-50-65-5 30 12 53 50 65M195 162c3-35 20-56 44-62 7 27-8 49-44 62M375 142c9-34 29-52 54-52 2 27-16 47-54 52" fill="#64a83c" stroke="#b5dc65" stroke-width="5" stroke-linejoin="round"/>
@@ -22,4 +23,5 @@
   <path d="M315 150c-1 24 5 42 19 48 11-9 11-28 3-48M344 144c0 26 8 45 22 48 10-12 8-31-2-51" fill="none" stroke="#f39a2c" stroke-width="14" stroke-linecap="round"/>
   <!-- feet -->
   <path d="M220 429c-19-4-30 7-25 21 6 13 24 13 35 1 7 14 25 15 32 2 7 14 25 13 30-1 5-14-7-26-25-23" fill="none" stroke="#f49a28" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>
