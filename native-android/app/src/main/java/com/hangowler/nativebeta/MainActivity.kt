@@ -5175,12 +5175,7 @@ private fun ConversationDetail(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    appText(sendError!!, activeAppLanguage),
-                    color = LocalOwlPalette.current.danger,
-                    fontSize = 11.sp,
-                    modifier = Modifier.weight(1f)
-                )
+                Text(appText(sendError!!, activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { sendError = null }) {
                     Text(appText("Dismiss", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
                 }
