@@ -4124,17 +4124,47 @@ private fun StatePanel(title: String, body: String, loading: Boolean = false, er
         border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
     ) {
         Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(if (error) LocalOwlPalette.current.danger.copy(alpha = 0.12f) else LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
-                if (loading) {
-                    CircularProgressIndicator(modifier = Modifier.size(25.dp), strokeWidth = 2.5.dp, color = LocalOwlPalette.current.primary)
-                } else {
-                    Text(if (error) "!" else "H", color = if (error) LocalOwlPalette.current.danger else LocalOwlPalette.current.primary, fontSize = 23.sp, fontWeight = FontWeight.Black)
+            Box(
+                Modifier.size(58.dp).clip(RoundedCornerShape(19.dp))
+                    .background(if (error) LocalOwlPalette.current.danger.copy(alpha = 0.10f) else LocalOwlPalette.current.lilac),
+                contentAlignment = Alignment.Center
+            ) {
+                when {
+                    loading -> CircularProgressIndicator(
+                        modifier = Modifier.size(25.dp),
+                        strokeWidth = 2.5.dp,
+                        color = LocalOwlPalette.current.primary
+                    )
+                    error -> Text(
+                        "!",
+                        color = LocalOwlPalette.current.danger,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    else -> Image(
+                        painter = painterResource(id = R.drawable.ic_launcher_art),
+                        contentDescription = appText("HangOwler owl", activeAppLanguage),
+                        modifier = Modifier.fillMaxSize().padding(4.dp),
+                        contentScale = ContentScale.Fit
+                    )
                 }
             }
             Spacer(Modifier.height(15.dp))
-            Text(title, color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(
+                title,
+                color = LocalOwlPalette.current.ink,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
             Spacer(Modifier.height(7.dp))
-            Text(body, color = LocalOwlPalette.current.muted, fontSize = 13.sp, lineHeight = 20.sp)
+            Text(
+                body,
+                color = LocalOwlPalette.current.muted,
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
         }
     }
 }
