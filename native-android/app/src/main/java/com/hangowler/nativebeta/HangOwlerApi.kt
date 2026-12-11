@@ -246,8 +246,10 @@ class HangOwlerApi(
             .put("status", status))
 
     suspend fun searchUsers(query: String): ApiResult =
-    suspend fun searchMessages(query: String): ApiResult = request("/api/messages/search?q=${java.net.URLEncoder.encode(query, "UTF-8")}")
         request("/api/users/search?q=" + URLEncoder.encode(query, "UTF-8"))
+
+    suspend fun searchMessages(query: String): ApiResult =
+        request("/api/messages/search?q=" + URLEncoder.encode(query, "UTF-8"))
 
     suspend fun sendCallSignal(conversationId: String, targetId: String, signal: JSONObject): ApiResult =
         request("/api/conversations/$conversationId/call-signal", "POST",
