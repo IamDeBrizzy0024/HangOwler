@@ -3793,7 +3793,6 @@ private fun ConversationRow(
                 Spacer(Modifier.height(3.dp))
                 Text(folder ?: preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 13.sp)
                     Box {
                         IconButton(onClick = { actionsExpanded = true }, modifier = Modifier.size(32.dp)) {
                             Icon(Icons.Filled.MoreVert, contentDescription = appText("More", activeAppLanguage), tint = LocalOwlPalette.current.muted)
