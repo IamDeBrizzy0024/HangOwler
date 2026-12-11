@@ -2007,60 +2007,66 @@ private fun NativePage(
         // One compact branded app bar replaces the old stacked brand header + oversized title card.
         // This gives every destination more usable height while keeping the owl identity visible.
         Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).animateContentSize(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).animateContentSize(),
             color = LocalOwlPalette.current.surface,
             shape = RoundedCornerShape(22.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                Surface(
-                    modifier = Modifier.size(42.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    color = LocalOwlPalette.current.deepPurple
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_launcher_art),
-                            contentDescription = appText("HangOwler owl", appLanguage),
-                            modifier = Modifier.fillMaxSize().padding(5.dp),
-                            contentScale = ContentScale.Fit
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        modifier = Modifier.size(42.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = LocalOwlPalette.current.deepPurple
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_launcher_art),
+                                contentDescription = appText("HangOwler owl", appLanguage),
+                                modifier = Modifier.fillMaxSize().padding(4.dp),
+                                contentScale = ContentScale.Fit
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(11.dp))
+                    Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            appText(pageTitle, appLanguage),
+                            color = LocalOwlPalette.current.ink,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                        Text(
+                            appText(pageSubtitle, appLanguage),
+                            color = LocalOwlPalette.current.muted,
+                            fontSize = 11.sp,
+                            maxLines = 1
                         )
                     }
                 }
-                Spacer(Modifier.width(11.dp))
-                Column(
-                    Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        appText(pageTitle, appLanguage),
-                        color = LocalOwlPalette.current.ink,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
-                    Text(
-                        appText(pageSubtitle, appLanguage),
-                        color = LocalOwlPalette.current.muted,
-                        fontSize = 11.sp,
-                        maxLines = 1
-                    )
-                }
                 if (destination == Destination.Chats) {
-                    if (channelsOpen) {
-                        TextButton(onClick = closeChannels) {
-                            Text(appText("Back to chats", appLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp)
-                        }
-                    } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            TextButton(onClick = openChannels, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)) {
-                                Text(appText("Channels", appLanguage), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (channelsOpen) {
+                            TextButton(onClick = closeChannels, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                                Text(appText("Back to chats", appLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp)
                             }
-                            TextButton(onClick = refresh, enabled = !loading, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)) {
-                                Text(appText(if (loading) "Syncing…" else "Refresh", appLanguage), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        } else {
+                            TextButton(onClick = openChannels, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                                Text(appText("Channels", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            TextButton(onClick = refresh, enabled = !loading, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                                Text(appText(if (loading) "Syncing…" else "Refresh", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
