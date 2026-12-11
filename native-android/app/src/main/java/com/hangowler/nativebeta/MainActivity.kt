@@ -5862,23 +5862,23 @@ private fun ContactsPanel(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = LocalOwlPalette.current.surfaceAlt,
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(18.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
         ) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(appText("HangOwler checks the email addresses in your contacts for matching accounts and doesn't store them. You choose whether to allow access.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(
-                        onClick = findFromContacts,
-                        enabled = signedIn && !searching,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(16.dp)
-                    ) { Text(appText("Find friends from your contacts", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                    OutlinedButton(
-                        onClick = inviteFriends,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(16.dp)
-                    ) { Text(appText("Invite friends", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    appText("HangOwler checks the email addresses in your contacts for matching accounts and doesn't store them. You choose whether to allow access.", activeAppLanguage),
+                    color = LocalOwlPalette.current.muted,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = inviteFriends, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+                    Text(appText("Invite friends", activeAppLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
