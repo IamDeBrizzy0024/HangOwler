@@ -3873,7 +3873,12 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                     Modifier.size(88.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(displayName.ifBlank { "H" }.take(1).uppercase(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_launcher_art),
+                        contentDescription = appText("HangOwler profile avatar", activeAppLanguage),
+                        modifier = Modifier.fillMaxSize().padding(5.dp),
+                        contentScale = ContentScale.Fit
+                    )
                 }
                 Text(displayName.ifBlank { appText(appText("HangOwler member", activeAppLanguage), activeAppLanguage) }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Surface(color = LocalOwlPalette.current.surface.copy(alpha = 0.14f), shape = CircleShape) {
