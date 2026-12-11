@@ -3779,31 +3779,28 @@ private fun ConversationRow(
     var actionsExpanded by remember { mutableStateOf(false) }
     Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line), shadowElevation = 1.dp) {
-        Row(Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 12.dp, vertical = 13.dp),
+        Row(Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(17.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
-                Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
+            Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-                    if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 13.sp)
-                    if (isGroup) Text(appText(appText("GROUP", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 12.sp)
+                    if (isGroup) Text(appText("GROUP", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.height(3.dp))
                 Text(folder ?: preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box {
-                        IconButton(onClick = { actionsExpanded = true }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = appText("More", activeAppLanguage), tint = LocalOwlPalette.current.muted)
-                        }
-                        DropdownMenu(expanded = actionsExpanded, onDismissRequest = { actionsExpanded = false }) {
-                            DropdownMenuItem(text = { Text(appText("Favorite", activeAppLanguage)) }, onClick = { actionsExpanded = false; onFavorite() })
-                            DropdownMenuItem(text = { Text(appText("Folder", activeAppLanguage)) }, onClick = { actionsExpanded = false; onFolder() })
-                            DropdownMenuItem(text = { Text(appText(if (archived) "Unarchive" else "Archive", activeAppLanguage)) }, onClick = { actionsExpanded = false; onArchive() })
-                        }
-                    }
+            }
+            Box {
+                IconButton(onClick = { actionsExpanded = true }, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = appText("More", activeAppLanguage), tint = LocalOwlPalette.current.muted)
+                }
+                DropdownMenu(expanded = actionsExpanded, onDismissRequest = { actionsExpanded = false }) {
+                    DropdownMenuItem(text = { Text(appText("Favorite", activeAppLanguage)) }, onClick = { actionsExpanded = false; onFavorite() })
+                    DropdownMenuItem(text = { Text(appText("Folder", activeAppLanguage)) }, onClick = { actionsExpanded = false; onFolder() })
+                    DropdownMenuItem(text = { Text(appText(if (archived) "Unarchive" else "Archive", activeAppLanguage)) }, onClick = { actionsExpanded = false; onArchive() })
                 }
             }
         }
