@@ -3326,93 +3326,6 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(appText(appText("Update Center", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                            }
-                    Surface(color = LocalOwlPalette.current.lilac, shape = CircleShape) {
-                        Text("${appText("Version", activeAppLanguage)} $installedVersion", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = LocalOwlPalette.current.deepPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                Text(appText(updateState, activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                updateRelease?.let { release ->
-                    Text(appText("Version %s is available", activeAppLanguage).replace("%s", release.versionName), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                    if (release.releaseNotes.isNotBlank()) Text(release.releaseNotes, color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                }
-                if (updateChecking) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    Text(appText("Checking for updates…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                } else if (updateBusy) {
-                    if (updatePhase == "download" && updateProgress > 0) {
-                        LinearProgressIndicator(progress = updateProgress / 100f, modifier = Modifier.fillMaxWidth())
-                    } else {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
-                    Text(
-                        when {
-                            updatePhase == "verify" -> appText("Verifying the update's signature…", activeAppLanguage)
-                            updatePhase == "install" -> appText("Opening Android's installer…", activeAppLanguage)
-                            updateProgress == 0 -> appText("Preparing secure download…", activeAppLanguage)
-                            else -> appText("Downloading: %s%", activeAppLanguage).replace("%s", updateProgress.toString())
-                        },
-                        color = LocalOwlPalette.current.muted, fontSize = 11.sp
-                    )
-                }
-                updateError?.let { Text(appText(it, activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(
-                        enabled = !updateBusy && !updateChecking,
-                        onClick = { scope.launch { runUpdateCheck() } },
-                        modifier = Modifier.weight(1f)
-                    ) { Text(appText(if (updateError != null && updateRelease == null) "Retry" else "Check for updates", activeAppLanguage)) }
-                    if (updateRelease != null) {
-                        Button(
-                            enabled = !updateBusy && !updateChecking,
-                            onClick = {
-                                val release = updateRelease ?: return@Button
-                                if (!OrionUpdateEngine.canInstallPackages(settingsContext)) {
-                                    OrionUpdateEngine.requestInstallPermission(settingsContext)
-                                    updateState = appText("Allow HangOwler to install updates, then tap Install again.", activeAppLanguage)
-                                } else {
-                                    scope.launch { runUpdateInstall(release) }
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) { Text(appText(if (updateError != null && updateRetryable) "Retry" else "Install", activeAppLanguage)) }
-                    }
-                }
-                if (updateRelease != null && !updateBusy && !updateChecking) {
-                    TextButton(onClick = {
-                        updateRelease?.let { OrionPrefs.snooze(settingsContext, it) }
-                        updateSnoozed = true
-                    }) {
-                        Text(appText(if (updateSnoozed) "Reminder snoozed for 24 hours" else "Remind me later", activeAppLanguage))
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(appText("Wi-Fi only downloads", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(appText("Avoid mobile-data charges when downloading APK updates.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                    }
-                    Switch(checked = updateWifiOnly, onCheckedChange = {
-                        updateWifiOnly = it
-                        notificationPrefs.edit().putBoolean("update_wifi_only", it).apply()
-                    })
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(appText("Automatic update checks", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(appText("Look for new versions in the background and notify me.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                    }
-                    Switch(checked = autoCheckUpdates, onCheckedChange = {
-                        autoCheckUpdates = it
-                        OrionPrefs.setAutoCheck(settingsContext, it)
-                    })
-                }
-            }
-        }
-        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText(appText("Notifications", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 @Composable fun NotificationToggle(title: String, detail: String, checked: Boolean, key: String, onChange: (Boolean) -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3625,6 +3538,95 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 error?.takeIf { !privacyLoading }?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
             }
         }
+        Divider(color = LocalOwlPalette.current.line.copy(alpha = 0.75f), thickness = 0.7.dp)
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(appText(appText("Update Center", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            }
+                    Surface(color = LocalOwlPalette.current.lilac, shape = CircleShape) {
+                        Text("${appText("Version", activeAppLanguage)} $installedVersion", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), color = LocalOwlPalette.current.deepPurple, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text(appText(updateState, activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                updateRelease?.let { release ->
+                    Text(appText("Version %s is available", activeAppLanguage).replace("%s", release.versionName), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    if (release.releaseNotes.isNotBlank()) Text(release.releaseNotes, color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                }
+                if (updateChecking) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text(appText("Checking for updates…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                } else if (updateBusy) {
+                    if (updatePhase == "download" && updateProgress > 0) {
+                        LinearProgressIndicator(progress = updateProgress / 100f, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    Text(
+                        when {
+                            updatePhase == "verify" -> appText("Verifying the update's signature…", activeAppLanguage)
+                            updatePhase == "install" -> appText("Opening Android's installer…", activeAppLanguage)
+                            updateProgress == 0 -> appText("Preparing secure download…", activeAppLanguage)
+                            else -> appText("Downloading: %s%", activeAppLanguage).replace("%s", updateProgress.toString())
+                        },
+                        color = LocalOwlPalette.current.muted, fontSize = 11.sp
+                    )
+                }
+                updateError?.let { Text(appText(it, activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        enabled = !updateBusy && !updateChecking,
+                        onClick = { scope.launch { runUpdateCheck() } },
+                        modifier = Modifier.weight(1f)
+                    ) { Text(appText(if (updateError != null && updateRelease == null) "Retry" else "Check for updates", activeAppLanguage)) }
+                    if (updateRelease != null) {
+                        Button(
+                            enabled = !updateBusy && !updateChecking,
+                            onClick = {
+                                val release = updateRelease ?: return@Button
+                                if (!OrionUpdateEngine.canInstallPackages(settingsContext)) {
+                                    OrionUpdateEngine.requestInstallPermission(settingsContext)
+                                    updateState = appText("Allow HangOwler to install updates, then tap Install again.", activeAppLanguage)
+                                } else {
+                                    scope.launch { runUpdateInstall(release) }
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text(appText(if (updateError != null && updateRetryable) "Retry" else "Install", activeAppLanguage)) }
+                    }
+                }
+                if (updateRelease != null && !updateBusy && !updateChecking) {
+                    TextButton(onClick = {
+                        updateRelease?.let { OrionPrefs.snooze(settingsContext, it) }
+                        updateSnoozed = true
+                    }) {
+                        Text(appText(if (updateSnoozed) "Reminder snoozed for 24 hours" else "Remind me later", activeAppLanguage))
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(appText("Wi-Fi only downloads", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(appText("Avoid mobile-data charges when downloading APK updates.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = updateWifiOnly, onCheckedChange = {
+                        updateWifiOnly = it
+                        notificationPrefs.edit().putBoolean("update_wifi_only", it).apply()
+                    })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(appText("Automatic update checks", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(appText("Look for new versions in the background and notify me.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = autoCheckUpdates, onCheckedChange = {
+                        autoCheckUpdates = it
+                        OrionPrefs.setAutoCheck(settingsContext, it)
+                    })
+                }
+            }
+        }
+
     }
 }
 
