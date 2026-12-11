@@ -5562,8 +5562,11 @@ private fun ContactsPanel(
                 if (generation == requestGeneration) {
                     result = failure ?: ApiResult(200, merged.toString(), JSONObject().put("users", merged))
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: Exception) {
                 if (generation == requestGeneration) actionError = localizedExceptionError(failure, activeAppLanguage)
+                    ?: appText("Check your connection and try again.", activeAppLanguage)
             } finally {
                 if (generation == requestGeneration) searching = false
             }
@@ -5586,7 +5589,12 @@ private fun ContactsPanel(
             type = "text/plain"
             putExtra(android.content.Intent.EXTRA_TEXT, appText("Join me on HangOwler! Find me by my username and let's chat.", activeAppLanguage))
         }
-        runCatching { contactsContext.startActivity(android.content.Intent.createChooser(send, appText("Invite friends", activeAppLanguage))) }
+        try {
+            contactsContext.startActivity(android.content.Intent.createChooser(send, appText("Invite friends", activeAppLanguage)))
+        } catch (failure: Exception) {
+            actionError = localizedExceptionError(failure, activeAppLanguage)
+                ?: appText("Could not open the share sheet. Try again.", activeAppLanguage)
+        }
     }
 
     val search: () -> Unit = {
@@ -5600,8 +5608,11 @@ private fun ContactsPanel(
                 try {
                     val response = api.searchUsers(searchTerm)
                     if (generation == requestGeneration) result = response
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (failure: Exception) {
                     if (generation == requestGeneration) actionError = localizedExceptionError(failure, activeAppLanguage)
+                        ?: appText("Check your connection and try again.", activeAppLanguage)
                 } finally {
                     if (generation == requestGeneration) searching = false
                 }
