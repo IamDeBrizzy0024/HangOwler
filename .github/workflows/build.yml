@@ -38,7 +38,7 @@ jobs:
           gradle = Path("native-android/app/build.gradle.kts").read_text()
           source = Path("native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt").read_text()
           assert re.search(r'namespace\s*=\s*"com\.hangowler\.nativebeta"', gradle), "Native namespace must be com.hangowler.nativebeta"
-          assert re.search(r'applicationId\s*=\s*"com\.hangowler\.nativebeta"', gradle), "Native APK applicationId must be com.hangowler.nativebeta"
+          assert re.search(r'applicationId\s*=\s*"com\.hangowler\.beta"', gradle), "Native APK applicationId must be com.hangowler.beta"
           assert source.startswith("package com.hangowler.nativebeta"), "MainActivity package mismatch"
           print("Verified native Android package: com.hangowler.nativebeta")
           PY
