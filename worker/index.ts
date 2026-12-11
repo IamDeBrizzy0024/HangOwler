@@ -1265,6 +1265,13 @@ async function route(request: Request, env: Env): Promise<Response> {
     const saved = await env.DB.prepare("SELECT conversation_id FROM saved_message_spaces WHERE user_id=?")
       .bind(user!.id).first<{ conversation_id: string }>();
     const savedId = saved?.conversation_id ?? conversationId;
+    // Two first opens can race after both observe no saved space. Keep the unique
+    // account mapping as the winner and remove the losing, now-unreferenced chat.
+    if (savedId !== conversationId) {
+      await env.DB.prepare("DELETE FROM conversations WHERE id=? AND NOT EXISTS (SELECT 1 FROM saved_message_spaces WHERE conversation_id=?)")
+        .bind(conversationId, conversationId).run();
+      return json({ conversation: { id: savedId, title: "Saved Messages", isGroup: false } });
+    }
     return json({ conversation: { id: savedId, title: "Saved Messages", isGroup: false } }, 201);
   }
 
