@@ -2541,6 +2541,10 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (state.phase in listOf(
+            NativeCallPhase.INCOMING, NativeCallPhase.CALLING, NativeCallPhase.CONNECTING,
+            NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING
+        )) {
         Surface(color = LocalOwlPalette.current.deepPurple, shape = RoundedCornerShape(26.dp), shadowElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
@@ -2633,6 +2637,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                 state.error?.takeIf { state.phase != NativeCallPhase.FAILED }?.let { Text(appText(it, activeAppLanguage), color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
             }
         }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(appText("Start a call", activeAppLanguage),
@@ -2652,9 +2657,8 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                 callCandidates.isEmpty() -> EmptyPanel(appText("No people to call yet", activeAppLanguage),
                     appText("Start a private chat with a HangOwler user first. You can then call them here.", activeAppLanguage))
                 else -> callCandidates.forEach { target ->
-                    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(16.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(38.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac),
                                 contentAlignment = Alignment.Center) {
@@ -2685,6 +2689,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                                     tint = if (canStartCall) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted)
                             }
                         }
+                        Divider(color = LocalOwlPalette.current.line.copy(alpha = 0.75f), thickness = 0.7.dp)
                     }
                 }
             }
@@ -6200,10 +6205,11 @@ private fun ContactsPanel(
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
         // Compact page heading and a clear primary action replace the stacked heavy cards.
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -6223,16 +6229,7 @@ private fun ContactsPanel(
                     lineHeight = 16.sp
                 )
             }
-            FilledTonalButton(
-                onClick = { creatingGroup = true; createdGroupId = null; inviteUsername = ""; groupTitle = ""; actionError = null },
-                enabled = signedIn && !busy,
-                shape = RoundedCornerShape(50.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-            ) {
-                Icon(Icons.Filled.GroupAdd, contentDescription = null, modifier = Modifier.size(17.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(appText("Create group", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            }
+
         }
 
         // One clean search control: full-width, easy to reach, and no separate oversized card.
@@ -6483,6 +6480,16 @@ private fun ContactsPanel(
         }
         actionError?.let {
             Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(vertical = 5.dp))
+        }
+        }
+        FloatingActionButton(
+            onClick = { creatingGroup = true; createdGroupId = null; inviteUsername = ""; groupTitle = ""; actionError = null },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+            containerColor = LocalOwlPalette.current.primary,
+            contentColor = Color.White,
+            shape = CircleShape
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = appText("Create group", activeAppLanguage))
         }
     }
 
