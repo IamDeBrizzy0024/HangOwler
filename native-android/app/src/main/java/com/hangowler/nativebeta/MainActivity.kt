@@ -2590,14 +2590,13 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
             outgoingPermissions.launch(required)
         }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = LocalOwlPalette.current.deepPurple, shape = RoundedCornerShape(26.dp), shadowElevation = 3.dp) {
-            Column(Modifier.fillMaxWidth().padding(21.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Call, contentDescription = null, tint = LocalOwlPalette.current.primary)
                 }
                 Text(appText("Your call space", activeAppLanguage), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Start audio or video calls here. Incoming calls appear here too.", activeAppLanguage), color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 19.sp)
                 if (state.video && state.phase in listOf(
                     NativeCallPhase.CALLING, NativeCallPhase.CONNECTING,
                     NativeCallPhase.CONNECTED, NativeCallPhase.RECONNECTING
@@ -3374,7 +3373,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
         runUpdateCheck()
     }
 
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
