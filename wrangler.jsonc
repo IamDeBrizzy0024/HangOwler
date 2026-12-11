@@ -11,6 +11,7 @@
   "triggers": { "crons": ["* * * * *"] },
   // Beta update feed (signed APK + metadata). KV is free; R2 needs enabling in the dashboard first, so it is not bound.
   "kv_namespaces": [{ "binding": "APP_UPDATES_KV", "id": "eb0ad82fee6041099c56a995a934b2b1" }],
+  "ai": { "binding": "AI" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
