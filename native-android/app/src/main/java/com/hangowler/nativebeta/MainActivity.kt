@@ -1563,9 +1563,13 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
         }
     }
     var channelsOpen by remember { mutableStateOf(false) }
-    BackHandler(enabled = openedConversation != null || channelsOpen) {
-        if (openedConversation != null) openedConversation = null
-        else channelsOpen = false
+    var owlerAiOpen by remember { mutableStateOf(false) }
+    BackHandler(enabled = owlerAiOpen || openedConversation != null || channelsOpen) {
+        when {
+            owlerAiOpen -> owlerAiOpen = false
+            openedConversation != null -> openedConversation = null
+            else -> channelsOpen = false
+        }
     }
     val api = remember(appContext) { HangOwlerApi(appContext) }
     var account by remember { mutableStateOf<ApiResult?>(null) }
@@ -1739,7 +1743,7 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
             // Authentication and account-setup screens must not expose the app's
             // primary navigation. Show it only after a valid account is ready.
             bottomBar = {
-                if (account?.let { it.isSuccess && !it.usernameRequired } == true) {
+                if (account?.let { it.isSuccess && !it.usernameRequired } == true && !owlerAiOpen) {
                     NavigationBar(
                             modifier = Modifier.fillMaxWidth().height(68.dp),
                             containerColor = LocalOwlPalette.current.surface,
@@ -1781,6 +1785,19 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                                 )
                             }
                     }
+                }
+            },
+            floatingActionButton = {
+                if (account?.let { it.isSuccess && !it.usernameRequired } == true &&
+                    selected == Destination.Chats && openedConversation == null && !owlerAiOpen) {
+                    ExtendedFloatingActionButton(
+                        onClick = { owlerAiOpen = true },
+                        icon = { Text("🦉", fontSize = 19.sp) },
+                        text = { Text("Owler AI", fontWeight = FontWeight.SemiBold) },
+                        shape = CircleShape,
+                        containerColor = LocalOwlPalette.current.primary,
+                        contentColor = Color.White
+                    )
                 }
             }
         ) { padding ->
@@ -1825,6 +1842,9 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                         }
                     }
                 }
+                if (owlerAiOpen) {
+                    OwlerAiPanel(api = api, onClose = { owlerAiOpen = false })
+                } else {
                 AnimatedContent(
                     targetState = selected,
                     transitionSpec = {
@@ -1861,6 +1881,7 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                             preferences.edit().putString("appearance_mode", next.key).apply()
                         }
                     )
+                }
                 }
                 if (showOrionPrompt && orionRelease != null) {
                     val release = orionRelease!!
@@ -1928,6 +1949,154 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
         }
         }
         }
+    }
+}
+
+@Composable
+private fun OwlerAiPanel(api: HangOwlerApi, onClose: () -> Unit) {
+    var messages by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var draft by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    val sendMessage: () -> Unit = {
+        val text = draft.trim()
+        if (text.isNotEmpty() && !loading) {
+            val history = (messages + ("user" to text)).takeLast(12)
+            messages = history
+            draft = ""
+            error = null
+            loading = true
+            scope.launch {
+                try {
+                    val payload = org.json.JSONArray()
+                    history.forEach { (role, content) ->
+                        payload.put(JSONObject().put("role", role).put("content", content))
+                    }
+                    val result = api.askOwlerAi(payload)
+                    val answer = result.json?.optString("answer").orEmpty().trim()
+                    if (result.isSuccess && answer.isNotEmpty()) {
+                        messages = messages + ("assistant" to answer)
+                    } else {
+                        error = if (result.isSuccess) appText("Owler AI did not return a response. Please try again.", activeAppLanguage)
+                            else localizedApiError(result, activeAppLanguage)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    error = localizedExceptionError(failure, activeAppLanguage)
+                } finally {
+                    loading = false
+                }
+            }
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().background(LocalOwlPalette.current.canvas).imePadding()
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = appText("Back", activeAppLanguage), tint = LocalOwlPalette.current.ink)
+            }
+            Box(
+                Modifier.size(38.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac),
+                contentAlignment = Alignment.Center
+            ) { Text("🦉", fontSize = 21.sp) }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Owler AI", color = LocalOwlPalette.current.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Your HangOwler assistant", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+            }
+            TextButton(onClick = { if (!loading) { messages = emptyList(); error = null; draft = "" } }, enabled = !loading) {
+                Text(appText("New chat", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp)
+            }
+        }
+        Divider(color = LocalOwlPalette.current.line)
+        if (messages.isEmpty()) {
+            Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("🦉", fontSize = 42.sp)
+                    Text(appText("What can I help with?", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        appText("Ask questions, explore ideas, write, learn or work through code.", activeAppLanguage),
+                        color = LocalOwlPalette.current.muted, fontSize = 13.sp, lineHeight = 19.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(messages) { message ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = if (message.first == "user") Arrangement.End else Arrangement.Start
+                    ) {
+                        Surface(
+                            color = if (message.first == "user") LocalOwlPalette.current.lilac else LocalOwlPalette.current.surface,
+                            shape = RoundedCornerShape(18.dp),
+                            border = if (message.first == "user") null else androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
+                            modifier = Modifier.widthIn(max = 320.dp)
+                        ) {
+                            Text(
+                                message.second,
+                                color = LocalOwlPalette.current.ink,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)
+                            )
+                        }
+                    }
+                }
+                if (loading) {
+                    item {
+                        Text(appText("Owler AI is thinking…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+        error?.let {
+            Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it.take(6000) },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text(appText("Message Owler AI…", activeAppLanguage), fontSize = 13.sp) },
+                maxLines = 4,
+                enabled = !loading,
+                shape = RoundedCornerShape(24.dp)
+            )
+            IconButton(
+                onClick = sendMessage,
+                enabled = draft.isNotBlank() && !loading,
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(
+                    if (draft.isNotBlank() && !loading) LocalOwlPalette.current.primary else LocalOwlPalette.current.surfaceAlt
+                )
+            ) {
+                if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Icon(Icons.Filled.Send, contentDescription = appText("Send message", activeAppLanguage),
+                    tint = if (draft.isNotBlank()) Color.White else LocalOwlPalette.current.muted)
+            }
+        }
+        Text(
+            appText("AI responses may be inaccurate. Avoid sharing sensitive information.", activeAppLanguage),
+            color = LocalOwlPalette.current.muted, fontSize = 10.sp,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+        )
     }
 }
 
