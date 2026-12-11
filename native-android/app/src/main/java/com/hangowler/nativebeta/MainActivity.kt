@@ -2503,10 +2503,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
         } else {
             // Do not leave a call ringing indefinitely after Android denies the media permission.
             engine.reject()
-            candidatesError = appText(
-                appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", activeAppLanguage),
-                activeAppLanguage
-            )
+            candidatesError = appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", activeAppLanguage)
         }
     }
     val outgoingPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
@@ -3576,7 +3573,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         Text(appText("Loading blocked users…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                     }
                     blocksResult?.isSuccess != true -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(blockError ?: appText(appText("Blocked users couldn't load.", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        Text(blockError ?: appText("Blocked users couldn't load.", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
                         TextButton(onClick = loadBlockedUsers) { Text(appText("Try again", activeAppLanguage), color = LocalOwlPalette.current.primary) }
                     }
                     blocked == null || blocked.length() == 0 -> Text(appText("You haven't blocked anyone.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
