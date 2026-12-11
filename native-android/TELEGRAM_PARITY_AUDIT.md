@@ -172,3 +172,40 @@ Current native MainActivity contains composables for NativeAuthPanel, UsernameSe
 - BLOCKED: requires infrastructure, security or product decision not currently present.
 - NOT APPLICABLE: not a good fit for HangOwler.
 - UNVERIFIED: code evidence is insufficient; do not claim completion.
+
+
+## Code-level findings from the first native pass (2026-12-11)
+
+These are source-presence findings, not runtime pass results.
+
+### Confirmed native UI wiring found in MainActivity.kt
+- Signup/sign-in and username setup composables exist.
+- Chats list includes archive, favorites and folder filtering controls.
+- Conversation UI contains scheduled-message flow, poll/quiz create-and-vote flow, message forwarding, disappearing-message controls, emoji reactions, emoji/sticker-emoji sheet, attachment menu, and audio/video call entry points.
+- ChannelsPanel exists with channel listing, subscription/invitation and post-related UI.
+- ContactsPanel, CallsPanel, ProfilePanel and SettingsPanel exist.
+- Native WebSocket layer supports typing hints at the Worker Durable Object level, but the native MainActivity scan did not find typing-indicator presentation/wiring.
+
+### Confirmed API/Worker support that needs UI and end-to-end verification
+- Firebase auth, verification, password reset, Google sign-in and username setup.
+- Conversations/messages, read state, edit/delete/pin/forward/reactions.
+- Scheduled messages, polls/quizzes and disappearing-message settings.
+- Channels, subscriptions, invites and posts.
+- Groups, member listing/invites and reporting.
+- Contact matching, user search, presence, location consent/sharing, blocked users and privacy settings.
+- Calls, TURN credentials, call invitations/history and live signaling.
+- Chat folders/archive preferences.
+
+### Clear gaps or unverified capabilities from the first pass
+- No distinct native Stories screen/API-client surface was identified. The word "story" appeared only as part of unrelated text in MainActivity.
+- No group topics/threads UI or Worker route was identified.
+- No Saved Messages/personal cloud-notes conversation was identified.
+- No native video-message recording/playback or media-album composer was identified.
+- Sticker UI currently appears to be a fixed set of emoji-style stickers, not a downloadable/searchable sticker-pack system.
+- GIF file-type support is not the same as GIF search/selection.
+- No bot directory/chat surface or mini-app container was identified; incidental "bot" matches are unrelated text.
+- QR profile/contact sharing and session/device management were not identified in the native API surface.
+- Typing hint relay exists server-side, but native presentation remains unverified.
+
+### Required next pass
+Trace each item against the exact Worker route, D1 schema/migration, Android API method, Compose control and state handling. Mark each item DONE/PARTIAL/BLOCKED/UNVERIFIED. Prioritize finishing existing partial features (especially message composer/media, group administration, channels, search and privacy) before introducing new systems such as Stories, topics or Saved Messages.
