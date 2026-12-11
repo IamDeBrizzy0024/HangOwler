@@ -5753,14 +5753,23 @@ private fun ContactsPanel(
                                 IconButton(enabled = !busy && username.isNotBlank(), onClick = {
                                     scope.launch {
                                         busy = true
-                                        val created = api.createConversation(username, false)
-                                        busy = false
-                                        if (created.isSuccess) {
-                                            val conversation = created.json?.optJSONObject("conversation")
-                                            val id = conversation?.optString("id").orEmpty()
-                                            if (id.isNotBlank()) openConversation(id, displayName)
-                                            else actionError = appText(appText("Chat created, but its conversation ID was missing.", activeAppLanguage), activeAppLanguage)
-                                        } else actionError = localizedApiError(created, activeAppLanguage)
+                                        actionError = null
+                                        try {
+                                            val created = api.createConversation(username, false)
+                                            if (created.isSuccess) {
+                                                val conversation = created.json?.optJSONObject("conversation")
+                                                val id = conversation?.optString("id").orEmpty()
+                                                if (id.isNotBlank()) openConversation(id, displayName)
+                                                else actionError = appText("Chat created, but its conversation ID was missing.", activeAppLanguage)
+                                            } else actionError = localizedApiError(created, activeAppLanguage)
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (failure: Exception) {
+                                            actionError = localizedExceptionError(failure, activeAppLanguage)
+                                                ?: appText("Check your connection and try again.", activeAppLanguage)
+                                        } finally {
+                                            busy = false
+                                        }
                                     }
                                 }) { Icon(Icons.Filled.Chat, contentDescription = appText(appText("Message contact", activeAppLanguage), activeAppLanguage) + " $displayName", tint = LocalOwlPalette.current.primary) }
                                 Box {
@@ -5779,10 +5788,20 @@ private fun ContactsPanel(
                                                 userMenuExpanded = false
                                                 scope.launch {
                                                     busy = true
-                                                    val blocked = api.blockUser(userId)
-                                                    if (blocked.isSuccess) { if (contactsMode) syncContacts() else result = api.searchUsers(query.trim()) }
-                                                    else actionError = localizedApiError(blocked, activeAppLanguage)
-                                                    busy = false
+                                                    actionError = null
+                                                    try {
+                                                        val blocked = api.blockUser(userId)
+                                                        if (blocked.isSuccess) {
+                                                            if (contactsMode) syncContacts() else result = api.searchUsers(query.trim())
+                                                        } else actionError = localizedApiError(blocked, activeAppLanguage)
+                                                    } catch (cancelled: CancellationException) {
+                                                        throw cancelled
+                                                    } catch (failure: Exception) {
+                                                        actionError = localizedExceptionError(failure, activeAppLanguage)
+                                                            ?: appText("Check your connection and try again.", activeAppLanguage)
+                                                    } finally {
+                                                        busy = false
+                                                    }
                                                 }
                                             },
                                             enabled = userId.isNotBlank() && !busy
