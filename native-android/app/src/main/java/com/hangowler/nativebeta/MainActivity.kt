@@ -182,6 +182,11 @@ internal enum class AppLanguage(val code: String, val nativeName: String) {
 internal fun appText(key: String, language: AppLanguage): String {
     val t = mapOf(
         "Chats" to listOf("Chats","Mazungumzo","Discussions","المحادثات","Conversas","Chats", "聊天", "聊天", "채팅", "チャット"),
+        "Audio and video calls are available in private chats only." to listOf("Audio and video calls are available in private chats only.","Simu za sauti na video zinapatikana kwenye mazungumzo binafsi pekee.","Les appels audio et vidéo sont disponibles uniquement dans les discussions privées.","المكالمات الصوتية والمرئية متاحة في المحادثات الخاصة فقط.","As chamadas de áudio e vídeo estão disponíveis apenas em conversas privadas.","Las llamadas de audio y vídeo solo están disponibles en chats privados.","语音和视频通话仅在私人聊天中提供。","語音和視訊通話僅適用於私人聊天。","음성 및 영상 통화는 개인 채팅에서만 사용할 수 있습니다.","音声通話とビデオ通話はプライベートチャットでのみ利用できます。"),
+        "Start audio call" to listOf("Start audio call","Anzisha simu ya sauti","Démarrer un appel audio","بدء مكالمة صوتية","Iniciar chamada de áudio","Iniciar llamada de audio","开始语音通话","開始語音通話","음성 통화 시작","音声通話を開始"),
+        "Start video call" to listOf("Start video call","Anzisha simu ya video","Démarrer un appel vidéo","بدء مكالمة فيديو","Iniciar chamada de vídeo","Iniciar llamada de vídeo","开始视频通话","開始視訊通話","영상 통화 시작","ビデオ通話を開始"),
+        "Sticker emojis" to listOf("Sticker emojis","Vibandiko vya emoji","Autocollants emoji","ملصقات الرموز التعبيرية","Autocolantes de emoji","Pegatinas emoji","表情贴纸","表情貼圖","스티커 이모지","ステッカー絵文字"),
+        "Choose one to add it to your message." to listOf("Choose one to add it to your message.","Chagua moja ili kuiongeza kwenye ujumbe wako.","Choisissez-en un pour l’ajouter à votre message.","اختر واحدًا لإضافته إلى رسالتك.","Escolhe um para o adicionar à tua mensagem.","Elige uno para añadirlo a tu mensaje.","选择一个添加到你的消息中。","選擇一個加入你的訊息。","메시지에 추가할 항목을 선택하세요.","メッセージに追加するものを選択してください。"),
         "No Google account is available on this device. Add an account or continue with email." to listOf("No Google account is available on this device. Add an account or continue with email.","Hakuna akaunti ya Google kwenye kifaa hiki. Ongeza akaunti au endelea kwa barua pepe.","Aucun compte Google n’est disponible sur cet appareil. Ajoutez un compte ou continuez par e-mail.","لا يتوفر حساب Google على هذا الجهاز. أضف حسابًا أو تابع باستخدام البريد الإلكتروني.","Não há uma conta Google disponível neste dispositivo. Adiciona uma conta ou continua com e-mail.","No hay ninguna cuenta de Google disponible en este dispositivo. Añade una cuenta o continúa con correo electrónico.","此设备上没有可用的 Google 帐户。请添加帐户或使用电子邮件继续。","此裝置沒有可用的 Google 帳戶。請新增帳戶或使用電子郵件繼續。","이 기기에서 사용할 수 있는 Google 계정이 없습니다. 계정을 추가하거나 이메일로 계속하세요.","この端末では Google アカウントを利用できません。アカウントを追加するか、メールで続行してください。"),
         "Add Google account" to listOf("Add Google account","Ongeza akaunti ya Google","Ajouter un compte Google","إضافة حساب Google","Adicionar conta Google","Añadir cuenta de Google","添加 Google 帐户","新增 Google 帳戶","Google 계정 추가","Google アカウントを追加"),
         "More" to listOf("More","Zaidi","Plus","المزيد","Mais","Más","更多","更多","더보기","その他"),
@@ -5423,7 +5428,7 @@ private fun ConversationDetail(
                     }
                     Box {
                         IconButton(onClick = { stickerMenuExpanded = true }, enabled = !sending) {
-                            Text("🩷", fontSize = 21.sp)
+                            Text("\uD83E\uDEB7", fontSize = 21.sp)
                         }
                         if (stickerMenuExpanded) {
                             ModalBottomSheet(
