@@ -54,3 +54,36 @@ test("update, call and attachment status messages are translated where they are 
   assert.match(main, /Text\(\s*appText\(sendError!!, activeAppLanguage\)/);
   assert.match(main, /appText\(it, activeAppLanguage\)/);
 });
+
+test("in-chat owl sounds ship, play on send and receive, and the open chat suppresses a duplicate notification", () => {
+  for (const file of ["owl_chat_in.wav", "owl_chat_out.wav"]) {
+    assert.ok(existsSync(base + "res/raw/" + file), `${file} is missing`);
+    assert.ok(statSync(base + "res/raw/" + file).size > 5_000, `${file} looks empty`);
+  }
+  const main = read(kt + "MainActivity.kt");
+  assert.match(main, /playInChat\(context, incoming = true\)/);
+  assert.match(main, /playInChat\(context, incoming = false\)/);
+  const service = read(kt + "HangOwlerMessagingService.kt");
+  assert.match(service, /openConversationId/);
+});
+
+test("message and call channels use a fresh generation so the owl sound actually attaches", () => {
+  const notifications = read(kt + "HangOwlerNotifications.kt");
+  assert.match(notifications, /CHANNEL_GENERATION = "v2"/);
+  assert.match(notifications, /retireOldChannels/);
+});
+
+test("Settings has Sounds and Device sections and keeps Update Center last", () => {
+  const main = read(kt + "MainActivity.kt");
+  const settings = main.slice(main.indexOf("private fun SettingsPanel("), main.indexOf("private fun ConversationList("));
+  const order = ["\"Notifications\"", "\"Sounds\"", "\"Device\"", "\"Appearance\"", "\"Language\"", "\"Privacy\"", "\"Account\"", "\"Update Center\""]
+    .map(label => settings.indexOf(`Text(appText(${label.startsWith('"Notif') || label.startsWith('"Appear') || label.startsWith('"Lang') || label.startsWith('"Priv') || label.startsWith('"Acc') || label.startsWith('"Upd') ? "appText(" : ""}${label}`));
+  assert.ok(order.every(index => index > 0), "a settings section is missing");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "settings sections are out of order");
+});
+
+test("bottom navigation is a standard full-width bar, not a floating pill", () => {
+  const main = read(kt + "MainActivity.kt");
+  assert.doesNotMatch(main, /Floating pill navigation/);
+  assert.match(main, /Standard full-width Material 3 navigation bar/);
+});
