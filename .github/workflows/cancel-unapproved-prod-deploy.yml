@@ -1,4 +1,4 @@
-name: Cancel unapproved NativeBeta production deployment
+name: Cancel unapproved NativeBeta production deployment and app builds
 on:
   push:
     branches: [nativebeta-2.0]
@@ -8,11 +8,13 @@ jobs:
   cancel:
     runs-on: ubuntu-latest
     steps:
-      - name: Cancel any automatic production deployment already in progress
+      - name: Cancel automatic production deployments and APK builds
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run list --repo IamDeBrizzy0024/HangOwler --workflow nativebeta-production-auth-deploy.yml --branch nativebeta-2.0 --status in_progress --json databaseId --jq '.[].databaseId' |
-          while read -r run_id; do
-            [ -z "$run_id" ] || gh api --method POST "repos/IamDeBrizzy0024/HangOwler/actions/runs/$run_id/cancel" || true
+          for workflow in nativebeta-production-auth-deploy.yml native-android-preview.yml; do
+            gh api "repos/IamDeBrizzy0024/HangOwler/actions/workflows/$workflow/runs?branch=nativebeta-2.0&per_page=100" --jq '.workflow_runs[] | select(.status != "completed") | .id' |
+            while read -r run_id; do
+              [ -z "$run_id" ] || gh api --method POST "repos/IamDeBrizzy0024/HangOwler/actions/runs/$run_id/cancel" || true
+            done
           done
