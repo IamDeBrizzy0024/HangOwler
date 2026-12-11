@@ -5050,6 +5050,39 @@ private fun ConversationDetail(
                                         if (message.optString("pinned_at").isNotBlank()) {
                                             Text(appText("Pinned", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
                                         }
+                                        val messageTime = remember(message.optString("created_at"), activeAppLanguage) {
+                                            runCatching {
+                                                val instant = java.time.Instant.parse(message.optString("created_at"))
+                                                java.text.DateFormat.getTimeInstance(
+                                                    java.text.DateFormat.SHORT,
+                                                    java.util.Locale.forLanguageTag(activeAppLanguage.code)
+                                                ).format(java.util.Date.from(instant))
+                                            }.getOrDefault("")
+                                        }
+                                        if (messageTime.isNotBlank() || mine) {
+                                            val readByCount = message.optInt("read_by_count", 0).coerceAtLeast(0)
+                                            Row(
+                                                modifier = Modifier.align(Alignment.End),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                if (messageTime.isNotBlank()) {
+                                                    Text(messageTime, color = LocalOwlPalette.current.muted, fontSize = 9.sp)
+                                                }
+                                                if (mine) {
+                                                    Text(
+                                                        when {
+                                                            isGroup && readByCount > 0 -> "✓✓ $readByCount"
+                                                            readByCount > 0 -> "✓✓"
+                                                            else -> "✓"
+                                                        },
+                                                        color = if (readByCount > 0) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted,
+                                                        fontSize = 9.sp,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                                 val reactionRows = remember(message.optString("reactions")) {
