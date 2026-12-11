@@ -2522,29 +2522,31 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
         }
         selectedCallTarget = null
     }
-    LaunchedEffect(Unit) {
-        candidatesLoading = true
-        candidatesError = null
-        try {
-            val result = api.conversations()
-            if (result.isSuccess) {
-                val rows = result.json?.optJSONArray("conversations")
-                callCandidates = if (rows == null) emptyList() else
-                    (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
-                        .filter { !it.optBoolean("is_group", false) && it.optString("peer_id").isNotBlank() }
-                candidatesError = null
-            } else {
-                candidatesError = localizedApiError(result, appLanguage)
+    val reloadCallCandidates: () -> Unit = {
+        scope.launch {
+            candidatesLoading = true
+            candidatesError = null
+            try {
+                val result = api.conversations()
+                if (result.isSuccess) {
+                    val rows = result.json?.optJSONArray("conversations")
+                    callCandidates = if (rows == null) emptyList() else
+                        (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                            .filter { !it.optBoolean("is_group", false) && it.optString("peer_id").isNotBlank() }
+                } else {
+                    candidatesError = localizedApiError(result, appLanguage)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                candidatesError = localizedExceptionError(failure, appLanguage)
+                    ?: appText("Check your connection and try again.", appLanguage)
+            } finally {
+                candidatesLoading = false
             }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            candidatesError = localizedExceptionError(failure, appLanguage)
-                ?: appText("Check your connection and try again.", appLanguage)
-        } finally {
-            candidatesLoading = false
         }
     }
+    LaunchedEffect(Unit) { reloadCallCandidates() }
     val startOutgoingCall: (JSONObject, Boolean) -> Unit = { target, video ->
         if (state.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) {
             candidatesError = appText("A call is already in progress.", activeAppLanguage)
@@ -2663,6 +2665,11 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
             when {
                 candidatesLoading -> LoadingPanel(appText("Loading contacts", activeAppLanguage),
                     appText("Finding people you can call…", activeAppLanguage))
+                candidatesError != null -> ErrorPanel(
+                    appText("Contacts couldn’t load", activeAppLanguage),
+                    candidatesError!!,
+                    reloadCallCandidates
+                )
                 callCandidates.isEmpty() -> EmptyPanel(appText("No people to call yet", activeAppLanguage),
                     appText("Start a private chat with a HangOwler user first. You can then call them here.", activeAppLanguage))
                 else -> callCandidates.forEach { target ->
@@ -2702,7 +2709,6 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                     }
                 }
             }
-            candidatesError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(appText("Call history", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
