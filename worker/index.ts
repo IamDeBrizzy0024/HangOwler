@@ -127,7 +127,16 @@ async function authUser(request: Request, env: Env): Promise<UserRow | null> {
   if (!userId) return null;
   // A database failure must surface as a 500 (handled by the top-level catch), not as a 401:
   // clients treat 401 as "signed out" and would drop a perfectly valid session.
-  return await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, status, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
+  const user = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, status, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
+  if (!user) return null;
+  // Email-identifier legacy sessions are proof-only until Firebase confirms the same
+  // email address. This also revokes access for old full-session cookies created
+  // before the migration gate was introduced.
+  if (user.username.includes("@")) {
+    const linkedIdentity = await env.DB.prepare("SELECT 1 AS ok FROM firebase_identities WHERE user_id = ?").bind(userId).first<{ ok: number }>();
+    if (!linkedIdentity) return null;
+  }
+  return user;
 }
 const MAX_JSON_BODY_BYTES = 1024 * 1024;
 
