@@ -1,6 +1,7 @@
 import { checkForAppUpdate } from "../appUpdate";
 import { checkNativeApkUpdate } from "../nativeApkUpdater";
 import { UpdateCenter } from "./UpdateCenter";
+import { AIAssistant } from "./AIAssistant";
 import { UPDATE_TEXT } from "../updateText";
 import { CHAT_TEXT } from "../chatText";
 import { CONTACTS_TEXT, GOOGLE_SETUP_TEXT } from "../contactsText";
@@ -224,6 +225,7 @@ export function HangOwlerApp() {
   const [profile, setProfile] = useState<UserProfileData>(initial.profile);
 
   const [activeTab, setActiveTab] = useState<TabKey>("chats");
+  const [showAiAssistant, setShowAiAssistant] = useState(false);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<FilterType>("all");
   const [searchTerm, setSearchTerm] = useState("");
@@ -1537,7 +1539,8 @@ export function HangOwlerApp() {
 
     return (
       <div className="hangowler-chat-room">
-        {callsEnabled && <CallOverlay controller={callController} state={callState} language={authLanguage} />}
+        {showAiAssistant && <AIAssistant onClose={() => setShowAiAssistant(false)} />}
+      {callsEnabled && <CallOverlay controller={callController} state={callState} language={authLanguage} />}
         <header className="chat-room-header">
           <button type="button" onClick={closeConversation}>
             {appText.back}
@@ -1748,6 +1751,7 @@ export function HangOwlerApp() {
         <section className="chats-screen chats-screen-redesign">
           <header className="top-bar chats-top-redesign">
             <div><h1>{appText.chats}</h1><p>{appText.chatsSubtitle}</p></div>
+            <button type="button" className="ho-ai-open" onClick={() => setShowAiAssistant(true)} aria-label="Open AI Assistant" title="AI Assistant"><span aria-hidden="true">✦</span><span>AI</span></button>
             <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); setActiveTab("contacts"); }}><span aria-hidden="true">＋</span></button>
           </header>
 
