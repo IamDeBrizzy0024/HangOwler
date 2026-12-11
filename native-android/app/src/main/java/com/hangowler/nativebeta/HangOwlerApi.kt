@@ -680,7 +680,7 @@ class HangOwlerApi(
                 requestMethod = "GET"
                 connectTimeout = 15_000
                 readTimeout = 120_000
-                cookieForRequest?.let { setRequestProperty("Cookie", it) }
+                sessionCookie?.let { setRequestProperty("Cookie", it) }
                 if (resumeOffset > 0L) setRequestProperty("Range", "bytes=$resumeOffset-")
             }
             val code = activeConnection.responseCode
@@ -937,7 +937,7 @@ class HangOwlerApi(
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("Origin", workerOrigin)
-                sessionCookie?.let { setRequestProperty("Cookie", it) }
+                cookieForRequest?.let { setRequestProperty("Cookie", it) }
                 if (payload != null) {
                     doOutput = true
                     outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
