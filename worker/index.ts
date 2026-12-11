@@ -1462,15 +1462,17 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (signalType === "offer") {
       const expiresAt = new Date(Date.now() + 45_000).toISOString();
       try {
-        await env.DB.prepare(
+        const created = await env.DB.prepare(
           "INSERT OR IGNORE INTO call_invitations (call_id,conversation_id,caller_id,recipient_id,caller_name,media,offer_json,status,created_at,expires_at,updated_at) " +
           "VALUES (?,?,?,?,?,?,?,'pending',?,?,?)"
         ).bind(
           signalCallId, conversationId, user!.id, targetId, user!.display_name,
           signalMedia, JSON.stringify(signal), now(), expiresAt, now()
         ).run();
+        if (!created.meta?.changes) return error("This call invitation could not be created. Start a new call.", 409);
       } catch (inviteError) {
-        console.warn("Durable call invitation storage is unavailable; live signaling will continue:", inviteError);
+        console.warn("Call invitation storage is unavailable; refusing to relay an unrecorded offer:", inviteError);
+        return error("Call setup is temporarily unavailable. Please try again.", 503);
       }
     } else {
       // Verify the call ID belongs to this exact caller/callee pair and conversation.
