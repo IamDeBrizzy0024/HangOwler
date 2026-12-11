@@ -3120,19 +3120,53 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                             if (legacy.isSuccess) refresh()
                                             else error = localizedAuthFailure("Legacy username sign-in", legacy, activeAppLanguage)
                                         } else {
-                                            val signed = api.firebaseSignIn(identifier, password)
-                                            val token = signed.json?.optString("idToken").orEmpty()
-                                            if (!signed.isSuccess || token.isBlank()) {
-                                                // Preserve access to accounts created before Firebase auth.
-                                                // The Worker rejects legacy login for accounts already linked to Firebase.
-                                                val legacy = api.legacySignIn(identifier, password)
-                                                if (legacy.isSuccess) refresh()
-                                                else error = localizedAuthFailure("Firebase email/password sign-in", signed, activeAppLanguage).ifBlank {
-                                                    appText("Sign-in failed. Check your email and password.", activeAppLanguage)
-                                                }
+                                            // Prove ownership of a pre-Firebase email account first. The Worker
+                                            // stores the legacy session cookie only after the original password matches.
+                                            // A legacy email session alone must NEVER open the app: Firebase email
+                                            // verification and identity linking are mandatory before activation.
+                                            val legacyProof = api.legacySignIn(identifier, password)
+                                            if (!legacyProof.isSuccess && legacyProof.status != 401) {
+                                                error = localizedAuthFailure("Legacy email account verification", legacyProof, activeAppLanguage)
                                             } else {
-                                                // accounts:signInWithPassword does not return emailVerified.
-                                                // Read the authoritative status from accounts:lookup before deciding.
+                                                val signed = api.firebaseSignIn(identifier, password)
+                                                val token = signed.json?.optString("idToken").orEmpty()
+                                                if (!signed.isSuccess || token.isBlank()) {
+                                                    val firebaseError = signed.raw.uppercase()
+                                                    if (legacyProof.isSuccess && firebaseError.contains("EMAIL_NOT_FOUND")) {
+                                                        // Upgrade the existing account using the same password, but keep
+                                                        // access blocked until the owner verifies the Firebase email.
+                                                        val created = api.firebaseSignUp(identifier, password)
+                                                        val createdToken = created.json?.optString("idToken").orEmpty()
+                                                        if (created.isSuccess && createdToken.isNotBlank()) {
+                                                            val sent = api.sendVerificationEmail(createdToken)
+                                                            if (sent.isSuccess) {
+                                                                message = appText("Your old HangOwler account is recognized. We sent an email verification link. Verify it, then sign in again to finish upgrading your account.", activeAppLanguage)
+                                                            } else {
+                                                                error = localizedApiError(sent, activeAppLanguage).ifBlank {
+                                                                    appText("Your account was recognized, but we couldn't send the verification email. Please try again.", activeAppLanguage)
+                                                                }
+                                                            }
+                                                        } else {
+                                                            error = localizedAuthFailure("Upgrading legacy email account", created, activeAppLanguage)
+                                                        }
+                                                    } else if (legacyProof.isSuccess &&
+                                                        (firebaseError.contains("INVALID_PASSWORD") ||
+                                                         firebaseError.contains("INVALID_LOGIN_CREDENTIALS") ||
+                                                         firebaseError.contains("INVALID_CREDENTIAL"))) {
+                                                        val reset = api.sendPasswordResetEmail(identifier)
+                                                        if (reset.isSuccess) {
+                                                            message = appText("Your old account is recognized. We sent a password reset link so you can set a Firebase password, then verify your email and sign in again.", activeAppLanguage)
+                                                        } else {
+                                                            error = localizedApiError(reset, activeAppLanguage).ifBlank {
+                                                                appText("Your old account is recognized, but we couldn't send a password reset email.", activeAppLanguage)
+                                                            }
+                                                        }
+                                                    } else {
+                                                        error = localizedAuthFailure("Firebase email/password sign-in", signed, activeAppLanguage).ifBlank {
+                                                            appText("Sign-in failed. Check your email and password.", activeAppLanguage)
+                                                        }
+                                                    }
+                                                } else {
                                                 val accountInfo = api.firebaseAccountInfo(token)
                                                 val firebaseUser = accountInfo.json?.optJSONArray("users")?.optJSONObject(0)
                                                 if (!accountInfo.isSuccess || firebaseUser == null) {
