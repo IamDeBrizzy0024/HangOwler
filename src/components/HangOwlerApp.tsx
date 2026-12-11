@@ -329,6 +329,7 @@ export function HangOwlerApp() {
   const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [authUsername, setAuthUsername] = useState("");
   const [authPassword, setAuthPassword] = useState("");
+  const [authPasswordVisible, setAuthPasswordVisible] = useState(false);
   const [authDisplayName, setAuthDisplayName] = useState("");
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
@@ -1491,7 +1492,7 @@ export function HangOwlerApp() {
           {authMode === "register"
             ? <label className="auth-figma-field"><span>{authText.emailLabel}</span><input type="email" inputMode="email" autoComplete="email" value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.email} required /></label>
             : <label className="auth-figma-field"><span>{authText.emailLabel}</span><input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.emailOrUsername} autoComplete="username" required /></label>}
-          <label className="auth-figma-field"><span>{authText.passwordLabel}</span><input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authText.password} minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required /></label>
+          <label className="auth-figma-field"><span>{authText.passwordLabel}</span><span className="auth-password-control"><input type={authPasswordVisible ? "text" : "password"} value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authText.password} minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required /><button type="button" className="auth-password-toggle" aria-label={authPasswordVisible ? "Hide password" : "Show password"} aria-pressed={authPasswordVisible} onClick={() => setAuthPasswordVisible(value => !value)}>{authPasswordVisible ? "Hide" : "Show"}</button></span></label>
           {authMode === "register" && <p className="auth-figma-hint"><i aria-hidden="true">●</i>{authText.hint8}</p>}
           {authError && <p className={`auth-error${authError === authText.resetSent || authError === authText.verify ? " auth-success" : ""}`} role="alert">{authError}</p>}
           <button className="auth-figma-primary" type="submit" disabled={authBusy}>{authBusy ? authText.wait : authMode === "register" ? authText.createAccount : authText.signIn}</button>
