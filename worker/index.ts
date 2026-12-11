@@ -741,8 +741,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
     const user = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, status, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
     if (!user || !password || !safeEqual(await passwordHash(password, user.password_salt), user.password_hash)) return error("Incorrect username or password.", 401);
-    const firebaseIdentity = await env.DB.prepare("SELECT firebase_uid FROM firebase_identities WHERE user_id = ?").bind(user.id).first<{ firebase_uid: string }>();
-    if (firebaseIdentity) return error("This account now uses Firebase sign-in. Use your Firebase email and password or Google account.", 401);
+    // Keep the original HangOwler password as a recovery path for accounts created
+    // before Firebase migration. Firebase-only accounts receive a random, unusable
+    // legacy password hash, so this only succeeds when the user proves the original
+    // password already stored for this account. Never expose the private email.
     return json({ user: publicUser(user) }, 200, { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
   }
 
