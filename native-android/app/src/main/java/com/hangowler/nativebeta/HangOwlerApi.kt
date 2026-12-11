@@ -312,6 +312,9 @@ class HangOwlerApi(
         })
     }
 
+    suspend fun askOwlerAi(messages: org.json.JSONArray): ApiResult =
+        request("/api/ai/chat", "POST", JSONObject().put("model", "cloudflare-workers-ai").put("messages", messages))
+
     suspend fun conversations(): ApiResult = request("/api/conversations")
     suspend fun conversationMessages(conversationId: String): ApiResult =
         request("/api/conversations/$conversationId/messages")
