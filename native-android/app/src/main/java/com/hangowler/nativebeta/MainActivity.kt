@@ -1816,6 +1816,7 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                         channelsOpen = channelsOpen,
                         openChannels = { channelsOpen = true },
                         closeChannels = { channelsOpen = false },
+                        onNewChat = { selected = Destination.Contacts; channelsOpen = false; openedConversation = null },
                         api = api,
                         callEngine = callEngine,
                         appLanguage = appLanguage,
@@ -1951,6 +1952,7 @@ private fun NativePage(
     channelsOpen: Boolean,
     openChannels: () -> Unit,
     closeChannels: () -> Unit,
+    onNewChat: () -> Unit,
     api: HangOwlerApi,
     callEngine: NativeCallEngine,
     appLanguage: AppLanguage,
@@ -2062,10 +2064,13 @@ private fun NativePage(
                                 Text(appText("Back to chats", appLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp)
                             }
                         } else {
-                            TextButton(onClick = openChannels, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                            TextButton(onClick = onNewChat, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                                Text(appText("New chat", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            TextButton(onClick = openChannels, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
                                 Text(appText("Channels", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            TextButton(onClick = refresh, enabled = !loading, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                            TextButton(onClick = refresh, enabled = !loading, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
                                 Text(appText(if (loading) "Syncing…" else "Refresh", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
