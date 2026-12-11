@@ -6210,59 +6210,80 @@ private fun ContactsPanel(
         }
     }
 
-    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = LocalOwlPalette.current.surface,
-            shape = RoundedCornerShape(24.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+    Column(
+        Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // Compact page heading and a clear primary action replace the stacked heavy cards.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(appText("Find someone new", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text(appText("Search using their public HangOwler username.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                    }
-                    TextButton(
-                        onClick = { creatingGroup = true; createdGroupId = null; inviteUsername = ""; groupTitle = ""; actionError = null },
-                        enabled = signedIn && !busy,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Icon(Icons.Filled.GroupAdd, contentDescription = null, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text(appText("Create group", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = {
-                            query = it
-                            requestGeneration += 1
-                            searching = false
-                            result = null
-                            actionError = null
-                            contactsMode = false
-                        },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        shape = RoundedCornerShape(17.dp),
-                        placeholder = { Text(appText("@username", activeAppLanguage), fontSize = 13.sp) },
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = LocalOwlPalette.current.muted) }
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    FilledTonalButton(
-                        onClick = search,
-                        enabled = signedIn && query.trim().length >= 2 && !searching,
-                        shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(horizontal = 15.dp, vertical = 15.dp)
-                    ) {
-                        if (searching) CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp)
-                        else Text(appText("Find", activeAppLanguage), fontWeight = FontWeight.SemiBold)
-                    }
-                }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    appText("Find someone new", activeAppLanguage),
+                    color = LocalOwlPalette.current.ink,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    appText("Search using their public HangOwler username.", activeAppLanguage),
+                    color = LocalOwlPalette.current.muted,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+            }
+            FilledTonalButton(
+                onClick = { creatingGroup = true; createdGroupId = null; inviteUsername = ""; groupTitle = ""; actionError = null },
+                enabled = signedIn && !busy,
+                shape = RoundedCornerShape(50.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Icon(Icons.Filled.GroupAdd, contentDescription = null, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(appText("Create group", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
+
+        // One clean search control: full-width, easy to reach, and no separate oversized card.
+        OutlinedTextField(
+            value = query,
+            onValueChange = {
+                query = it
+                requestGeneration += 1
+                searching = false
+                result = null
+                actionError = null
+                contactsMode = false
+            },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            enabled = signedIn && !searching,
+            shape = RoundedCornerShape(22.dp),
+            placeholder = { Text(appText("@username", activeAppLanguage), fontSize = 14.sp) },
+            leadingIcon = {
+                Icon(Icons.Filled.Search, contentDescription = null, tint = LocalOwlPalette.current.muted)
+            },
+            trailingIcon = {
+                FilledIconButton(
+                    onClick = search,
+                    enabled = signedIn && query.trim().length >= 2 && !searching,
+                    modifier = Modifier.size(42.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = LocalOwlPalette.current.primary,
+                        contentColor = Color.White
+                    )
+                ) {
+                    if (searching) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                    else Icon(Icons.Filled.Search, contentDescription = appText("Find", activeAppLanguage))
+                }
+            },
+            supportingText = {
+                if (!signedIn) Text(appText("Sign in to find people", activeAppLanguage), color = LocalOwlPalette.current.muted)
+            }
+        )
+
+        // A single pill switch keeps the two discovery sources obvious.
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = LocalOwlPalette.current.surfaceAlt,
@@ -6272,8 +6293,9 @@ private fun ContactsPanel(
             Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(false, true).forEach { phoneContacts ->
                     val selectedMode = contactsMode == phoneContacts
-                    Box(
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(50.dp))
+                    Row(
+                        modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(50.dp))
                             .background(if (selectedMode) LocalOwlPalette.current.primary else Color.Transparent)
                             .clickable(enabled = signedIn && !searching) {
                                 if (phoneContacts) findFromContacts() else {
@@ -6282,141 +6304,188 @@ private fun ContactsPanel(
                                     result = null
                                     actionError = null
                                 }
-                            }
-                            .padding(horizontal = 10.dp, vertical = 12.dp),
-                        contentAlignment = Alignment.Center
+                            }.padding(horizontal = 10.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             appText(if (phoneContacts) "Phone contacts" else "HangOwler users", activeAppLanguage),
                             color = if (selectedMode) Color.White else LocalOwlPalette.current.muted,
                             fontSize = 12.sp,
-                            fontWeight = if (selectedMode) FontWeight.Bold else FontWeight.Medium
+                            fontWeight = if (selectedMode) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1
                         )
                     }
                 }
             }
         }
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = LocalOwlPalette.current.surfaceAlt,
-            shape = RoundedCornerShape(18.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+
+        // Privacy information stays visible but no longer competes with search and discovery.
+        Row(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .background(LocalOwlPalette.current.surfaceAlt)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    appText("HangOwler checks the email addresses in your contacts for matching accounts and doesn't store them. You choose whether to allow access.", activeAppLanguage),
-                    color = LocalOwlPalette.current.muted,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = inviteFriends, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                    Text(appText("Invite friends", activeAppLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                }
+            Icon(Icons.Filled.Contacts, contentDescription = null, tint = LocalOwlPalette.current.primary, modifier = Modifier.size(18.dp))
+            Text(
+                appText("HangOwler checks the email addresses in your contacts for matching accounts and doesn't store them. You choose whether to allow access.", activeAppLanguage),
+                color = LocalOwlPalette.current.muted,
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = inviteFriends, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)) {
+                Text(appText("Invite friends", activeAppLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        if (!signedIn) {
-            Spacer(Modifier.height(12.dp))
-            EmptyPanel(appText("Sign in to find people", activeAppLanguage), appText("Your contacts and HangOwler user search will appear after you sign in.", activeAppLanguage))
-        } else if (result == null) {
-            Spacer(Modifier.height(22.dp))
-            EmptyPanel(appText("Find your people", activeAppLanguage), appText("Search by a public HangOwler username. Email addresses are never used as public usernames.", activeAppLanguage))
-        } else if (result?.isSuccess != true) {
-            ErrorPanel(appText("Search failed", activeAppLanguage), localizedApiError(result, activeAppLanguage) ?: appText("Try again.", activeAppLanguage), if (contactsMode) syncContacts else search)
-        } else {
-            val array = result?.json?.optJSONArray("users")
-                ?: result?.json?.optJSONArray("results")
-            if (array == null || array.length() == 0) {
-                Spacer(Modifier.height(20.dp))
-                if (contactsMode) EmptyPanel(appText("No contacts on HangOwler yet", activeAppLanguage), appText("None of your contacts have a discoverable HangOwler account yet. Invite them to join.", activeAppLanguage))
-                else EmptyPanel(appText("No users found", activeAppLanguage), appText("Try another username. Only discoverable HangOwler accounts appear here.", activeAppLanguage))
-            } else {
-                val users = remember(result?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    item {
-                        Text(appText("HANGOWLER USERS", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
-                            modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+
+        when {
+            !signedIn -> {
+                EmptyPanel(appText("Sign in to find people", activeAppLanguage), appText("Your contacts and HangOwler user search will appear after you sign in.", activeAppLanguage))
+            }
+            searching && result == null -> {
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(color = LocalOwlPalette.current.primary)
+                        Text(appText("Loading contacts", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                     }
-                    items(users) { user ->
-                        val username = user.optString("username")
-                        val displayName = user.optString("displayName").ifBlank { username.ifBlank { "HangOwler user" } }
-                        val userId = user.optString("id")
-                        var userMenuExpanded by remember(userId) { mutableStateOf(false) }
-                        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(18.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-                            Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(44.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
-                                    Text(displayName.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
-                                }
-                                Spacer(Modifier.width(11.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(displayName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    Text("@$username", color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                                }
-                                IconButton(enabled = !busy && username.isNotBlank(), onClick = {
-                                    scope.launch {
-                                        busy = true
-                                        actionError = null
-                                        try {
-                                            val created = api.createConversation(username, false)
-                                            if (created.isSuccess) {
-                                                val conversation = created.json?.optJSONObject("conversation")
-                                                val id = conversation?.optString("id").orEmpty()
-                                                if (id.isNotBlank()) openConversation(id, displayName)
-                                                else actionError = appText("Chat created, but its conversation ID was missing.", activeAppLanguage)
-                                            } else actionError = localizedApiError(created, activeAppLanguage)
-                                        } catch (cancelled: CancellationException) {
-                                            throw cancelled
-                                        } catch (failure: Exception) {
-                                            actionError = localizedExceptionError(failure, activeAppLanguage)
-                                                ?: appText("Check your connection and try again.", activeAppLanguage)
-                                        } finally {
-                                            busy = false
-                                        }
-                                    }
-                                }) { Icon(Icons.Filled.Chat, contentDescription = appText("Message contact", activeAppLanguage) + " $displayName", tint = LocalOwlPalette.current.primary) }
-                                Box {
-                                    IconButton(onClick = { userMenuExpanded = true }) {
-                                        Icon(Icons.Filled.MoreVert, contentDescription = appText("More contact actions", activeAppLanguage) + " $displayName", tint = LocalOwlPalette.current.muted)
-                                    }
-                                    DropdownMenu(
-                                        expanded = userMenuExpanded,
-                                        onDismissRequest = { userMenuExpanded = false },
-                                        shape = RoundedCornerShape(20.dp),
-                                        containerColor = LocalOwlPalette.current.surface
+                }
+            }
+            result == null -> {
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    EmptyPanel(
+                        appText("Find your people", activeAppLanguage),
+                        appText("Search by a public HangOwler username. Email addresses are never used as public usernames.", activeAppLanguage)
+                    )
+                }
+            }
+            result?.isSuccess != true -> {
+                ErrorPanel(
+                    appText("Search failed", activeAppLanguage),
+                    localizedApiError(result, activeAppLanguage) ?: appText("Try again.", activeAppLanguage),
+                    if (contactsMode) syncContacts else search
+                )
+            }
+            else -> {
+                val array = result?.json?.optJSONArray("users") ?: result?.json?.optJSONArray("results")
+                if (array == null || array.length() == 0) {
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        if (contactsMode) EmptyPanel(
+                            appText("No contacts on HangOwler yet", activeAppLanguage),
+                            appText("None of your contacts have a discoverable HangOwler account yet. Invite them to join.", activeAppLanguage)
+                        ) else EmptyPanel(
+                            appText("No users found", activeAppLanguage),
+                            appText("Try another username. Only discoverable HangOwler accounts appear here.", activeAppLanguage)
+                        )
+                    }
+                } else {
+                    val users = remember(result?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(top = 2.dp, bottom = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        item {
+                            Text(
+                                appText("HANGOWLER USERS", activeAppLanguage),
+                                color = LocalOwlPalette.current.muted,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.2.sp,
+                                modifier = Modifier.padding(start = 4.dp, bottom = 3.dp)
+                            )
+                        }
+                        items(users) { user ->
+                            val username = user.optString("username")
+                            val displayName = user.optString("displayName").ifBlank { username.ifBlank { "HangOwler user" } }
+                            val userId = user.optString("id")
+                            var userMenuExpanded by remember(userId) { mutableStateOf(false) }
+                            Surface(
+                                color = LocalOwlPalette.current.surface,
+                                shape = RoundedCornerShape(20.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        Modifier.size(46.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        DropdownMenuItem(
-                                            text = { Text(appText("Block user", activeAppLanguage), color = MaterialTheme.colorScheme.error) },
-                                            onClick = {
-                                                userMenuExpanded = false
-                                                scope.launch {
-                                                    busy = true
-                                                    actionError = null
-                                                    try {
-                                                        val blocked = api.blockUser(userId)
-                                                        if (blocked.isSuccess) {
-                                                            if (contactsMode) syncContacts() else result = api.searchUsers(query.trim())
-                                                        } else actionError = localizedApiError(blocked, activeAppLanguage)
-                                                    } catch (cancelled: CancellationException) {
-                                                        throw cancelled
-                                                    } catch (failure: Exception) {
-                                                        actionError = localizedExceptionError(failure, activeAppLanguage)
-                                                            ?: appText("Check your connection and try again.", activeAppLanguage)
-                                                    } finally {
-                                                        busy = false
-                                                    }
+                                        Text(displayName.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                    }
+                                    Spacer(Modifier.width(11.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(displayName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+                                        Text("@$username", color = LocalOwlPalette.current.muted, fontSize = 12.sp, maxLines = 1)
+                                    }
+                                    FilledTonalIconButton(
+                                        enabled = !busy && username.isNotBlank(),
+                                        onClick = {
+                                            scope.launch {
+                                                busy = true
+                                                actionError = null
+                                                try {
+                                                    val created = api.createConversation(username, false)
+                                                    if (created.isSuccess) {
+                                                        val conversation = created.json?.optJSONObject("conversation")
+                                                        val id = conversation?.optString("id").orEmpty()
+                                                        if (id.isNotBlank()) openConversation(id, displayName)
+                                                        else actionError = appText("Chat created, but its conversation ID was missing.", activeAppLanguage)
+                                                    } else actionError = localizedApiError(created, activeAppLanguage)
+                                                } catch (cancelled: CancellationException) {
+                                                    throw cancelled
+                                                } catch (failure: Exception) {
+                                                    actionError = localizedExceptionError(failure, activeAppLanguage)
+                                                        ?: appText("Check your connection and try again.", activeAppLanguage)
+                                                } finally {
+                                                    busy = false
                                                 }
-                                            },
-                                            enabled = userId.isNotBlank() && !busy
-                                        )
+                                            }
+                                        },
+                                        modifier = Modifier.size(42.dp),
+                                        shape = CircleShape
+                                    ) {
+                                        Icon(Icons.Filled.Chat, contentDescription = appText("Message contact", activeAppLanguage) + " $displayName", tint = LocalOwlPalette.current.primary)
+                                    }
+                                    Box {
+                                        IconButton(onClick = { userMenuExpanded = true }, enabled = !busy) {
+                                            Icon(Icons.Filled.MoreVert, contentDescription = appText("More contact actions", activeAppLanguage) + " $displayName", tint = LocalOwlPalette.current.muted)
+                                        }
+                                        DropdownMenu(
+                                            expanded = userMenuExpanded,
+                                            onDismissRequest = { userMenuExpanded = false },
+                                            shape = RoundedCornerShape(18.dp),
+                                            containerColor = LocalOwlPalette.current.surface
+                                        ) {
+                                            DropdownMenuItem(
+                                                text = { Text(appText("Block user", activeAppLanguage), color = MaterialTheme.colorScheme.error) },
+                                                onClick = {
+                                                    userMenuExpanded = false
+                                                    scope.launch {
+                                                        busy = true
+                                                        actionError = null
+                                                        try {
+                                                            val blocked = api.blockUser(userId)
+                                                            if (blocked.isSuccess) {
+                                                                if (contactsMode) syncContacts() else result = api.searchUsers(query.trim())
+                                                            } else actionError = localizedApiError(blocked, activeAppLanguage)
+                                                        } catch (cancelled: CancellationException) {
+                                                            throw cancelled
+                                                        } catch (failure: Exception) {
+                                                            actionError = localizedExceptionError(failure, activeAppLanguage)
+                                                                ?: appText("Check your connection and try again.", activeAppLanguage)
+                                                        } finally {
+                                                            busy = false
+                                                        }
+                                                    }
+                                                },
+                                                enabled = userId.isNotBlank() && !busy
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -6425,7 +6494,9 @@ private fun ContactsPanel(
                 }
             }
         }
-        actionError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp)) }
+        actionError?.let {
+            Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(vertical = 5.dp))
+        }
     }
 
     if (creatingGroup) {
