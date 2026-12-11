@@ -97,4 +97,13 @@ jq -n \
 curl --fail-with-body --silent --show-error --request PUT "$API/nativebeta-latest.json" --header "$AUTH" --header "Content-Type: application/json" --data-binary @"$WORK/update.json" --output "$WORK/put-metadata.json"
 jq -e '.success == true' "$WORK/put-metadata.json" >/dev/null
 kv_get_retry "nativebeta-latest.json" "$WORK/roundtrip.json" "$WORK/update.json"
-echo "Published and verified NativeBeta Orion version $CODE. Previous chunks were left untouched."
+
+# Keep the currently installed EAS/Capacitor APK's legacy updater pointed at the
+# same verified chunks; otherwise it cannot receive its first NativeBeta APK.
+curl --fail-with-body --silent --show-error --request PUT "$API/latest.json" \
+  --header "$AUTH" --header "Content-Type: application/json" \
+  --data-binary @"$WORK/update.json" --output "$WORK/put-legacy-metadata.json"
+jq -e '.success == true' "$WORK/put-legacy-metadata.json" >/dev/null
+kv_get_retry "latest.json" "$WORK/roundtrip-legacy.json" "$WORK/update.json"
+
+echo "Published and verified NativeBeta Orion version $CODE for both NativeBeta and legacy installed-app update routes. Previous chunks were left untouched."
