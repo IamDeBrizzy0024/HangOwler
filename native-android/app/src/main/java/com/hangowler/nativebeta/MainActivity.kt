@@ -2181,7 +2181,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                     } else {
                         val rows = remember(channelsResult?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
-                            items(rows) { channel ->
+                            items(rows, key = { it.optString("id") }) { channel ->
                                 val id = channel.optString("id")
                                 val title = channel.optString("title").ifBlank { "Channel" }
                                 val username = channel.optString("username")
@@ -2351,7 +2351,7 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                     } else {
                         val posts = remember(postsResult?.raw) { (0 until array.length()).mapNotNull { array.optJSONObject(it) } }
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
-                            items(posts) { post ->
+                            items(posts, key = { it.optString("id") }) { post ->
                                 Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
                                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Text(post.optString("author_name"), color = LocalOwlPalette.current.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
