@@ -1658,6 +1658,21 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
         }
     }
 
+    val refreshChats: () -> Unit = {
+        scope.launch {
+            try {
+                val latest = api.conversations()
+                if (latest.isSuccess) chats = latest
+                else loadError = localizedApiError(latest, activeAppLanguage)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                loadError = localizedExceptionError(failure, activeAppLanguage)
+                    ?: appText("Check your connection and try again.", activeAppLanguage)
+            }
+        }
+    }
+
     LaunchedEffect(sessionReady, lifecycleOwner) {
         if (sessionReady) {
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -1852,7 +1867,7 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                             channelsOpen = false
                             openedConversation = id to title
                         },
-                        closeConversation = { openedConversation = null },
+                        closeConversation = { openedConversation = null; refreshChats() },
                         channelsOpen = channelsOpen,
                         openChannels = { channelsOpen = true },
                         closeChannels = { channelsOpen = false },
@@ -3890,6 +3905,7 @@ private fun ConversationRow(
     val title = item.optString("title").ifBlank { "Conversation" }
     val preview = item.optString("last_message").ifBlank { "No messages yet" }
     val isGroup = item.optBoolean("is_group", false)
+    val unreadCount = item.optInt("unread_count", 0).coerceAtLeast(0)
     val updatedLabel = remember(item.optString("updated_at"), activeAppLanguage) {
         runCatching {
             val instant = java.time.Instant.parse(item.optString("updated_at"))
@@ -3913,6 +3929,13 @@ private fun ConversationRow(
                     if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 12.sp)
                     if (isGroup) Text(appText("GROUP", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     if (updatedLabel.isNotBlank()) Text(updatedLabel, color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                    if (unreadCount > 0) {
+                        Surface(color = LocalOwlPalette.current.primary, shape = CircleShape) {
+                            Text(if (unreadCount > 99) "99+" else unreadCount.toString(),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
                 Text(folder ?: preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
             }
