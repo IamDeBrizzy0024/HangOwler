@@ -78,6 +78,7 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Pause
@@ -1267,6 +1268,10 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Emoji picker" to listOf("Emoji picker", "Kichagua emoji", "Sélecteur d’émojis", "منتقي الرموز التعبيرية", "Seletor de emojis", "Selector de emojis", "表情选择器", "表情選擇器", "이모지 선택기", "絵文字ピッカー"),
         "Frequently used" to listOf("Frequently used", "Zinazotumika mara nyingi", "Fréquemment utilisés", "المستخدمة مؤخرًا", "Usados frequentemente", "Usados con frecuencia", "常用", "常用", "자주 사용", "よく使う"),
         "Photos and videos" to listOf("Photos and videos", "Picha na video", "Photos et vidéos", "الصور ومقاطع الفيديو", "Fotografias e vídeos", "Fotos y vídeos", "照片和视频", "照片和影片", "사진 및 동영상", "写真と動画"),
+        "Add to your message" to listOf("Add to your message", "Ongeza kwenye ujumbe wako", "Ajouter à votre message", "أضف إلى رسالتك", "Adicionar à mensagem", "Añadir a tu mensaje", "添加到消息", "加入訊息", "메시지에 추가", "メッセージに追加"),
+        "Choose what you want to share" to listOf("Choose what you want to share", "Chagua unachotaka kushiriki", "Choisissez ce que vous souhaitez partager", "اختر ما تريد مشاركته", "Escolhe o que queres partilhar", "Elige lo que quieres compartir", "选择要分享的内容", "選擇要分享的內容", "공유할 항목을 선택하세요", "共有する内容を選択"),
+        "Share images and video clips" to listOf("Share images and video clips", "Shiriki picha na video", "Partagez des images et des vidéos", "شارك الصور ومقاطع الفيديو", "Partilha imagens e vídeos", "Comparte imágenes y vídeos", "分享图片和视频片段", "分享圖片和影片", "이미지와 동영상 공유", "画像や動画を共有"),
+        "Choose a document or other file" to listOf("Choose a document or other file", "Chagua hati au faili jingine", "Choisissez un document ou un autre fichier", "اختر مستندًا أو ملفًا آخر", "Escolhe um documento ou outro ficheiro", "Elige un documento u otro archivo", "选择文档或其他文件", "選擇文件或其他檔案", "문서 또는 다른 파일 선택", "ドキュメントまたはその他のファイルを選択"),
         "Files and documents" to listOf("Files and documents", "Faili na nyaraka", "Fichiers et documents", "الملفات والمستندات", "Ficheiros e documentos", "Archivos y documentos", "文件和文档", "檔案與文件", "파일 및 문서", "ファイルとドキュメント"),
         "Attachments must be 1 MB or smaller." to listOf("Attachments must be 1 MB or smaller.", "Viambatisho lazima viwe na ukubwa wa MB 1 au chini.", "Les pièces jointes doivent faire 1 Mo maximum.", "يجب ألا يتجاوز حجم المرفقات 1 ميغابايت.", "Os anexos têm de ter 1 MB ou menos.", "Los archivos adjuntos deben ocupar 1 MB o menos.", "附件大小必须不超过 1 MB。", "附件大小必須為 1 MB 或以下。", "첨부 파일은 1MB 이하여야 합니다.", "添付ファイルは1 MB以下である必要があります。"),
         "Could not open this file." to listOf("Could not open this file.", "Faili hili halikuweza kufunguliwa.", "Impossible d’ouvrir ce fichier.", "تعذر فتح هذا الملف.", "Não foi possível abrir este ficheiro.", "No se pudo abrir este archivo.", "无法打开此文件。", "無法開啟此檔案。", "이 파일을 열 수 없습니다.", "このファイルを開けませんでした。"),
@@ -5264,7 +5269,7 @@ private fun ConversationDetail(
                                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp))
                                             .background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
-                                            Icon(Icons.Filled.Image, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                                            Icon(Icons.Filled.Photo, contentDescription = null, tint = LocalOwlPalette.current.primary)
                                         }
                                         Spacer(Modifier.width(13.dp))
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
