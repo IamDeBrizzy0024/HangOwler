@@ -5428,7 +5428,7 @@ private fun ConversationDetail(
                     }
                     Box {
                         IconButton(onClick = { stickerMenuExpanded = true }, enabled = !sending) {
-                            Text("\uD83E\uDEB7", fontSize = 21.sp)
+                            Text(String(Character.toChars(0x1FAB7)), fontSize = 21.sp)
                         }
                         if (stickerMenuExpanded) {
                             ModalBottomSheet(
