@@ -26,7 +26,7 @@ function fakeDb(rules: Rule[] = []) {
     first: async () => {
       const rule = find(sql, "first");
       if (rule) return rule.first!(args) ?? null;
-      if (/SELECT 1 AS ok FROM firebase_identities WHERE user_id = \\?/.test(sql)) return { ok: 1 };
+      if (/SELECT 1 AS ok FROM firebase_identities WHERE user_id = \?/.test(sql)) return { ok: 1 };
       return null;
     },
     all: async () => ({ results: find(sql, "all")?.all!(args) ?? [], success: true }),
@@ -241,9 +241,9 @@ test("legacy email login proves the old password but cannot access the app until
   const hash = await passwordHash("right-password", "salt");
   const legacy: Row = { ...owl, username: "Old.Email@Example.com", password_salt: "salt", password_hash: hash };
   const db = fakeDb([
-    { match: /FROM users WHERE lower\\(username\\) = \\?/, first: () => legacy },
-    { match: /FROM users WHERE id = \\?/, first: () => legacy },
-    { match: /SELECT 1 AS ok FROM firebase_identities WHERE user_id = \\?/, first: () => null }
+    { match: /FROM users WHERE lower\\(username\\) = \?/, first: () => legacy },
+    { match: /FROM users WHERE id = \?/, first: () => legacy },
+    { match: /SELECT 1 AS ok FROM firebase_identities WHERE user_id = \?/, first: () => null }
   ]);
   const response = await call(makeEnv(db).env, "/api/auth/login", {
     method: "POST",
