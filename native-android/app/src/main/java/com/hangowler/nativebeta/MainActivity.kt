@@ -176,6 +176,10 @@ internal enum class AppLanguage(val code: String, val nativeName: String) {
 internal fun appText(key: String, language: AppLanguage): String {
     val t = mapOf(
         "Chats" to listOf("Chats","Mazungumzo","Discussions","المحادثات","Conversas","Chats", "聊天", "聊天", "채팅", "チャット"),
+        "No Google account is available on this device. Add an account or continue with email." to listOf("No Google account is available on this device. Add an account or continue with email.","Hakuna akaunti ya Google kwenye kifaa hiki. Ongeza akaunti au endelea kwa barua pepe.","Aucun compte Google n’est disponible sur cet appareil. Ajoutez un compte ou continuez par e-mail.","لا يتوفر حساب Google على هذا الجهاز. أضف حسابًا أو تابع باستخدام البريد الإلكتروني.","Não há uma conta Google disponível neste dispositivo. Adiciona uma conta ou continua com e-mail.","No hay ninguna cuenta de Google disponible en este dispositivo. Añade una cuenta o continúa con correo electrónico.","此设备上没有可用的 Google 帐户。请添加帐户或使用电子邮件继续。","此裝置沒有可用的 Google 帳戶。請新增帳戶或使用電子郵件繼續。","이 기기에서 사용할 수 있는 Google 계정이 없습니다. 계정을 추가하거나 이메일로 계속하세요.","この端末では Google アカウントを利用できません。アカウントを追加するか、メールで続行してください。"),
+        "More" to listOf("More","Zaidi","Plus","المزيد","Mais","Más","更多","更多","더보기","その他"),
+        "Favorite" to listOf("Favorite","Kipendwa","Favori","المفضلة","Favorito","Favorito","收藏","收藏","즐겨찾기","お気に入り"),
+        "Favorite" to listOf("Favorite","Kipendwa","Favori","المفضلة","Favorito","Favorito","收藏","收藏","즐겨찾기","お気に入り"),
         "Search chats" to listOf("Search chats","Tafuta mazungumzo","Rechercher des discussions","البحث في المحادثات","Pesquisar conversas","Buscar chats","搜索聊天","搜尋聊天","채팅 검색","チャットを検索"),
         "Clear" to listOf("Clear","Futa","Effacer","مسح","Limpar","Borrar","清除","清除","지우기","クリア"),
         "All" to listOf("All","Yote","Tout","الكل","Todas","Todos","全部","全部","전체","すべて"),
@@ -2959,7 +2963,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                             authContext.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
                         }
                     }, enabled = !busy, modifier = Modifier.align(Alignment.Start)) {
-                        Text("Add Google account", color = LocalOwlPalette.current.primary)
+                        Text(appText("Add Google account", activeAppLanguage), color = LocalOwlPalette.current.primary)
                     }
                 }
                 if (message != null) Text(message!!, color = OwlGreen, fontSize = 13.sp)
