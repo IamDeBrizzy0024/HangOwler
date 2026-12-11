@@ -2669,20 +2669,31 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                             verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(38.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac),
                                 contentAlignment = Alignment.Center) {
-                                Text(target.optString("title").take(1).uppercase().ifBlank { "H" },
+                                Text(target.optString("title").trim().take(1).uppercase().ifBlank { "🦉" },
                                     color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold)
                             }
                             Spacer(Modifier.width(10.dp))
                             Text(target.optString("title").ifBlank { appText(appText("HangOwler user", activeAppLanguage), activeAppLanguage) },
                                 color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f), maxLines = 1)
-                            TextButton(enabled = state.phase in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED),
-                                onClick = { startOutgoingCall(target, false) }) {
-                                Icon(Icons.Filled.Call, contentDescription = appText(appText("Audio call", activeAppLanguage), activeAppLanguage))
+                            val canStartCall = state.phase in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)
+                            IconButton(
+                                enabled = canStartCall,
+                                onClick = { startOutgoingCall(target, false) },
+                                modifier = Modifier.size(40.dp).clip(CircleShape)
+                                    .background(if (canStartCall) LocalOwlPalette.current.lilac else LocalOwlPalette.current.canvas)
+                            ) {
+                                Icon(Icons.Filled.Call, contentDescription = appText("Audio call", activeAppLanguage),
+                                    tint = if (canStartCall) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted)
                             }
-                            TextButton(enabled = state.phase in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED),
-                                onClick = { startOutgoingCall(target, true) }) {
-                                Icon(Icons.Filled.VideoCall, contentDescription = appText(appText("Video call", activeAppLanguage), activeAppLanguage))
+                            IconButton(
+                                enabled = canStartCall,
+                                onClick = { startOutgoingCall(target, true) },
+                                modifier = Modifier.size(40.dp).clip(CircleShape)
+                                    .background(if (canStartCall) LocalOwlPalette.current.lilac else LocalOwlPalette.current.canvas)
+                            ) {
+                                Icon(Icons.Filled.VideoCall, contentDescription = appText("Video call", activeAppLanguage),
+                                    tint = if (canStartCall) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted)
                             }
                         }
                     }
