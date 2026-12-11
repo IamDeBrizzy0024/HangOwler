@@ -1264,6 +1264,8 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Call details couldn't load." to listOf("Call details couldn’t load.", "Maelezo ya simu hayakuweza kupakiwa.", "Impossible de charger les détails de l’appel.", "تعذر تحميل تفاصيل المكالمة.", "Não foi possível carregar os detalhes da chamada.", "No se pudieron cargar los detalles de la llamada.", "无法加载通话详情。", "無法載入通話詳細資料。", "통화 세부정보를 불러오지 못했습니다.", "通話の詳細を読み込めませんでした。"),
         "This file type could not be identified." to listOf("This file type could not be identified.", "Aina ya faili hii haikuweza kutambuliwa.", "Impossible d’identifier ce type de fichier.", "تعذر تحديد نوع هذا الملف.", "Não foi possível identificar este tipo de ficheiro.", "No se pudo identificar este tipo de archivo.", "无法识别此文件类型。", "無法識別此檔案類型。", "파일 형식을 확인할 수 없습니다.", "このファイル形式を識別できませんでした。"),
         "Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file." to listOf("Choose a JPG, PNG, GIF, WebP, MP4, WebM, PDF or text file.", "Chagua faili la JPG, PNG, GIF, WebP, MP4, WebM, PDF au maandishi.", "Choisissez un fichier JPG, PNG, GIF, WebP, MP4, WebM, PDF ou texte.", "اختر ملف JPG أو PNG أو GIF أو WebP أو MP4 أو WebM أو PDF أو ملفًا نصيًا.", "Escolhe um ficheiro JPG, PNG, GIF, WebP, MP4, WebM, PDF ou de texto.", "Elige un archivo JPG, PNG, GIF, WebP, MP4, WebM, PDF o de texto.", "请选择 JPG、PNG、GIF、WebP、MP4、WebM、PDF 或文本文件。", "請選擇 JPG、PNG、GIF、WebP、MP4、WebM、PDF 或文字檔。", "JPG, PNG, GIF, WebP, MP4, WebM, PDF 또는 텍스트 파일을 선택하세요.", "JPG、PNG、GIF、WebP、MP4、WebM、PDF、またはテキストファイルを選択してください。"),
+        "Emoji picker" to listOf("Emoji picker", "Kichagua emoji", "Sélecteur d’émojis", "منتقي الرموز التعبيرية", "Seletor de emojis", "Selector de emojis", "表情选择器", "表情選擇器", "이모지 선택기", "絵文字ピッカー"),
+        "Frequently used" to listOf("Frequently used", "Zinazotumika mara nyingi", "Fréquemment utilisés", "المستخدمة مؤخرًا", "Usados frequentemente", "Usados con frecuencia", "常用", "常用", "자주 사용", "よく使う"),
         "Photos and videos" to listOf("Photos and videos", "Picha na video", "Photos et vidéos", "الصور ومقاطع الفيديو", "Fotografias e vídeos", "Fotos y vídeos", "照片和视频", "照片和影片", "사진 및 동영상", "写真と動画"),
         "Files and documents" to listOf("Files and documents", "Faili na nyaraka", "Fichiers et documents", "الملفات والمستندات", "Ficheiros e documentos", "Archivos y documentos", "文件和文档", "檔案與文件", "파일 및 문서", "ファイルとドキュメント"),
         "Attachments must be 1 MB or smaller." to listOf("Attachments must be 1 MB or smaller.", "Viambatisho lazima viwe na ukubwa wa MB 1 au chini.", "Les pièces jointes doivent faire 1 Mo maximum.", "يجب ألا يتجاوز حجم المرفقات 1 ميغابايت.", "Os anexos têm de ter 1 MB ou menos.", "Los archivos adjuntos deben ocupar 1 MB o menos.", "附件大小必须不超过 1 MB。", "附件大小必須為 1 MB 或以下。", "첨부 파일은 1MB 이하여야 합니다.", "添付ファイルは1 MB以下である必要があります。"),
@@ -5313,18 +5315,54 @@ private fun ConversationDetail(
                         IconButton(onClick = { emojiMenuExpanded = true }) {
                             Icon(Icons.Filled.EmojiEmotions, contentDescription = appText("Insert emoji", activeAppLanguage), tint = LocalOwlPalette.current.primary)
                         }
-                        DropdownMenu(
-                            expanded = emojiMenuExpanded,
-                            onDismissRequest = { emojiMenuExpanded = false },
-                            shape = RoundedCornerShape(20.dp),
-                            containerColor = LocalOwlPalette.current.surface
-                        ) {
-                            listOf("😀", "😂", "🥰", "❤️", "👍", "🎉", "🙏", "👋").forEach { emoji ->
-                                DropdownMenuItem(
-                                    text = { Text(emoji, fontSize = 20.sp) },
-                                    onClick = { draft += emoji; draftPreferences.edit().putString(conversationId, draft).apply(); sendError = null; emojiMenuExpanded = false }
-                                )
-                            }
+                        if (emojiMenuExpanded) {
+                            AlertDialog(
+                                onDismissRequest = { emojiMenuExpanded = false },
+                                title = { Text(appText("Emoji picker", activeAppLanguage), color = LocalOwlPalette.current.ink) },
+                                text = {
+                                    Column(
+                                        Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(appText("Frequently used", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                        listOf(
+                                            "😀","😃","😄","😁","😆","😅",
+                                            "😂","🤣","🥹","😊","😍","🥰",
+                                            "😘","😎","🤔","😭","😢","😡",
+                                            "👍","👎","👏","🙌","🙏","🤝",
+                                            "❤️","🧡","💛","💚","💙","💜",
+                                            "🔥","🎉","✨","💯","👋","🤗",
+                                            "🍕","☕","⚽","🎮","🎵","🌍"
+                                        ).chunked(6).forEach { group ->
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                group.forEach { emoji ->
+                                                    Surface(
+                                                        modifier = Modifier.weight(1f).padding(2.dp).size(42.dp)
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .clickable {
+                                                                draft += emoji
+                                                                draftPreferences.edit().putString(conversationId, draft).apply()
+                                                                sendError = null
+                                                                emojiMenuExpanded = false
+                                                            },
+                                                        color = LocalOwlPalette.current.surfaceAlt,
+                                                        shape = RoundedCornerShape(12.dp)
+                                                    ) {
+                                                        Box(contentAlignment = Alignment.Center) { Text(emoji, fontSize = 23.sp) }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = { emojiMenuExpanded = false }) {
+                                        Text(appText("Close", activeAppLanguage))
+                                    }
+                                },
+                                shape = RoundedCornerShape(26.dp),
+                                containerColor = LocalOwlPalette.current.surface
+                            )
                         }
                     }
                     IconButton(
