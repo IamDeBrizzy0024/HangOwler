@@ -3,7 +3,7 @@ import type { AttachmentR2Bucket, AttachmentR2MultipartUpload } from "./attachme
 import { reserveAttachmentUpload, releaseAttachmentReservation, commitAttachmentReservation, accountDeletedAttachment, consumeAttachmentClassAOperation, consumeAttachmentClassBOperation, type AttachmentBudgetDatabase } from "./attachments/budget.ts";
 import { APP_STORAGE_CAP_BYTES, planMultipartUpload } from "./attachments/quota.ts";
 import { attachmentObjectKey, requireAttachmentBucket, safeAttachmentFilename } from "./attachments/r2.ts";
-import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, validUsername, verifyToken } from "./auth.ts";
+import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, tokenSessionId, validUsername, verifyToken } from "./auth.ts";
 interface Env {
   DB: D1Database;
   AI: {
@@ -75,6 +75,24 @@ const error = (message: string, status = 400) => json({ error: message }, status
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 
+function describeLoginDevice(userAgent: string): { deviceName: string; platform: string } {
+  const ua = userAgent.slice(0, 500);
+  const platform = /Android/i.test(ua) ? "Android" : /iPhone|iPad|iPod/i.test(ua) ? "iOS" : /Windows/i.test(ua) ? "Windows" : /Macintosh|Mac OS/i.test(ua) ? "macOS" : /Linux/i.test(ua) ? "Linux" : "Web";
+  const browser = /Edg\\//i.test(ua) ? "Edge" : /Firefox\\//i.test(ua) ? "Firefox" : /Chrome\\//i.test(ua) ? "Chrome" : /Safari\\//i.test(ua) ? "Safari" : "App";
+  return { deviceName: platform === "Android" || platform === "iOS" ? platform + " device" : browser + " on " + platform, platform };
+}
+
+async function createSessionToken(user: UserRow, request: Request, env: Env): Promise<string> {
+  const sessionId = id();
+  const createdAt = now();
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+  const userAgent = (request.headers.get("user-agent") || "Unknown device").slice(0, 500);
+  const device = describeLoginDevice(userAgent);
+  await env.DB.prepare("INSERT INTO auth_sessions (id,user_id,device_name,platform,user_agent,created_at,last_seen_at,expires_at) VALUES (?,?,?,?,?,?,?,?)")
+    .bind(sessionId, user.id, device.deviceName, device.platform, userAgent, createdAt, createdAt, expiresAt).run();
+  return signToken(user, env.JWT_SECRET, Math.floor(Date.now() / 1000), sessionId);
+}
+
 const CALL_SIGNAL_TYPES = ["offer", "answer", "ice-candidate", "reject", "hangup", "busy"];
 /** Whitelist-validate a call signal. Returns a sanitized copy, or null when anything is malformed. */
 export function cleanCallSignal(value: unknown): Record<string, unknown> | null {
@@ -125,6 +143,11 @@ async function authUser(request: Request, env: Env): Promise<UserRow | null> {
   if (!token) return null;
   const userId = await verifyToken(token, env.JWT_SECRET);
   if (!userId) return null;
+  const sessionId = tokenSessionId(token);
+  if (sessionId) {
+    const activeSession = await env.DB.prepare("SELECT id FROM auth_sessions WHERE id = ? AND user_id = ? AND revoked_at IS NULL AND expires_at > ?").bind(sessionId, userId, now()).first<{ id: string }>();
+    if (!activeSession) return null;
+  }
   // A database failure must surface as a 500 (handled by the top-level catch), not as a 401:
   // clients treat 401 as "signed out" and would drop a perfectly valid session.
   const user = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, status, created_at FROM users WHERE id = ?").bind(userId).first<UserRow>();
@@ -686,7 +709,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       }
       }
     }
-    return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username) }, 200, { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
+    return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username) }, 200, { "set-cookie": sessionCookie(await createSessionToken(user, request, env)) });
   }
 
   if (request.method === "POST" && path === "/api/auth/username-login") {
@@ -742,7 +765,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const { firebase_uid: _firebaseUid, email: _email, provider: _provider, ...user } = identity;
     return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username),
       idToken: credentials.idToken, refreshToken: credentials.refreshToken }, 200,
-      { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
+      { "set-cookie": sessionCookie(await createSessionToken(user, request, env)) });
   }
 
   if (request.method === "POST" && path === "/api/auth/register") {
@@ -768,14 +791,36 @@ async function route(request: Request, env: Env): Promise<Response> {
     // before Firebase migration. Firebase-only accounts receive a random, unusable
     // legacy password hash, so this only succeeds when the user proves the original
     // password already stored for this account. Never expose the private email.
-    return json({ user: publicUser(user) }, 200, { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
+    return json({ user: publicUser(user) }, 200, { "set-cookie": sessionCookie(await createSessionToken(user, request, env)) });
   }
 
   // Logout must always clear a stale/expired cookie; it must not require a valid session.
-  if (request.method === "POST" && path === "/api/auth/logout") return json({ signedOut: true }, 200, { "set-cookie": sessionCookie("", true) });
+  if (request.method === "POST" && path === "/api/auth/logout") {
+    const token = cookieValue(request, SESSION_COOKIE);
+    const sessionId = tokenSessionId(token);
+    if (sessionId) await env.DB.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL").bind(now(), sessionId).run();
+    return json({ signedOut: true }, 200, { "set-cookie": sessionCookie("", true) });
+  }
 
   const user = await authUser(request, env);
   if (path.startsWith("/api/") && !user) return error("Please sign in to continue.", 401);
+  if (request.method === "GET" && path === "/api/auth/sessions") {
+    const token = cookieValue(request, SESSION_COOKIE);
+    const currentSessionId = tokenSessionId(token);
+    const result = await env.DB.prepare("SELECT id,device_name AS deviceName,platform,created_at AS createdAt,last_seen_at AS lastSeenAt,expires_at AS expiresAt FROM auth_sessions WHERE user_id = ? AND revoked_at IS NULL AND expires_at > ? ORDER BY last_seen_at DESC")
+      .bind(user!.id, now()).all<{ id: string; deviceName: string; platform: string; createdAt: string; lastSeenAt: string; expiresAt: string }>();
+    return json({ sessions: result.results ?? [], currentSessionId });
+  }
+  if (request.method === "DELETE" && path.startsWith("/api/auth/sessions/")) {
+    const sessionId = decodeURIComponent(path.slice("/api/auth/sessions/".length));
+    if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return error("Invalid device session.", 400);
+    const result = await env.DB.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL")
+      .bind(now(), sessionId, user!.id).run();
+    if (!result.meta?.changes) return error("This device session is already signed out or could not be found.", 404);
+    const currentSessionId = tokenSessionId(cookieValue(request, SESSION_COOKIE));
+    return json({ signedOut: true, current: currentSessionId === sessionId });
+  }
+
   if (user && !validUsername(user.public_username) && !(request.method === "GET" && path === "/api/auth/me") && !(request.method === "PATCH" && path === "/api/profile/username")) {
     return error("Create your HangOwler username before using the app.", 428);
   }
