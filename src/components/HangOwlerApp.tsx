@@ -694,24 +694,51 @@ export function HangOwlerApp() {
         setAuthMode("login"); setSignupStep(1); setAuthPassword("");
         return;
       }
-      try {
-        const credential = await signInWithEmailAndPassword(firebaseAuth, authUsername.trim().toLowerCase(), authPassword);
-        await finishFirebaseSignIn(credential.user);
-      } catch (firebaseError) {
-        const code = (firebaseError as {code?:string}).code ?? "";
-        if (code === "auth/email-not-verified") throw firebaseError;
-        if (code === "auth/user-not-found" || code === "auth/invalid-email" || code === "auth/invalid-credential" || code === "auth/operation-not-allowed") {
-          const legacy = await fetch(apiUrl("/api/auth/login"), {
-            method: "POST", headers: { "content-type": "application/json" },
-            body: JSON.stringify({ username: authUsername, password: authPassword })
-          }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
-          window.localStorage.removeItem("hangowler_token");
-          setConversations([]);
-          setAuthToken("cookie-session"); setUserId(legacy.user.id);
-          setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, profileVisibility: legacy.user.profileVisibility ?? "public", status: legacy.user.status ?? "Online", isAuthenticated: true });
-          setUsernameRequired(false);
-          await loadRemoteConversations(legacy.token, legacy.user.id);
-        } else throw firebaseError;
+      if (!authUsername.trim().includes("@")) {
+        // Public usernames are resolved by the Worker to the linked Firebase identity.
+        // Keep the legacy endpoint as a fallback for accounts created before Firebase auth.
+        const usernameResponse = await fetch(apiUrl("/api/auth/username-login"), {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: authUsername.trim(), password: authPassword })
+        });
+        const usernameResult = await usernameResponse.json().catch(() => ({}));
+        if (usernameResponse.ok && typeof usernameResult.idToken === "string") {
+          await finishFirebaseIdToken(usernameResult.idToken, true);
+          return;
+        }
+        if (usernameResponse.status !== 401) {
+          throw new Error(usernameResult.error || "Could not sign in with that username. Please try again.");
+        }
+        const legacy = await fetch(apiUrl("/api/auth/login"), {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: authUsername.trim(), password: authPassword })
+        }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
+        window.localStorage.removeItem("hangowler_token");
+        setConversations([]);
+        setAuthToken("cookie-session"); setUserId(legacy.user.id);
+        setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, profileVisibility: legacy.user.profileVisibility ?? "public", status: legacy.user.status ?? "Online", isAuthenticated: true });
+        setUsernameRequired(false);
+        await loadRemoteConversations(legacy.token, legacy.user.id);
+      } else {
+        try {
+          const credential = await signInWithEmailAndPassword(firebaseAuth, authUsername.trim().toLowerCase(), authPassword);
+          await finishFirebaseSignIn(credential.user);
+        } catch (firebaseError) {
+          const code = (firebaseError as {code?:string}).code ?? "";
+          if (code === "auth/email-not-verified") throw firebaseError;
+          if (code === "auth/user-not-found" || code === "auth/invalid-email" || code === "auth/invalid-credential" || code === "auth/operation-not-allowed") {
+            const legacy = await fetch(apiUrl("/api/auth/login"), {
+              method: "POST", headers: { "content-type": "application/json" },
+              body: JSON.stringify({ username: authUsername, password: authPassword })
+            }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
+            window.localStorage.removeItem("hangowler_token");
+            setConversations([]);
+            setAuthToken("cookie-session"); setUserId(legacy.user.id);
+            setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, profileVisibility: legacy.user.profileVisibility ?? "public", status: legacy.user.status ?? "Online", isAuthenticated: true });
+            setUsernameRequired(false);
+            await loadRemoteConversations(legacy.token, legacy.user.id);
+          } else throw firebaseError;
+        }
       }
     } catch (error) { setAuthError(describeEmailAuthError(error, "Could not sign in.")); }
     finally { setAuthBusy(false); }
