@@ -241,7 +241,7 @@ test("legacy email login proves the old password but cannot access the app until
   const hash = await passwordHash("right-password", "salt");
   const legacy: Row = { ...owl, username: "Old.Email@Example.com", password_salt: "salt", password_hash: hash };
   const db = fakeDb([
-    { match: /FROM users WHERE lower\\(username\\) = \?/, first: () => legacy },
+    { match: /FROM users WHERE lower\(username\) = \?/, first: () => legacy },
     { match: /FROM users WHERE id = \?/, first: () => legacy },
     { match: /SELECT 1 AS ok FROM firebase_identities WHERE user_id = \?/, first: () => null }
   ]);
