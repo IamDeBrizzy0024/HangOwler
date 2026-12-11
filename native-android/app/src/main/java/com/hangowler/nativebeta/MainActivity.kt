@@ -4275,7 +4275,7 @@ private fun StatePanel(title: String, body: String, loading: Boolean = false, er
 }
 
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun ConversationDetail(
     conversationId: String,
@@ -5318,7 +5318,6 @@ private fun ConversationDetail(
                                 }
                             }
                         }
-                    }
                     }
                     IconButton(onClick = {
                         if (recordingVoice) stopVoiceRecording()
