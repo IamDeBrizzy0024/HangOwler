@@ -59,3 +59,7 @@ A release is not complete until:
 - FCM token registration and delivery work on a physical Android device.
 - An APK update installs over an existing APK signed by the same release key.
 - Multipart uploads resume after app/process interruption and downloads verify integrity.
+
+## Release workflow
+
+A deliberate commit on `nativebeta-2.0` whose message contains `[nativebeta-release]` runs the signed NativeBeta release workflow. The workflow verifies the existing EAS keystore against the signer on distributed preview build 1005 before building or publishing. It then verifies both the NativeBeta and legacy update manifests and APK download routes against the same APK size and SHA-256. Never bypass the signer check or publish a debug APK as an update.
