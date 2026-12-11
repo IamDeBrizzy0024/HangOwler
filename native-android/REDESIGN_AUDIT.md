@@ -42,3 +42,23 @@ Scope: the native Android app under `native-android/`, branch `nativebeta-2.0` o
 - Run unit tests and a clean native release build; inspect workflow logs and artifact/signing/update compatibility before calling the audit complete.
 
 This document records the audit scope and source-level baseline. It is not a claim that the redesign, runtime verification, or release build has already been completed.
+
+
+## Work log — 2026-12-11
+
+### Source changes committed on `nativebeta-2.0`
+
+- Expanded the chat-row overflow action and the audio/video call row actions to 48dp touch targets.
+- Removed 330 redundant nested localization lookups in `MainActivity.kt`. Each affected label now resolves through the localization table once; this is a behavior-preserving cleanup, not a substitute for translation coverage testing.
+- No changes were made to `main`.
+
+### Verification state
+
+- The NativeBeta final-workflow YAML/shell verification passed for commit `a614554f8ee22857e6d3d749b1e56c49eb20e3fa`.
+- The Worker/auth/messaging/attachment/API validation completed its listed checks successfully for that commit, but its run was cancelled during a newer push before the job could be treated as a final gate.
+- Android test/build for that commit was still running at the time of the next push.
+- Fresh validation, Android build, and final-workflow runs were triggered for commit `a0a0c06121e86ded8dbe053ceb9551b27b6c5044`; their results must be checked before marking any gate passed.
+
+### Still open
+
+This work log does not mark the nine audit areas complete. Runtime inspection, visual review on real device sizes, auth/account-data regression checks, call lifecycle checks, update install/rollback checks, accessibility/contrast, localization/RTL, and a clean release build remain open until evidence is recorded.
