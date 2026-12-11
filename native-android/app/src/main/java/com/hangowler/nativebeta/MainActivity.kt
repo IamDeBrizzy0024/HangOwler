@@ -5117,7 +5117,21 @@ private fun ConversationDetail(
         }
 
         if (sendError != null) {
-            Text(appText(sendError!!, activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    appText(sendError!!, activeAppLanguage),
+                    color = LocalOwlPalette.current.danger,
+                    fontSize = 11.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { sendError = null }) {
+                    Text(appText("Dismiss", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                }
+            }
         }
         Surface(color = LocalOwlPalette.current.surface, tonalElevation = 2.dp) {
             Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 10.dp, vertical = 8.dp)) {
@@ -5234,7 +5248,7 @@ private fun ConversationDetail(
                             listOf("😀", "😂", "🥰", "❤️", "👍", "🎉", "🙏", "👋").forEach { emoji ->
                                 DropdownMenuItem(
                                     text = { Text(emoji, fontSize = 20.sp) },
-                                    onClick = { draft += emoji; emojiMenuExpanded = false }
+                                    onClick = { draft += emoji; draftPreferences.edit().putString(conversationId, draft).apply(); sendError = null; emojiMenuExpanded = false }
                                 )
                             }
                         }
