@@ -675,6 +675,49 @@ export function HangOwlerApp() {
     } finally { setAuthBusy(false); }
   }
 
+  async function upgradeLegacyEmailAccount(emailInput: string, originalPassword: string) {
+    const email = emailInput.trim().toLowerCase();
+    // First prove the original HangOwler credentials. This creates a short-lived
+    // authenticated session that the Worker requires before linking a verified
+    // Firebase identity to an old email-based account.
+    const legacyResponse = await fetch(apiUrl("/api/auth/login"), {
+      method: "POST", credentials: "include", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username: email, password: originalPassword })
+    });
+    const legacy = await legacyResponse.json().catch(() => ({}));
+    if (!legacyResponse.ok) throw new Error(legacy.error || "Your original email or password could not be confirmed.");
+
+    let firebaseUser: import("firebase/auth").User;
+    try {
+      firebaseUser = (await signInWithEmailAndPassword(firebaseAuth, email, originalPassword)).user;
+    } catch (signInError) {
+      const code = (signInError as { code?: string }).code ?? "";
+      if (code === "auth/user-not-found") {
+        try {
+          firebaseUser = (await createUserWithEmailAndPassword(firebaseAuth, email, originalPassword)).user;
+          if (legacy.user?.displayName) await (await import("firebase/auth")).updateProfile(firebaseUser, { displayName: legacy.user.displayName });
+        } catch (createError) {
+          const createCode = (createError as { code?: string }).code ?? "";
+          if (createCode !== "auth/email-already-in-use") throw createError;
+          await sendPasswordResetEmail(firebaseAuth, email);
+          throw new Error("Your original HangOwler login is confirmed. This email already has a Firebase account, so reset its password using the link we sent. Then sign in again to finish upgrading.");
+        }
+      } else if (code === "auth/invalid-credential" || code === "auth/wrong-password") {
+        await sendPasswordResetEmail(firebaseAuth, email);
+        throw new Error("Your original HangOwler login is confirmed, but Firebase uses a different password. Reset it using the link we sent, then sign in again with the new password.");
+      } else {
+        throw signInError;
+      }
+    }
+
+    if (!firebaseUser.emailVerified) {
+      await sendEmailVerification(firebaseUser);
+      await signOut(firebaseAuth).catch(() => undefined);
+      throw new Error("Your original account is confirmed. We sent a verification link to your existing email. Verify it, then sign in again to finish upgrading.");
+    }
+    await finishFirebaseIdToken(await firebaseUser.getIdToken(true), true);
+  }
+
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (authMode === "register") {
@@ -725,18 +768,8 @@ export function HangOwlerApp() {
           await finishFirebaseSignIn(credential.user);
         } catch (firebaseError) {
           const code = (firebaseError as {code?:string}).code ?? "";
-          if (code === "auth/email-not-verified") throw firebaseError;
-          if (code === "auth/user-not-found" || code === "auth/invalid-email" || code === "auth/invalid-credential" || code === "auth/operation-not-allowed") {
-            const legacy = await fetch(apiUrl("/api/auth/login"), {
-              method: "POST", headers: { "content-type": "application/json" },
-              body: JSON.stringify({ username: authUsername, password: authPassword })
-            }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
-            window.localStorage.removeItem("hangowler_token");
-            setConversations([]);
-            setAuthToken("cookie-session"); setUserId(legacy.user.id);
-            setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, profileVisibility: legacy.user.profileVisibility ?? "public", status: legacy.user.status ?? "Online", isAuthenticated: true });
-            setUsernameRequired(false);
-            await loadRemoteConversations(legacy.token, legacy.user.id);
+          if (code === "auth/user-not-found" || code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/email-already-in-use") {
+            await upgradeLegacyEmailAccount(authUsername, authPassword);
           } else throw firebaseError;
         }
       }
