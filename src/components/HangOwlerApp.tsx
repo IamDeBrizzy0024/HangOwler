@@ -1619,9 +1619,9 @@ export function HangOwlerApp() {
         {locationStatus && <p className="location-status" role="status">{locationStatus}</p>}
         {sharedLocations.map(location => <p className="shared-location-item" key={location.owner_id}>📍 {location.display_name}: <a href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`} target="_blank" rel="noreferrer">{appText.viewMap}</a> · expires {new Date(location.expires_at).toLocaleTimeString()}</p>)}
         {messageActionError && <p className="message-action-error" role="status">{messageActionError}</p>}
-        <div className="chat-room-messages">
+        <div className="chat-room-messages" role="log" aria-label="Conversation messages" aria-relevant="additions">
           {activeConversation.messages.map((msg) => (
-            <div key={msg.id} className={`bubble bubble-${msg.sender}`}>
+            <article key={msg.id} className={`bubble bubble-${msg.sender}`} aria-label={`${msg.sender === "me" ? "Your message" : "Message"} at ${msg.timestamp}`}>
               {msg.replyToText && <div className="message-reply-preview"><strong>{msg.replyToSenderId === userId ? "You" : "Reply"}</strong><span>{msg.replyToText}</span></div>}
               {msg.pinnedAt && <small className="message-pinned-label">📌 Pinned</small>}
               {msg.deletedAt ? <p className="message-deleted-label">This message was deleted</p> : msg.text && <p>{msg.text}</p>}
@@ -1640,15 +1640,15 @@ export function HangOwlerApp() {
                 </div>
               )}
               <span>{msg.timestamp}</span>{msg.sender === "me" && (msg.readByCount ?? 0) > 0 && <small aria-label={"Seen by " + msg.readByCount + " members"} title={"Seen by " + msg.readByCount}>✓✓</small>}
-              {!msg.deletedAt && authToken && <div className="message-actions" aria-label="Message actions">
+              {!msg.deletedAt && authToken && <div className="message-actions" role="group" aria-label="Message actions">
                 <button type="button" title="Reply to message" aria-label="Reply to message" onClick={() => void runMessageAction(msg,"reply")}>↩ Reply</button>
                 <button type="button" title={chatText.forward} aria-label={chatText.forward} onClick={() => void runMessageAction(msg,"forward")}>{chatText.forward}</button>
                 <button type="button" title="React with thumbs up" aria-label="React with thumbs up" onClick={() => void runMessageAction(msg,"react")}>👍</button>
                 <button type="button" title={msg.pinnedAt ? "Unpin message" : "Pin message"} aria-label={msg.pinnedAt ? "Unpin message" : "Pin message"} onClick={() => void runMessageAction(msg,"pin")}>{msg.pinnedAt ? "Unpin" : "Pin"}</button>
                 {msg.sender === "me" && <><button type="button" title="Edit message" aria-label="Edit message" onClick={() => void runMessageAction(msg,"edit")}>Edit</button><button type="button" title="Delete message" aria-label="Delete message" onClick={() => void runMessageAction(msg,"delete")}>Delete</button></>}
               </div>}
-              {msg.reactions?.length ? <div className="message-reactions">{msg.reactions.map((reaction:{emoji:string;count:number}) => <span key={reaction.emoji}>{reaction.emoji} {reaction.count}</span>)}</div> : null}
-            </div>
+              {msg.reactions?.length ? <div className="message-reactions" role="group" aria-label="Message reactions">{msg.reactions.map((reaction:{emoji:string;count:number}) => <span key={reaction.emoji}>{reaction.emoji} {reaction.count}</span>)}</div> : null}
+            </article>
           ))}
         </div>
 
