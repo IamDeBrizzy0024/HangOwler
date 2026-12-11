@@ -1496,7 +1496,7 @@ export function HangOwlerApp() {
           {authError && <p className={`auth-error${authError === authText.resetSent || authError === authText.verify ? " auth-success" : ""}`} role="alert">{authError}</p>}
           <button className="auth-figma-primary" type="submit" disabled={authBusy}>{authBusy ? authText.wait : authMode === "register" ? authText.createAccount : authText.signIn}</button>
         </form>
-        {authMode === "login" && authError && authError !== authText.verify && authError !== authText.resetSent && <button className="auth-forgot-button" type="button" disabled={authBusy} onClick={handleForgotPassword}><span>{authText.forgotPassword}</span><b aria-hidden="true">›</b></button>}
+        {authMode === "login" && <button className="auth-forgot-button" type="button" disabled={authBusy} onClick={handleForgotPassword}><span>{authText.forgotPassword}</span><b aria-hidden="true">›</b></button>}
         <div className="auth-figma-divider" role="separator"><span>{authText.or}</span></div>
         <button className="auth-figma-google" type="button" disabled={authBusy} onClick={handleGoogleSignIn}><span aria-hidden="true">G</span>{authText.google}</button>
         {authMode === "register" && <p className="auth-figma-note"><i aria-hidden="true">✉</i>{authText.verifyNote}</p>}
