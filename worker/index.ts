@@ -1234,6 +1234,28 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
   }
 
+  if (request.method === "GET" && path === "/api/saved-messages") {
+    const existing = await env.DB.prepare("SELECT conversation_id FROM saved_message_spaces WHERE user_id=?")
+      .bind(user!.id).first<{ conversation_id: string }>();
+    if (existing?.conversation_id) {
+      return json({ conversation: { id: existing.conversation_id, title: "Saved Messages", isGroup: false } });
+    }
+    const conversationId = id();
+    const created = now();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO conversations (id,title,is_group,created_at,updated_at,participant_limit) VALUES (?, 'Saved Messages', 0, ?, ?, 1)")
+        .bind(conversationId, created, created),
+      env.DB.prepare("INSERT INTO conversation_members (conversation_id,user_id,role,joined_at) VALUES (?,?,'owner',?)")
+        .bind(conversationId, user!.id, created),
+      env.DB.prepare("INSERT OR IGNORE INTO saved_message_spaces (user_id,conversation_id,created_at) VALUES (?,?,?)")
+        .bind(user!.id, conversationId, created)
+    ]);
+    const saved = await env.DB.prepare("SELECT conversation_id FROM saved_message_spaces WHERE user_id=?")
+      .bind(user!.id).first<{ conversation_id: string }>();
+    const savedId = saved?.conversation_id ?? conversationId;
+    return json({ conversation: { id: savedId, title: "Saved Messages", isGroup: false } }, 201);
+  }
+
   if (request.method === "GET" && path === "/api/conversations") {
     await touchLastSeen(env, user!.id);
     // For private chats the stored title is the creator's view of the other person; show each member the *other* person's name.
