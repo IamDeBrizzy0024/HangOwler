@@ -3209,3 +3209,53 @@ button:focus-visible, a:focus-visible {
     transition: none;
   }
 }
+
+
+/* Accessible password visibility control for signup and sign-in. */
+.auth-figma .auth-password-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.auth-figma .auth-password-control input {
+  padding-right: 66px;
+}
+.auth-figma .auth-password-toggle {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  min-width: 46px;
+  min-height: 34px;
+  padding: 0 7px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #b9aafa;
+  font-size: .76rem;
+  font-weight: 700;
+}
+.auth-figma .auth-password-toggle:focus-visible {
+  outline: 2px solid #9a84f1;
+  outline-offset: 2px;
+}
+.auth-figma .auth-forgot-button {
+  min-height: 42px;
+  margin: 8px 0 0;
+  border-radius: 10px;
+  transition: background .16s ease, color .16s ease;
+}
+.auth-figma .auth-forgot-button:focus-visible,
+.auth-figma .auth-figma-switch:focus-visible,
+.auth-figma .auth-figma-google:focus-visible,
+.auth-figma .auth-figma-primary:focus-visible {
+  outline: 2px solid #a18beF;
+  outline-offset: 3px;
+}
+.auth-figma .auth-forgot-button:not(:disabled):active {
+  background: rgba(139,114,237,.09);
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-figma .auth-forgot-button { transition: none; }
+}
