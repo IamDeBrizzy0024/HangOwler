@@ -4,7 +4,7 @@ name: Deploy HangOwler Preview and run integration tests (never production)
 # database and removed afterwards.
 on:
   push:
-    branches: [test/firebase-auth-verification]
+    branches: [test/firebase-auth-verification, nativebeta-2.0-ai-assistant]
     paths:
       - ".github/workflows/preview-deploy.yml"
       - ".github/workflows/android-beta-apk.yml"
@@ -32,7 +32,7 @@ env:
   PRODUCTION_DB_ID: 18586ca8-72fd-4a6d-8deb-2d0dbb37b901
 jobs:
   preview:
-    if: github.ref == 'refs/heads/test/firebase-auth-verification'
+    if: contains(fromJSON('["refs/heads/test/firebase-auth-verification","refs/heads/nativebeta-2.0-ai-assistant"]'), github.ref)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
