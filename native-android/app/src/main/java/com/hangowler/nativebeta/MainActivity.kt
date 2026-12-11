@@ -3212,6 +3212,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                             }
                                         }
                                     }
+                                    }
                                 } catch (failure: Exception) {
                                     error = localizedExceptionError(failure, activeAppLanguage)
                                 } finally { busy = false }
