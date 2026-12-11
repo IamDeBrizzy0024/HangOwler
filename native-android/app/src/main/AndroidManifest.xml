@@ -20,7 +20,7 @@
         android:label="HangOwler"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:theme="@style/Theme.HangOwler"
         android:usesCleartextTraffic="false">
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -43,7 +43,7 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
-            <service
+        <service
             android:name=".NativeCallForegroundService"
             android:exported="false"
             android:stopWithTask="false"
