@@ -3717,7 +3717,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
         }
     }
     val conversations = remember(result?.raw) {
-        if (list == null) emptyList() else (0 until list.length()).mapNotNull { index -> list.optJSONObject(index) }
+        if (list == null) emptyList() else (0 until list.length()).mapNotNull { index -> list.optJSONObject(index) }.filterNot { it.optBoolean("is_saved_messages") }
     }
     val folders = remember(preferences) { preferences.values.mapNotNull { it.optString("folderName").takeUnless { name -> name.isBlank() || name == "null" } }.distinct().sorted() }
     var query by remember { mutableStateOf("") }
