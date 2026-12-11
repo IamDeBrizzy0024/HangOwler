@@ -4352,6 +4352,7 @@ private fun ConversationDetail(
     var editText by remember { mutableStateOf("") }
     var showEditDialog by remember { mutableStateOf(false) }
     var showDisappearingDialog by remember { mutableStateOf(false) }
+    var disappearingSeconds by remember(conversationId) { mutableIntStateOf(-1) }
     var showLocationDialog by remember { mutableStateOf(false) }
     var locationRequests by remember { mutableStateOf<org.json.JSONArray?>(null) }
     var sharedLocations by remember { mutableStateOf<org.json.JSONArray?>(null) }
@@ -4800,7 +4801,15 @@ private fun ConversationDetail(
                             text = { Text(appText("Disappearing messages", activeAppLanguage)) },
                             onClick = {
                                 conversationMenuExpanded = false
-                                showDisappearingDialog = true
+                                launchConversationAction {
+                                    val current = api.disappearingMessages(conversationId)
+                                    if (current.isSuccess) {
+                                        disappearingSeconds = current.json?.optInt("seconds", 0) ?: 0
+                                        showDisappearingDialog = true
+                                    } else {
+                                        sendError = localizedApiError(current, activeAppLanguage)
+                                    }
+                                }
                             }
                         )
                         if (isGroup) {
@@ -5680,14 +5689,25 @@ private fun ConversationDetail(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(appText("Choose how long new messages remain in this conversation.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
-                    listOf(0 to "Off", 3600 to "1 hour", 86400 to "1 day", 604800 to "7 days").forEach { (seconds, label) ->
+                    val expiryOptions = listOf(0 to "Off", 3600 to "1 hour", 86400 to "1 day", 604800 to "7 days")
+                    Text(
+                        appText("Current setting:", activeAppLanguage) + " " +
+                            appText(expiryOptions.firstOrNull { it.first == disappearingSeconds }?.second ?: "Loading…", activeAppLanguage),
+                        color = LocalOwlPalette.current.primary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    expiryOptions.forEach { (seconds, label) ->
                         OutlinedButton(
                             onClick = {
                                 showDisappearingDialog = false
                                 scope.launch {
                                     val changed = api.setDisappearingMessages(conversationId, seconds)
                                     if (!changed.isSuccess) sendError = localizedApiError(changed, activeAppLanguage).ifBlank { appText("Message action failed. Try again.", activeAppLanguage) }
-                                    else sendError = appText("Disappearing messages updated:", activeAppLanguage) + " " + appText(label, activeAppLanguage)
+                                    else {
+                                        disappearingSeconds = seconds
+                                        sendError = appText("Disappearing messages updated:", activeAppLanguage) + " " + appText(label, activeAppLanguage)
+                                    }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
