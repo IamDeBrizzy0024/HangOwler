@@ -1143,3 +1143,62 @@ test("NativeBeta Orion APK HEAD uses R2 metadata without opening the APK body", 
   assert.equal(response.body, null);
   assert.equal(bodyRead, false);
 });
+
+function chunkedFixture(chunks: Record<string, string | undefined>, overrides: Record<string, unknown> = {}) {
+  const manifest = JSON.stringify({
+    versionCode: 140, versionName: "2.0.140", sha256: "d".repeat(64),
+    apkStorage: "kv-chunks", apkKeyPrefix: "nativebeta-release-140",
+    chunkCount: 2, chunkSizeBytes: 5, sizeBytes: 8, ...overrides
+  });
+  const kv = {
+    get: async (key: string, type: "stream" | "text") => {
+      if (type === "text") return key === "nativebeta-latest.json" ? manifest : null;
+      const value = chunks[key];
+      return value === undefined ? null : new Response(value).body;
+    }
+  };
+  return makeEnv(fakeDb(), { APP_UPDATES_KV: kv }).env;
+}
+
+test("nativebeta Orion errors instead of serving an APK shorter than the manifest size", async () => {
+  const env = chunkedFixture({ "nativebeta-release-140-part-0000": "12345", "nativebeta-release-140-part-0001": "67" });
+  const apk = await call(env, "/api/nativebeta/app-update/apk");
+  await assert.rejects(() => apk.arrayBuffer());
+});
+
+test("nativebeta Orion errors instead of serving an APK longer than the manifest size", async () => {
+  const env = chunkedFixture({ "nativebeta-release-140-part-0000": "12345", "nativebeta-release-140-part-0001": "678901" });
+  const apk = await call(env, "/api/nativebeta/app-update/apk");
+  await assert.rejects(() => apk.arrayBuffer());
+});
+
+test("nativebeta Orion errors when a published chunk is missing", async () => {
+  const env = chunkedFixture({ "nativebeta-release-140-part-0000": "12345" });
+  const apk = await call(env, "/api/nativebeta/app-update/apk");
+  await assert.rejects(() => apk.arrayBuffer());
+});
+
+test("nativebeta Orion serves exact bytes and answers HEAD without a body", async () => {
+  const env = chunkedFixture({ "nativebeta-release-140-part-0000": "12345", "nativebeta-release-140-part-0001": "678" });
+  const get = await call(env, "/api/nativebeta/app-update/apk");
+  assert.equal(await get.text(), "12345678");
+  const head = await call(env, "/api/nativebeta/app-update/apk", { method: "HEAD" });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get("content-length"), "8");
+  assert.equal(head.headers.get("cache-control"), "no-store");
+  assert.equal((await call(env, "/api/nativebeta/app-update", { method: "HEAD" })).status, 200);
+});
+
+test("nativebeta Orion rejects a chunkCount that disagrees with the size", async () => {
+  const env = chunkedFixture({}, { chunkCount: 3 });
+  assert.equal((await call(env, "/api/nativebeta/app-update")).status, 503);
+});
+
+test("legacy bridge feed strips a UTF-8 byte-order mark from latest.json", async () => {
+  const manifest = "﻿" + JSON.stringify({ versionCode: 150, versionName: "2.0.150", sha256: "e".repeat(64) });
+  const kv = { get: async (key: string, type: "stream" | "text") => type === "text" && key === "latest.json" ? manifest : null };
+  const env = makeEnv(fakeDb(), { APP_UPDATES_KV: kv }).env;
+  const response = await call(env, "/api/app-update");
+  assert.equal(response.status, 200);
+  assert.equal((await response.json() as { versionCode: number }).versionCode, 150);
+});

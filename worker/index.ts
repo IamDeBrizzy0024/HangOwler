@@ -314,9 +314,10 @@ function isNativeApkChunkManifest(value: any): boolean {
 }
 
 /** Streams bounded KV values in order, keeping APK downloads below the 25 MiB/value limit. */
-function nativeApkChunksStream(env: Env, prefix: string, count: number): ReadableStream<Uint8Array> | null {
+function nativeApkChunksStream(env: Env, prefix: string, count: number, expectedBytes: number): ReadableStream<Uint8Array> | null {
   if (!env.APP_UPDATES_KV) return null;
   let nextChunk = 0;
+  let sent = 0;
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -324,6 +325,8 @@ function nativeApkChunksStream(env: Env, prefix: string, count: number): Readabl
         while (true) {
           if (!reader) {
             if (nextChunk >= count) {
+              // Fail loudly instead of delivering a truncated or padded APK as if it were complete.
+              if (sent !== expectedBytes) throw new Error("NativeBeta APK chunks do not add up to the published size.");
               controller.close();
               return;
             }
@@ -339,6 +342,8 @@ function nativeApkChunksStream(env: Env, prefix: string, count: number): Readabl
             reader = null;
             continue;
           }
+          sent += part.value.byteLength;
+          if (sent > expectedBytes) throw new Error("NativeBeta APK chunks exceed the published size.");
           controller.enqueue(part.value);
           return;
         }
@@ -419,7 +424,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       const updateText = await env.APP_UPDATES_KV.get("latest.json", "text");
       if (updateText) {
         let metadata: Record<string, unknown>;
-        try { metadata = JSON.parse(updateText.replace(/^\\uFEFF/, "").trim()) as Record<string, unknown>; }
+        try { metadata = JSON.parse(updateText.replace(/^\uFEFF/, "").trim()) as Record<string, unknown>; }
         catch { return error("Published beta update metadata is invalid.", 503); }
         if (metadata.apkStorage === "kv-chunks") {
           if (!isNativeApkChunkManifest(metadata)) return error("Published beta APK chunk metadata is invalid.", 503);
@@ -431,7 +436,7 @@ async function route(request: Request, env: Env): Promise<Response> {
             ...SECURITY_HEADERS
           };
           if (request.method === "HEAD") return new Response(null, { headers });
-          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number);
+          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number, metadata.sizeBytes as number);
           if (!stream) return error("Beta APK storage is unavailable.", 503);
           return new Response(stream, { headers });
         }
@@ -449,7 +454,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
   // NativeBeta has its own manifest, while the legacy Capacitor endpoints above
   // intentionally bridge the currently installed EAS APK to this same signed release.
-  if (request.method === "GET" && path === "/api/nativebeta/app-update") {
+  if ((request.method === "GET" || request.method === "HEAD") && path === "/api/nativebeta/app-update") {
     const updateText = env.APP_UPDATES_KV
       ? await env.APP_UPDATES_KV.get("nativebeta-latest.json", "text")
       : await env.APP_UPDATES?.get("nativebeta-latest.json").then((object) => object?.text() ?? null);
@@ -485,7 +490,7 @@ async function route(request: Request, env: Env): Promise<Response> {
             ...SECURITY_HEADERS
           };
           if (request.method === "HEAD") return new Response(null, { headers });
-          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number);
+          const stream = nativeApkChunksStream(env, metadata.apkKeyPrefix as string, metadata.chunkCount as number, metadata.sizeBytes as number);
           if (!stream) return error("Nativebeta APK storage is unavailable.", 503);
           return new Response(stream, { headers });
         }
