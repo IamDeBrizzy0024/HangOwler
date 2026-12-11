@@ -5237,27 +5237,73 @@ private fun ConversationDetail(
                         IconButton(onClick = { attachmentMenuExpanded = true }, enabled = !sending) {
                             Icon(Icons.Filled.AttachFile, contentDescription = appText("Attach file", activeAppLanguage), tint = LocalOwlPalette.current.primary)
                         }
-                        DropdownMenu(
-                            expanded = attachmentMenuExpanded,
+                    }
+                    if (attachmentMenuExpanded) {
+                        ModalBottomSheet(
                             onDismissRequest = { attachmentMenuExpanded = false },
-                            shape = RoundedCornerShape(20.dp),
-                            containerColor = LocalOwlPalette.current.surface
+                            containerColor = LocalOwlPalette.current.surface,
+                            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                            dragHandle = { BottomSheetDefaults.DragHandle(color = LocalOwlPalette.current.muted) }
                         ) {
-                            DropdownMenuItem(
-                                text = { Text(appText("Photos and videos", activeAppLanguage)) },
-                                onClick = {
-                                    attachmentMenuExpanded = false
-                                    attachmentPicker.launch(arrayOf("image/*", "video/*"))
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(appText("Add to your message", activeAppLanguage), color = LocalOwlPalette.current.ink,
+                                    fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                                Text(appText("Choose what you want to share", activeAppLanguage),
+                                    color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().clickable {
+                                        attachmentMenuExpanded = false
+                                        attachmentPicker.launch(arrayOf("image/*", "video/*"))
+                                    },
+                                    shape = RoundedCornerShape(20.dp), color = LocalOwlPalette.current.surfaceAlt,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+                                ) {
+                                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp))
+                                            .background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Filled.Image, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                                        }
+                                        Spacer(Modifier.width(13.dp))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(appText("Photos and videos", activeAppLanguage), color = LocalOwlPalette.current.ink,
+                                                fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                            Text(appText("Share images and video clips", activeAppLanguage),
+                                                color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                                        }
+                                        Icon(Icons.Filled.ArrowBack, contentDescription = null,
+                                            modifier = Modifier.graphicsLayer { rotationZ = 180f }, tint = LocalOwlPalette.current.muted)
+                                    }
                                 }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(appText("Files and documents", activeAppLanguage)) },
-                                onClick = {
-                                    attachmentMenuExpanded = false
-                                    attachmentPicker.launch(arrayOf("*/*"))
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().clickable {
+                                        attachmentMenuExpanded = false
+                                        attachmentPicker.launch(arrayOf("*/*"))
+                                    },
+                                    shape = RoundedCornerShape(20.dp), color = LocalOwlPalette.current.surfaceAlt,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+                                ) {
+                                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp))
+                                            .background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Filled.AttachFile, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                                        }
+                                        Spacer(Modifier.width(13.dp))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(appText("Files and documents", activeAppLanguage), color = LocalOwlPalette.current.ink,
+                                                fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                            Text(appText("Choose a document or other file", activeAppLanguage),
+                                                color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                                        }
+                                        Icon(Icons.Filled.ArrowBack, contentDescription = null,
+                                            modifier = Modifier.graphicsLayer { rotationZ = 180f }, tint = LocalOwlPalette.current.muted)
+                                    }
                                 }
-                            )
+                            }
                         }
+                    }
                     }
                     IconButton(onClick = {
                         if (recordingVoice) stopVoiceRecording()
