@@ -3021,6 +3021,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     OutlinedTextField(
                         value = username,
                         onValueChange = { username = it.trim().removePrefix("@").take(24); error = null },
+                        enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(appText("Your username", activeAppLanguage)) },
                         leadingIcon = { Text("@", color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
@@ -3030,6 +3031,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 }
                 OutlinedTextField(
                     value = email, onValueChange = { email = it; error = null },
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth(), label = { Text(appText(if (createAccount) "Email address" else "Email or username", activeAppLanguage)) },
                     shape = RoundedCornerShape(17.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = if (createAccount) KeyboardType.Email else KeyboardType.Text),
@@ -3037,12 +3039,13 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 )
                 OutlinedTextField(
                     value = password, onValueChange = { password = it; error = null },
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth(), label = { Text(appText("Password", activeAppLanguage)) },
                     shape = RoundedCornerShape(17.dp),
                     singleLine = true,
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
-                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }, enabled = !busy) {
                             Icon(
                                 if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                                 contentDescription = if (passwordVisible) appText("Hide password", activeAppLanguage) else appText("Show password", activeAppLanguage),
