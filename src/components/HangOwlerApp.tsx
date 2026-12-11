@@ -1228,7 +1228,7 @@ export function HangOwlerApp() {
         const message = data.message;
         const mapped = { id: message.id, sender: "me" as const, text: message.text, timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), attachmentName: message.attachmentName ?? undefined, attachmentDataUrl: message.attachmentDataUrl ?? undefined, replyToMessageId:message.replyToMessageId ?? undefined, replyToText:message.replyToText ?? undefined, replyToSenderId:message.replyToSenderId ?? undefined };
         setConversations(prev => prev.map(conv => conv.id === activeConversation.id ? { ...conv, lastMessage: trimmed || `Attachment: ${attachedFile?.name}`, messages: [...conv.messages, mapped] } : conv));
-        setDraftText(""); setReplyTarget(null); setAttachedFile(null); setEmojiOpen(false); if (fileInputRef.current) fileInputRef.current.value = ""; return;
+        setDraftText(""); setReplyTarget(null); setAttachedFile(null); setEmojiOpen(false); setStickerOpen(false); setAttachmentMenuOpen(false); [fileInputRef, photoInputRef, cameraInputRef].forEach(ref => { if (ref.current) ref.current.value = ""; }); return;
       } catch (error) { alert(error instanceof Error ? error.message : "Message could not be sent."); return; }
     }
     const nowTime = new Date().toLocaleTimeString([], {
@@ -1254,7 +1254,9 @@ export function HangOwlerApp() {
     setDraftText("");
     setAttachedFile(null);
     setEmojiOpen(false);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    setStickerOpen(false);
+    setAttachmentMenuOpen(false);
+    [fileInputRef, photoInputRef, cameraInputRef].forEach(ref => { if (ref.current) ref.current.value = ""; });
   }
 
 
@@ -1651,15 +1653,16 @@ export function HangOwlerApp() {
         </div>
 
         {attachmentMenuOpen && (
-          <div className="attachment-picker" role="dialog" aria-label={chatText.attachmentType}>
+          <section className="attachment-picker" role="dialog" aria-modal="false" aria-label={chatText.attachmentType} id="conversation-attachment-picker">
+            <div className="sticker-picker-heading"><strong>{chatText.attachmentType}</strong><button type="button" onClick={() => setAttachmentMenuOpen(false)} aria-label={appText.closeMenu}>✕</button></div>
             <button type="button" onClick={() => { setAttachmentMenuOpen(false); photoInputRef.current?.click(); }}>🖼️ <span>{chatText.photosVideos}</span></button>
             <button type="button" onClick={() => { setAttachmentMenuOpen(false); cameraInputRef.current?.click(); }}>📷 <span>{chatText.takePhoto}</span></button>
             <button type="button" onClick={() => { setAttachmentMenuOpen(false); fileInputRef.current?.click(); }}>📄 <span>{chatText.browseFiles}</span></button>
-          </div>
+          </section>
         )}
 
         {stickerOpen && (
-          <div className="sticker-picker" role="dialog" aria-label="Sticker picker">
+          <section className="sticker-picker" role="dialog" aria-label="Sticker picker" id="conversation-sticker-picker">
             <div className="sticker-picker-heading"><strong>Stickers</strong><button type="button" onClick={() => setStickerOpen(false)} aria-label="Close stickers">✕</button></div>
             <div className="sticker-grid">
               {["🥰","😂","😍","😭","😎","🥳","🤗","😘","❤️","🔥","🎉","🫶","🤩","😴","🙌","💯"].map((sticker, index) => (
@@ -1669,21 +1672,18 @@ export function HangOwlerApp() {
               ))}
             </div>
             <small>{chatText.chooseSticker}</small>
-          </div>
+          </section>
         )}
 
         {emojiOpen && (
-          <div className="emoji-bar" aria-label="Emoji picker">
-            {EMOJIS.map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                onClick={() => setDraftText((prev) => `${prev}${emoji}`)}
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
+          <section className="emoji-picker-panel" role="dialog" aria-label="Emoji picker" id="conversation-emoji-picker">
+            <div className="sticker-picker-heading"><strong>{appText.emoji}</strong><button type="button" onClick={() => setEmojiOpen(false)} aria-label={appText.closeMenu}>✕</button></div>
+            <div className="emoji-bar">
+              {EMOJIS.map((emoji) => (
+                <button key={emoji} type="button" aria-label={`Insert ${emoji}`} onClick={() => setDraftText((prev) => `${prev}${emoji}`)}>{emoji}</button>
+              ))}
+            </div>
+          </section>
         )}
 
         {attachedFile && (
@@ -1693,7 +1693,7 @@ export function HangOwlerApp() {
               type="button"
               onClick={() => {
                 setAttachedFile(null);
-                if (fileInputRef.current) fileInputRef.current.value = "";
+                [fileInputRef, photoInputRef, cameraInputRef].forEach(ref => { if (ref.current) ref.current.value = ""; });
               }}
             >
               Remove
@@ -1714,9 +1714,9 @@ export function HangOwlerApp() {
           <input ref={fileInputRef} type="file" accept="application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
           <input ref={photoInputRef} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
           <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => setAttachedFile(e.target.files?.[0] ?? null)} />
-          <button type="button" aria-label="Attach" title="Attach" className="composer-icon-button" onClick={() => { setEmojiOpen(false); setStickerOpen(false); setAttachmentMenuOpen((prev) => !prev); }}>📎</button>
-          <button type="button" aria-label="Stickers" title="Stickers" className="composer-icon-button" onClick={() => { setEmojiOpen(false); setAttachmentMenuOpen(false); setStickerOpen((prev) => !prev); }}>🩷</button>
-          <button type="button" aria-label="Toggle emoji picker" title="Emoji" className="composer-icon-button" onClick={() => { setStickerOpen(false); setAttachmentMenuOpen(false); setEmojiOpen((prev) => !prev); }}>☺</button>
+          <button type="button" aria-label="Attach" title="Attach" className="composer-icon-button" aria-expanded={attachmentMenuOpen} aria-controls="conversation-attachment-picker" onClick={() => { setEmojiOpen(false); setStickerOpen(false); setAttachmentMenuOpen((prev) => !prev); }}>📎</button>
+          <button type="button" aria-label="Stickers" title="Stickers" className="composer-icon-button" aria-expanded={stickerOpen} aria-controls="conversation-sticker-picker" onClick={() => { setEmojiOpen(false); setAttachmentMenuOpen(false); setStickerOpen((prev) => !prev); }}>🩷</button>
+          <button type="button" aria-label="Toggle emoji picker" title="Emoji" className="composer-icon-button" aria-expanded={emojiOpen} aria-controls="conversation-emoji-picker" onClick={() => { setStickerOpen(false); setAttachmentMenuOpen(false); setEmojiOpen((prev) => !prev); }}>☺</button>
           <input
             type="text"
             value={draftText}
