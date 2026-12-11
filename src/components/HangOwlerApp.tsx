@@ -2076,17 +2076,17 @@ export function HangOwlerApp() {
           </header>
           <div className="profile-identity-card">
             <div className="profile-identity-avatar" aria-hidden="true">{(profile.displayName.trim() || profile.username.trim()).charAt(0).toUpperCase() || "🦉"}</div>
-            <strong>{profile.displayName || profile.username}</strong>
-            <span>@{profile.username}</span>
+            <strong>{profile.displayName.trim() || profile.username.trim() || appText.profileHeading}</strong>
+            {profile.username.trim() && <span>@{profile.username.trim()}</span>}
             {profile.bio?.trim() && <p>{profile.bio}</p>}
             <div className="profile-presence-picker" role="group" aria-label="Online visibility">
               {([{value:"Online",label:"Online",tone:"online"},{value:"Busy",label:"Busy",tone:"busy"},{value:"Idle",label:"Idle",tone:"idle"}] as const).map(option=><button key={option.value} type="button" className={`profile-presence-pill ${option.tone} ${profile.status===option.value?"selected":""}`} aria-pressed={profile.status===option.value} disabled={!authToken} onClick={async()=>{try{await api("/api/auth/me",{method:"PATCH",body:JSON.stringify({status:option.value})});setProfile(p=>({...p,status:option.value}));}catch(error){alert(error instanceof Error?error.message:"Could not update your online visibility.");}}}><i aria-hidden="true"/>{option.label}</button>)}
             </div>
           </div>
           <div className="profile-stats-card">
-            <div><b>—</b><small>Contacts</small></div>
-            <div><b>{conversations.filter(chat => chat.isGroup).length}</b><small>Groups</small></div>
-            <div><b>{conversations.filter(chat => !chat.isGroup).length}</b><small>Chats</small></div>
+            <div><b>{conversations.filter(chat => !chat.isGroup).length}</b><small>{appText.private}</small></div>
+            <div><b>{conversations.filter(chat => chat.isGroup).length}</b><small>{appText.group}</small></div>
+            <div><b>{conversations.length}</b><small>{appText.chats}</small></div>
           </div>
           {editingProfile ? (
             <form className="profile-form-card profile-form-redesign profile-edit-panel" onSubmit={async (e) => {
