@@ -2080,17 +2080,17 @@ private fun NativePage(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (channelsOpen) {
-                            TextButton(onClick = closeChannels, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
-                                Text(appText("Back to chats", appLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp)
+                            FilledTonalButton(onClick = closeChannels, shape = CircleShape, contentPadding = PaddingValues(horizontal = 13.dp, vertical = 5.dp)) {
+                                Text(appText("Back to chats", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         } else {
-                            TextButton(onClick = onNewChat, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                            FilledTonalButton(onClick = onNewChat, shape = CircleShape, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)) {
                                 Text(appText("New chat", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            TextButton(onClick = openChannels, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                            FilledTonalButton(onClick = openChannels, shape = CircleShape, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)) {
                                 Text(appText("Channels", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            TextButton(onClick = refresh, enabled = !loading, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                            FilledTonalButton(onClick = refresh, enabled = !loading, shape = CircleShape, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)) {
                                 Text(appText(if (loading) "Syncing…" else "Refresh", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
