@@ -2029,13 +2029,6 @@ private fun NativePage(
             .animateContentSize()
     ) {
         val pageTitle = if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label
-        val pageSubtitle = when (destination) {
-            Destination.Chats -> if (channelsOpen) "Discover and follow HangOwler channels" else "Your conversations, all in one place"
-            Destination.Calls -> "Your calls and recent activity"
-            Destination.Contacts -> "Find people and start connecting"
-            Destination.Settings -> "Make HangOwler feel like yours"
-            Destination.Profile -> "Your identity on HangOwler"
-        }
         // One compact branded app bar replaces the old stacked brand header + oversized title card.
         // This gives every destination more usable height while keeping the owl identity visible.
         Surface(
@@ -2073,12 +2066,6 @@ private fun NativePage(
                             color = LocalOwlPalette.current.ink,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                        Text(
-                            appText(pageSubtitle, appLanguage),
-                            color = LocalOwlPalette.current.muted,
-                            fontSize = 11.sp,
                             maxLines = 1
                         )
                     }
