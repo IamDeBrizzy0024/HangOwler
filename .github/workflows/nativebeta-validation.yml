@@ -113,10 +113,10 @@ jobs:
           grep -F 'var requestGeneration by remember { mutableIntStateOf(0) }' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
           grep -F 'if (generation == requestGeneration) result = response' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
           grep -F 'if (generation == requestGeneration) searching = false' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
-          if grep -Fq 'GetSignInWithGoogleOption.Builder' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt; then
-            echo "::error::Obsolete button-only Google credential flow remains."
-            exit 1
-          fi
+          # The explicit Google button credential is only a fallback when the
+          # standard account-picker flow reports NoCredentialException.
+          grep -F 'catch (noPickerCredential: androidx.credentials.exceptions.NoCredentialException)' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
+          grep -F 'GetSignInWithGoogleOption.Builder' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
           if grep -F 'test-firebase-auth-verification-hangowler' native-android/app/src/main/java/com/hangowler/nativebeta/HangOwlerApi.kt; then
             echo "::error::Production API client points to the preview Worker."
             exit 1
