@@ -622,6 +622,7 @@ export function HangOwlerApp() {
       setProfile(prev => ({ ...prev, username: data.user.username }));
       setUsernameRequired(false);
       setUsernameDraft(data.user.username);
+      await loadRemoteConversations(authToken, userId);
     } catch (error) {
       setUsernameError(error instanceof Error ? error.message : authText.usernameSaveFailed);
     } finally { setUsernameSaving(false); }
@@ -763,6 +764,17 @@ export function HangOwlerApp() {
         setUsernameRequired(false);
         await loadRemoteConversations(legacy.token, legacy.user.id);
       } else {
+        // If this is an old email-identifier account, establish its original
+        // password session first. The Worker will only link a verified Firebase
+        // identity to that exact legacy row when this session is present.
+        const legacyProof = await fetch(apiUrl("/api/auth/login"), {
+          method: "POST", credentials: "include", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: authUsername.trim().toLowerCase(), password: authPassword })
+        });
+        if (!legacyProof.ok && legacyProof.status !== 401) {
+          const result = await legacyProof.json().catch(() => ({}));
+          throw new Error(result.error || "Could not verify your existing HangOwler account.");
+        }
         try {
           const credential = await signInWithEmailAndPassword(firebaseAuth, authUsername.trim().toLowerCase(), authPassword);
           await finishFirebaseSignIn(credential.user);
