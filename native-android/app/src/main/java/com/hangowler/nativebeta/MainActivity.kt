@@ -1740,18 +1740,9 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
             // primary navigation. Show it only after a valid account is ready.
             bottomBar = {
                 if (account?.let { it.isSuccess && !it.usernameRequired } == true) {
-                    // Floating pill navigation: persistent, thumb-friendly and visually separated from page content.
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp)
-                            .animateContentSize(),
-                        color = LocalOwlPalette.current.surface,
-                        shape = RoundedCornerShape(30.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
-                        shadowElevation = 5.dp
-                    ) {
-                        NavigationBar(
-                            modifier = Modifier.height(72.dp),
-                            containerColor = Color.Transparent,
+                    NavigationBar(
+                            modifier = Modifier.fillMaxWidth().height(68.dp),
+                            containerColor = LocalOwlPalette.current.surface,
                             tonalElevation = 0.dp,
                             // Keep Android gesture/navigation-bar insets so the pill never overlaps system controls.
                             windowInsets = NavigationBarDefaults.windowInsets
@@ -1789,7 +1780,6 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                                     )
                                 )
                             }
-                        }
                     }
                 }
             }
@@ -2043,93 +2033,52 @@ private fun NativePage(
             .animateContentSize()
     ) {
         val pageTitle = if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label
-        // One compact branded app bar replaces the old stacked brand header + oversized title card.
-        // This gives every destination more usable height while keeping the owl identity visible.
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).animateContentSize(),
-            color = LocalOwlPalette.current.surface,
-            shape = RoundedCornerShape(22.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+        // Minimal native app bar: title first, one overflow action, no oversized header card.
+        var headerMenuExpanded by remember { mutableStateOf(false) }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        modifier = Modifier.size(42.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        color = LocalOwlPalette.current.deepPurple
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_launcher_art),
-                                contentDescription = appText("HangOwler owl", appLanguage),
-                                modifier = Modifier.fillMaxSize().padding(4.dp),
-                                contentScale = ContentScale.Fit
-                            )
-                        }
+            Text(
+                appText(pageTitle, appLanguage),
+                color = LocalOwlPalette.current.ink,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
+            )
+            if (destination == Destination.Chats) {
+                Box {
+                    IconButton(onClick = { headerMenuExpanded = true }, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = appText("More", appLanguage), tint = LocalOwlPalette.current.ink)
                     }
-                    Spacer(Modifier.width(11.dp))
-                    Column(
-                        Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            appText(pageTitle, appLanguage),
-                            color = LocalOwlPalette.current.ink,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
-                }
-                if (destination == Destination.Chats) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
+                    DropdownMenu(
+                        expanded = headerMenuExpanded,
+                        onDismissRequest = { headerMenuExpanded = false },
+                        shape = RoundedCornerShape(18.dp),
+                        containerColor = LocalOwlPalette.current.surface
                     ) {
                         if (channelsOpen) {
-                            FilledTonalButton(onClick = closeChannels, shape = CircleShape, contentPadding = PaddingValues(horizontal = 13.dp, vertical = 5.dp)) {
-                                Text(appText("Back to chats", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            }
+                            DropdownMenuItem(
+                                text = { Text(appText("Back to chats", appLanguage)) },
+                                onClick = { headerMenuExpanded = false; closeChannels() }
+                            )
                         } else {
-                            FilledTonalButton(
-                                onClick = onNewChat,
-                                shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)
-                            ) {
-                                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(17.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(appText("New chat", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            }
-                            TextButton(
-                                onClick = openChannels,
-                                shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp)
-                            ) {
-                                Text(appText("Channels", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            }
-                            IconButton(
-                                onClick = refresh,
+                            DropdownMenuItem(
+                                text = { Text(appText("New chat", appLanguage)) },
+                                leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                                onClick = { headerMenuExpanded = false; onNewChat() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(appText("Channels", appLanguage)) },
+                                onClick = { headerMenuExpanded = false; openChannels() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(appText("Refresh", appLanguage)) },
+                                leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
                                 enabled = !loading,
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                if (loading) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        strokeWidth = 2.dp,
-                                        color = LocalOwlPalette.current.primary
-                                    )
-                                } else {
-                                    Icon(
-                                        Icons.Filled.Refresh,
-                                        contentDescription = appText("Refresh conversations", appLanguage),
-                                        tint = LocalOwlPalette.current.primary
-                                    )
-                                }
-                            }
+                                onClick = { headerMenuExpanded = false; refresh() }
+                            )
                         }
                     }
                 }
@@ -3375,7 +3324,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     }
 
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -3462,7 +3411,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 }
             }
         }
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText(appText("Notifications", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 @Composable fun NotificationToggle(title: String, detail: String, checked: Boolean, key: String, onChange: (Boolean) -> Unit) {
@@ -3521,7 +3470,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 }
             }
         }
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText(appText("Appearance", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -3538,7 +3487,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 Text(appText(appText("System default follows your device appearance setting.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
             }
         }
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText(appText("Language", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Box {
@@ -3554,7 +3503,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 }
             }
         }
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText(appText("Privacy", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(appText(appText("Control the activity information other people can see.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
@@ -3594,7 +3543,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 if (error != null && !privacyLoading) Text(error.orEmpty(), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
             }
         }
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText(appText("Blocked users", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 val blocked = blocksResult?.json?.optJSONArray("blocks")
@@ -3649,7 +3598,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 blockError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
             }
         }
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+        Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(appText(appText("Account", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(appText("Sign out of this device. Your HangOwler account will not be deleted.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
@@ -3808,7 +3757,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                     }) { Text(appText("Clear filters", activeAppLanguage), color = LocalOwlPalette.current.primary) }
                 }
             }
-            else -> LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            else -> LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(appText(if (showArchived) "ARCHIVED" else if (favoritesOnly) "FAVORITES" else selectedFolder ?: "RECENT", activeAppLanguage),
@@ -3928,9 +3877,8 @@ private fun ConversationRow(
         }.getOrDefault("")
     }
     var actionsExpanded by remember { mutableStateOf(false) }
-    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line), shadowElevation = 1.dp) {
-        Row(Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 12.dp, vertical = 10.dp),
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 4.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
                 Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -3956,6 +3904,7 @@ private fun ConversationRow(
                 }
             }
         }
+        Divider(color = LocalOwlPalette.current.line.copy(alpha = 0.75f), thickness = 0.7.dp)
     }
 }
 
@@ -6441,11 +6390,7 @@ private fun ContactsPanel(
                             val displayName = user.optString("displayName").ifBlank { username.ifBlank { "HangOwler user" } }
                             val userId = user.optString("id")
                             var userMenuExpanded by remember(userId) { mutableStateOf(false) }
-                            Surface(
-                                color = LocalOwlPalette.current.surface,
-                                shape = RoundedCornerShape(20.dp),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
-                            ) {
+                            Column(Modifier.fillMaxWidth()) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
@@ -6527,6 +6472,7 @@ private fun ContactsPanel(
                                         }
                                     }
                                 }
+                                Divider(color = LocalOwlPalette.current.line.copy(alpha = 0.75f), thickness = 0.7.dp)
                             }
                         }
                     }
