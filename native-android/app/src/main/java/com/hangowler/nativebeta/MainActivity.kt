@@ -6343,7 +6343,7 @@ private fun ContactsPanel(
                 modifier = Modifier.weight(1f)
             )
             TextButton(onClick = inviteFriends, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)) {
-                Text(appText("Invite friends", activeAppLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(appText("Invite friends", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
 
