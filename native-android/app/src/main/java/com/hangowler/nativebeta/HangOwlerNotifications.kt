@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
@@ -76,6 +77,29 @@ object HangOwlerNotifications {
         SOUND_OWL -> owlNotificationUri(context)
         SOUND_SYSTEM -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         else -> null
+    }
+
+    fun inChatSoundEnabled(context: Context): Boolean = prefs(context).getBoolean("in_chat_sound", true)
+
+    fun playInChatSound(context: Context) {
+        if (!inChatSoundEnabled(context)) return
+        playSound(context, owlNotificationUri(context))
+    }
+
+    fun playSoundPreview(context: Context, mode: String) {
+        val uri = if (mode == SOUND_SYSTEM) RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) else owlNotificationUri(context)
+        playSound(context, uri)
+    }
+
+    private fun playSound(context: Context, uri: Uri?) {
+        if (uri == null) return
+        runCatching {
+            MediaPlayer.create(context.applicationContext, uri)?.apply {
+                setOnCompletionListener { player -> player.release() }
+                setOnErrorListener { player, _, _ -> player.release(); true }
+                start()
+            }
+        }
     }
 
     /** Creates (if needed) and returns the message channel matching the saved preferences. */
