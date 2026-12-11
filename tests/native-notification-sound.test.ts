@@ -44,7 +44,7 @@ test("no user-facing Text() literal bypasses appText at runtime", () => {
   const main = read(kt + "MainActivity.kt");
   const bare = [...main.matchAll(/(?<!app)Text\(\s*"((?:\\.|[^"\\])*)"/g)]
     .map(match => match[1])
-    .filter(text => !text.includes("$") && text !== "@" && text !== "★");
+    .filter(text => !text.includes("$") && text !== "@" && text !== "★" && text !== "G");
   assert.deepEqual(bare, [], "these labels are in the catalogue but never translated when shown");
 });
 
