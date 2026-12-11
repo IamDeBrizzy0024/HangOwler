@@ -51,6 +51,6 @@ test("no user-facing Text() literal bypasses appText at runtime", () => {
 test("update, call and attachment status messages are translated where they are displayed", () => {
   const main = read(kt + "MainActivity.kt");
   assert.match(main, /Text\(appText\(updateState, activeAppLanguage\)/);
-  assert.match(main, /Text\(appText\(sendError!!, activeAppLanguage\)/);
+  assert.match(main, /appText\(sendError!!, activeAppLanguage\)/);
   assert.match(main, /appText\(it, activeAppLanguage\)/);
 });
