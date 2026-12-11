@@ -3374,8 +3374,322 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
         runUpdateCheck()
     }
 
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
+    // Live device state for the Device and Sounds sections; re-read whenever the app resumes so
+    // changes made in Android's own settings show up straight away.
+    var deviceTick by remember { mutableIntStateOf(0) }
+    val settingsLifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(settingsLifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) deviceTick++
+        }
+        settingsLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { settingsLifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    var inChatSounds by remember { mutableStateOf(notificationPrefs.getBoolean("inchat_sounds", true)) }
+    val ringerSilent = remember(deviceTick) { HangOwlerNotifications.deviceRingerSilent(settingsContext) }
+    val notificationsAllowed = remember(deviceTick) { androidx.core.app.NotificationManagerCompat.from(settingsContext).areNotificationsEnabled() }
+    val pushRegistered = remember(deviceTick) { !HangOwlerNotifications.savedFcmToken(settingsContext).isNullOrBlank() }
+    val batteryUnrestricted = remember(deviceTick) {
+        (settingsContext.getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager)
+            ?.isIgnoringBatteryOptimizations(settingsContext.packageName) == true
+    }
+    val deviceModel = remember {
+        val maker = Build.MANUFACTURER.orEmpty().replaceFirstChar { it.uppercase() }
+        if (Build.MODEL.orEmpty().startsWith(maker, ignoreCase = true)) Build.MODEL.orEmpty() else "$maker ${Build.MODEL.orEmpty()}".trim()
+    }
+    @Composable fun NotificationToggle(title: String, detail: String, checked: Boolean, key: String, onChange: (Boolean) -> Unit) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(appText(title, appLanguage), color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(appText(detail, appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp, lineHeight = 16.sp)
+            }
+            Switch(checked = checked, onCheckedChange = { next -> onChange(next); saveNotificationPreference(key, next) })
+        }
+    }
+    @Composable fun DeviceRow(label: String, value: String, actionLabel: String?, onAction: (() -> Unit)?) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(appText(label, appLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Text(value, color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+            if (actionLabel != null && onAction != null) {
+                TextButton(onClick = onAction) { Text(appText(actionLabel, appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(appText(appText("Notifications", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                NotificationToggle("Message alerts", "Private chat notifications", messageAlerts, "messages") { messageAlerts = it }
+                NotificationToggle("Group alerts", "Group conversation notifications", groupAlerts, "groups") { groupAlerts = it }
+                NotificationToggle("Call alerts", "Incoming audio and video call alerts", callAlerts, "calls") { callAlerts = it }
+                NotificationToggle("Message previews", "Show message text in notifications", notificationPreviews, "previews") { notificationPreviews = it }
+                NotificationToggle("Vibration", "Vibrate for supported alerts", notificationVibration, "vibration") { notificationVibration = it }
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(appText("Sounds", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                if (ringerSilent) {
+                    Surface(color = LocalOwlPalette.current.lilac, shape = RoundedCornerShape(14.dp)) {
+                        Text(
+                            appText("Your phone is silent or its notification volume is off, so Android will not play sounds. Turn the volume up or switch the ringer on.", appLanguage),
+                            modifier = Modifier.padding(12.dp), color = LocalOwlPalette.current.deepPurple, fontSize = 12.sp, lineHeight = 17.sp
+                        )
+                    }
+                }
+                NotificationToggle("In-chat sounds", "Play a short owl sound when you send or receive a message in an open chat.", inChatSounds, "inchat_sounds") { inChatSounds = it }
+                NotificationToggle("Notification sound", "For message notifications only", notificationSound, "sound") { notificationSound = it }
+                Text(appText("Message sound", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    listOf(HangOwlerNotifications.SOUND_OWL to "Owl hoot", HangOwlerNotifications.SOUND_SYSTEM to "System default").forEach { (value, label) ->
+                        FilterChip(
+                            selected = soundChoice == value,
+                            enabled = notificationSound,
+                            onClick = {
+                                soundChoice = value
+                                notificationPrefs.edit().putString("sound_choice", value).apply()
+                                HangOwlerNotifications.preview(settingsContext, value, call = false)
+                            },
+                            label = { Text(appText(label, activeAppLanguage), maxLines = 1, fontSize = 12.sp) },
+                            modifier = Modifier.weight(1f),
+                            shape = CircleShape
+                        )
+                    }
+                    IconButton(
+                        enabled = notificationSound,
+                        onClick = { HangOwlerNotifications.preview(settingsContext, soundChoice, call = false) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = appText("Play preview", appLanguage), tint = LocalOwlPalette.current.primary)
+                    }
+                }
+                HorizontalDivider(color = LocalOwlPalette.current.line)
+                Text(appText("Call ringtone", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    listOf(
+                        HangOwlerNotifications.SOUND_OWL to "Owl hoot",
+                        HangOwlerNotifications.SOUND_SYSTEM to "System default",
+                        HangOwlerNotifications.SOUND_MUTE to "Mute"
+                    ).forEach { (value, label) ->
+                        FilterChip(
+                            selected = callSoundChoice == value,
+                            enabled = callAlerts,
+                            onClick = {
+                                callSoundChoice = value
+                                notificationPrefs.edit().putString("call_sound_choice", value).apply()
+                                HangOwlerNotifications.preview(settingsContext, value, call = true)
+                            },
+                            label = { Text(appText(label, activeAppLanguage), maxLines = 1, fontSize = 12.sp) },
+                            modifier = Modifier.weight(1f),
+                            shape = CircleShape
+                        )
+                    }
+                    IconButton(
+                        enabled = callAlerts && callSoundChoice != HangOwlerNotifications.SOUND_MUTE,
+                        onClick = { HangOwlerNotifications.preview(settingsContext, callSoundChoice, call = true) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = appText("Play preview", appLanguage), tint = LocalOwlPalette.current.primary)
+                    }
+                }
+                HorizontalDivider(color = LocalOwlPalette.current.line)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { HangOwlerNotifications.postTestNotification(settingsContext, appText("Test notification", appLanguage)) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) { Text(appText("Test notification", appLanguage), fontSize = 12.sp, maxLines = 1) }
+                    OutlinedButton(
+                        onClick = { HangOwlerNotifications.openChannelSettings(settingsContext) },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) { Text(appText("Open sound settings", appLanguage), fontSize = 12.sp, maxLines = 1) }
+                }
+                Text(appText("Send a sample message notification to this device.", appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(appText("Device", appLanguage), color = LocalOwlPalette.current.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                DeviceRow("Model", deviceModel, null, null)
+                DeviceRow("Android version", "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})", null, null)
+                DeviceRow("App version", installedVersion, null, null)
+                DeviceRow(
+                    "Push notifications",
+                    appText(if (pushRegistered) "Connected" else "Not connected yet", appLanguage),
+                    null, null
+                )
+                DeviceRow(
+                    "Notification permission",
+                    appText(if (notificationsAllowed) "Allowed" else "Not allowed", appLanguage),
+                    if (notificationsAllowed) null else "Open settings",
+                    { HangOwlerNotifications.openAppNotificationSettings(settingsContext) }
+                )
+                DeviceRow(
+                    "Background activity",
+                    appText(if (batteryUnrestricted) "Unrestricted" else "Battery optimized", appLanguage),
+                    if (batteryUnrestricted) null else "Battery settings",
+                    { HangOwlerNotifications.openBatterySettings(settingsContext) }
+                )
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText(appText("Appearance", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppearanceMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = appearanceMode == mode,
+                            onClick = { onAppearanceChange(mode) },
+                            label = { Text(appText(mode.key, activeAppLanguage), maxLines = 1, fontSize = 11.sp) },
+                            modifier = Modifier.weight(1f),
+                            shape = CircleShape
+                        )
+                    }
+                }
+                Text(appText(appText("System default follows your device appearance setting.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText(appText("Language", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Box {
+                    OutlinedButton(onClick = { languageMenuOpen = true }, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
+                        Text(appLanguage.nativeName, modifier = Modifier.weight(1f))
+                        Text(appText("⌄", activeAppLanguage), color = LocalOwlPalette.current.primary)
+                    }
+                    DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }, shape = RoundedCornerShape(20.dp), containerColor = LocalOwlPalette.current.surface) {
+                        AppLanguage.entries.forEach { option ->
+                            DropdownMenuItem(text = { Text(option.nativeName) }, onClick = { onLanguageChange(option); languageMenuOpen = false }, trailingIcon = { if (option == appLanguage) Text(appText("✓", activeAppLanguage), color = LocalOwlPalette.current.primary) })
+                        }
+                    }
+                }
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText(appText("Privacy", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText(appText("Control the activity information other people can see.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                when {
+                    privacyLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                        Text(appText("Loading privacy settings…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    }
+                    error != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(error.orEmpty(), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        TextButton(onClick = loadPrivacy) { Text(appText("Try again", activeAppLanguage), color = LocalOwlPalette.current.primary) }
+                    }
+                    else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(appText("Show last seen", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
+                            Text(if (lastSeenVisible) appText("Visible to everyone", activeAppLanguage) else appText("Hidden from everyone", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                        }
+                        Switch(checked = lastSeenVisible, enabled = !busy, onCheckedChange = { next ->
+                            scope.launch {
+                                busy = true
+                                error = null
+                                info = null
+                                val saved = api.setLastSeenVisibility(next)
+                                if (saved.isSuccess) {
+                                    lastSeenVisible = next
+                                    info = appText("Privacy setting saved.", activeAppLanguage)
+                                } else {
+                                    error = localizedApiError(saved, activeAppLanguage).ifBlank { appText("Your privacy setting couldn't be saved.", activeAppLanguage) }
+                                }
+                                busy = false
+                            }
+                        })
+                    }
+                }
+                if (busy) Text(appText("Saving…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                info?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
+                if (error != null && !privacyLoading) Text(error.orEmpty(), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(appText(appText("Blocked users", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                val blocked = blocksResult?.json?.optJSONArray("blocks")
+                when {
+                    blockLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
+                        Text(appText("Loading blocked users…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    }
+                    blocksResult?.isSuccess != true -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(blockError ?: appText("Blocked users couldn't load.", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        TextButton(onClick = loadBlockedUsers) { Text(appText("Try again", activeAppLanguage), color = LocalOwlPalette.current.primary) }
+                    }
+                    blocked == null || blocked.length() == 0 -> Text(appText("You haven't blocked anyone.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                    else -> {
+                        for (index in 0 until blocked.length()) {
+                            val person = blocked.optJSONObject(index) ?: continue
+                            val personId = person.optString("userId")
+                            val personName = person.optString("displayName").ifBlank { person.optString("username", "HangOwler user") }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(personName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    person.optString("username").takeIf { it.isNotBlank() }?.let {
+                                        Text("@$it", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                                    }
+                                }
+                                TextButton(
+                                    enabled = !busy && personId.isNotBlank(),
+                                    onClick = {
+                                        scope.launch {
+                                            busy = true
+                                            blockError = null
+                                            try {
+                                                val removed = api.unblockUser(personId)
+                                                if (removed.isSuccess) loadBlockedUsers()
+                                                else blockError = localizedApiError(removed, activeAppLanguage).ifBlank { appText("This user couldn't be unblocked.", activeAppLanguage) }
+                                            } catch (cancelled: CancellationException) {
+                                                throw cancelled
+                                            } catch (failure: Exception) {
+                                                blockError = localizedExceptionError(failure, activeAppLanguage)
+                                                    ?: appText("Check your connection and try again.", activeAppLanguage)
+                                            } finally {
+                                                busy = false
+                                            }
+                                        }
+                                    }
+                                ) { Text(appText("Unblock", activeAppLanguage), color = LocalOwlPalette.current.primary) }
+                            }
+                        }
+                    }
+                }
+                if (busy) Text(appText("Updating…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                blockError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(appText(appText("Account", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Sign out of this device. Your HangOwler account will not be deleted.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        busy = true
+                        error = null
+                        try {
+                            val signedOut = api.logout()
+                            if (signedOut.isSuccess) onSignedOut()
+                            else error = localizedApiError(signedOut, activeAppLanguage).ifBlank { appText("Sign out failed. Please try again.", activeAppLanguage) }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            error = localizedExceptionError(failure, activeAppLanguage)
+                                ?: appText("Check your connection and try again.", activeAppLanguage)
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
+                    Text(if (busy) appText(appText("Please wait…", activeAppLanguage), appLanguage) else appText(appText("Sign out", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.primary)
+                }
+                error?.takeIf { !privacyLoading }?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+            }
+        }
+        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -3460,220 +3774,6 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                         OrionPrefs.setAutoCheck(settingsContext, it)
                     })
                 }
-            }
-        }
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText(appText("Notifications", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                @Composable fun NotificationToggle(title: String, detail: String, checked: Boolean, key: String, onChange: (Boolean) -> Unit) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(appText(title, appLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text(appText(detail, appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                        }
-                        Switch(checked = checked, onCheckedChange = { next -> onChange(next); saveNotificationPreference(key, next) })
-                    }
-                }
-                NotificationToggle("Message alerts", "Private chat notifications", messageAlerts, "messages") { messageAlerts = it }
-                NotificationToggle("Group alerts", "Group conversation notifications", groupAlerts, "groups") { groupAlerts = it }
-                NotificationToggle("Call alerts", "Incoming audio and video call alerts", callAlerts, "calls") { callAlerts = it }
-                Divider(color = LocalOwlPalette.current.line)
-                NotificationToggle("Message previews", "Show message text in notifications", notificationPreviews, "previews") { notificationPreviews = it }
-                NotificationToggle("Vibration", "Vibrate for supported alerts", notificationVibration, "vibration") { notificationVibration = it }
-                NotificationToggle("Notification sound", "For message notifications only", notificationSound, "sound") { notificationSound = it }
-                Text(appText("Alert sound", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(HangOwlerNotifications.SOUND_OWL to "Owl hoot", HangOwlerNotifications.SOUND_SYSTEM to "System default").forEach { (value, label) ->
-                        FilterChip(
-                            selected = soundChoice == value,
-                            enabled = notificationSound,
-                            onClick = {
-                                soundChoice = value
-                                notificationPrefs.edit().putString("sound_choice", value).apply()
-                            },
-                            label = { Text(appText(label, activeAppLanguage), maxLines = 1, fontSize = 12.sp) },
-                            modifier = Modifier.weight(1f),
-                            shape = CircleShape
-                        )
-                    }
-                }
-                Text(appText("For message notifications only", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                Divider(color = LocalOwlPalette.current.line)
-                Text(appText("Call ringtone", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        HangOwlerNotifications.SOUND_OWL to "Owl hoot",
-                        HangOwlerNotifications.SOUND_SYSTEM to "System default",
-                        HangOwlerNotifications.SOUND_MUTE to "Mute"
-                    ).forEach { (value, label) ->
-                        FilterChip(
-                            selected = callSoundChoice == value,
-                            enabled = callAlerts,
-                            onClick = {
-                                callSoundChoice = value
-                                notificationPrefs.edit().putString("call_sound_choice", value).apply()
-                            },
-                            label = { Text(appText(label, activeAppLanguage), maxLines = 1, fontSize = 12.sp) },
-                            modifier = Modifier.weight(1f),
-                            shape = CircleShape
-                        )
-                    }
-                }
-            }
-        }
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText(appText("Appearance", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppearanceMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = appearanceMode == mode,
-                            onClick = { onAppearanceChange(mode) },
-                            label = { Text(appText(mode.key, activeAppLanguage), maxLines = 1, fontSize = 11.sp) },
-                            modifier = Modifier.weight(1f),
-                            shape = CircleShape
-                        )
-                    }
-                }
-                Text(appText(appText("System default follows your device appearance setting.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-            }
-        }
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText(appText("Language", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Box {
-                    OutlinedButton(onClick = { languageMenuOpen = true }, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
-                        Text(appLanguage.nativeName, modifier = Modifier.weight(1f))
-                        Text(appText("⌄", activeAppLanguage), color = LocalOwlPalette.current.primary)
-                    }
-                    DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }, shape = RoundedCornerShape(20.dp), containerColor = LocalOwlPalette.current.surface) {
-                        AppLanguage.entries.forEach { option ->
-                            DropdownMenuItem(text = { Text(option.nativeName) }, onClick = { onLanguageChange(option); languageMenuOpen = false }, trailingIcon = { if (option == appLanguage) Text(appText("✓", activeAppLanguage), color = LocalOwlPalette.current.primary) })
-                        }
-                    }
-                }
-            }
-        }
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText(appText("Privacy", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText(appText("Control the activity information other people can see.", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
-                when {
-                    privacyLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
-                        Text(appText("Loading privacy settings…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                    }
-                    error != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(error.orEmpty(), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
-                        TextButton(onClick = loadPrivacy) { Text(appText("Try again", activeAppLanguage), color = LocalOwlPalette.current.primary) }
-                    }
-                    else -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(appText("Show last seen", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
-                            Text(if (lastSeenVisible) appText("Visible to everyone", activeAppLanguage) else appText("Hidden from everyone", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                        }
-                        Switch(checked = lastSeenVisible, enabled = !busy, onCheckedChange = { next ->
-                            scope.launch {
-                                busy = true
-                                error = null
-                                info = null
-                                val saved = api.setLastSeenVisibility(next)
-                                if (saved.isSuccess) {
-                                    lastSeenVisible = next
-                                    info = appText("Privacy setting saved.", activeAppLanguage)
-                                } else {
-                                    error = localizedApiError(saved, activeAppLanguage).ifBlank { appText("Your privacy setting couldn't be saved.", activeAppLanguage) }
-                                }
-                                busy = false
-                            }
-                        })
-                    }
-                }
-                if (busy) Text(appText("Saving…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                info?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
-                if (error != null && !privacyLoading) Text(error.orEmpty(), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
-            }
-        }
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText(appText("Blocked users", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                val blocked = blocksResult?.json?.optJSONArray("blocks")
-                when {
-                    blockLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
-                        Text(appText("Loading blocked users…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                    }
-                    blocksResult?.isSuccess != true -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(blockError ?: appText("Blocked users couldn't load.", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
-                        TextButton(onClick = loadBlockedUsers) { Text(appText("Try again", activeAppLanguage), color = LocalOwlPalette.current.primary) }
-                    }
-                    blocked == null || blocked.length() == 0 -> Text(appText("You haven't blocked anyone.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
-                    else -> {
-                        for (index in 0 until blocked.length()) {
-                            val person = blocked.optJSONObject(index) ?: continue
-                            val personId = person.optString("userId")
-                            val personName = person.optString("displayName").ifBlank { person.optString("username", "HangOwler user") }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(personName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                    person.optString("username").takeIf { it.isNotBlank() }?.let {
-                                        Text("@$it", color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                                    }
-                                }
-                                TextButton(
-                                    enabled = !busy && personId.isNotBlank(),
-                                    onClick = {
-                                        scope.launch {
-                                            busy = true
-                                            blockError = null
-                                            try {
-                                                val removed = api.unblockUser(personId)
-                                                if (removed.isSuccess) loadBlockedUsers()
-                                                else blockError = localizedApiError(removed, activeAppLanguage).ifBlank { appText("This user couldn't be unblocked.", activeAppLanguage) }
-                                            } catch (cancelled: CancellationException) {
-                                                throw cancelled
-                                            } catch (failure: Exception) {
-                                                blockError = localizedExceptionError(failure, activeAppLanguage)
-                                                    ?: appText("Check your connection and try again.", activeAppLanguage)
-                                            } finally {
-                                                busy = false
-                                            }
-                                        }
-                                    }
-                                ) { Text(appText("Unblock", activeAppLanguage), color = LocalOwlPalette.current.primary) }
-                            }
-                        }
-                    }
-                }
-                if (busy) Text(appText("Updating…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                blockError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
-            }
-        }
-        Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(appText(appText("Account", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Sign out of this device. Your HangOwler account will not be deleted.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
-                OutlinedButton(onClick = {
-                    scope.launch {
-                        busy = true
-                        error = null
-                        try {
-                            val signedOut = api.logout()
-                            if (signedOut.isSuccess) onSignedOut()
-                            else error = localizedApiError(signedOut, activeAppLanguage).ifBlank { appText("Sign out failed. Please try again.", activeAppLanguage) }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (failure: Exception) {
-                            error = localizedExceptionError(failure, activeAppLanguage)
-                                ?: appText("Check your connection and try again.", activeAppLanguage)
-                        } finally {
-                            busy = false
-                        }
-                    }
-                }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
-                    Text(if (busy) appText(appText("Please wait…", activeAppLanguage), appLanguage) else appText(appText("Sign out", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.primary)
-                }
-                error?.takeIf { !privacyLoading }?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
             }
         }
     }
