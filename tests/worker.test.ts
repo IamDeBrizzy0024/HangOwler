@@ -88,6 +88,18 @@ test("cross-origin state-changing requests are blocked", async () => {
   assert.equal(response.status, 403);
 });
 
+test("JSON API bodies above the size limit are rejected without parsing", async () => {
+  const { env } = makeEnv(fakeDb());
+  const oversized = JSON.stringify({ idToken: "x".repeat(1024 * 1024) });
+  const response = await worker.fetch(new Request("https://hangowler.test/api/auth/firebase", {
+    method: "POST",
+    headers: { origin: "https://hangowler.test", "content-type": "application/json" },
+    body: oversized
+  }), env);
+  assert.equal(response.status, 401);
+  assert.match((await response.json() as { error: string }).error, /valid Firebase sign-in token/i);
+});
+
 test("garbage and expired tokens are rejected with 401", async () => {
   const { env } = makeEnv(fakeDb([userRule]));
   assert.equal((await call(env, "/api/auth/me", { headers: { cookie: "__Host-hangowler_session=nope" } })).status, 401);
