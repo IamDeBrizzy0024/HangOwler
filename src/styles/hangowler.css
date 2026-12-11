@@ -1627,6 +1627,8 @@ input, textarea, [contenteditable="true"] {
 /* Chat attachment and sticker pickers */
 .attachment-picker,.sticker-picker{position:relative;z-index:12;margin:0 12px 10px;padding:13px;border:1px solid #34304b;border-radius:18px;background:#1b1726;box-shadow:0 12px 30px #0006}
 .attachment-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.attachment-picker .sticker-picker-heading{grid-column:1/-1;margin:0 2px 4px}
+.attachment-picker>.sticker-picker-heading button{min-height:36px;min-width:36px;flex:0 0 36px}
 .attachment-picker button{min-width:0;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #34304b;border-radius:14px;background:#242039;color:#f8f6fc;font-size:1.35rem}
 .attachment-picker button span{font-size:.72rem;text-align:center;line-height:1.2}
 .sticker-picker-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;color:#f8f6fc}
@@ -1654,6 +1656,17 @@ input, textarea, [contenteditable="true"] {
   background:#211b2d;
   box-shadow:0 10px 28px rgba(0,0,0,.35);
   -webkit-overflow-scrolling:touch;
+}
+.hangowler-chat-room .emoji-picker-panel{
+  position:relative;z-index:30;flex:0 0 auto;width:calc(100% - 20px);max-height:min(38dvh,300px);
+  overflow:hidden;overscroll-behavior:contain;margin:0 10px 8px;padding:10px;
+  border:1px solid rgba(167,160,181,.2);border-radius:18px;background:#211b2d;
+  box-shadow:0 10px 28px rgba(0,0,0,.35);
+}
+.hangowler-chat-room .emoji-picker-panel .sticker-picker-heading{margin:0 2px 8px}
+.hangowler-chat-room .emoji-picker-panel .emoji-bar{
+  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;
+  max-height: min(30dvh,240px);overflow-y:auto;padding:0;
 }
 .hangowler-chat-room .emoji-bar{
   display:grid;
