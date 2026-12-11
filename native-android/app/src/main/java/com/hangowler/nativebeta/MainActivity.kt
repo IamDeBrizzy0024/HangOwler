@@ -2145,6 +2145,9 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                 FilledTonalButton(onClick = { showCreate = true }, shape = CircleShape) { Text(appText(appText("Create", activeAppLanguage), activeAppLanguage)) }
             }
             when {
+                channelsResult == null && actionError != null -> ErrorPanel(
+                    appText("Channels couldn’t load", activeAppLanguage), actionError!!, reloadChannels
+                )
                 channelsResult == null -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = LocalOwlPalette.current.primary)
                 }
@@ -2290,6 +2293,21 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
             }
             Text(appText(appText("Recent posts", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             when {
+                postsResult == null && actionError != null -> ErrorPanel(
+                    appText("Posts couldn’t load", activeAppLanguage), actionError!!, {
+                        actionError = null
+                        scope.launch {
+                            try {
+                                postsResult = api.channelPosts(channelId)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (failure: Exception) {
+                                actionError = localizedExceptionError(failure, activeAppLanguage)
+                                    ?: appText("Check your connection and try again.", activeAppLanguage)
+                            }
+                        }
+                    }
+                )
                 postsResult == null -> CircularProgressIndicator(color = LocalOwlPalette.current.primary, modifier = Modifier.size(22.dp))
                 postsResult?.isSuccess != true -> ErrorPanel(appText(appText("Posts couldn’t load", activeAppLanguage), activeAppLanguage), actionError ?: localizedApiError(postsResult, activeAppLanguage) ?: appText(appText("Try again.", activeAppLanguage), activeAppLanguage), {
                     actionError = null
