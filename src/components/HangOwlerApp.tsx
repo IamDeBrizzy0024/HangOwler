@@ -698,7 +698,7 @@ export function HangOwlerApp() {
         // Public usernames are resolved by the Worker to the linked Firebase identity.
         // Keep the legacy endpoint as a fallback for accounts created before Firebase auth.
         const usernameResponse = await fetch(apiUrl("/api/auth/username-login"), {
-          method: "POST", headers: { "content-type": "application/json" },
+          method: "POST", credentials: "include", headers: { "content-type": "application/json" },
           body: JSON.stringify({ username: authUsername.trim(), password: authPassword })
         });
         const usernameResult = await usernameResponse.json().catch(() => ({}));
