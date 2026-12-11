@@ -69,12 +69,12 @@ const AUTH_TRANSLATIONS = withLanguageFallback<Record<string, string>>({
 
 
 const AUTH_EXTRA = withLanguageFallback<Record<string, string>>({
-  en: { nameLabel: "Your name", emailLabel: "Email address", passwordLabel: "Password", hint8: "Use at least 8 characters", verifyNote: "We'll send you a link to verify your email.", nameRequired: "Enter your name to create an account.", showPassword: "Show", hidePassword: "Hide", or: "OR" },
-  sw: { nameLabel: "Jina lako", emailLabel: "Barua pepe", passwordLabel: "Nenosiri", hint8: "Tumia angalau herufi 8", verifyNote: "Tutakutumia kiungo cha kuthibitisha barua pepe yako.", nameRequired: "Weka jina lako ili kufungua akaunti.", showPassword: "Onyesha", hidePassword: "Ficha", or: "AU" },
-  fr: { nameLabel: "Votre nom", emailLabel: "Adresse e-mail", passwordLabel: "Mot de passe", hint8: "Utilisez au moins 8 caractères", verifyNote: "Nous vous enverrons un lien pour vérifier votre e-mail.", nameRequired: "Saisissez votre nom pour créer un compte.", showPassword: "Afficher", hidePassword: "Masquer", or: "OU" },
-  ar: { nameLabel: "اسمك", emailLabel: "البريد الإلكتروني", passwordLabel: "كلمة المرور", hint8: "استخدم 8 أحرف على الأقل", verifyNote: "سنرسل لك رابطًا لتأكيد بريدك الإلكتروني.", nameRequired: "أدخل اسمك لإنشاء حساب.", showPassword: "إظهار", hidePassword: "إخفاء", or: "أو" },
-  pt: { nameLabel: "Seu nome", emailLabel: "Endereço de e-mail", passwordLabel: "Senha", hint8: "Use pelo menos 8 caracteres", verifyNote: "Enviaremos um link para verificar seu e-mail.", nameRequired: "Digite seu nome para criar uma conta.", showPassword: "Mostrar", hidePassword: "Ocultar", or: "OU" },
-  es: { nameLabel: "Tu nombre", emailLabel: "Correo electrónico", passwordLabel: "Contraseña", hint8: "Usa al menos 8 caracteres", verifyNote: "Te enviaremos un enlace para verificar tu correo.", nameRequired: "Introduce tu nombre para crear una cuenta.", showPassword: "Mostrar", hidePassword: "Ocultar", or: "O" },
+  en: { nameLabel: "Your name", emailLabel: "Email address", passwordLabel: "Password", hint8: "Use at least 8 characters", verifyNote: "We'll send you a link to verify your email.", nameRequired: "Enter your name to create an account.", usernameStep:"One last step to join the conversation", chooseUsername:"Choose your username", usernameIntro:"Your username is required to use HangOwler. Friends can find you with this public handle. Your email stays private.", publicUsername:"Public username", usernameHelp:"3–24 letters, numbers or underscores. You can change it later.", usernamePlaceholder:"e.g. owl_friend", usernameSaving:"Saving…", createUsername:"Create username", signOut:"Sign out", usernameInvalid:"Choose 3–24 characters using letters, numbers or underscores.", usernameSaveFailed:"Could not save your username.", showPassword: "Show", hidePassword: "Hide", or: "OR" },
+  sw: { nameLabel: "Jina lako", emailLabel: "Barua pepe", passwordLabel: "Nenosiri", hint8: "Tumia angalau herufi 8", verifyNote: "Tutakutumia kiungo cha kuthibitisha barua pepe yako.", nameRequired: "Weka jina lako ili kufungua akaunti.", usernameStep:"Hatua ya mwisho kujiunga na mazungumzo", chooseUsername:"Chagua jina lako la mtumiaji", usernameIntro:"Jina la mtumiaji linahitajika kutumia HangOwler. Marafiki wanaweza kukupata kwa jina hili la umma. Barua pepe yako ni siri.", publicUsername:"Jina la mtumiaji la umma", usernameHelp:"Herufi, nambari au mistari ya chini 3–24. Unaweza kulibadilisha baadaye.", usernamePlaceholder:"mf. rafiki_owl", usernameSaving:"Inahifadhi…", createUsername:"Unda jina la mtumiaji", signOut:"Toka", usernameInvalid:"Chagua herufi, nambari au mistari ya chini 3–24.", usernameSaveFailed:"Imeshindikana kuhifadhi jina la mtumiaji.", showPassword: "Onyesha", hidePassword: "Ficha", or: "AU" },
+  fr: { nameLabel: "Votre nom", emailLabel: "Adresse e-mail", passwordLabel: "Mot de passe", hint8: "Utilisez au moins 8 caractères", verifyNote: "Nous vous enverrons un lien pour vérifier votre e-mail.", nameRequired: "Saisissez votre nom pour créer un compte.", usernameStep:"Une dernière étape pour rejoindre la conversation", chooseUsername:"Choisissez votre nom d’utilisateur", usernameIntro:"Un nom d’utilisateur est nécessaire pour utiliser HangOwler. Vos amis peuvent vous trouver avec cet identifiant public. Votre e-mail reste privé.", publicUsername:"Nom d’utilisateur public", usernameHelp:"3 à 24 lettres, chiffres ou traits de soulignement. Modifiable plus tard.", usernamePlaceholder:"ex. ami_hibou", usernameSaving:"Enregistrement…", createUsername:"Créer le nom d’utilisateur", signOut:"Se déconnecter", usernameInvalid:"Choisissez 3 à 24 lettres, chiffres ou traits de soulignement.", usernameSaveFailed:"Impossible d’enregistrer le nom d’utilisateur.", showPassword: "Afficher", hidePassword: "Masquer", or: "OU" },
+  ar: { nameLabel: "اسمك", emailLabel: "البريد الإلكتروني", passwordLabel: "كلمة المرور", hint8: "استخدم 8 أحرف على الأقل", verifyNote: "سنرسل لك رابطًا لتأكيد بريدك الإلكتروني.", nameRequired: "أدخل اسمك لإنشاء حساب.", usernameStep:"خطوة أخيرة للانضمام إلى المحادثة", chooseUsername:"اختر اسم المستخدم", usernameIntro:"اسم المستخدم مطلوب لاستخدام HangOwler. يمكن لأصدقائك العثور عليك بهذا المعرّف العام. بريدك الإلكتروني يظل خاصاً.", publicUsername:"اسم المستخدم العام", usernameHelp:"من 3 إلى 24 حرفاً أو رقماً أو شرطة سفلية. يمكنك تغييره لاحقاً.", usernamePlaceholder:"مثال: owl_friend", usernameSaving:"جارٍ الحفظ…", createUsername:"إنشاء اسم المستخدم", signOut:"تسجيل الخروج", usernameInvalid:"اختر من 3 إلى 24 حرفاً أو رقماً أو شرطة سفلية.", usernameSaveFailed:"تعذر حفظ اسم المستخدم.", showPassword: "إظهار", hidePassword: "إخفاء", or: "أو" },
+  pt: { nameLabel: "Seu nome", emailLabel: "Endereço de e-mail", passwordLabel: "Senha", hint8: "Use pelo menos 8 caracteres", verifyNote: "Enviaremos um link para verificar seu e-mail.", nameRequired: "Digite seu nome para criar uma conta.", usernameStep:"Só mais uma etapa para entrar na conversa", chooseUsername:"Escolha seu nome de usuário", usernameIntro:"Seu nome de usuário é necessário para usar o HangOwler. Seus amigos podem encontrar você por esse identificador público. Seu e-mail permanece privado.", publicUsername:"Nome de usuário público", usernameHelp:"De 3 a 24 letras, números ou sublinhados. Você pode alterar depois.", usernamePlaceholder:"ex.: amigo_corujа", usernameSaving:"Salvando…", createUsername:"Criar nome de usuário", signOut:"Sair", usernameInvalid:"Escolha de 3 a 24 letras, números ou sublinhados.", usernameSaveFailed:"Não foi possível salvar seu nome de usuário.", showPassword: "Mostrar", hidePassword: "Ocultar", or: "OU" },
+  es: { nameLabel: "Tu nombre", emailLabel: "Correo electrónico", passwordLabel: "Contraseña", hint8: "Usa al menos 8 caracteres", verifyNote: "Te enviaremos un enlace para verificar tu correo.", nameRequired: "Introduce tu nombre para crear una cuenta.", usernameStep:"Un último paso para unirte a la conversación", chooseUsername:"Elige tu nombre de usuario", usernameIntro:"Necesitas un nombre de usuario para usar HangOwler. Tus amigos podrán encontrarte con este identificador público. Tu correo sigue siendo privado.", publicUsername:"Nombre de usuario público", usernameHelp:"De 3 a 24 letras, números o guiones bajos. Puedes cambiarlo después.", usernamePlaceholder:"p. ej. amigo_buho", usernameSaving:"Guardando…", createUsername:"Crear nombre de usuario", signOut:"Cerrar sesión", usernameInvalid:"Elige de 3 a 24 letras, números o guiones bajos.", usernameSaveFailed:"No se pudo guardar el nombre de usuario.", showPassword: "Mostrar", hidePassword: "Ocultar", or: "O" },
 });
 
 
@@ -612,7 +612,7 @@ export function HangOwlerApp() {
     e.preventDefault();
     const username = usernameDraft.trim().replace(/^@/, "");
     if (!/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
-      setUsernameError("Choose 3–24 characters using letters, numbers or underscores.");
+      setUsernameError(authText.usernameInvalid);
       return;
     }
     setUsernameSaving(true);
@@ -623,7 +623,7 @@ export function HangOwlerApp() {
       setUsernameRequired(false);
       setUsernameDraft(data.user.username);
     } catch (error) {
-      setUsernameError(error instanceof Error ? error.message : "Could not save your username.");
+      setUsernameError(error instanceof Error ? error.message : authText.usernameSaveFailed);
     } finally { setUsernameSaving(false); }
   }
 
@@ -1515,18 +1515,18 @@ export function HangOwlerApp() {
         <label className="auth-language auth-language-figma" aria-label="Choose language"><span>◎</span><select value={authLanguage} onChange={e => changeAuthLanguage(e.target.value as AuthLanguage)}>{APP_LANGUAGES.map(language => <option key={language} value={language}>{LANGUAGE_LABELS[language]}</option>)}</select><span>⌄</span></label>
         <div className="auth-orb auth-orb-one" />
         <div className="auth-orb auth-orb-two" />
-        <header className="auth-brand"><div className="auth-mascot" aria-hidden="true"><span>🦉</span><i>•••</i></div><h1><span>Hang</span><strong>Owler</strong></h1><p>One last step to join the conversation</p></header>
+        <header className="auth-brand"><div className="auth-mascot" aria-hidden="true"><span>🦉</span><i>•••</i></div><h1><span>Hang</span><strong>Owler</strong></h1><p>{authText.usernameStep}</p></header>
         <main className="auth-main username-required-card">
-          <h2>Choose your username</h2>
-          <p className="auth-intro">Your username is required to use HangOwler. Friends can find you with this public handle. Your email stays private.</p>
+          <h2>{authText.chooseUsername}</h2>
+          <p className="auth-intro">{authText.usernameIntro}</p>
           <form className="auth-form-premium" onSubmit={handleSaveUsername}>
-            <label className="username-handle-label" htmlFor="required-hangowler-username">Public username</label>
-            <input id="required-hangowler-username" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} minLength={3} pattern="[A-Za-z0-9_]{3,24}" value={usernameDraft} onChange={e => setUsernameDraft(e.target.value)} placeholder="e.g. owl_friend" required />
-            <small className="username-handle-help">3–24 letters, numbers or underscores. You can change it later.</small>
+            <label className="username-handle-label" htmlFor="required-hangowler-username">{authText.publicUsername}</label>
+            <input id="required-hangowler-username" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} minLength={3} pattern="[A-Za-z0-9_]{3,24}" value={usernameDraft} onChange={e => setUsernameDraft(e.target.value)} placeholder={authText.usernamePlaceholder} required />
+            <small className="username-handle-help">{authText.usernameHelp}</small>
             {usernameError && <p className="auth-error" role="alert" aria-live="assertive">{usernameError}</p>}
-            <button className="auth-primary-button" type="submit" disabled={usernameSaving}><span>{usernameSaving ? "Saving…" : "Create username"}</span><b>›</b></button>
+            <button className="auth-primary-button" type="submit" disabled={usernameSaving}><span>{usernameSaving ? authText.usernameSaving : authText.createUsername}</span><b>›</b></button>
           </form>
-          <button className="auth-back-button" type="button" onClick={handleExplicitSignOut}>Sign out</button>
+          <button className="auth-back-button" type="button" onClick={handleExplicitSignOut}>{authText.signOut}</button>
         </main>
         <div className="auth-wave auth-wave-one" /><div className="auth-wave auth-wave-two" />
       </div>
