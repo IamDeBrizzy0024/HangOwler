@@ -2686,7 +2686,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                             IconButton(
                                 enabled = canStartCall,
                                 onClick = { startOutgoingCall(target, false) },
-                                modifier = Modifier.size(40.dp).clip(CircleShape)
+                                modifier = Modifier.size(48.dp).clip(CircleShape)
                                     .background(if (canStartCall) LocalOwlPalette.current.lilac else LocalOwlPalette.current.canvas)
                             ) {
                                 Icon(Icons.Filled.Call, contentDescription = appText("Audio call", activeAppLanguage),
@@ -3906,7 +3906,7 @@ private fun ConversationRow(
                 Text(folder ?: preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
             }
             Box {
-                IconButton(onClick = { actionsExpanded = true }, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = { actionsExpanded = true }, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.MoreVert, contentDescription = appText("More", activeAppLanguage), tint = LocalOwlPalette.current.muted)
                 }
                 DropdownMenu(expanded = actionsExpanded, onDismissRequest = { actionsExpanded = false }) {
