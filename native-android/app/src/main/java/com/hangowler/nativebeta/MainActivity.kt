@@ -1328,6 +1328,20 @@ internal fun appText(key: String, language: AppLanguage): String {
         "The alternate camera could not be opened." to listOf("The alternate camera could not be opened.", "Kamera nyingine haikuweza kufunguliwa.", "Impossible d’ouvrir l’autre caméra.", "تعذّر فتح الكاميرا الأخرى.", "Não foi possível abrir a outra câmara.", "No se pudo abrir la otra cámara.", "无法打开另一个摄像头。", "無法開啟另一個相機。", "다른 카메라를 열 수 없습니다.", "もう一方のカメラを開けませんでした。"),
         "Camera resources are unavailable." to listOf("Camera resources are unavailable.", "Rasilimali za kamera hazipatikani.", "Les ressources de la caméra sont indisponibles.", "موارد الكاميرا غير متاحة.", "Os recursos da câmara não estão disponíveis.", "Los recursos de la cámara no están disponibles.", "摄像头资源不可用。", "相機資源無法使用。", "카메라 리소스를 사용할 수 없습니다.", "カメラのリソースを利用できません。"),
         "Video source is unavailable." to listOf("Video source is unavailable.", "Chanzo cha video hakipatikani.", "La source vidéo est indisponible.", "مصدر الفيديو غير متاح.", "A origem de vídeo não está disponível.", "La fuente de vídeo no está disponible.", "视频源不可用。", "視訊來源無法使用。", "비디오 소스를 사용할 수 없습니다.", "ビデオソースを利用できません。"),
+        "Checking for updates…" to listOf("Checking for updates…", "Inatafuta masasisho…", "Recherche de mises à jour…", "جارٍ البحث عن تحديثات…", "A procurar atualizações…", "Buscando actualizaciones…", "正在检查更新…", "正在檢查更新…", "업데이트 확인 중…", "アップデートを確認しています…"),
+        "Verifying the update's signature…" to listOf("Verifying the update's signature…", "Inathibitisha saini ya sasisho…", "Vérification de la signature de la mise à jour…", "جارٍ التحقق من توقيع التحديث…", "A verificar a assinatura da atualização…", "Verificando la firma de la actualización…", "正在验证更新签名…", "正在驗證更新簽章…", "업데이트 서명을 확인하는 중…", "アップデートの署名を検証しています…"),
+        "Opening Android's installer…" to listOf("Opening Android's installer…", "Inafungua kisakinishi cha Android…", "Ouverture du programme d’installation d’Android…", "جارٍ فتح مثبّت Android…", "A abrir o instalador do Android…", "Abriendo el instalador de Android…", "正在打开 Android 安装程序…", "正在開啟 Android 安裝程式…", "Android 설치 관리자를 여는 중…", "Android のインストーラーを開いています…"),
+        "Automatic update checks" to listOf("Automatic update checks", "Ukaguzi wa masasisho otomatiki", "Recherche automatique de mises à jour", "البحث التلقائي عن التحديثات", "Verificação automática de atualizações", "Búsqueda automática de actualizaciones", "自动检查更新", "自動檢查更新", "자동 업데이트 확인", "アップデートの自動確認"),
+        "Look for new versions in the background and notify me." to listOf("Look for new versions in the background and notify me.", "Tafuta matoleo mapya chinichini na uniarifu.", "Rechercher les nouvelles versions en arrière-plan et me prévenir.", "البحث عن إصدارات جديدة في الخلفية وإشعاري بها.", "Procurar novas versões em segundo plano e notificar-me.", "Buscar versiones nuevas en segundo plano y avisarme.", "在后台查找新版本并通知我。", "在背景尋找新版本並通知我。", "백그라운드에서 새 버전을 확인하고 알려 주세요.", "バックグラウンドで新しいバージョンを確認して通知します。"),
+        "Reminder snoozed for 24 hours" to listOf("Reminder snoozed for 24 hours", "Kikumbusho kimeahirishwa kwa saa 24", "Rappel reporté de 24 heures", "تم تأجيل التذكير 24 ساعة", "Lembrete adiado por 24 horas", "Recordatorio pospuesto 24 horas", "提醒已推迟 24 小时", "提醒已延後 24 小時", "알림이 24시간 동안 미뤄졌습니다", "リマインダーを24時間スヌーズしました"),
+        "No internet connection. Connect and try again." to listOf("No internet connection. Connect and try again.", "Hakuna muunganisho wa intaneti. Unganisha kisha ujaribu tena.", "Pas de connexion Internet. Connectez-vous et réessayez.", "لا يوجد اتصال بالإنترنت. اتصل وحاول مرة أخرى.", "Sem ligação à internet. Ligue-se e tente novamente.", "Sin conexión a internet. Conéctate e inténtalo de nuevo.", "没有网络连接。请连接后重试。", "沒有網路連線。請連線後再試一次。", "인터넷에 연결되어 있지 않습니다. 연결 후 다시 시도하세요.", "インターネットに接続されていません。接続してからもう一度お試しください。"),
+        "The update server took too long to respond. Try again." to listOf("The update server took too long to respond. Try again.", "Seva ya masasisho imechukua muda mrefu kujibu. Jaribu tena.", "Le serveur de mises à jour met trop de temps à répondre. Réessayez.", "استغرق خادم التحديثات وقتًا طويلًا في الرد. حاول مرة أخرى.", "O servidor de atualizações demorou demasiado a responder. Tente novamente.", "El servidor de actualizaciones tardó demasiado en responder. Inténtalo de nuevo.", "更新服务器响应超时，请重试。", "更新伺服器回應逾時，請再試一次。", "업데이트 서버의 응답이 너무 오래 걸립니다. 다시 시도하세요.", "アップデートサーバーの応答に時間がかかっています。もう一度お試しください。"),
+        "A secure connection to the update server could not be made." to listOf("A secure connection to the update server could not be made.", "Muunganisho salama kwa seva ya masasisho haukuweza kufanywa.", "Impossible d’établir une connexion sécurisée avec le serveur de mises à jour.", "تعذّر إنشاء اتصال آمن بخادم التحديثات.", "Não foi possível estabelecer uma ligação segura ao servidor de atualizações.", "No se pudo establecer una conexión segura con el servidor de actualizaciones.", "无法与更新服务器建立安全连接。", "無法與更新伺服器建立安全連線。", "업데이트 서버와 보안 연결을 만들 수 없습니다.", "アップデートサーバーとの安全な接続を確立できませんでした。"),
+        "The download was interrupted. Try again." to listOf("The download was interrupted. Try again.", "Upakuaji umekatizwa. Jaribu tena.", "Le téléchargement a été interrompu. Réessayez.", "انقطع التنزيل. حاول مرة أخرى.", "A transferência foi interrompida. Tente novamente.", "La descarga se interrumpió. Inténtalo de nuevo.", "下载已中断，请重试。", "下載已中斷，請再試一次。", "다운로드가 중단되었습니다. 다시 시도하세요.", "ダウンロードが中断されました。もう一度お試しください。"),
+        "Could not update HangOwler." to listOf("Could not update HangOwler.", "Imeshindwa kusasisha HangOwler.", "Impossible de mettre à jour HangOwler.", "تعذّر تحديث HangOwler.", "Não foi possível atualizar o HangOwler.", "No se pudo actualizar HangOwler.", "无法更新 HangOwler。", "無法更新 HangOwler。", "HangOwler를 업데이트할 수 없습니다.", "HangOwler を更新できませんでした。"),
+        "The update could not be verified. Your installed app was not changed." to listOf("The update could not be verified. Your installed app was not changed.", "Sasisho halikuweza kuthibitishwa. Programu uliyosakinisha haijabadilishwa.", "La mise à jour n’a pas pu être vérifiée. Votre application installée n’a pas été modifiée.", "تعذّر التحقق من التحديث. لم يتم تغيير التطبيق المثبّت.", "Não foi possível verificar a atualização. A aplicação instalada não foi alterada.", "No se pudo verificar la actualización. Tu aplicación instalada no se modificó.", "无法验证此更新。已安装的应用未被更改。", "無法驗證此更新。已安裝的應用程式未被變更。", "업데이트를 확인할 수 없습니다. 설치된 앱은 변경되지 않았습니다.", "アップデートを検証できませんでした。インストール済みのアプリは変更されていません。"),
+        "The update service is unavailable right now. Try again later." to listOf("The update service is unavailable right now. Try again later.", "Huduma ya masasisho haipatikani kwa sasa. Jaribu tena baadaye.", "Le service de mises à jour est indisponible pour le moment. Réessayez plus tard.", "خدمة التحديثات غير متاحة حاليًا. حاول لاحقًا.", "O serviço de atualizações está indisponível neste momento. Tente mais tarde.", "El servicio de actualizaciones no está disponible ahora. Inténtalo más tarde.", "更新服务暂时不可用，请稍后再试。", "更新服務暫時無法使用，請稍後再試。", "업데이트 서비스를 지금 사용할 수 없습니다. 나중에 다시 시도하세요.", "アップデートサービスは現在利用できません。後でもう一度お試しください。"),
+        "The update file is not available right now. Try again later." to listOf("The update file is not available right now. Try again later.", "Faili ya sasisho haipatikani kwa sasa. Jaribu tena baadaye.", "Le fichier de mise à jour est indisponible pour le moment. Réessayez plus tard.", "ملف التحديث غير متاح حاليًا. حاول لاحقًا.", "O ficheiro de atualização está indisponível neste momento. Tente mais tarde.", "El archivo de actualización no está disponible ahora. Inténtalo más tarde.", "更新文件暂时不可用，请稍后再试。", "更新檔案暫時無法使用，請稍後再試。", "업데이트 파일을 지금 사용할 수 없습니다. 나중에 다시 시도하세요.", "アップデートファイルは現在利用できません。後でもう一度お試しください。"),
         "The Orion release manifest is incomplete or invalid." to listOf("The Orion release manifest is incomplete or invalid.", "Orodha ya toleo la Orion haijakamilika au si sahihi.", "Le manifeste de version Orion est incomplet ou invalide.", "بيان إصدار Orion غير مكتمل أو غير صالح.", "O manifesto de versão do Orion está incompleto ou é inválido.", "El manifiesto de versión de Orion está incompleto o no es válido.", "Orion 发布清单不完整或无效。", "Orion 發布清單不完整或無效。", "Orion 릴리스 매니페스트가 불완전하거나 올바르지 않습니다.", "Orion のリリースマニフェストが不完全または無効です。"),
         "Wi-Fi only is enabled. Connect to Wi-Fi or change the download preference." to listOf("Wi-Fi only is enabled. Connect to Wi-Fi or change the download preference.", "Wi-Fi pekee imewashwa. Unganisha kwenye Wi-Fi au badilisha mapendeleo ya upakuaji.", "Wi-Fi uniquement est activé. Connectez-vous au Wi-Fi ou modifiez la préférence de téléchargement.", "خيار Wi-Fi فقط مفعّل. اتصل بشبكة Wi-Fi أو غيّر تفضيل التنزيل.", "Apenas Wi-Fi está ativado. Ligue-se ao Wi-Fi ou altere a preferência de transferência.", "Solo Wi-Fi está activado. Conéctate a Wi-Fi o cambia la preferencia de descarga.", "已启用仅限 Wi-Fi。请连接 Wi-Fi 或更改下载偏好。", "已啟用僅限 Wi-Fi。請連線 Wi-Fi 或變更下載偏好。", "Wi-Fi 전용이 켜져 있습니다. Wi-Fi에 연결하거나 다운로드 설정을 변경하세요.", "Wi-Fi のみが有効です。Wi-Fi に接続するか、ダウンロード設定を変更してください。"),
         "The downloaded APK failed its SHA-256 integrity check." to listOf("The downloaded APK failed its SHA-256 integrity check.", "APK iliyopakuliwa imeshindwa ukaguzi wa uadilifu wa SHA-256.", "L’APK téléchargé a échoué à la vérification d’intégrité SHA-256.", "فشل APK الذي تم تنزيله في فحص سلامة SHA-256.", "O APK transferido falhou na verificação de integridade SHA-256.", "El APK descargado no superó la comprobación de integridad SHA-256.", "下载的 APK 未通过 SHA-256 完整性校验。", "下載的 APK 未通過 SHA-256 完整性檢查。", "다운로드한 APK가 SHA-256 무결성 검사를 통과하지 못했습니다.", "ダウンロードした APK は SHA-256 の整合性チェックに失敗しました。"),
@@ -1641,11 +1655,12 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
     LaunchedEffect(loading) { if (!loading) initialStartup = false }
     LaunchedEffect(initialStartup) {
         if (!initialStartup) {
+            OrionPrefs.migrateLegacy(appContext)
             try {
                 when (val result = OrionUpdateEngine.check(appContext)) {
                     is OrionCheck.Available -> {
                         orionRelease = result.release
-                        showOrionPrompt = !orionPrefs.getBoolean("update_remind_later", false)
+                        showOrionPrompt = OrionPrefs.autoCheck(appContext) && OrionPrefs.shouldNotify(appContext, result.release)
                     }
                     OrionCheck.Current, OrionCheck.NotPublished -> {
                         orionRelease = null
@@ -1882,12 +1897,15 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                                         }
                                     }
                                 }
-                            ) { Text(appText("Update now", activeAppLanguage)) }
+                            ) { Text(appText(if (orionUpdateError != null && OrionUpdateEngine.canInstallPackages(appContext)) "Retry" else "Update now", activeAppLanguage)) }
                         },
                         dismissButton = {
                             TextButton(
                                 enabled = !orionDownloadBusy,
-                                onClick = { showOrionPrompt = false }
+                                onClick = {
+                                    OrionPrefs.snooze(appContext, release)
+                                    showOrionPrompt = false
+                                }
                             ) { Text(appText("Later", activeAppLanguage)) }
                         }
                     )
@@ -3182,7 +3200,12 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
             notificationPrefs.edit().putString("call_sound_choice", callSoundChoice).apply()
         }
     }
-    var remindLater by remember { mutableStateOf(notificationPrefs.getBoolean("update_remind_later", false)) }
+    var autoCheckUpdates by remember { mutableStateOf(OrionPrefs.autoCheck(settingsContext)) }
+    var updateChecking by remember { mutableStateOf(false) }
+    // "download", "verify" or "install" while an install is in flight; empty otherwise.
+    var updatePhase by remember { mutableStateOf("") }
+    var updateRetryable by remember { mutableStateOf(false) }
+    var updateSnoozed by remember { mutableStateOf(false) }
     var updateState by remember { mutableStateOf("Not checked yet") }
     var updateRelease by remember { mutableStateOf<OrionRelease?>(null) }
     var updateBusy by remember { mutableStateOf(false) }
@@ -3240,17 +3263,15 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
         }
     }
 
-    LaunchedEffect(Unit) {
-        loadPrivacy()
-        loadBlockedUsers()
-        // Check the native release feed whenever Settings is opened so the
-        // Update Center is useful without requiring a separate first tap.
-        updateBusy = true
+    val runUpdateCheck: suspend () -> Unit = {
+        updateChecking = true
         updateError = null
+        updateRetryable = false
         try {
             when (val result = OrionUpdateEngine.check(settingsContext)) {
                 is OrionCheck.Available -> {
                     updateRelease = result.release
+                    updateSnoozed = !OrionPrefs.shouldNotify(settingsContext, result.release)
                     updateState = "A new NativeBeta update is available. Its integrity and signing identity will be checked before installation."
                 }
                 OrionCheck.Current -> {
@@ -3266,11 +3287,41 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
             throw cancelled
         } catch (failure: Exception) {
             updateRelease = null
-            updateError = failure.message ?: "Could not check for updates."
+            updateError = OrionPolicy.friendlyMessage(failure)
+            updateRetryable = true
             updateState = "Update check failed. Check your connection and try again."
         } finally {
-            updateBusy = false
+            updateChecking = false
         }
+    }
+    val runUpdateInstall: suspend (OrionRelease) -> Unit = { release ->
+        updateBusy = true
+        updateProgress = 0
+        updatePhase = "download"
+        updateError = null
+        updateRetryable = false
+        try {
+            OrionUpdateEngine.downloadAndInstall(settingsContext, release, updateWifiOnly, onPhase = { updatePhase = it }) { value ->
+                updateProgress = value
+            }
+            updateState = "Verified APK downloaded. Android installer opened."
+        } catch (failure: kotlinx.coroutines.CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            updateError = OrionPolicy.friendlyMessage(failure)
+            updateRetryable = OrionPolicy.isRetryable(failure)
+        } finally {
+            updateBusy = false
+            updatePhase = ""
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        loadPrivacy()
+        loadBlockedUsers()
+        // Check the native release feed whenever Settings is opened so the
+        // Update Center is useful without requiring a separate first tap.
+        runUpdateCheck()
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -3290,71 +3341,54 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                     Text(appText("Version %s is available", activeAppLanguage).replace("%s", release.versionName), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     if (release.releaseNotes.isNotBlank()) Text(release.releaseNotes, color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 }
-                if (updateBusy) {
-                    LinearProgressIndicator(progress = updateProgress / 100f, modifier = Modifier.fillMaxWidth())
-                    Text(if (updateProgress == 0) appText("Preparing secure download…", activeAppLanguage) else appText("Downloading: %s%", activeAppLanguage).replace("%s", updateProgress.toString()), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                if (updateChecking) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text(appText("Checking for updates…", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                } else if (updateBusy) {
+                    if (updatePhase == "download" && updateProgress > 0) {
+                        LinearProgressIndicator(progress = updateProgress / 100f, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    Text(
+                        when {
+                            updatePhase == "verify" -> appText("Verifying the update's signature…", activeAppLanguage)
+                            updatePhase == "install" -> appText("Opening Android's installer…", activeAppLanguage)
+                            updateProgress == 0 -> appText("Preparing secure download…", activeAppLanguage)
+                            else -> appText("Downloading: %s%", activeAppLanguage).replace("%s", updateProgress.toString())
+                        },
+                        color = LocalOwlPalette.current.muted, fontSize = 11.sp
+                    )
                 }
                 updateError?.let { Text(appText(it, activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
-                        enabled = !updateBusy,
-                        onClick = {
-                            scope.launch {
-                                updateBusy = true
-                                updateError = null
-                                try {
-                                    updateRelease = null
-                                    when (val result = OrionUpdateEngine.check(settingsContext)) {
-                                        is OrionCheck.Available -> {
-                                            updateRelease = result.release
-                                            updateState = "A new NativeBeta update is available. Its integrity and signing identity will be checked before installation."
-                                        }
-                                        OrionCheck.Current -> {
-                                            updateRelease = null
-                                            updateState = "HangOwler is up to date."
-                                        }
-                                        OrionCheck.NotPublished -> {
-                                            updateRelease = null
-                                            updateState = "No nativebeta release has been published yet."
-                                        }
-                                    }
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (failure: Exception) {
-                                    updateError = failure.message ?: "Could not check for updates."
-                                } finally { updateBusy = false }
-                            }
-                        },
+                        enabled = !updateBusy && !updateChecking,
+                        onClick = { scope.launch { runUpdateCheck() } },
                         modifier = Modifier.weight(1f)
-                    ) { Text(appText("Check for updates", activeAppLanguage)) }
+                    ) { Text(appText(if (updateError != null && updateRelease == null) "Retry" else "Check for updates", activeAppLanguage)) }
                     if (updateRelease != null) {
                         Button(
-                            enabled = !updateBusy,
+                            enabled = !updateBusy && !updateChecking,
                             onClick = {
                                 val release = updateRelease ?: return@Button
                                 if (!OrionUpdateEngine.canInstallPackages(settingsContext)) {
                                     OrionUpdateEngine.requestInstallPermission(settingsContext)
                                     updateState = appText("Allow HangOwler to install updates, then tap Install again.", activeAppLanguage)
                                 } else {
-                                    scope.launch {
-                                        updateBusy = true
-                                        updateProgress = 0
-                                        updateError = null
-                                        try {
-                                            OrionUpdateEngine.downloadAndInstall(settingsContext, release, updateWifiOnly) { value ->
-                                                updateProgress = value
-                                            }
-                                            updateState = "Verified APK downloaded. Android installer opened."
-                                        } catch (cancelled: CancellationException) {
-                                            throw cancelled
-                                        } catch (failure: Exception) {
-                                            updateError = failure.message ?: "Could not install the update."
-                                        } finally { updateBusy = false }
-                                    }
+                                    scope.launch { runUpdateInstall(release) }
                                 }
                             },
                             modifier = Modifier.weight(1f)
-                        ) { Text(appText("Install", activeAppLanguage)) }
+                        ) { Text(appText(if (updateError != null && updateRetryable) "Retry" else "Install", activeAppLanguage)) }
+                    }
+                }
+                if (updateRelease != null && !updateBusy && !updateChecking) {
+                    TextButton(onClick = {
+                        updateRelease?.let { OrionPrefs.snooze(settingsContext, it) }
+                        updateSnoozed = true
+                    }) {
+                        Text(appText(if (updateSnoozed) "Reminder snoozed for 24 hours" else "Remind me later", activeAppLanguage))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3369,12 +3403,12 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(appText("Remind me later", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(appText("Keep this update reminder preference on this device.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                        Text(appText("Automatic update checks", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(appText("Look for new versions in the background and notify me.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                     }
-                    Switch(checked = remindLater, onCheckedChange = {
-                        remindLater = it
-                        notificationPrefs.edit().putBoolean("update_remind_later", it).apply()
+                    Switch(checked = autoCheckUpdates, onCheckedChange = {
+                        autoCheckUpdates = it
+                        OrionPrefs.setAutoCheck(settingsContext, it)
                     })
                 }
             }

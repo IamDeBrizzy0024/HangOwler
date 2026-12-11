@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -23,12 +24,11 @@ import java.util.concurrent.TimeUnit
 class OrionUpdateCheckWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = try {
-        when (val result = OrionUpdateEngine.check(applicationContext)) {
+        if (!OrionPrefs.autoCheck(applicationContext)) {
+            clearUpdateNotification()
+        } else when (val result = OrionUpdateEngine.check(applicationContext)) {
             is OrionCheck.Available -> {
-                val prefs = applicationContext.getSharedPreferences(
-                    "hangowler_notification_preferences", Context.MODE_PRIVATE
-                )
-                if (!prefs.getBoolean("update_remind_later", false)) {
+                if (OrionPrefs.shouldNotify(applicationContext, result.release)) {
                     showUpdateNotification(result.release)
                 } else {
                     clearUpdateNotification()
@@ -42,7 +42,8 @@ class OrionUpdateCheckWorker(context: Context, parameters: WorkerParameters) :
         throw cancelled
     } catch (error: Exception) {
         android.util.Log.w("HangOwlerOrion", "Background update check failed; WorkManager will retry.", error)
-        Result.retry()
+        // Stop hammering the feed: the next periodic run will try again in 12 hours.
+        if (runAttemptCount >= 4) Result.success() else Result.retry()
     }
 
     private fun clearUpdateNotification() {
@@ -93,11 +94,47 @@ object OrionUpdateScheduler {
     fun schedule(context: Context) {
         val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         val periodic = PeriodicWorkRequestBuilder<OrionUpdateCheckWorker>(12, TimeUnit.HOURS)
-            .setConstraints(constraints).build()
+            .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES).build()
         val launch = OneTimeWorkRequestBuilder<OrionUpdateCheckWorker>()
-            .setConstraints(constraints).build()
+            .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES).build()
         val manager = WorkManager.getInstance(context.applicationContext)
         manager.enqueueUniquePeriodicWork(PERIODIC_WORK, ExistingPeriodicWorkPolicy.UPDATE, periodic)
         manager.enqueueUniqueWork(LAUNCH_WORK, ExistingWorkPolicy.REPLACE, launch)
+    }
+}
+
+/** Device-local update preferences shared by the worker, the launch prompt and the Update Center. */
+object OrionPrefs {
+    private const val FILE = "hangowler_notification_preferences"
+    private const val AUTO_CHECK = "update_auto_check"
+    private const val SNOOZED_VERSION = "update_snoozed_version"
+    private const val SNOOZED_UNTIL = "update_snoozed_until"
+    private const val LEGACY_REMIND_LATER = "update_remind_later"
+
+    fun of(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    /** The old boolean silenced every future release forever; drop it so nobody stays stuck. */
+    fun migrateLegacy(context: Context) {
+        val prefs = of(context)
+        if (prefs.contains(LEGACY_REMIND_LATER)) prefs.edit().remove(LEGACY_REMIND_LATER).apply()
+    }
+
+    fun autoCheck(context: Context): Boolean = of(context).getBoolean(AUTO_CHECK, true)
+    fun setAutoCheck(context: Context, enabled: Boolean) { of(context).edit().putBoolean(AUTO_CHECK, enabled).apply() }
+
+    fun shouldNotify(context: Context, release: OrionRelease): Boolean {
+        val prefs = of(context)
+        return OrionPolicy.shouldNotify(
+            prefs.getInt(SNOOZED_VERSION, 0), prefs.getLong(SNOOZED_UNTIL, 0L), release, System.currentTimeMillis()
+        )
+    }
+
+    fun snooze(context: Context, release: OrionRelease) {
+        of(context).edit()
+            .putInt(SNOOZED_VERSION, release.versionCode)
+            .putLong(SNOOZED_UNTIL, System.currentTimeMillis() + OrionPolicy.SNOOZE_MILLIS)
+            .apply()
     }
 }

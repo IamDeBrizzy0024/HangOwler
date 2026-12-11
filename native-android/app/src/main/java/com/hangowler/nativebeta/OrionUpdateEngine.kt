@@ -9,13 +9,16 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import kotlin.coroutines.coroutineContext
 
 data class OrionRelease(
     val versionCode: Int,
@@ -34,7 +37,7 @@ sealed class OrionCheck {
 
 object OrionUpdateEngine {
     // Prevent an invalid or compromised update manifest from filling device storage.
-    private const val MAX_APK_BYTES = 1024L * 1024L * 1024L
+    private const val MAX_APK_BYTES = OrionPolicy.MAX_APK_BYTES
     private const val BASE_URL = "https://hangowler.iamdebrizzy.workers.dev"
     private const val UPDATE_FEED = "$BASE_URL/api/nativebeta/app-update"
     private const val APK_FEED = "$BASE_URL/api/nativebeta/app-update/apk"
@@ -53,7 +56,22 @@ object OrionUpdateEngine {
         return code to (info.versionName ?: "Unknown")
     }
 
+    /** Checks the feed, retrying transient network failures. Throws [OrionUpdateException] on failure. */
     suspend fun check(context: Context): OrionCheck = withContext(Dispatchers.IO) {
+        var lastFailure: Exception? = null
+        for (attempt in 1..2) {
+            coroutineContext.ensureActive()
+            try {
+                return@withContext checkOnce(context)
+            } catch (failure: IOException) {
+                lastFailure = failure
+                if (attempt < 2) delay(OrionPolicy.backoffMillis(attempt))
+            }
+        }
+        throw OrionUpdateException(OrionPolicy.friendlyMessage(lastFailure!!), retryable = true, cause = lastFailure)
+    }
+
+    private fun checkOnce(context: Context): OrionCheck {
         val connection = (URL("$UPDATE_FEED?ts=${System.currentTimeMillis()}").openConnection() as HttpURLConnection)
         try {
             connection.connectTimeout = 12000
@@ -61,24 +79,12 @@ object OrionUpdateEngine {
             connection.setRequestProperty("Cache-Control", "no-cache")
             connection.setRequestProperty("Accept", "application/json")
             val status = connection.responseCode
-            if (status == 404) return@withContext OrionCheck.NotPublished
-            if (status != 200) throw IllegalStateException("Update service returned HTTP $status.")
-            val data = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-            val versionCode = data.optInt("versionCode", 0)
-            val versionName = data.optString("versionName").trim()
-            val sha256 = data.optString("sha256").lowercase()
-            val sizeBytes = data.optLong("sizeBytes", 0L)
-            if (versionCode <= 0 || versionName.isBlank() || !sha256.matches(Regex("[a-f0-9]{64}")) ||
-                sizeBytes <= 0L || sizeBytes > MAX_APK_BYTES) {
-                throw IllegalStateException("The Orion release manifest is incomplete or invalid.")
-            }
-            val installed = installedVersion(context).first
-            if (versionCode <= installed) return@withContext OrionCheck.Current
-            OrionCheck.Available(OrionRelease(
-                versionCode, versionName, sha256, sizeBytes,
-                data.optString("releaseNotes", data.optString("notes", "A new HangOwler release is ready.")),
-                data.optString("publishedAt")
-            ))
+            if (status == 404) return OrionCheck.NotPublished
+            if (status in 500..599) throw IOException("Update service returned HTTP $status.")
+            if (status != 200) throw OrionUpdateException("The update service is unavailable right now. Try again later.")
+            val release = OrionPolicy.parseManifest(connection.inputStream.bufferedReader().use { it.readText() })
+            if (release.versionCode <= installedVersion(context).first) return OrionCheck.Current
+            return OrionCheck.Available(release)
         } finally { connection.disconnect() }
     }
 
@@ -97,24 +103,70 @@ object OrionUpdateEngine {
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val network = manager.activeNetwork ?: return false
         val capabilities = manager.getNetworkCapabilities(network) ?: return false
-        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        return OrionPolicy.allowedUnderWifiOnly(
+            isWifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+            isEthernet = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
+            isCellular = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
+            isMetered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        )
     }
 
+    /**
+     * Downloads, verifies and hands the APK to Android's installer. Transient network failures are
+     * retried with backoff; integrity and signature failures never are. [onPhase] reports
+     * "download", "verify" and "install" so the UI can show honest status.
+     */
     suspend fun downloadAndInstall(context: Context, release: OrionRelease, wifiOnly: Boolean,
+                                   onPhase: (String) -> Unit = {},
                                    onProgress: (Int) -> Unit): Unit = withContext(Dispatchers.IO) {
         // Revalidate the release at install time as well as at check time. A saved
         // update prompt can outlive an app restart or a newer installed version.
         if (context.packageName != "com.hangowler.beta") {
             throw SecurityException("This updater is only for com.hangowler.beta.")
         }
-        if (release.versionCode <= 0 || release.versionCode <= installedVersion(context).first ||
-            release.versionName.isBlank() ||
-            !release.sha256.matches(Regex("[a-fA-F0-9]{64}")) ||
-            release.sizeBytes <= 0L || release.sizeBytes > MAX_APK_BYTES) {
+        if (!OrionPolicy.isInstallable(release, installedVersion(context).first)) {
             throw SecurityException("This Orion update is invalid or is no longer newer than the installed app.")
         }
-        if (wifiOnly && !isOnWifi(context)) throw IllegalStateException("Wi-Fi only is enabled. Connect to Wi-Fi or change the download preference.")
+        if (wifiOnly && !isOnWifi(context)) throw OrionUpdateException("Wi-Fi only is enabled. Connect to Wi-Fi or change the download preference.")
+        removeStaleDownloads(context, release.versionCode)
         val apk = File(context.cacheDir, "orion-hangowler-${release.versionCode}.apk")
+        var attempt = 0
+        while (true) {
+            attempt += 1
+            coroutineContext.ensureActive()
+            try {
+                downloadVerified(context, release, apk, onPhase, onProgress)
+                break
+            } catch (failure: Exception) {
+                if (apk.exists()) apk.delete()
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                if (attempt >= OrionPolicy.MAX_ATTEMPTS || !OrionPolicy.isRetryable(failure)) {
+                    throw OrionUpdateException(OrionPolicy.friendlyMessage(failure), OrionPolicy.isRetryable(failure), failure)
+                }
+                delay(OrionPolicy.backoffMillis(attempt))
+            }
+        }
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", apk)
+        val install = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        withContext(Dispatchers.Main) {
+            onPhase("install")
+            onProgress(100)
+            context.startActivity(install)
+        }
+    }
+
+    /** Old partial or superseded APKs would otherwise sit in the cache forever. */
+    private fun removeStaleDownloads(context: Context, keepVersionCode: Int) {
+        context.cacheDir.listFiles { file -> file.name.startsWith("orion-hangowler-") && file.name.endsWith(".apk") }
+            ?.filter { it.name != "orion-hangowler-$keepVersionCode.apk" }
+            ?.forEach { it.delete() }
+    }
+
+    private suspend fun downloadVerified(context: Context, release: OrionRelease, apk: File,
+                                         onPhase: (String) -> Unit, onProgress: (Int) -> Unit) {
+        withContext(Dispatchers.Main) { onPhase("download"); onProgress(0) }
         val connection = (URL(APK_FEED).openConnection() as HttpURLConnection)
         try {
             connection.connectTimeout = 20000
@@ -124,7 +176,8 @@ object OrionUpdateEngine {
             connection.setRequestProperty("Cache-Control", "no-cache")
             connection.setRequestProperty("User-Agent", "HangOwler-OrionStore/1")
             val status = connection.responseCode
-            if (status != 200) throw IllegalStateException("APK download failed (HTTP $status).")
+            if (status in 500..599) throw IOException("APK download failed (HTTP $status).")
+            if (status != 200) throw OrionUpdateException("The update file is not available right now. Try again later.")
             val contentLength = connection.contentLengthLong
             if (contentLength >= 0L && contentLength != release.sizeBytes) {
                 throw SecurityException("The APK download size does not match the Orion release manifest.")
@@ -139,6 +192,7 @@ object OrionUpdateEngine {
                 FileOutputStream(apk).use { output ->
                     val buffer = ByteArray(32 * 1024)
                     while (true) {
+                        coroutineContext.ensureActive()
                         val count = input.read(buffer)
                         if (count < 0) break
                         received += count
@@ -157,8 +211,10 @@ object OrionUpdateEngine {
             }
             if (received != release.sizeBytes) {
                 apk.delete()
-                throw SecurityException("The APK download ended before the complete verified file was received.")
+                // A short read is a dropped connection, not tampering: allow a retry.
+                throw IOException("The APK download ended before the complete file was received.")
             }
+            withContext(Dispatchers.Main) { onPhase("verify") }
             val digest = MessageDigest.getInstance("SHA-256")
             apk.inputStream().use { input ->
                 val buffer = ByteArray(32 * 1024)
@@ -171,15 +227,6 @@ object OrionUpdateEngine {
             }
             verifyNativeBetaPackageAndSigner(context, apk, release)
             // Compose observes progress on the UI thread; completion must use Main too.
-            withContext(Dispatchers.Main) { onProgress(100) }
-            val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", apk)
-            val install = Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            withContext(Dispatchers.Main) { context.startActivity(install) }
-        } catch (failure: Exception) {
-            if (apk.exists()) apk.delete()
-            throw failure
         } finally { connection.disconnect() }
     }
 
