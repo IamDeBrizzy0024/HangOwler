@@ -109,6 +109,9 @@ class HangOwlerMessagingService : FirebaseMessagingService() {
         val prefs = HangOwlerNotifications.prefs(this)
         // Respect the person's Settings: private-chat and group alerts can be switched off.
         if (!prefs.getBoolean(if (isGroup) "groups" else "messages", true)) return
+        // The person is looking at this very conversation: the open chat shows the message and plays
+        // the short in-chat owl sound itself, so skip a second, redundant system notification.
+        if (conversationId.isNotBlank() && conversationId == HangOwlerNotifications.openConversationId) return
         val language = AppLanguage.fromCode(
             getSharedPreferences("hangowler_preferences", MODE_PRIVATE).getString("app_language", "en") ?: "en"
         )
