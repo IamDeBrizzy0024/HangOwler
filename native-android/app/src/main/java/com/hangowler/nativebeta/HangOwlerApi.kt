@@ -680,7 +680,7 @@ class HangOwlerApi(
                 requestMethod = "GET"
                 connectTimeout = 15_000
                 readTimeout = 120_000
-                sessionCookie?.let { setRequestProperty("Cookie", it) }
+                cookieForRequest?.let { setRequestProperty("Cookie", it) }
                 if (resumeOffset > 0L) setRequestProperty("Range", "bytes=$resumeOffset-")
             }
             val code = activeConnection.responseCode
@@ -950,6 +950,8 @@ class HangOwlerApi(
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             ApiResult(code, text, runCatching { JSONObject(text) }.getOrNull())
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             ApiResult(0, error.message ?: "Network request failed", null)
         } finally {
