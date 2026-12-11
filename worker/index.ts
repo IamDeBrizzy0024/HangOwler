@@ -651,6 +651,15 @@ async function route(request: Request, env: Env): Promise<Response> {
     const input = await body(request);
     const username = typeof input?.username === "string" ? input.username.trim().toLowerCase() : "";
     const password = typeof input?.password === "string" ? input.password : "";
+    // Bound password work and apply the same hashed username/IP throttle used by
+    // Firebase username sign-in, so legacy accounts are not a brute-force bypass.
+    if (!username || username.length > 128 || !password || password.length > 1024) {
+      return error("Incorrect username or password.", 401);
+    }
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    if (!await consumeUsernameLoginLimit(env, username, ip)) {
+      return error("Too many sign-in attempts. Please wait 15 minutes and try again.", 429);
+    }
     const user = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, status, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
     if (!user || !password || !safeEqual(await passwordHash(password, user.password_salt), user.password_hash)) return error("Incorrect username or password.", 401);
     const firebaseIdentity = await env.DB.prepare("SELECT firebase_uid FROM firebase_identities WHERE user_id = ?").bind(user.id).first<{ firebase_uid: string }>();
