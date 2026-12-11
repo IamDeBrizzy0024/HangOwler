@@ -101,7 +101,8 @@ jobs:
           grep -F 'https://hangowler.iamdebrizzy.workers.dev' native-android/app/src/main/java/com/hangowler/nativebeta/OrionUpdateEngine.kt
           grep -F 'https://hangowler.iamdebrizzy.workers.dev/api/nativebeta/app-update' src/nativeApkUpdater.ts
           grep -F 'https://hangowler.iamdebrizzy.workers.dev/api/nativebeta/app-update/apk' src/nativeApkUpdater.ts
-          grep -F 'TEST_WORKER_BASE="https://test-firebase-auth-verification-hangowler.iamdebrizzy.workers.dev"' .github/workflows/native-android-preview.yml
+          grep -F 'for TARGET in "$WORKER_BASE|/api/nativebeta/app-update" "$WORKER_BASE|/api/app-update"; do' .github/workflows/native-android-preview.yml
+          grep -F '"$WORKER_BASE/api/app-update/apk"' .github/workflows/native-android-preview.yml
           grep -F 'NativeApkUpdatePrompt' src/main.tsx
           grep -F 'OrionUpdateScheduler.schedule(appContext)' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
           grep -F 'GetGoogleIdOption.Builder()' native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt
