@@ -67,10 +67,10 @@ export function AIAssistant({ onClose }: Props) {
 
   function newChat() { if (loading) return; setMessages([]); setError(""); }
   return (
-    <section className="ho-ai-screen" aria-label="HangOwler AI Assistant">
+    <section className="ho-ai-screen" aria-label="🦉 Ai">
       <header className="ho-ai-header">
         <button type="button" className="ho-ai-back" onClick={onClose} aria-label="Back to HangOwler">‹</button>
-        <div className="ho-ai-brand"><span className="ho-ai-mark">✦</span><div><strong>HangOwler AI</strong><small>AI Assistant</small></div></div>
+        <div className="ho-ai-brand"><span className="ho-ai-mark">🦉</span><div><strong>🦉 Ai</strong><small>Your AI assistant</small></div></div>
         <button type="button" className="ho-ai-new" onClick={newChat} disabled={loading}>New chat</button>
       </header>
       <div className="ho-ai-model-row">
@@ -81,11 +81,11 @@ export function AIAssistant({ onClose }: Props) {
         <span className={ready ? "ho-ai-status ready" : "ho-ai-status"}>{ready ? "Service ready" : "Connecting…"}</span>
       </div>
       <div className="ho-ai-messages" ref={scrollRef}>
-        {messages.length === 0 ? <div className="ho-ai-welcome"><div className="ho-ai-welcome-mark">✦</div><h2>What can I help with?</h2><p>Ask questions, explore ideas, write, learn or work through code.</p><div className="ho-ai-prompts"><button onClick={() => setDraft("Help me plan a new project")}>Plan a project</button><button onClick={() => setDraft("Explain this topic in simple terms: ")}>Explain a topic</button><button onClick={() => setDraft("Help me debug this code: ")}>Debug code</button></div></div> : messages.map((message, index) => <article className={message.role === "user" ? "ho-ai-message user" : "ho-ai-message assistant"} key={index}><span className="ho-ai-avatar">{message.role === "user" ? "You" : "✦"}</span><div className="ho-ai-bubble">{message.content || (loading && index === messages.length - 1 ? <span className="ho-ai-typing">Thinking…</span> : "")}</div></article>)}
+        {messages.length === 0 ? <div className="ho-ai-welcome"><div className="ho-ai-welcome-mark">🦉</div><h2>What can I help with?</h2><p>Ask questions, explore ideas, write, learn or work through code.</p><div className="ho-ai-prompts"><button onClick={() => setDraft("Help me plan a new project")}>Plan a project</button><button onClick={() => setDraft("Explain this topic in simple terms: ")}>Explain a topic</button><button onClick={() => setDraft("Help me debug this code: ")}>Debug code</button></div></div> : messages.map((message, index) => <article className={message.role === "user" ? "ho-ai-message user" : "ho-ai-message assistant"} key={index}><span className="ho-ai-avatar">{message.role === "user" ? "You" : "🦉"}</span><div className="ho-ai-bubble">{message.content || (loading && index === messages.length - 1 ? <span className="ho-ai-typing">Thinking…</span> : "")}</div></article>)}
       </div>
       {error && <div className="ho-ai-error" role="alert">{error}</div>}
       <form className="ho-ai-composer" onSubmit={event => { event.preventDefault(); void sendMessage(); }}>
-        <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Message HangOwler AI…" rows={2} disabled={loading} />
+        <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Message 🦉 Ai…" rows={2} disabled={loading} />
         <button type="submit" disabled={!draft.trim() || loading || !ready} aria-label="Send message">{loading ? "…" : "↑"}</button>
       </form>
       <p className="ho-ai-disclaimer">AI responses may be inaccurate. AI usage is provided through Puter and may have its own limits or sign-in requirements.</p>
