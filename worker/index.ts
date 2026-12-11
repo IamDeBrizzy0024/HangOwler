@@ -634,12 +634,25 @@ async function route(request: Request, env: Env): Promise<Response> {
     const linked = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
     let user = linked;
     if (!user) {
-      // Never auto-link to a pre-existing account that merely shares this email as its username.
-      // Legacy usernames were never verified, so a matching name is not proof of ownership.
-      const existing = await env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(email).first<{ id: string }>();
+      // A legacy email account may only be linked after BOTH proofs are present:
+      // the user has an authenticated legacy-password session for that exact row,
+      // and Firebase has verified control of the same email address.
+      const existing = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = ?").bind(email).first<{ id: string }>();
       if (existing) {
-        return error("An older HangOwler account already uses this email. Sign in to it with its original username and password, or contact support to link it.", 409);
-      }
+        const legacySessionToken = cookieValue(request, SESSION_COOKIE);
+        const legacySessionUserId = legacySessionToken ? await verifyToken(legacySessionToken, env.JWT_SECRET) : null;
+        if (!legacySessionUserId || legacySessionUserId !== existing.id) {
+          return error("Sign in to your original HangOwler account first, then verify its email to finish upgrading it.", 409);
+        }
+        try {
+          await env.DB.prepare("INSERT INTO firebase_identities (firebase_uid, user_id, email, provider, created_at) VALUES (?, ?, ?, ?, ?)")
+            .bind(firebaseUid, existing.id, email, provider, now()).run();
+        } catch {
+          return error("This email or Firebase account is already linked. Sign in to the account that was linked first.", 409);
+        }
+        user = await env.DB.prepare(`${userSelect} WHERE u.id = ?`).bind(existing.id).first<UserRow>();
+        if (!user) return error("Could not finish upgrading your existing account. Please try again.", 500);
+      } else {
       const salt = id();
       const hash = await passwordHash(id() + id(), salt);
       const displayName = (identity.displayName || email.split("@")[0]).trim().slice(0, 40) || "HangOwler User";
@@ -661,6 +674,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (!user) {
         user = await env.DB.prepare(`${userSelect} WHERE u.id = ?`).bind(newUserId).first<UserRow>();
         if (!user) return error("Could not create your HangOwler account.", 500);
+      }
       }
     }
     return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username) }, 200, { "set-cookie": sessionCookie(await signToken(user, env.JWT_SECRET)) });
