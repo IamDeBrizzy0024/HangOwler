@@ -82,6 +82,28 @@ test("protected routes require an HttpOnly cookie and reject JavaScript bearer t
   assert.equal((await call(env, "/api/auth/me", { headers: { authorization: `Bearer ${token}` } })).status, 401);
 });
 
+test("conversation list returns per-user unread message counts after read receipts", async () => {
+  let selectedArgs: unknown[] = [];
+  const db = fakeDb([
+    userRule,
+    {
+      match: /SELECT c\.id,.*FROM conversations c JOIN conversation_members m/,
+      all: (args) => {
+        selectedArgs = args;
+        return [{ id: "11111111-1111-4111-8111-111111111111", title: "Mina", is_group: 0, unread_count: 3 }];
+      }
+    }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/conversations", await authed());
+  assert.equal(response.status, 200);
+  const data = await response.json() as { conversations: Array<{ unread_count: number }> };
+  assert.equal(data.conversations[0]?.unread_count, 3);
+  assert.deepEqual(selectedArgs.slice(0, 4), [owl.id, owl.id, owl.id, owl.id]);
+  assert.equal(typeof selectedArgs[4], "string", "expired messages are excluded using the current timestamp");
+  assert.equal(selectedArgs[5], owl.id, "the membership query is scoped to the signed-in user");
+});
+
 test("cross-origin state-changing requests are blocked", async () => {
   const { env } = makeEnv(fakeDb());
   const response = await worker.fetch(new Request("https://hangowler.test/api/auth/logout", { method: "POST", headers: { origin: "https://attacker.example" } }), env);
