@@ -4308,6 +4308,7 @@ private fun ConversationDetail(
     var conversationMenuExpanded by remember { mutableStateOf(false) }
     var conversationMenuSection by remember { mutableStateOf(false) }
     var emojiMenuExpanded by remember { mutableStateOf(false) }
+    var composerMenuExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val launchConversationAction: (suspend () -> Unit) -> Unit = { action ->
         scope.launch {
@@ -5160,14 +5161,27 @@ private fun ConversationDetail(
                             unfocusedBorderColor = LocalOwlPalette.current.line
                         )
                     )
-                    if (draft.isNotBlank() && attachmentDataUrl == null && attachmentUri == null) {
-                        TextButton(onClick = {
-                            scheduleError = null
-                            scheduleAtDraft = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
-                                .format(java.util.Date(System.currentTimeMillis() + 5 * 60 * 1000))
-                            showScheduleDialog = true
-                        }, enabled = !sending) {
-                            Text(appText(appText("Schedule", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                    Box {
+                        IconButton(onClick = { composerMenuExpanded = true }, enabled = !sending) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = appText("More message actions", activeAppLanguage), tint = LocalOwlPalette.current.primary)
+                        }
+                        DropdownMenu(
+                            expanded = composerMenuExpanded,
+                            onDismissRequest = { composerMenuExpanded = false },
+                            shape = RoundedCornerShape(20.dp),
+                            containerColor = LocalOwlPalette.current.surface
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(appText("Schedule message", activeAppLanguage)) },
+                                enabled = draft.isNotBlank() && attachmentDataUrl == null && attachmentUri == null && !sending,
+                                onClick = {
+                                    composerMenuExpanded = false
+                                    scheduleError = null
+                                    scheduleAtDraft = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+                                        .format(java.util.Date(System.currentTimeMillis() + 5 * 60 * 1000))
+                                    showScheduleDialog = true
+                                }
+                            )
                         }
                     }
                     Box {
