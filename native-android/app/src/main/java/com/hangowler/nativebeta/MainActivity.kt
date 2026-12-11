@@ -3772,7 +3772,8 @@ private fun ConversationRow(
     val title = item.optString("title").ifBlank { "Conversation" }
     val preview = item.optString("last_message").ifBlank { "No messages yet" }
     val isGroup = item.optBoolean("is_group", false)
-    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(23.dp),
+    var actionsExpanded by remember { mutableStateOf(false) }
+    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line), shadowElevation = 1.dp) {
         Row(Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 12.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -3789,14 +3790,16 @@ private fun ConversationRow(
                 Spacer(Modifier.height(3.dp))
                 Text(folder ?: preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onFavorite, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
-                        Text(if (favorite) "★" else "☆", color = LocalOwlPalette.current.primary, fontSize = 15.sp)
-                    }
-                    TextButton(onClick = onFolder, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
-                        Text(appText(appText("Folder", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp)
-                    }
-                    TextButton(onClick = onArchive, contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)) {
-                        Text(appText(if (archived) "Unarchive" else "Archive", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp)
+                    if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 13.sp)
+                    Box {
+                        IconButton(onClick = { actionsExpanded = true }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = appText("More", activeAppLanguage), tint = LocalOwlPalette.current.muted)
+                        }
+                        DropdownMenu(expanded = actionsExpanded, onDismissRequest = { actionsExpanded = false }) {
+                            DropdownMenuItem(text = { Text(appText("Favorite", activeAppLanguage)) }, onClick = { actionsExpanded = false; onFavorite() })
+                            DropdownMenuItem(text = { Text(appText("Folder", activeAppLanguage)) }, onClick = { actionsExpanded = false; onFolder() })
+                            DropdownMenuItem(text = { Text(appText(if (archived) "Unarchive" else "Archive", activeAppLanguage)) }, onClick = { actionsExpanded = false; onArchive() })
+                        }
                     }
                 }
             }
