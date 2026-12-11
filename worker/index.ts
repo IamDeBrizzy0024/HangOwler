@@ -1131,7 +1131,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (emails.length === 0) return json({ users: [] });
     const placeholders = emails.map(() => "?").join(", ");
     const result = await env.DB.prepare(`SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM firebase_identities f JOIN users u ON u.id = f.user_id WHERE u.id != ? AND f.email IN (${placeholders}) AND u.public_username IS NOT NULL AND u.profile_visibility != 'private' AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = ? AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = ?)) ORDER BY u.display_name LIMIT 100`)
-      .bind(user!.id, user!.id, user!.id, ...emails).all<UserRow>();
+      .bind(user!.id, ...emails, user!.id, user!.id).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
   }
 
