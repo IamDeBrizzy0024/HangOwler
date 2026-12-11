@@ -69,12 +69,12 @@ const AUTH_TRANSLATIONS = withLanguageFallback<Record<string, string>>({
 
 
 const AUTH_EXTRA = withLanguageFallback<Record<string, string>>({
-  en: { nameLabel: "Your name", emailLabel: "Email address", passwordLabel: "Password", hint8: "Use at least 8 characters", verifyNote: "We'll send you a link to verify your email.", or: "OR" },
-  sw: { nameLabel: "Jina lako", emailLabel: "Barua pepe", passwordLabel: "Nenosiri", hint8: "Tumia angalau herufi 8", verifyNote: "Tutakutumia kiungo cha kuthibitisha barua pepe yako.", or: "AU" },
-  fr: { nameLabel: "Votre nom", emailLabel: "Adresse e-mail", passwordLabel: "Mot de passe", hint8: "Utilisez au moins 8 caractères", verifyNote: "Nous vous enverrons un lien pour vérifier votre e-mail.", or: "OU" },
-  ar: { nameLabel: "اسمك", emailLabel: "البريد الإلكتروني", passwordLabel: "كلمة المرور", hint8: "استخدم 8 أحرف على الأقل", verifyNote: "سنرسل لك رابطًا لتأكيد بريدك الإلكتروني.", or: "أو" },
-  pt: { nameLabel: "Seu nome", emailLabel: "Endereço de e-mail", passwordLabel: "Senha", hint8: "Use pelo menos 8 caracteres", verifyNote: "Enviaremos um link para verificar seu e-mail.", or: "OU" },
-  es: { nameLabel: "Tu nombre", emailLabel: "Correo electrónico", passwordLabel: "Contraseña", hint8: "Usa al menos 8 caracteres", verifyNote: "Te enviaremos un enlace para verificar tu correo.", or: "O" },
+  en: { nameLabel: "Your name", emailLabel: "Email address", passwordLabel: "Password", hint8: "Use at least 8 characters", verifyNote: "We'll send you a link to verify your email.", showPassword: "Show", hidePassword: "Hide", or: "OR" },
+  sw: { nameLabel: "Jina lako", emailLabel: "Barua pepe", passwordLabel: "Nenosiri", hint8: "Tumia angalau herufi 8", verifyNote: "Tutakutumia kiungo cha kuthibitisha barua pepe yako.", showPassword: "Onyesha", hidePassword: "Ficha", or: "AU" },
+  fr: { nameLabel: "Votre nom", emailLabel: "Adresse e-mail", passwordLabel: "Mot de passe", hint8: "Utilisez au moins 8 caractères", verifyNote: "Nous vous enverrons un lien pour vérifier votre e-mail.", showPassword: "Afficher", hidePassword: "Masquer", or: "OU" },
+  ar: { nameLabel: "اسمك", emailLabel: "البريد الإلكتروني", passwordLabel: "كلمة المرور", hint8: "استخدم 8 أحرف على الأقل", verifyNote: "سنرسل لك رابطًا لتأكيد بريدك الإلكتروني.", showPassword: "إظهار", hidePassword: "إخفاء", or: "أو" },
+  pt: { nameLabel: "Seu nome", emailLabel: "Endereço de e-mail", passwordLabel: "Senha", hint8: "Use pelo menos 8 caracteres", verifyNote: "Enviaremos um link para verificar seu e-mail.", showPassword: "Mostrar", hidePassword: "Ocultar", or: "OU" },
+  es: { nameLabel: "Tu nombre", emailLabel: "Correo electrónico", passwordLabel: "Contraseña", hint8: "Usa al menos 8 caracteres", verifyNote: "Te enviaremos un enlace para verificar tu correo.", showPassword: "Mostrar", hidePassword: "Ocultar", or: "O" },
 });
 
 
@@ -1492,7 +1492,7 @@ export function HangOwlerApp() {
           {authMode === "register"
             ? <label className="auth-figma-field"><span>{authText.emailLabel}</span><input type="email" inputMode="email" autoComplete="email" value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.email} required /></label>
             : <label className="auth-figma-field"><span>{authText.emailLabel}</span><input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.emailOrUsername} autoComplete="username" required /></label>}
-          <label className="auth-figma-field"><span>{authText.passwordLabel}</span><span className="auth-password-control"><input type={authPasswordVisible ? "text" : "password"} value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authText.password} minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required /><button type="button" className="auth-password-toggle" aria-label={authPasswordVisible ? "Hide password" : "Show password"} aria-pressed={authPasswordVisible} onClick={() => setAuthPasswordVisible(value => !value)}>{authPasswordVisible ? "Hide" : "Show"}</button></span></label>
+          <label className="auth-figma-field"><span>{authText.passwordLabel}</span><span className="auth-password-control"><input type={authPasswordVisible ? "text" : "password"} value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authText.password} minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required /><button type="button" className="auth-password-toggle" aria-label={authPasswordVisible ? authText.hidePassword : authText.showPassword} aria-pressed={authPasswordVisible} onClick={() => setAuthPasswordVisible(value => !value)}>{authPasswordVisible ? authText.hidePassword : authText.showPassword}</button></span></label>
           {authMode === "register" && <p className="auth-figma-hint"><i aria-hidden="true">●</i>{authText.hint8}</p>}
           {authError && <p className={`auth-error${authError === authText.resetSent || authError === authText.verify ? " auth-success" : ""}`} role="alert" aria-live="assertive">{authError}</p>}
           <button className="auth-figma-primary" type="submit" disabled={authBusy}>{authBusy ? authText.wait : authMode === "register" ? authText.createAccount : authText.signIn}</button>
