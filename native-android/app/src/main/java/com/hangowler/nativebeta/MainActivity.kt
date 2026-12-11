@@ -2052,18 +2052,11 @@ private fun NativePage(
                         }
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            FilledTonalButton(
-                                onClick = openChannels,
-                                shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 11.dp, vertical = 7.dp)
-                            ) { Text(appText("Channels", appLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
-                            FilledTonalButton(
-                                onClick = refresh,
-                                enabled = !loading,
-                                shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 11.dp, vertical = 7.dp)
-                            ) {
-                                Text(appText(if (loading) "Syncing…" else "Refresh", appLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            TextButton(onClick = openChannels, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)) {
+                                Text(appText("Channels", appLanguage), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            }
+                            TextButton(onClick = refresh, enabled = !loading, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)) {
+                                Text(appText(if (loading) "Syncing…" else "Refresh", appLanguage), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             }
                         }
                     }
@@ -2808,6 +2801,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var googleAccountMissing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val authContext = LocalContext.current
     // Resolve the foreground Activity at tap time. A remembered Activity can become stale
@@ -2849,18 +2843,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
             shadowElevation = 2.dp
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Surface(
-                    color = LocalOwlPalette.current.lilac,
-                    shape = RoundedCornerShape(50.dp)
-                ) {
-                    Text(
-                        if (createAccount) appText("Create account", activeAppLanguage) else appText("Sign in", activeAppLanguage),
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
-                        color = LocalOwlPalette.current.primary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                // The bottom mode switch already identifies Sign in / Create account.
                 Text(if (createAccount) appText(appText("Create your HangOwler account", activeAppLanguage), activeAppLanguage) else appText(appText("Welcome back", activeAppLanguage), activeAppLanguage),
                     color = LocalOwlPalette.current.ink, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
                 Text(appText(appText("Sign in securely with your email. Your email is private and is never your public username.", activeAppLanguage), activeAppLanguage),
@@ -2918,7 +2901,8 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                             } catch (cancelled: androidx.credentials.exceptions.GetCredentialCancellationException) {
                                 error = appText("Google sign-in was cancelled. Tap Continue with Google to try again.", activeAppLanguage)
                             } catch (none: androidx.credentials.exceptions.NoCredentialException) {
-                                error = appText(appText("Google sign-in isn’t available on this device. Update Google Play services or add a Google account, then try again.", activeAppLanguage), activeAppLanguage)
+                                googleAccountMissing = true
+                                error = appText("No Google account is available on this device. Add an account or continue with email.", activeAppLanguage)
                             } catch (failure: Exception) {
                                 error = localizedExceptionError(failure, activeAppLanguage) + " (Google Credential Manager)"
                             } finally { busy = false }
@@ -2967,6 +2951,17 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
                 )
                 if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                if (googleAccountMissing) {
+                    TextButton(onClick = {
+                        try {
+                            authContext.startActivity(Intent(android.provider.Settings.ACTION_ADD_ACCOUNT).putExtra(android.provider.Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google")))
+                        } catch (_: Exception) {
+                            authContext.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+                        }
+                    }, enabled = !busy, modifier = Modifier.align(Alignment.Start)) {
+                        Text("Add Google account", color = LocalOwlPalette.current.primary)
+                    }
+                }
                 if (message != null) Text(message!!, color = OwlGreen, fontSize = 13.sp)
                 Button(
                     onClick = {
