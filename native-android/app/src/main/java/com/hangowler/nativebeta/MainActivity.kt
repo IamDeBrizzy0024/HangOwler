@@ -5703,7 +5703,7 @@ private fun ContactsPanel(
             contactsContext.startActivity(android.content.Intent.createChooser(send, appText("Invite friends", activeAppLanguage)))
         } catch (failure: Exception) {
             actionError = localizedExceptionError(failure, activeAppLanguage)
-                ?: appText("Could not open the share sheet. Try again.", activeAppLanguage)
+                ?: appText("Check your connection and try again.", activeAppLanguage)
         }
     }
 
