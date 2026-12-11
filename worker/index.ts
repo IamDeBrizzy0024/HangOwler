@@ -798,8 +798,11 @@ async function route(request: Request, env: Env): Promise<Response> {
   // Logout must always clear a stale/expired cookie; it must not require a valid session.
   if (request.method === "POST" && path === "/api/auth/logout") {
     const token = cookieValue(request, SESSION_COOKIE);
+    const userId = await verifyToken(token, env.JWT_SECRET);
     const sessionId = tokenSessionId(token);
-    if (sessionId) await env.DB.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL").bind(now(), sessionId).run();
+    if (userId && sessionId) {
+      await env.DB.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL").bind(now(), sessionId, userId).run();
+    }
     return json({ signedOut: true }, 200, { "set-cookie": sessionCookie("", true) });
   }
 
