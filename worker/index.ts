@@ -147,6 +147,7 @@ async function authUser(request: Request, env: Env): Promise<UserRow | null> {
   if (sessionId) {
     const activeSession = await env.DB.prepare("SELECT id FROM auth_sessions WHERE id = ? AND user_id = ? AND revoked_at IS NULL AND expires_at > ?").bind(sessionId, userId, now()).first<{ id: string }>();
     if (!activeSession) return null;
+    await env.DB.prepare("UPDATE auth_sessions SET last_seen_at = ? WHERE id = ?").bind(now(), sessionId).run();
   }
   // A database failure must surface as a 500 (handled by the top-level catch), not as a 401:
   // clients treat 401 as "signed out" and would drop a perfectly valid session.
@@ -806,10 +807,16 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path.startsWith("/api/") && !user) return error("Please sign in to continue.", 401);
   if (request.method === "GET" && path === "/api/auth/sessions") {
     const token = cookieValue(request, SESSION_COOKIE);
-    const currentSessionId = tokenSessionId(token);
+    let currentSessionId = tokenSessionId(token);
+    const responseHeaders: Record<string, string> = {};
+    if (!currentSessionId) {
+      const upgradedToken = await createSessionToken(user!, request, env);
+      currentSessionId = tokenSessionId(upgradedToken);
+      responseHeaders["set-cookie"] = sessionCookie(upgradedToken);
+    }
     const result = await env.DB.prepare("SELECT id,device_name AS deviceName,platform,created_at AS createdAt,last_seen_at AS lastSeenAt,expires_at AS expiresAt FROM auth_sessions WHERE user_id = ? AND revoked_at IS NULL AND expires_at > ? ORDER BY last_seen_at DESC")
       .bind(user!.id, now()).all<{ id: string; deviceName: string; platform: string; createdAt: string; lastSeenAt: string; expiresAt: string }>();
-    return json({ sessions: result.results ?? [], currentSessionId });
+    return json({ sessions: result.results ?? [], currentSessionId }, 200, responseHeaders);
   }
   if (request.method === "DELETE" && path.startsWith("/api/auth/sessions/")) {
     const sessionId = decodeURIComponent(path.slice("/api/auth/sessions/".length));
