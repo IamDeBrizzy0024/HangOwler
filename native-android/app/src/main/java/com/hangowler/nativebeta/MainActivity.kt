@@ -4684,12 +4684,22 @@ private fun ConversationDetail(
                     }
                 }
                 val canStartChatCall = !isGroup && chatCallState.phase in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)
-                IconButton(onClick = { startChatCall(false) }, enabled = canStartChatCall, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Filled.Call, contentDescription = appText("Audio call", activeAppLanguage),
+                IconButton(
+                    onClick = { startChatCall(false) },
+                    enabled = canStartChatCall,
+                    modifier = Modifier.size(40.dp).clip(CircleShape)
+                        .background(if (canStartChatCall) LocalOwlPalette.current.lilac else LocalOwlPalette.current.canvas)
+                ) {
+                    Icon(Icons.Filled.Call, contentDescription = appText("Start audio call", activeAppLanguage),
                         tint = if (canStartChatCall) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted)
                 }
-                IconButton(onClick = { startChatCall(true) }, enabled = canStartChatCall, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Filled.VideoCall, contentDescription = appText("Video call", activeAppLanguage),
+                IconButton(
+                    onClick = { startChatCall(true) },
+                    enabled = canStartChatCall,
+                    modifier = Modifier.size(40.dp).clip(CircleShape)
+                        .background(if (canStartChatCall) LocalOwlPalette.current.lilac else LocalOwlPalette.current.canvas)
+                ) {
+                    Icon(Icons.Filled.VideoCall, contentDescription = appText("Start video call", activeAppLanguage),
                         tint = if (canStartChatCall) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted)
                 }
                 Box {
