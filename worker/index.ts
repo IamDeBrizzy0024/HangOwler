@@ -1135,6 +1135,18 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ users: (result.results ?? []).map(publicUser) });
   }
 
+  if (request.method === "GET" && path === "/api/messages/search") {
+    const query = (url.searchParams.get("q") ?? "").trim();
+    if (query.length < 2) return json({ messages: [] });
+    if (query.length > 100) return error("Search query is too long.");
+    const escaped = query.replace(/[\\%_]/g, "\\  if (request.method === "GET" && path === "/api/users/search") {");
+    const pattern = `%${escaped}%`;
+    const result = await env.DB.prepare(
+      "SELECT m.id, m.conversation_id AS conversationId, c.title AS conversationTitle, c.is_group AS isGroup, m.sender_id AS senderId, u.display_name AS senderName, m.text, m.attachment_name AS attachmentName, m.created_at AS createdAt FROM messages m JOIN conversation_members mine ON mine.conversation_id=m.conversation_id AND mine.user_id=? JOIN conversations c ON c.id=m.conversation_id JOIN users u ON u.id=m.sender_id WHERE m.deleted_at IS NULL AND (m.expires_at IS NULL OR m.expires_at>?) AND (COALESCE(m.text,'') LIKE ? ESCAPE '\\\\' OR COALESCE(m.attachment_name,'') LIKE ? ESCAPE '\\\\') AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=m.sender_id) OR (b.blocker_id=m.sender_id AND b.blocked_id=?)) ORDER BY m.created_at DESC LIMIT 50"
+    ).bind(user!.id, now(), pattern, pattern, user!.id, user!.id).all<Record<string, unknown>>();
+    return json({ messages: result.results ?? [] });
+  }
+
   if (request.method === "GET" && path === "/api/users/search") {
     const query = (url.searchParams.get("q") ?? "").trim().replace(/^@/, "").toLowerCase();
     if (query.length < 2) return json({ users: [] });
