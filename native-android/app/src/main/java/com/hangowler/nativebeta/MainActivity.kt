@@ -4147,7 +4147,7 @@ private fun StatePanel(title: String, body: String, loading: Boolean = false, er
                         color = LocalOwlPalette.current.primary
                     )
                     error -> Text(
-                        "!",
+                        appText("!", activeAppLanguage),
                         color = LocalOwlPalette.current.danger,
                         fontSize = 23.sp,
                         fontWeight = FontWeight.Black
