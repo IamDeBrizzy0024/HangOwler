@@ -65,3 +65,10 @@ This document records the audit scope and source-level baseline. It is not a cla
 ### Still open
 
 This work log does not mark the nine audit areas complete. The complete visual redesign is still in progress. Real-device visual review, auth/account-data regression checks, call lifecycle checks, update install/rollback checks, accessibility/contrast, localization/RTL review, and a clean release build remain open until evidence is recorded.
+
+
+## Release build request — 2026-12-11
+
+- Rebuild the current `nativebeta-2.0` app as a signed release using the existing EAS signing credential.
+- Publish the release to the Orion in-app update feed only if the workflow verifies the original signing certificate and both updater routes.
+- This entry triggers the protected release workflow; it does not claim a release has been built or published.
