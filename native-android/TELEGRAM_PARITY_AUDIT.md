@@ -221,3 +221,5 @@ Trace each item against the exact Worker route, D1 schema/migration, Android API
 
 ### Next parity gaps remain
 Saved Messages, Stories, group topics/threads, searchable sticker packs/GIF selection, and video-message/media-album creation still require implementation. Continue with the next existing capability that can be completed end-to-end before introducing new backend systems.
+
+- Follow-up: the disappearing-message setting now reads the persisted timer when the chat menu is opened and displays the current value; successful changes update the displayed state. This reuses the existing GET/PUT Worker routes and D1 field. Status remains **PARTIAL** pending Android build and live multi-member permission/persistence checks.
