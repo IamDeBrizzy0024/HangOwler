@@ -753,7 +753,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!await consumeUsernameLoginLimit(env, username, ip)) {
       return error("Too many sign-in attempts. Please wait 15 minutes and try again.", 429);
     }
-    const user = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, status, created_at FROM users WHERE username = ?").bind(username).first<UserRow>();
+    const user = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, status, created_at FROM users WHERE lower(username) = ?").bind(username).first<UserRow>();
     if (!user || !password || !safeEqual(await passwordHash(password, user.password_salt), user.password_hash)) return error("Incorrect username or password.", 401);
     // Keep the original HangOwler password as a recovery path for accounts created
     // before Firebase migration. Firebase-only accounts receive a random, unusable
