@@ -1,9 +1,9 @@
 name: Build and Validate HangOwler
 on:
   push:
-    branches: [test/firebase-auth-verification, feature/large-file-transfer-evaluation]
+    branches: [test/firebase-auth-verification, feature/large-file-transfer-evaluation, nativebeta-2.0-ai-assistant]
   pull_request:
-    branches: [main]
+    branches: [main, nativebeta-2.0-telegram-feature-expansion]
   workflow_dispatch:
 permissions:
   contents: read
