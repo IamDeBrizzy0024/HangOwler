@@ -2059,6 +2059,14 @@ export default {
     } catch (inviteError) {
       console.warn("Call invitation cleanup is waiting for its D1 migration:", inviteError);
     }
+    try {
+      // Keep the hash-only sign-in throttle table bounded without retaining
+      // stale abuse-prevention metadata longer than necessary.
+      await env.DB.prepare("DELETE FROM auth_login_attempts WHERE window_started_at < ? AND blocked_until < ?")
+        .bind(Math.floor(Date.now() / 1000) - 24 * 60 * 60, Math.floor(Date.now() / 1000)).run();
+    } catch (rateLimitCleanupError) {
+      console.warn("Sign-in rate-limit cleanup is waiting for its D1 migration:", rateLimitCleanupError);
+    }
     await deliverDueScheduledMessages(env);
   }
 };
