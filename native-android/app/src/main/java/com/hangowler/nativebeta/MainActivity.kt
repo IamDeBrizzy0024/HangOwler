@@ -2894,7 +2894,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(13.dp)
         ) {
             Box(
-                Modifier.size(54.dp).clip(RoundedCornerShape(19.dp))
+                Modifier.size(46.dp).clip(RoundedCornerShape(15.dp))
                     .background(LocalOwlPalette.current.deepPurple),
                 contentAlignment = Alignment.Center
             ) {
@@ -2906,7 +2906,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(appText("HangOwler", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(appText("HangOwler", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(
                     appText("Your conversations, all in one place", activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 12.sp
@@ -2915,11 +2915,11 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
         }
         Surface(
             color = LocalOwlPalette.current.surface,
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(24.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
             shadowElevation = 2.dp
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = LocalOwlPalette.current.surfaceAlt,
@@ -2952,10 +2952,10 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     }
                 }
                 Text(if (createAccount) appText("Create your HangOwler account", activeAppLanguage) else appText("Welcome back", activeAppLanguage),
-                    color = LocalOwlPalette.current.ink, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
+                    color = LocalOwlPalette.current.ink, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
                 Text(appText("Sign in securely with your email. Your email is private and is never your public username.", activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 13.sp)
-                Button(
+                OutlinedButton(
                     onClick = {
                         if (busy) return@Button
                         scope.launch {
@@ -3029,13 +3029,18 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                             } finally { busy = false }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(52.dp), enabled = !busy
-                ) { Text(
+                    modifier = Modifier.fillMaxWidth().height(50.dp), enabled = !busy,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalOwlPalette.current.primary)
+                ) { Text("G", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp)); Text(
                     appText(appText(if (busy) "Opening Google…" else "Continue with Google", activeAppLanguage), activeAppLanguage),
                     fontWeight = FontWeight.SemiBold
                 ) }
-                Text(appText("Or use email", activeAppLanguage),
-                    color = LocalOwlPalette.current.muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HorizontalDivider(Modifier.weight(1f), color = LocalOwlPalette.current.line)
+                    Text(appText("Or use email", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    HorizontalDivider(Modifier.weight(1f), color = LocalOwlPalette.current.line)
+                }
                 if (createAccount) {
                     OutlinedTextField(
                         value = username,
@@ -3045,14 +3050,14 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                         label = { Text(appText("Your username", activeAppLanguage)) },
                         leadingIcon = { Text("@", color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold) },
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(14.dp)
                     )
                 }
                 OutlinedTextField(
                     value = email, onValueChange = { email = it; error = null },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth(), label = { Text(appText(if (createAccount) "Email address" else "Email or username", activeAppLanguage)) },
-                    shape = RoundedCornerShape(17.dp),
+                    shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = if (createAccount) KeyboardType.Email else KeyboardType.Text),
                     singleLine = true
                 )
@@ -3060,7 +3065,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     value = password, onValueChange = { password = it; error = null },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth(), label = { Text(appText("Password", activeAppLanguage)) },
-                    shape = RoundedCornerShape(17.dp),
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = true,
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
