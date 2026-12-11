@@ -2549,3 +2549,124 @@ button:focus-visible, a:focus-visible {
 .settings-theme-choice button.selected { border-color:rgba(139,114,237,.45); background:var(--ho-accent-soft); color:#c9bcff; }
 .hangowler-main[data-theme="light"] .calls-filter-row button.selected,
 .hangowler-main[data-theme="light"] .settings-theme-choice button.selected { color:#55429e; }
+
+
+/* Navigation, group creation, channel discovery, and utility states. */
+.chats-section-label { display:none; }
+.thread-avatar {
+  width:48px; height:48px; flex:0 0 48px; display:grid; place-items:center;
+  border-radius:50%; background:var(--ho-surface-soft); color:#d4caff;
+  font-size:.94rem; font-weight:750; position:relative;
+}
+.thread-avatar small {
+  position:absolute; right:-3px; bottom:-2px; padding:2px 4px;
+  border:2px solid var(--ho-bg); border-radius:var(--ho-pill);
+  background:var(--ho-accent-strong); color:#fff; font-size:.48rem;
+}
+.bottom-nav .nav-icon {
+  display:grid; place-items:center; min-height:21px; margin:0 auto 3px;
+  font-size:1.08rem; line-height:1;
+}
+.bottom-nav .nav-label { display:block; line-height:1.15; }
+.group-invites-panel, .channels-hub, .contact-directory, .contact-picker {
+  padding:12px 16px 22px; background:var(--ho-bg); color:var(--ho-text);
+}
+.group-invite-row, .channel-directory-card, .channel-post,
+.group-member-option, .contact-picker-heading {
+  border:1px solid var(--ho-border); border-radius:var(--ho-radius-md);
+  background:var(--ho-surface); color:var(--ho-text);
+}
+.group-invite-row { display:flex; align-items:center; gap:10px; padding:12px; margin:8px 0; }
+.group-invite-row button, .channel-subscribe-button {
+  min-height:36px; border:0; border-radius:var(--ho-pill);
+  background:var(--ho-accent-strong); color:#fff; padding:0 13px; font-weight:680;
+}
+.contact-picker-heading, .contact-picker-bar {
+  display:flex; align-items:center; gap:10px; padding:12px;
+}
+.contact-picker-hint, .channel-back-link { color:var(--ho-muted); }
+.channel-publish-form, .channel-create-form, .group-create-footer {
+  display:grid; gap:10px; padding:14px; margin:10px 0;
+  border:1px solid var(--ho-border); border-radius:var(--ho-radius-lg);
+  background:var(--ho-surface);
+}
+.channel-publish-form input, .channel-publish-form textarea,
+.channel-create-form input, .channel-create-form textarea,
+.group-create-footer input {
+  width:100%; min-height:44px; padding:11px 13px;
+  border:1px solid var(--ho-border-strong); border-radius:13px;
+  background:var(--ho-bg); color:var(--ho-text);
+}
+.channel-post-list { display:grid; gap:9px; padding:8px 0; }
+.channel-post { padding:14px; line-height:1.5; }
+.channel-card-open {
+  width:100%; padding:14px; border:0; background:transparent;
+  color:inherit; text-align:start;
+}
+.group-member-results { display:grid; gap:7px; padding:8px 0; }
+.group-member-option { display:flex; align-items:center; gap:10px; padding:11px 12px; }
+.group-member-option input { accent-color:var(--ho-accent); }
+.group-create-footer button {
+  min-height:46px; border:0; border-radius:var(--ho-pill);
+  background:var(--ho-accent-strong); color:white; font-weight:700;
+}
+.location-approval-panel {
+  margin:12px 0; padding:14px; border:1px solid var(--ho-border);
+  border-radius:var(--ho-radius-lg); background:var(--ho-surface);
+}
+.location-approval-row { display:flex; align-items:center; gap:9px; padding:8px 0; }
+.location-approval-row button {
+  min-height:36px; border-radius:var(--ho-pill); padding:0 13px;
+  border:1px solid var(--ho-border); background:var(--ho-surface-raised); color:var(--ho-text);
+}
+.location-status { color:var(--ho-muted); font-size:.8rem; }
+.attachment-picker, .sticker-picker, .emoji-picker-panel {
+  border:1px solid var(--ho-border); border-radius:20px 20px 0 0;
+  background:var(--ho-surface); color:var(--ho-text);
+  box-shadow:0 -12px 34px rgba(0,0,0,.2);
+}
+.attachment-picker button, .sticker-picker button, .emoji-picker-panel button {
+  border-radius:13px; background:var(--ho-surface-raised); color:var(--ho-text);
+}
+.sticker-picker-heading { padding:12px 15px; color:var(--ho-muted); font-weight:700; }
+.chat-call-actions { display:flex; align-items:center; gap:8px; }
+.chat-call-button { display:grid; place-items:center; }
+.chat-dropdown-more { border:1px solid var(--ho-border); border-radius:17px; background:var(--ho-surface); box-shadow:var(--ho-shadow); }
+.chat-dropdown-heading { padding:12px 14px; color:var(--ho-muted); font-size:.8rem; font-weight:700; }
+.message-action-error, .contact-picker-error {
+  padding:10px 13px; border:1px solid rgba(239,116,126,.28);
+  border-radius:13px; background:rgba(239,116,126,.08); color:#f39aa1;
+}
+.auth-startup { min-height:100dvh; background:var(--ho-bg); color:var(--ho-text); }
+.auth-startup-brand { display:grid; justify-items:center; gap:12px; }
+.auth-startup-mark, .auth-figma-mark {
+  width:76px; height:76px; display:grid; place-items:center;
+  border-radius:24px; background:var(--ho-surface); box-shadow:var(--ho-shadow);
+}
+.auth-startup-ring { border-color:var(--ho-accent); }
+.auth-language-figma { display:flex; justify-content:center; gap:8px; }
+.auth-language-figma button {
+  min-height:34px; padding:0 13px; border:1px solid var(--ho-border);
+  border-radius:var(--ho-pill); background:var(--ho-surface); color:var(--ho-muted);
+}
+.auth-language-figma button.active { background:var(--ho-accent-soft); color:#c9bcff; }
+.auth-forgot-button, .auth-back-button {
+  min-height:40px; border:0; background:transparent; color:#b8a8ff; font-weight:650;
+}
+.username-required-card {
+  width:min(100%,440px); padding:20px; border:1px solid var(--ho-border);
+  background:var(--ho-surface); box-shadow:var(--ho-shadow);
+}
+.username-required-card input {
+  width:100%; min-height:48px; border:1px solid var(--ho-border-strong);
+  border-radius:13px; background:var(--ho-bg); color:var(--ho-text); padding:0 14px;
+}
+.data-load-alert {
+  margin:12px 16px; padding:12px 14px; border:1px solid rgba(239,116,126,.25);
+  border-radius:14px; background:rgba(239,116,126,.07); color:#f19ba2;
+}
+.auth-success { border:1px solid rgba(84,201,149,.25); border-radius:14px; padding:12px; color:var(--ho-success); }
+.hangowler-main [class*="ai-float"], .hangowler-main [class*="ai-button"],
+.hangowler-main [data-feature="owler-ai"], .hangowler-chat-room [data-feature="owler-ai"] {
+  display:none !important;
+}
