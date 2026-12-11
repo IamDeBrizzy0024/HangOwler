@@ -739,30 +739,19 @@ export function HangOwlerApp() {
         return;
       }
       if (!authUsername.trim().includes("@")) {
-        // Public usernames are resolved by the Worker to the linked Firebase identity.
-        // Keep the legacy endpoint as a fallback for accounts created before Firebase auth.
+        // Username sign-in is allowed only through a linked, verified Firebase identity.
+        // Never fall back to the legacy password endpoint here: doing so would let an
+        // unlinked pre-Firebase account bypass the mandatory email-verification gate.
         const usernameResponse = await fetch(apiUrl("/api/auth/username-login"), {
           method: "POST", credentials: "include", headers: { "content-type": "application/json" },
           body: JSON.stringify({ username: authUsername.trim(), password: authPassword })
         });
         const usernameResult = await usernameResponse.json().catch(() => ({}));
-        if (usernameResponse.ok && typeof usernameResult.idToken === "string") {
-          await finishFirebaseIdToken(usernameResult.idToken, true);
-          return;
+        if (!usernameResponse.ok || typeof usernameResult.idToken !== "string") {
+          throw new Error(usernameResult.error || "This account needs email verification first. Sign in with the original email address and password to finish securing your account.");
         }
-        if (usernameResponse.status !== 401) {
-          throw new Error(usernameResult.error || "Could not sign in with that username. Please try again.");
-        }
-        const legacy = await fetch(apiUrl("/api/auth/login"), {
-          method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ username: authUsername.trim(), password: authPassword })
-        }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Sign in failed."); return result; });
-        window.localStorage.removeItem("hangowler_token");
-        setConversations([]);
-        setAuthToken("cookie-session"); setUserId(legacy.user.id);
-        setProfile({ displayName: legacy.user.displayName, username: legacy.user.username, bio: legacy.user.bio, profileVisibility: legacy.user.profileVisibility ?? "public", status: legacy.user.status ?? "Online", isAuthenticated: true });
-        setUsernameRequired(false);
-        await loadRemoteConversations(legacy.token, legacy.user.id);
+        await finishFirebaseIdToken(usernameResult.idToken, true);
+        return;
       } else {
         // If this is an old email-identifier account, establish its original
         // password session first. The Worker will only link a verified Firebase
