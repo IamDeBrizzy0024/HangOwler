@@ -4889,50 +4889,58 @@ private fun ConversationDetail(
                             scope.launch {
                                 sending = true
                                 sendError = null
-                                val selectedUri = attachmentUri
-                                val sent = if (selectedUri != null) {
-                                    CloudAttachmentUpload.enqueueAndAwait(
-                                        context = context,
-                                        conversationId = conversationId,
-                                        uri = selectedUri,
-                                        messageText = message
-                                    ) { uploaded, total ->
-                                        attachmentProgress = if (total > 0) uploaded.toFloat() / total.toFloat() else 0f
+                                try {
+                                    val selectedUri = attachmentUri
+                                    val sent = if (selectedUri != null) {
+                                        CloudAttachmentUpload.enqueueAndAwait(
+                                            context = context,
+                                            conversationId = conversationId,
+                                            uri = selectedUri,
+                                            messageText = message
+                                        ) { uploaded, total ->
+                                            attachmentProgress = if (total > 0) uploaded.toFloat() / total.toFloat() else 0f
+                                        }
+                                    } else {
+                                        api.sendMessage(conversationId, message, attachmentName, attachmentDataUrl, replyToMessageId)
                                     }
-                                } else {
-                                    api.sendMessage(conversationId, message, attachmentName, attachmentDataUrl, replyToMessageId)
-                                }
-                                if (sent.isSuccess) {
-                                    draft = ""
-                                    draftPreferences.edit().remove(conversationId).apply()
-                                    attachmentName = null
-                                    attachmentDataUrl = null
-                                    attachmentUri = null
-                                    draftPreferences.edit()
-                                        .remove("attachment_upload_id_$conversationId")
-                                        .remove("attachment_upload_uri_$conversationId")
-                                        .remove("attachment_upload_name_$conversationId")
-                                        .apply()
-                                    attachmentProgress = 0f
-                                    replyToMessageId = null
-                                    replyToText = null
-                                    loadMessages()
-                                } else {
-                                    if (sent.status == 404 || sent.status == 409) {
-                                        // Expired or mismatched sessions cannot be resumed; let the next
-                                        // send attempt create a fresh upload session.
+                                    if (sent.isSuccess) {
+                                        draft = ""
+                                        draftPreferences.edit().remove(conversationId).apply()
+                                        attachmentName = null
+                                        attachmentDataUrl = null
+                                        attachmentUri = null
                                         draftPreferences.edit()
                                             .remove("attachment_upload_id_$conversationId")
                                             .remove("attachment_upload_uri_$conversationId")
                                             .remove("attachment_upload_name_$conversationId")
                                             .apply()
+                                        attachmentProgress = 0f
+                                        replyToMessageId = null
+                                        replyToText = null
+                                        loadMessages()
+                                    } else {
+                                        if (sent.status == 404 || sent.status == 409) {
+                                            // Expired or mismatched sessions cannot be resumed; let the next
+                                            // send attempt create a fresh upload session.
+                                            draftPreferences.edit()
+                                                .remove("attachment_upload_id_$conversationId")
+                                                .remove("attachment_upload_uri_$conversationId")
+                                                .remove("attachment_upload_name_$conversationId")
+                                                .apply()
+                                        }
+                                        sendError = localizedApiError(sent, activeAppLanguage).ifBlank { appText("Message action failed. Try again.", activeAppLanguage) }
                                     }
-                                    sendError = localizedApiError(sent, activeAppLanguage).ifBlank { appText(appText("Message action failed. Try again.", activeAppLanguage), activeAppLanguage) }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    sendError = localizedExceptionError(failure, activeAppLanguage)
+                                        ?: appText("Check your connection and try again.", activeAppLanguage)
+                                } finally {
+                                    sending = false
                                 }
-                                sending = false
                             }
                         },
-                        modifier = Modifier.size(46.dp).clip(CircleShape).background(
+                        modifier = Modifier.size(48.dp).clip(CircleShape).background(
                             if ((draft.isNotBlank() || attachmentDataUrl != null || attachmentUri != null) && !sending) LocalOwlPalette.current.primary else LocalOwlPalette.current.lilac
                         )
                     ) {
