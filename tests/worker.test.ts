@@ -377,6 +377,51 @@ test("a verified firebase user gets a private email identity, no public username
   } finally { stub.restore(); }
 });
 
+test("a legacy email account links only with its original password session and a verified Firebase email", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify({ users: [{
+    localId: "fb-legacy-uid", email: "owl@example.com", emailVerified: true,
+    displayName: "Owl", providerUserInfo: [{ providerId: "password" }]
+  }] }), { status: 200 })) as typeof fetch;
+  try {
+    const legacy = { ...owl, username: "owl@example.com", public_username: null };
+    const db = fakeDb([
+      { match: /JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid/, first: () => null },
+      { match: /SELECT id FROM users WHERE lower\(username\) = \?/, first: () => ({ id: legacy.id }) },
+      { match: /FROM users u WHERE u.id = \?/, first: () => legacy },
+      { match: /INSERT INTO firebase_identities/, run: () => {} }
+    ]);
+    const session = await signToken({ id: legacy.id as string, username: legacy.username as string }, SECRET);
+    const response = await worker.fetch(new Request("https://hangowler.test/api/auth/firebase", {
+      method: "POST", headers: { origin: "https://hangowler.test", cookie: `__Host-hangowler_session=${session}`, "content-type": "application/json" },
+      body: JSON.stringify({ idToken: idTokenFor(PROJECT) })
+    }), makeEnv(db).env);
+    assert.equal(response.status, 200);
+    assert.ok(db.writes.some(write => write.sql.includes("INSERT INTO firebase_identities") && write.args[0] === "fb-legacy-uid" && write.args[1] === legacy.id));
+    const data = await response.json() as { user: { id: string }; usernameRequired: boolean };
+    assert.equal(data.user.id, legacy.id);
+    assert.equal(data.usernameRequired, true);
+  } finally { globalThis.fetch = original; }
+});
+
+test("a verified Firebase email cannot claim a legacy account without its password session", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify({ users: [{
+    localId: "fb-legacy-uid", email: "owl@example.com", emailVerified: true,
+    providerUserInfo: [{ providerId: "password" }]
+  }] }), { status: 200 })) as typeof fetch;
+  try {
+    const legacy = { ...owl, username: "owl@example.com", public_username: null };
+    const db = fakeDb([
+      { match: /JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid/, first: () => null },
+      { match: /SELECT id FROM users WHERE lower\(username\) = \?/, first: () => ({ id: legacy.id }) }
+    ]);
+    const response = await firebaseCall(makeEnv(db).env, idTokenFor(PROJECT));
+    assert.equal(response.status, 409);
+    assert.equal(db.writes.length, 0);
+  } finally { globalThis.fetch = original; }
+});
+
 test("an unverified legacy account with the same email is never auto-linked", async () => {
   const stub = stubFirebase(verified);
   try {
