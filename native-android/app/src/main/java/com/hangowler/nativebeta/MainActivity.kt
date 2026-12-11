@@ -1560,6 +1560,44 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
     var initialStartup by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val chatCallState by callEngine.state.collectAsState()
+    var pendingChatCallVideo by remember { mutableStateOf(false) }
+    var pendingChatCallTarget by remember { mutableStateOf<JSONObject?>(null) }
+    val chatCallPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val audioGranted = grants[Manifest.permission.RECORD_AUDIO] == true
+        val cameraGranted = !pendingChatCallVideo || grants[Manifest.permission.CAMERA] == true
+        val target = pendingChatCallTarget
+        if (audioGranted && cameraGranted && target != null) {
+            callEngine.startCall(conversationId, target.optString("peer_id"), title, pendingChatCallVideo)
+        } else if (!audioGranted || !cameraGranted) {
+            sendError = appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", activeAppLanguage)
+        }
+        pendingChatCallTarget = null
+    }
+    val startChatCall: (Boolean) -> Unit = { video ->
+        if (chatCallState.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) {
+            sendError = appText("A call is already in progress.", activeAppLanguage)
+        } else {
+            scope.launch {
+                val conversations = api.conversations()
+                val rows = conversations.json?.optJSONArray("conversations")
+                val target = if (conversations.isSuccess) (0 until (rows?.length() ?: 0))
+                    .mapNotNull { rows?.optJSONObject(it) }
+                    .firstOrNull { it.optString("id") == conversationId && it.optBoolean("is_group", false).not() } else null
+                if (target == null || target.optString("peer_id").isBlank()) {
+                    sendError = if (conversations.isSuccess) appText("Audio and video calls are available in private chats only.", activeAppLanguage)
+                        else localizedApiError(conversations, activeAppLanguage)
+                } else {
+                    pendingChatCallVideo = video
+                    pendingChatCallTarget = target
+                    callEngine.prepareOutgoing(video)
+                    val permissions = if (video) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
+                        else arrayOf(Manifest.permission.RECORD_AUDIO)
+                    chatCallPermissions.launch(permissions)
+                }
+            }
+        }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     val orionPrefs = remember(appContext) {
         appContext.getSharedPreferences("hangowler_notification_preferences", android.content.Context.MODE_PRIVATE)
@@ -4276,44 +4314,6 @@ private fun ConversationDetail(
     callEngine: NativeCallEngine,
     onBack: () -> Unit
 ) {
-    val chatCallState by callEngine.state.collectAsState()
-    var pendingChatCallVideo by remember { mutableStateOf(false) }
-    var pendingChatCallTarget by remember { mutableStateOf<JSONObject?>(null) }
-    val chatCallPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-        val audioGranted = grants[Manifest.permission.RECORD_AUDIO] == true
-        val cameraGranted = !pendingChatCallVideo || grants[Manifest.permission.CAMERA] == true
-        val target = pendingChatCallTarget
-        if (audioGranted && cameraGranted && target != null) {
-            callEngine.startCall(conversationId, target.optString("peer_id"), title, pendingChatCallVideo)
-        } else if (!audioGranted || !cameraGranted) {
-            sendError = appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", activeAppLanguage)
-        }
-        pendingChatCallTarget = null
-    }
-    val startChatCall: (Boolean) -> Unit = { video ->
-        if (chatCallState.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) {
-            sendError = appText("A call is already in progress.", activeAppLanguage)
-        } else {
-            scope.launch {
-                val conversations = api.conversations()
-                val rows = conversations.json?.optJSONArray("conversations")
-                val target = if (conversations.isSuccess) (0 until (rows?.length() ?: 0))
-                    .mapNotNull { rows?.optJSONObject(it) }
-                    .firstOrNull { it.optString("id") == conversationId && it.optBoolean("is_group", false).not() } else null
-                if (target == null || target.optString("peer_id").isBlank()) {
-                    sendError = if (conversations.isSuccess) appText("Audio and video calls are available in private chats only.", activeAppLanguage)
-                        else localizedApiError(conversations, activeAppLanguage)
-                } else {
-                    pendingChatCallVideo = video
-                    pendingChatCallTarget = target
-                    callEngine.prepareOutgoing(video)
-                    val permissions = if (video) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
-                        else arrayOf(Manifest.permission.RECORD_AUDIO)
-                    chatCallPermissions.launch(permissions)
-                }
-            }
-        }
-    }
     var isGroup by remember(conversationId) { mutableStateOf(false) }
     var peerPresence by remember(conversationId) { mutableStateOf<ApiResult?>(null) }
     var groupMembersResult by remember { mutableStateOf<ApiResult?>(null) }
