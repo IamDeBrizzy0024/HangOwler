@@ -4355,6 +4355,7 @@ private fun ConversationDetail(
     var conversationMenuExpanded by remember { mutableStateOf(false) }
     var conversationMenuSection by remember { mutableStateOf(false) }
     var emojiMenuExpanded by remember { mutableStateOf(false) }
+    var stickerMenuExpanded by remember { mutableStateOf(false) }
     var composerMenuExpanded by remember { mutableStateOf(false) }
     var attachmentMenuExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -5418,6 +5419,52 @@ private fun ConversationDetail(
                                 shape = RoundedCornerShape(26.dp),
                                 containerColor = LocalOwlPalette.current.surface
                             )
+                        }
+                    }
+                    Box {
+                        IconButton(onClick = { stickerMenuExpanded = true }, enabled = !sending) {
+                            Text("🩷", fontSize = 21.sp)
+                        }
+                        if (stickerMenuExpanded) {
+                            ModalBottomSheet(
+                                onDismissRequest = { stickerMenuExpanded = false },
+                                containerColor = LocalOwlPalette.current.surface,
+                                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                                dragHandle = { BottomSheetDefaults.DragHandle(color = LocalOwlPalette.current.muted) }
+                            ) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Text(appText("Sticker emojis", activeAppLanguage), color = LocalOwlPalette.current.ink,
+                                        fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                                    Text(appText("Choose one to add it to your message.", activeAppLanguage),
+                                        color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                                    listOf("🥰","😂","😍","😭","😎","🥳","🤗","😘","❤️","🔥","🎉","🫶","🤩","😴","🙌","💯")
+                                        .chunked(4).forEach { group ->
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                                group.forEach { sticker ->
+                                                    Surface(
+                                                        modifier = Modifier.weight(1f).size(62.dp)
+                                                            .clip(RoundedCornerShape(18.dp))
+                                                            .clickable {
+                                                                draft = if (draft.isBlank()) sticker else draft + " " + sticker
+                                                                draftPreferences.edit().putString(conversationId, draft).apply()
+                                                                sendError = null
+                                                                stickerMenuExpanded = false
+                                                            },
+                                                        color = LocalOwlPalette.current.surfaceAlt,
+                                                        shape = RoundedCornerShape(18.dp),
+                                                        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+                                                    ) {
+                                                        Box(contentAlignment = Alignment.Center) { Text(sticker, fontSize = 29.sp) }
+                                                    }
+                                                }
+                                                repeat(4 - group.size) { Spacer(Modifier.weight(1f)) }
+                                            }
+                                        }
+                                }
+                            }
                         }
                     }
                     IconButton(
