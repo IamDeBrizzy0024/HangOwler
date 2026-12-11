@@ -189,7 +189,7 @@ async function getFcmAccessToken(env: Env): Promise<string> {
   return data.access_token;
 }
 async function sendFcmConversationPushes(env: Env, conversationId: string, senderId: string, messageText: string): Promise<void> {
-  const devices = await env.DB.prepare("SELECT d.id, d.token FROM fcm_device_tokens d JOIN conversation_members m ON m.user_id=d.user_id WHERE m.conversation_id=? AND m.user_id!=? AND NOT EXISTS (SELECT 1 FROM conversation_prefs cp WHERE cp.conversation_id=m.conversation_id AND cp.user_id=m.user_id AND cp.muted_until > ?) AND NOT EXISTS (SELECT 1 FROM user_blocks ub WHERE ub.blocker_id=m.user_id AND ub.blocked_id=?)").bind(conversationId,senderId,now(),senderId).all<{id:string;token:string}>();
+  const devices = await env.DB.prepare("SELECT d.id, d.token FROM fcm_device_tokens d JOIN conversation_members m ON m.user_id=d.user_id WHERE m.conversation_id=? AND m.user_id!=? AND NOT EXISTS (SELECT 1 FROM conversation_prefs cp WHERE cp.conversation_id=m.conversation_id AND cp.user_id=m.user_id AND cp.muted_until > ?) AND NOT EXISTS (SELECT 1 FROM user_blocks ub WHERE (ub.blocker_id=m.user_id AND ub.blocked_id=?) OR (ub.blocker_id=? AND ub.blocked_id=m.user_id))").bind(conversationId,senderId,now(),senderId,senderId).all<{id:string;token:string}>();
   if (!devices.results?.length) return;
   const account = env.FCM_SERVICE_ACCOUNT_JSON ? JSON.parse(env.FCM_SERVICE_ACCOUNT_JSON) as {project_id?:string} : null;
   if (!account?.project_id) { console.warn("FCM service account is not configured; Android push delivery is pending."); return; }
@@ -303,7 +303,7 @@ async function sendConversationPushes(env: Env, conversationId: string, senderId
   const fcmDelivery = sendFcmConversationPushes(env, conversationId, senderId, messageText).catch(cause => console.warn('FCM push delivery failed', cause));
   const [keyRow, recipients] = await Promise.all([
     env.DB.prepare("SELECT value FROM app_settings WHERE key = 'vapid_public_key'").first<{value:string}>(),
-    env.DB.prepare("SELECT p.id, p.endpoint, p.p256dh, p.auth FROM push_subscriptions p JOIN conversation_members m ON m.user_id = p.user_id WHERE m.conversation_id = ? AND p.user_id != ? AND NOT EXISTS (SELECT 1 FROM conversation_prefs cp WHERE cp.conversation_id = m.conversation_id AND cp.user_id = m.user_id AND cp.muted_until > ?) AND NOT EXISTS (SELECT 1 FROM user_blocks ub WHERE ub.blocker_id = m.user_id AND ub.blocked_id = ?)").bind(conversationId, senderId, now(), senderId).all<{id:string;endpoint:string;p256dh:string;auth:string}>()
+    env.DB.prepare("SELECT p.id, p.endpoint, p.p256dh, p.auth FROM push_subscriptions p JOIN conversation_members m ON m.user_id = p.user_id WHERE m.conversation_id = ? AND p.user_id != ? AND NOT EXISTS (SELECT 1 FROM conversation_prefs cp WHERE cp.conversation_id = m.conversation_id AND cp.user_id = m.user_id AND cp.muted_until > ?) AND NOT EXISTS (SELECT 1 FROM user_blocks ub WHERE (ub.blocker_id = m.user_id AND ub.blocked_id = ?) OR (ub.blocker_id = ? AND ub.blocked_id = m.user_id))").bind(conversationId, senderId, now(), senderId, senderId).all<{id:string;endpoint:string;p256dh:string;auth:string}>()
   ]);
   if (!keyRow?.value || !env.VAPID_PRIVATE_KEY || !recipients.results?.length) { await fcmDelivery; return; }
   const { buildPushPayload } = await import("@block65/webcrypto-web-push");
