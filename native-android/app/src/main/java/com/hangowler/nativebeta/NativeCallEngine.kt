@@ -309,7 +309,23 @@ class NativeCallEngine(
         }
         val audioManager = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-        audioManager.isSpeakerphoneOn = video
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val preferredType = if (video) android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                else android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+            val preferredDevice = audioManager.availableCommunicationDevices.firstOrNull { it.type == preferredType }
+            if (preferredDevice != null) {
+                audioManager.setCommunicationDevice(preferredDevice)
+            } else {
+                // Let Android choose a connected headset/Bluetooth route when an earpiece
+                // or speaker is not exposed by this device.
+                audioManager.clearCommunicationDevice()
+            }
+            _state.value = _state.value.copy(speakerOn = video && preferredDevice != null)
+        } else {
+            @Suppress("DEPRECATION")
+            run { audioManager.isSpeakerphoneOn = video }
+            _state.value = _state.value.copy(speakerOn = video)
+        }
     }
 
     private suspend fun buildPeer() {
