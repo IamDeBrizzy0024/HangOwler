@@ -1,4 +1,5 @@
 name: NativeBeta 2.0 Android APK and Orion publishing
+# Release trigger: publish the verified NativeBeta APK through the in-app updater.
 
 on:
   # Ordinary pushes build debug previews. A deliberate [nativebeta-release] commit on nativebeta-2.0 builds, verifies, and publishes the signed APK to the live Orion update feed.
