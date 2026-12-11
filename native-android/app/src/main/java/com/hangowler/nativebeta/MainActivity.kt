@@ -1454,6 +1454,29 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Your username" to listOf("Your username", "Jina lako la mtumiaji", "Votre nom d’utilisateur", "اسم المستخدم الخاص بك", "O teu nome de utilizador", "Tu nombre de usuario", "你的用户名", "你的使用者名稱", "사용자 이름", "ユーザー名"),
             "Call ringtone" to listOf("Call ringtone", "Mlio wa simu", "Sonnerie des appels", "نغمة رنين المكالمات", "Toque de chamada", "Tono de llamada", "来电铃声", "來電鈴聲", "전화 벨소리", "着信音"),
         "For message notifications only" to listOf("For message notifications only", "Kwa arifa za ujumbe pekee", "Pour les notifications de messages uniquement", "لإشعارات الرسائل فقط", "Apenas para notificações de mensagens", "Solo para notificaciones de mensajes", "仅用于消息通知", "僅用於訊息通知", "메시지 알림 전용", "メッセージ通知専用"),
+        "Sounds" to listOf("Sounds", "Sauti", "Sons", "الأصوات", "Sons", "Sonidos", "声音", "聲音", "소리", "サウンド"),
+        "Device" to listOf("Device", "Kifaa", "Appareil", "الجهاز", "Dispositivo", "Dispositivo", "设备", "裝置", "기기", "デバイス"),
+        "In-chat sounds" to listOf("In-chat sounds", "Sauti ndani ya gumzo", "Sons dans la conversation", "أصوات داخل المحادثة", "Sons na conversa", "Sonidos en el chat", "聊天内提示音", "聊天內提示音", "대화 중 소리", "チャット内サウンド"),
+        "Play a short owl sound when you send or receive a message in an open chat." to listOf("Play a short owl sound when you send or receive a message in an open chat.", "Cheza sauti fupi ya bundi unapotuma au kupokea ujumbe kwenye gumzo lililo wazi.", "Jouer un court son de hibou à l’envoi ou à la réception d’un message dans une conversation ouverte.", "تشغيل صوت بومة قصير عند إرسال رسالة أو استلامها داخل محادثة مفتوحة.", "Reproduzir um som curto de coruja ao enviar ou receber uma mensagem numa conversa aberta.", "Reproducir un sonido corto de búho al enviar o recibir un mensaje en un chat abierto.", "在已打开的聊天中发送或收到消息时播放简短的猫头鹰提示音。", "在已開啟的聊天中傳送或收到訊息時播放簡短的貓頭鷹提示音。", "열려 있는 대화에서 메시지를 보내거나 받을 때 짧은 올빼미 소리를 재생합니다.", "開いているチャットでメッセージを送受信するときに短いフクロウの音を鳴らします。"),
+        "Message sound" to listOf("Message sound", "Sauti ya ujumbe", "Son des messages", "صوت الرسائل", "Som das mensagens", "Sonido de mensajes", "消息提示音", "訊息提示音", "메시지 소리", "メッセージ音"),
+        "Play preview" to listOf("Play preview", "Cheza onyesho", "Écouter l’aperçu", "تشغيل معاينة", "Reproduzir pré-visualização", "Reproducir vista previa", "试听", "試聽", "미리 듣기", "プレビュー再生"),
+        "Test notification" to listOf("Test notification", "Arifa ya majaribio", "Notification de test", "إشعار تجريبي", "Notificação de teste", "Notificación de prueba", "测试通知", "測試通知", "테스트 알림", "テスト通知"),
+        "Send a sample message notification to this device." to listOf("Send a sample message notification to this device.", "Tuma arifa ya ujumbe wa mfano kwenye kifaa hiki.", "Envoyer un exemple de notification de message à cet appareil.", "إرسال إشعار رسالة تجريبي إلى هذا الجهاز.", "Enviar uma notificação de mensagem de exemplo para este dispositivo.", "Enviar una notificación de mensaje de ejemplo a este dispositivo.", "向此设备发送一条示例消息通知。", "向此裝置傳送一則範例訊息通知。", "이 기기에 샘플 메시지 알림을 보냅니다.", "このデバイスにサンプルのメッセージ通知を送信します。"),
+        "Your phone is silent or its notification volume is off, so Android will not play sounds. Turn the volume up or switch the ringer on." to listOf("Your phone is silent or its notification volume is off, so Android will not play sounds. Turn the volume up or switch the ringer on.", "Simu yako iko kimya au sauti ya arifa imezimwa, kwa hivyo Android haitacheza sauti. Ongeza sauti au washa mlio.", "Votre téléphone est en mode silencieux ou le volume des notifications est coupé : Android ne jouera aucun son. Augmentez le volume ou réactivez la sonnerie.", "هاتفك في الوضع الصامت أو أن مستوى صوت الإشعارات متوقف، لذلك لن يشغّل Android أي أصوات. ارفع مستوى الصوت أو فعّل الرنين.", "O telemóvel está em silêncio ou o volume das notificações está desligado, por isso o Android não reproduzirá sons. Aumente o volume ou ative o toque.", "El teléfono está en silencio o el volumen de notificaciones está apagado, por lo que Android no reproducirá sonidos. Sube el volumen o activa el timbre.", "手机处于静音状态或通知音量已关闭，Android 不会播放任何声音。请调高音量或开启铃声。", "手機處於靜音狀態或通知音量已關閉，Android 不會播放任何聲音。請調高音量或開啟鈴聲。", "휴대전화가 무음이거나 알림 볼륨이 꺼져 있어 Android에서 소리가 재생되지 않습니다. 볼륨을 높이거나 벨소리를 켜 주세요.", "端末がサイレントか通知音量がオフのため、Android は音を鳴らしません。音量を上げるか、着信音をオンにしてください。"),
+        "Open sound settings" to listOf("Open sound settings", "Fungua mipangilio ya sauti", "Ouvrir les réglages du son", "فتح إعدادات الصوت", "Abrir definições de som", "Abrir ajustes de sonido", "打开声音设置", "開啟聲音設定", "소리 설정 열기", "サウンド設定を開く"),
+        "Model" to listOf("Model", "Modeli", "Modèle", "الطراز", "Modelo", "Modelo", "型号", "型號", "모델", "モデル"),
+        "Android version" to listOf("Android version", "Toleo la Android", "Version d’Android", "إصدار Android", "Versão do Android", "Versión de Android", "Android 版本", "Android 版本", "Android 버전", "Android バージョン"),
+        "App version" to listOf("App version", "Toleo la programu", "Version de l’application", "إصدار التطبيق", "Versão da app", "Versión de la app", "应用版本", "應用程式版本", "앱 버전", "アプリのバージョン"),
+        "Push notifications" to listOf("Push notifications", "Arifa za push", "Notifications push", "إشعارات الدفع", "Notificações push", "Notificaciones push", "推送通知", "推播通知", "푸시 알림", "プッシュ通知"),
+        "Not connected yet" to listOf("Not connected yet", "Bado haijaunganishwa", "Pas encore connecté", "غير متصل بعد", "Ainda não ligado", "Aún no conectado", "尚未连接", "尚未連線", "아직 연결되지 않음", "未接続"),
+        "Notification permission" to listOf("Notification permission", "Ruhusa ya arifa", "Autorisation des notifications", "إذن الإشعارات", "Permissão de notificações", "Permiso de notificaciones", "通知权限", "通知權限", "알림 권한", "通知の許可"),
+        "Allowed" to listOf("Allowed", "Imeruhusiwa", "Autorisée", "مسموح", "Permitida", "Permitido", "已允许", "已允許", "허용됨", "許可済み"),
+        "Not allowed" to listOf("Not allowed", "Haijaruhusiwa", "Non autorisée", "غير مسموح", "Não permitida", "No permitido", "未允许", "未允許", "허용 안 됨", "未許可"),
+        "Open settings" to listOf("Open settings", "Fungua mipangilio", "Ouvrir les réglages", "فتح الإعدادات", "Abrir definições", "Abrir ajustes", "打开设置", "開啟設定", "설정 열기", "設定を開く"),
+        "Background activity" to listOf("Background activity", "Shughuli za usuli", "Activité en arrière-plan", "النشاط في الخلفية", "Atividade em segundo plano", "Actividad en segundo plano", "后台活动", "背景活動", "백그라운드 활동", "バックグラウンド動作"),
+        "Unrestricted" to listOf("Unrestricted", "Bila vikwazo", "Sans restriction", "غير مقيّد", "Sem restrições", "Sin restricciones", "不受限制", "不受限制", "제한 없음", "制限なし"),
+        "Battery optimized" to listOf("Battery optimized", "Imebanwa na betri", "Optimisée pour la batterie", "محسّن للبطارية", "Otimizada para a bateria", "Optimizada para la batería", "已启用电池优化", "已啟用電池最佳化", "배터리 최적화됨", "バッテリー最適化中"),
+        "Battery settings" to listOf("Battery settings", "Mipangilio ya betri", "Réglages de la batterie", "إعدادات البطارية", "Definições da bateria", "Ajustes de batería", "电池设置", "電池設定", "배터리 설정", "バッテリー設定")
 )
     return additional[key] ?: common[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: t[key]?.getOrNull(AppLanguage.entries.indexOf(language)) ?: key
 }
@@ -1740,20 +1763,16 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
             // primary navigation. Show it only after a valid account is ready.
             bottomBar = {
                 if (account?.let { it.isSuccess && !it.usernameRequired } == true) {
-                    // Floating pill navigation: persistent, thumb-friendly and visually separated from page content.
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp)
-                            .animateContentSize(),
-                        color = LocalOwlPalette.current.surface,
-                        shape = RoundedCornerShape(30.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line),
-                        shadowElevation = 5.dp
-                    ) {
+                    // Standard full-width Material 3 navigation bar. Equal-width items keep every
+                    // indicator centred over its icon and label, and the bar spans the whole screen
+                    // so it lines up with the content above it.
+                    Column {
+                        HorizontalDivider(color = LocalOwlPalette.current.line, thickness = 1.dp)
                         NavigationBar(
-                            modifier = Modifier.height(72.dp),
-                            containerColor = Color.Transparent,
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = LocalOwlPalette.current.surface,
                             tonalElevation = 0.dp,
-                            // Keep Android gesture/navigation-bar insets so the pill never overlaps system controls.
+                            // Keep Android gesture/navigation-bar insets so the bar never overlaps system controls.
                             windowInsets = NavigationBarDefaults.windowInsets
                         ) {
                             Destination.entries.forEach { destination ->
@@ -1778,7 +1797,7 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                                             Icon(icon, contentDescription = appText(destination.label, appLanguage))
                                         }
                                     },
-                                    label = { Text(appText(destination.label, appLanguage), fontSize = 10.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                                    label = { Text(appText(destination.label, appLanguage), fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                                     alwaysShowLabel = true,
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = LocalOwlPalette.current.primary,
@@ -2043,94 +2062,54 @@ private fun NativePage(
             .animateContentSize()
     ) {
         val pageTitle = if (destination == Destination.Chats && channelsOpen) "Channels" else destination.label
-        // One compact branded app bar replaces the old stacked brand header + oversized title card.
-        // This gives every destination more usable height while keeping the owl identity visible.
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).animateContentSize(),
-            color = LocalOwlPalette.current.surface,
-            shape = RoundedCornerShape(22.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+        // Plain, flat top bar: just the page title with a few quiet actions. No header card,
+        // no logo tile, no border, so the content gets the space and nothing competes with it.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp).heightIn(min = 64.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        modifier = Modifier.size(42.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        color = LocalOwlPalette.current.deepPurple
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_launcher_art),
-                                contentDescription = appText("HangOwler owl", appLanguage),
-                                modifier = Modifier.fillMaxSize().padding(4.dp),
-                                contentScale = ContentScale.Fit
+            Text(
+                appText(pageTitle, appLanguage),
+                modifier = Modifier.weight(1f),
+                color = LocalOwlPalette.current.ink,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+            if (destination == Destination.Chats) {
+                if (channelsOpen) {
+                    TextButton(onClick = closeChannels) {
+                        Text(appText("Back to chats", appLanguage), fontWeight = FontWeight.SemiBold)
+                    }
+                } else {
+                    IconButton(onClick = refresh, enabled = !loading, modifier = Modifier.size(48.dp)) {
+                        if (loading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = LocalOwlPalette.current.primary
+                            )
+                        } else {
+                            Icon(
+                                Icons.Filled.Refresh,
+                                contentDescription = appText("Refresh conversations", appLanguage),
+                                tint = LocalOwlPalette.current.muted
                             )
                         }
                     }
-                    Spacer(Modifier.width(11.dp))
-                    Column(
-                        Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            appText(pageTitle, appLanguage),
-                            color = LocalOwlPalette.current.ink,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
+                    TextButton(onClick = openChannels) {
+                        Text(appText("Channels", appLanguage), fontWeight = FontWeight.SemiBold)
                     }
-                }
-                if (destination == Destination.Chats) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
+                    IconButton(
+                        onClick = onNewChat,
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        if (channelsOpen) {
-                            FilledTonalButton(onClick = closeChannels, shape = CircleShape, contentPadding = PaddingValues(horizontal = 13.dp, vertical = 5.dp)) {
-                                Text(appText("Back to chats", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        } else {
-                            FilledTonalButton(
-                                onClick = onNewChat,
-                                shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)
-                            ) {
-                                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(17.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(appText("New chat", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            }
-                            TextButton(
-                                onClick = openChannels,
-                                shape = CircleShape,
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp)
-                            ) {
-                                Text(appText("Channels", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            }
-                            IconButton(
-                                onClick = refresh,
-                                enabled = !loading,
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                if (loading) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        strokeWidth = 2.dp,
-                                        color = LocalOwlPalette.current.primary
-                                    )
-                                } else {
-                                    Icon(
-                                        Icons.Filled.Refresh,
-                                        contentDescription = appText("Refresh conversations", appLanguage),
-                                        tint = LocalOwlPalette.current.primary
-                                    )
-                                }
-                            }
-                        }
+                        Icon(
+                            Icons.Filled.Add,
+                            contentDescription = appText("New chat", appLanguage),
+                            tint = LocalOwlPalette.current.primary
+                        )
                     }
                 }
             }
@@ -2592,11 +2571,11 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(color = LocalOwlPalette.current.deepPurple, shape = RoundedCornerShape(26.dp), shadowElevation = 3.dp) {
+        // The call card only exists while there is something to show: an active, ringing, ended or
+        // failed call, or an error. When idle it is not drawn at all, so the screen opens straight
+        // on the list of people and the call history.
+        if (state.phase != NativeCallPhase.IDLE || state.error != null) Surface(color = LocalOwlPalette.current.deepPurple, shape = RoundedCornerShape(26.dp), shadowElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Call, contentDescription = null, tint = LocalOwlPalette.current.primary)
-                }
                 Text(appText("Your call space", activeAppLanguage), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 if (state.video && state.phase in listOf(
                     NativeCallPhase.CALLING, NativeCallPhase.CONNECTING,
@@ -2703,9 +2682,8 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                 callCandidates.isEmpty() -> EmptyPanel(appText("No people to call yet", activeAppLanguage),
                     appText("Start a private chat with a HangOwler user first. You can then call them here.", activeAppLanguage))
                 else -> callCandidates.forEach { target ->
-                    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(16.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    Surface(color = Color.Transparent) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(38.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac),
                                 contentAlignment = Alignment.Center) {
@@ -2748,7 +2726,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
             historyLoading && displayedHistory.isEmpty() -> LoadingPanel(appText("Loading call history", activeAppLanguage), appText("Syncing your calls from your account…", activeAppLanguage))
             historyError != null && displayedHistory.isEmpty() -> ErrorPanel(appText("Call history unavailable", activeAppLanguage), historyError!!, refreshHistory)
             displayedHistory.isEmpty() -> EmptyPanel(appText("No calls yet", activeAppLanguage), appText("Your call history will appear here on every device.", activeAppLanguage))
-            else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            else -> Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 if (historyError != null) {
                     Text(appText("Showing saved on-device call history. Account sync is unavailable.", activeAppLanguage),
                         color = LocalOwlPalette.current.muted, fontSize = 11.sp)
@@ -2769,9 +2747,8 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                     val outcome = appText(outcomeKey, activeAppLanguage)
                     val mediaLabel = appText(if (media == "video") "Video call" else "Audio call", activeAppLanguage)
                     val endedAt = record.optLong("endedAt")
-                    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(17.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(color = Color.Transparent) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(if (media == "video") Icons.Filled.VideoCall else Icons.Filled.Call,
                                 contentDescription = null, tint = LocalOwlPalette.current.primary)
                             Spacer(Modifier.width(12.dp))
@@ -2787,6 +2764,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                 }
             }
         }
+        HorizontalDivider(modifier = Modifier.padding(start = 62.dp), color = LocalOwlPalette.current.line.copy(alpha = 0.6f), thickness = 0.5.dp)
     }
 }
 
@@ -3843,12 +3821,21 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                 }
             }
         }
-        OutlinedTextField(
+        // One quiet, borderless search line: filled surface, no outline.
+        TextField(
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText("Search chats", activeAppLanguage), tint = LocalOwlPalette.current.muted) },
-            placeholder = { Text(appText("Search chats", activeAppLanguage), fontSize = 13.sp) },
-            trailingIcon = { if (query.isNotBlank()) TextButton(onClick = { query = "" }) { Text(appText("Clear", activeAppLanguage), fontSize = 11.sp) } },
-            shape = RoundedCornerShape(18.dp)
+            placeholder = { Text(appText("Search chats", activeAppLanguage), fontSize = 14.sp) },
+            trailingIcon = { if (query.isNotBlank()) TextButton(onClick = { query = "" }) { Text(appText("Clear", activeAppLanguage), fontSize = 12.sp) } },
+            shape = CircleShape,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = LocalOwlPalette.current.surface,
+                unfocusedContainerColor = LocalOwlPalette.current.surface,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+                errorIndicatorColor = Color.Transparent
+            )
         )
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -3908,7 +3895,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                     }) { Text(appText("Clear filters", activeAppLanguage), color = LocalOwlPalette.current.primary) }
                 }
             }
-            else -> LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            else -> LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(appText(if (showArchived) "ARCHIVED" else if (favoritesOnly) "FAVORITES" else selectedFolder ?: "RECENT", activeAppLanguage),
@@ -4028,22 +4015,22 @@ private fun ConversationRow(
         }.getOrDefault("")
     }
     var actionsExpanded by remember { mutableStateOf(false) }
-    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(20.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line), shadowElevation = 1.dp) {
-        Row(Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(horizontal = 12.dp, vertical = 10.dp),
+    // Flat row: no card, no border. A hairline divider (inset past the avatar) separates rows.
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().clickable { openConversation(item.optString("id"), title) }.padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
-                Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Box(Modifier.size(48.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac), contentAlignment = Alignment.Center) {
+                Text(title.take(1).uppercase(), color = LocalOwlPalette.current.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
-            Spacer(Modifier.width(11.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-                    if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 12.sp)
-                    if (isGroup) Text(appText("GROUP", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    if (updatedLabel.isNotBlank()) Text(updatedLabel, color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(title, color = LocalOwlPalette.current.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                    if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 13.sp)
+                    if (isGroup) Text(appText("GROUP", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    if (updatedLabel.isNotBlank()) Text(updatedLabel, color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 }
-                Text(folder ?: preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
+                Text(folder ?: preview, color = LocalOwlPalette.current.muted, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Box {
                 IconButton(onClick = { actionsExpanded = true }, modifier = Modifier.size(48.dp)) {
@@ -4718,6 +4705,19 @@ private fun ConversationDetail(
             val latest = api.conversationMessages(conversationId)
             if (latest.isSuccess) {
                 val changed = result?.raw != latest.raw
+                // Play the short owl sound when a new message from someone else lands in an already
+                // loaded conversation. The first load of a chat never plays a sound.
+                if (changed && result?.isSuccess == true) {
+                    fun lastOf(r: ApiResult?): JSONObject? = r?.json?.optJSONArray("messages")?.let { rows ->
+                        if (rows.length() == 0) null else rows.optJSONObject(rows.length() - 1)
+                    }
+                    val before = lastOf(result)
+                    val after = lastOf(latest)
+                    if (after != null && after.optString("id") != before?.optString("id") &&
+                        currentUserId.isNotBlank() && after.optString("sender_id") != currentUserId) {
+                        HangOwlerNotifications.playInChat(context, incoming = true)
+                    }
+                }
                 result = latest
                 if (changed) api.markConversationRead(conversationId)
             } else if (result == null) {
@@ -4734,6 +4734,26 @@ private fun ConversationDetail(
     }
     val loadMessages: () -> Unit = {
         scope.launch { refreshMessages() }
+    }
+    // Tell the notification layer which chat is on screen, but only while the app is in the
+    // foreground, so a backgrounded app still posts its normal owl-hoot notification.
+    val chatLifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(conversationId, chatLifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> HangOwlerNotifications.openConversationId = conversationId
+                Lifecycle.Event.ON_STOP -> if (HangOwlerNotifications.openConversationId == conversationId) HangOwlerNotifications.openConversationId = null
+                else -> Unit
+            }
+        }
+        if (chatLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            HangOwlerNotifications.openConversationId = conversationId
+        }
+        chatLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            chatLifecycleOwner.lifecycle.removeObserver(observer)
+            if (HangOwlerNotifications.openConversationId == conversationId) HangOwlerNotifications.openConversationId = null
+        }
     }
     // Subscribe to the authenticated Durable Object room for immediate incoming messages.
     // Polling remains as a low-frequency fallback if Android suspends or drops the socket.
@@ -5594,6 +5614,7 @@ private fun ConversationDetail(
                                         api.sendMessage(conversationId, message, attachmentName, attachmentDataUrl, replyToMessageId)
                                     }
                                     if (sent.isSuccess) {
+                                        HangOwlerNotifications.playInChat(context, incoming = false)
                                         draft = ""
                                         draftPreferences.edit().remove(conversationId).apply()
                                         attachmentName = null
@@ -6320,39 +6341,31 @@ private fun ContactsPanel(
         Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Compact page heading and a clear primary action replace the stacked heavy cards.
+        // The page title already says "Contacts", so no second heading: just a hint and one action.
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    appText("Find someone new", activeAppLanguage),
-                    color = LocalOwlPalette.current.ink,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    appText("Search using their public HangOwler username.", activeAppLanguage),
-                    color = LocalOwlPalette.current.muted,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp
-                )
-            }
-            FilledTonalButton(
+            Text(
+                appText("Search using their public HangOwler username.", activeAppLanguage),
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                color = LocalOwlPalette.current.muted,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            )
+            TextButton(
                 onClick = { creatingGroup = true; createdGroupId = null; inviteUsername = ""; groupTitle = ""; actionError = null },
                 enabled = signedIn && !busy,
-                shape = RoundedCornerShape(50.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
             ) {
-                Icon(Icons.Filled.GroupAdd, contentDescription = null, modifier = Modifier.size(17.dp))
+                Icon(Icons.Filled.GroupAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(appText("Create group", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(appText("Create group", activeAppLanguage), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
 
         // One clean search control: full-width, easy to reach, and no separate oversized card.
-        OutlinedTextField(
+        TextField(
             value = query,
             onValueChange = {
                 query = it
@@ -6365,7 +6378,16 @@ private fun ContactsPanel(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             enabled = signedIn && !searching,
-            shape = RoundedCornerShape(22.dp),
+            shape = CircleShape,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = LocalOwlPalette.current.surface,
+                unfocusedContainerColor = LocalOwlPalette.current.surface,
+                disabledContainerColor = LocalOwlPalette.current.surface,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+                errorIndicatorColor = Color.Transparent
+            ),
             placeholder = { Text(appText("@username", activeAppLanguage), fontSize = 14.sp) },
             leadingIcon = {
                 Icon(Icons.Filled.Search, contentDescription = null, tint = LocalOwlPalette.current.muted)
@@ -6393,8 +6415,7 @@ private fun ContactsPanel(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = LocalOwlPalette.current.surfaceAlt,
-            shape = RoundedCornerShape(50.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+            shape = RoundedCornerShape(50.dp)
         ) {
             Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(false, true).forEach { phoneContacts ->
@@ -6427,7 +6448,7 @@ private fun ContactsPanel(
         }
 
         // Privacy information stays visible but no longer competes with search and discovery.
-        Row(
+        if (contactsMode) Row(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .background(LocalOwlPalette.current.surfaceAlt)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -6508,13 +6529,9 @@ private fun ContactsPanel(
                             val displayName = user.optString("displayName").ifBlank { username.ifBlank { "HangOwler user" } }
                             val userId = user.optString("id")
                             var userMenuExpanded by remember(userId) { mutableStateOf(false) }
-                            Surface(
-                                color = LocalOwlPalette.current.surface,
-                                shape = RoundedCornerShape(20.dp),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
-                            ) {
+                            Surface(color = Color.Transparent) {
                                 Row(
-                                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Box(
