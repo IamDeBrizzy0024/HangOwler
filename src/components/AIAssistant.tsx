@@ -1,10 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 
-type PuterMessage = { role: "user" | "assistant"; content: string };
-type PuterApi = { ai: { chat(messages: PuterMessage[], options: { model: string; stream: true }): Promise<AsyncIterable<{ text?: string }>> } };
-declare global { interface Window { puter?: PuterApi } }
-
-const SCRIPT_URL = "https://js.puter.com/v2/";
+type AiMessage = { role: "user" | "assistant"; content: string };
 const HISTORY_KEY = "hangowler_ai_history_v1";
 const MODELS = [
   { id: "cloudflare-workers-ai", label: "Owler Ai · Cloudflare" },
