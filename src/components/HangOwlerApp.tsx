@@ -1751,7 +1751,7 @@ export function HangOwlerApp() {
         <section className="chats-screen chats-screen-redesign">
           <header className="top-bar chats-top-redesign">
             <div><h1>{appText.chats}</h1><p>{appText.chatsSubtitle}</p></div>
-            <button type="button" className="ho-ai-open" onClick={() => setShowAiAssistant(true)} aria-label="Open 🦉 Ai" title="🦉 Ai"><span aria-hidden="true">🦉</span><span>Ai</span></button>
+            <button type="button" className="ho-ai-open" onClick={() => setShowAiAssistant(true)} aria-label="Open Owler Ai" title="Owler Ai"><span aria-hidden="true">🦉</span><span>Owler Ai</span></button>
             <button type="button" className="fab-plus" aria-label={appText.newChat} title={appText.newChat} onClick={() => { setCreatingChat(true); setNewChatName(""); setNewChatIsGroup(false); setActiveTab("contacts"); }}><span aria-hidden="true">＋</span></button>
           </header>
 
