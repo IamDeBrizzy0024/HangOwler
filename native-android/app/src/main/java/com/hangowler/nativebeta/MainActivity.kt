@@ -21,9 +21,12 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import android.location.Location
 import android.location.LocationListener
@@ -68,7 +71,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.VideoCall
@@ -4147,12 +4149,24 @@ private fun StatePanel(title: String, body: String, loading: Boolean = false, er
                         strokeWidth = 2.5.dp,
                         color = LocalOwlPalette.current.primary
                     )
-                    error -> Icon(
-                        imageVector = Icons.Filled.Info,
-                        contentDescription = null,
-                        tint = LocalOwlPalette.current.danger,
-                        modifier = Modifier.size(28.dp)
-                    )
+                    error -> {
+                        val errorColor = LocalOwlPalette.current.danger
+                        Canvas(Modifier.size(28.dp)) {
+                            val centerX = size.width / 2f
+                            drawLine(
+                                color = errorColor,
+                                start = Offset(centerX, size.height * 0.20f),
+                                end = Offset(centerX, size.height * 0.62f),
+                                strokeWidth = 3.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                            drawCircle(
+                                color = errorColor,
+                                radius = 2.dp.toPx(),
+                                center = Offset(centerX, size.height * 0.82f)
+                            )
+                        }
+                    }
                     else -> Image(
                         painter = painterResource(id = R.drawable.ic_launcher_art),
                         contentDescription = appText("HangOwler owl", activeAppLanguage),
