@@ -69,12 +69,12 @@ const AUTH_TRANSLATIONS = withLanguageFallback<Record<string, string>>({
 
 
 const AUTH_EXTRA = withLanguageFallback<Record<string, string>>({
-  en: { nameLabel: "Your name", emailLabel: "Email address", passwordLabel: "Password", hint8: "Use at least 8 characters", verifyNote: "We'll send you a link to verify your email.", showPassword: "Show", hidePassword: "Hide", or: "OR" },
-  sw: { nameLabel: "Jina lako", emailLabel: "Barua pepe", passwordLabel: "Nenosiri", hint8: "Tumia angalau herufi 8", verifyNote: "Tutakutumia kiungo cha kuthibitisha barua pepe yako.", showPassword: "Onyesha", hidePassword: "Ficha", or: "AU" },
-  fr: { nameLabel: "Votre nom", emailLabel: "Adresse e-mail", passwordLabel: "Mot de passe", hint8: "Utilisez au moins 8 caractères", verifyNote: "Nous vous enverrons un lien pour vérifier votre e-mail.", showPassword: "Afficher", hidePassword: "Masquer", or: "OU" },
-  ar: { nameLabel: "اسمك", emailLabel: "البريد الإلكتروني", passwordLabel: "كلمة المرور", hint8: "استخدم 8 أحرف على الأقل", verifyNote: "سنرسل لك رابطًا لتأكيد بريدك الإلكتروني.", showPassword: "إظهار", hidePassword: "إخفاء", or: "أو" },
-  pt: { nameLabel: "Seu nome", emailLabel: "Endereço de e-mail", passwordLabel: "Senha", hint8: "Use pelo menos 8 caracteres", verifyNote: "Enviaremos um link para verificar seu e-mail.", showPassword: "Mostrar", hidePassword: "Ocultar", or: "OU" },
-  es: { nameLabel: "Tu nombre", emailLabel: "Correo electrónico", passwordLabel: "Contraseña", hint8: "Usa al menos 8 caracteres", verifyNote: "Te enviaremos un enlace para verificar tu correo.", showPassword: "Mostrar", hidePassword: "Ocultar", or: "O" },
+  en: { nameLabel: "Your name", emailLabel: "Email address", passwordLabel: "Password", hint8: "Use at least 8 characters", verifyNote: "We'll send you a link to verify your email.", nameRequired: "Enter your name to create an account.", showPassword: "Show", hidePassword: "Hide", or: "OR" },
+  sw: { nameLabel: "Jina lako", emailLabel: "Barua pepe", passwordLabel: "Nenosiri", hint8: "Tumia angalau herufi 8", verifyNote: "Tutakutumia kiungo cha kuthibitisha barua pepe yako.", nameRequired: "Weka jina lako ili kufungua akaunti.", showPassword: "Onyesha", hidePassword: "Ficha", or: "AU" },
+  fr: { nameLabel: "Votre nom", emailLabel: "Adresse e-mail", passwordLabel: "Mot de passe", hint8: "Utilisez au moins 8 caractères", verifyNote: "Nous vous enverrons un lien pour vérifier votre e-mail.", nameRequired: "Saisissez votre nom pour créer un compte.", showPassword: "Afficher", hidePassword: "Masquer", or: "OU" },
+  ar: { nameLabel: "اسمك", emailLabel: "البريد الإلكتروني", passwordLabel: "كلمة المرور", hint8: "استخدم 8 أحرف على الأقل", verifyNote: "سنرسل لك رابطًا لتأكيد بريدك الإلكتروني.", nameRequired: "أدخل اسمك لإنشاء حساب.", showPassword: "إظهار", hidePassword: "إخفاء", or: "أو" },
+  pt: { nameLabel: "Seu nome", emailLabel: "Endereço de e-mail", passwordLabel: "Senha", hint8: "Use pelo menos 8 caracteres", verifyNote: "Enviaremos um link para verificar seu e-mail.", nameRequired: "Digite seu nome para criar uma conta.", showPassword: "Mostrar", hidePassword: "Ocultar", or: "OU" },
+  es: { nameLabel: "Tu nombre", emailLabel: "Correo electrónico", passwordLabel: "Contraseña", hint8: "Usa al menos 8 caracteres", verifyNote: "Te enviaremos un enlace para verificar tu correo.", nameRequired: "Introduce tu nombre para crear una cuenta.", showPassword: "Mostrar", hidePassword: "Ocultar", or: "O" },
 });
 
 
@@ -678,6 +678,7 @@ export function HangOwlerApp() {
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (authMode === "register") {
+      if (!authDisplayName.trim()) { setAuthError(authText.nameRequired); return; }
       const email = authUsername.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setAuthError(authText.invalidEmail); return; }
     }
