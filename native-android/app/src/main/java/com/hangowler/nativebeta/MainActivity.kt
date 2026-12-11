@@ -3909,10 +3909,13 @@ private fun ConversationRow(
     val updatedLabel = remember(item.optString("updated_at"), activeAppLanguage) {
         runCatching {
             val instant = java.time.Instant.parse(item.optString("updated_at"))
-            java.text.DateFormat.getTimeInstance(
-                java.text.DateFormat.SHORT,
-                java.util.Locale.forLanguageTag(activeAppLanguage.code)
-            ).format(java.util.Date.from(instant))
+            val localDate = instant.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+            val locale = java.util.Locale.forLanguageTag(activeAppLanguage.code)
+            if (localDate == java.time.LocalDate.now()) {
+                java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale).format(java.util.Date.from(instant))
+            } else {
+                java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT, locale).format(java.util.Date.from(instant))
+            }
         }.getOrDefault("")
     }
     var actionsExpanded by remember { mutableStateOf(false) }
@@ -3928,6 +3931,7 @@ private fun ConversationRow(
                     Text(title, color = LocalOwlPalette.current.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
                     if (favorite) Text("★", color = LocalOwlPalette.current.primary, fontSize = 12.sp)
                     if (isGroup) Text(appText("GROUP", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    if (!folder.isNullOrBlank()) Text(folder, color = LocalOwlPalette.current.muted, fontSize = 9.sp, maxLines = 1)
                     if (updatedLabel.isNotBlank()) Text(updatedLabel, color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                     if (unreadCount > 0) {
                         Surface(color = LocalOwlPalette.current.primary, shape = CircleShape) {
@@ -3937,7 +3941,7 @@ private fun ConversationRow(
                         }
                     }
                 }
-                Text(folder ?: preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
+                Text(preview, color = LocalOwlPalette.current.muted, fontSize = 11.sp, maxLines = 1)
             }
             Box {
                 IconButton(onClick = { actionsExpanded = true }, modifier = Modifier.size(48.dp)) {
