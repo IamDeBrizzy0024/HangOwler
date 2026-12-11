@@ -1130,8 +1130,8 @@ async function route(request: Request, env: Env): Promise<Response> {
       : [];
     if (emails.length === 0) return json({ users: [] });
     const placeholders = emails.map(() => "?").join(", ");
-    const result = await env.DB.prepare(`SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM firebase_identities f JOIN users u ON u.id = f.user_id WHERE u.id != ? AND f.email IN (${placeholders}) AND u.public_username IS NOT NULL AND u.profile_visibility != 'private' ORDER BY u.display_name LIMIT 100`)
-      .bind(user!.id, ...emails).all<UserRow>();
+    const result = await env.DB.prepare(`SELECT u.id, u.username, u.public_username, u.display_name, u.password_hash, u.password_salt, u.bio, u.created_at FROM firebase_identities f JOIN users u ON u.id = f.user_id WHERE u.id != ? AND f.email IN (${placeholders}) AND u.public_username IS NOT NULL AND u.profile_visibility != 'private' AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = ? AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = ?)) ORDER BY u.display_name LIMIT 100`)
+      .bind(user!.id, user!.id, user!.id, ...emails).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
   }
 
@@ -1142,8 +1142,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     // Firebase accounts use their email as the username, so never reveal emails by partial match:
     // handle-style usernames match by substring, email usernames only on an exact match.
     const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
-    const result = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, status, created_at FROM users WHERE id != ? AND profile_visibility != 'private' AND ((public_username IS NOT NULL AND (public_username LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')) ) ORDER BY username LIMIT 10")
-      .bind(user!.id, pattern, pattern).all<UserRow>();
+    const result = await env.DB.prepare("SELECT id, username, public_username, display_name, password_hash, password_salt, bio, profile_visibility, status, created_at FROM users WHERE id != ? AND profile_visibility != 'private' AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = ? AND b.blocked_id = users.id) OR (b.blocker_id = users.id AND b.blocked_id = ?)) AND ((public_username IS NOT NULL AND (public_username LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')) ) ORDER BY username LIMIT 10")
+      .bind(user!.id, user!.id, user!.id, pattern, pattern).all<UserRow>();
     return json({ users: (result.results ?? []).map(publicUser) });
   }
 
