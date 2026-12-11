@@ -1243,7 +1243,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const conversationId = id();
     const created = now();
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO conversations (id,title,is_group,created_at,updated_at,participant_limit) VALUES (?, 'Saved Messages', 0, ?, ?, 1)")
+      env.DB.prepare("INSERT INTO conversations (id,title,is_group,created_at,updated_at,participant_limit) VALUES (?, 'Saved Messages', 0, ?, ?, 2)")
         .bind(conversationId, created, created),
       env.DB.prepare("INSERT INTO conversation_members (conversation_id,user_id,role,joined_at) VALUES (?,?,'owner',?)")
         .bind(conversationId, user!.id, created),
