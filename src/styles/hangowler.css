@@ -2122,3 +2122,15 @@ button:disabled, [aria-disabled="true"] {
 .notification-category-row .settings-inline-button{flex:0 0 auto;min-width:88px}
 .notification-center .settings-footnote{font-size:11px;line-height:1.55;color:var(--muted,#a7a0b5);padding:0 4px}
 @media(max-width:360px){.notification-category-row{align-items:flex-start;flex-direction:column}.notification-category-row .settings-inline-button{align-self:flex-end}}
+
+
+/* Conversation message layout: readable on narrow phones and keyboard accessible. */
+.hangowler-chat-room .chat-room-messages{gap:12px;padding:clamp(10px,3vw,18px);scroll-padding-block:16px}
+.hangowler-chat-room .bubble{width:fit-content;max-width:min(82%,620px);min-width:0;overflow-wrap:anywhere}
+.hangowler-chat-room .bubble-me{align-self:flex-end}
+.hangowler-chat-room .bubble-other{align-self:flex-start}
+.hangowler-chat-room .message-actions{opacity:1;gap:6px}
+.hangowler-chat-room .message-actions button{min-height:32px;padding:5px 10px;touch-action:manipulation}
+.hangowler-chat-room .message-actions button:focus-visible{outline:2px solid var(--app-accent,#a78bfa);outline-offset:2px}
+.hangowler-chat-room .message-reactions span{min-height:26px;display:inline-flex;align-items:center}
+@media(max-width:420px){.hangowler-chat-room .bubble{max-width:90%}.hangowler-chat-room .message-actions{gap:4px}.hangowler-chat-room .message-actions button{font-size:11px;padding:5px 8px}}
