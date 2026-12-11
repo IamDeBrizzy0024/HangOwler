@@ -3955,36 +3955,34 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
     }
 
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = LocalOwlPalette.current.deepPurple,
-            shape = RoundedCornerShape(28.dp),
-            shadowElevation = 3.dp
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Box(
+                Modifier.size(64.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    Modifier.size(72.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_launcher_art),
-                        contentDescription = appText("HangOwler profile avatar", activeAppLanguage),
-                        modifier = Modifier.fillMaxSize().padding(5.dp),
-                        contentScale = ContentScale.Fit
-                    )
-                }
-                Text(displayName.ifBlank { appText("HangOwler member", activeAppLanguage) }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Surface(color = LocalOwlPalette.current.surface.copy(alpha = 0.14f), shape = CircleShape) {
-                    Text("@${user.optString("username", "username-pending")}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp))
-                }
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_art),
+                    contentDescription = appText("HangOwler profile avatar", activeAppLanguage),
+                    modifier = Modifier.fillMaxSize().padding(5.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    displayName.ifBlank { appText("HangOwler member", activeAppLanguage) },
+                    color = LocalOwlPalette.current.ink,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                Text("@${user.optString("username", "username-pending")}", color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(statusColor))
-                    Text(appText("Your email remains private", activeAppLanguage), color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
+                    Text(appText("Your email remains private", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
             }
         }
