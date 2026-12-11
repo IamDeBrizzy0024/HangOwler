@@ -313,6 +313,7 @@ class HangOwlerApi(
     }
 
     suspend fun conversations(): ApiResult = request("/api/conversations")
+    suspend fun savedMessagesConversation(): ApiResult = request("/api/saved-messages")
     suspend fun conversationMessages(conversationId: String): ApiResult =
         request("/api/conversations/$conversationId/messages")
     suspend fun scheduledMessages(conversationId: String): ApiResult =
