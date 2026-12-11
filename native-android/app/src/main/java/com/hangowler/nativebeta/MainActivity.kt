@@ -972,6 +972,7 @@ internal fun appText(key: String, language: AppLanguage): String {
         else -> emptyMap()
     }
     val common = mapOf(
+        "Refresh conversations" to listOf("Refresh conversations", "Onyesha upya mazungumzo", "Actualiser les conversations", "تحديث المحادثات", "Atualizar conversas", "Actualizar conversaciones", "刷新对话", "重新整理對話", "대화 새로고침", "会話を更新"),
         "Contacts couldn’t load" to listOf("Contacts couldn’t load", "Anwani hazikuweza kupakiwa", "Impossible de charger les contacts", "تعذّر تحميل جهات الاتصال", "Não foi possível carregar os contactos", "No se pudieron cargar los contactos", "无法加载联系人", "無法載入聯絡人", "연락처를 불러올 수 없습니다", "連絡先を読み込めませんでした"),
         "Speaker" to listOf("Speaker", "Spika", "Haut-parleur", "مكبر الصوت", "Altifalante", "Altavoz", "扬声器", "揚聲器", "스피커", "スピーカー"),
         "Earpiece" to listOf("Earpiece", "Kipokea sauti", "Écouteur", "سماعة الأذن", "Auricular", "Auricular", "听筒", "聽筒", "수화기", "受話口"),
