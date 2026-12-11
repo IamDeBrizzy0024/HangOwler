@@ -429,6 +429,21 @@ test("call signalling requires conversation membership and an authorized convers
   assert.deepEqual(await response.json(), { sent: true, delivered: 0, pushAttempted: true });
 });
 
+test("call offers fail closed when invitation persistence fails", async () => {
+  const db = fakeDb([userRule,
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE/, first: () => ({ ok: 1 }) },
+    { match: /SELECT 1 AS ok FROM conversation_members WHERE/, first: () => ({ ok: 1 }) },
+    { match: /SELECT is_group FROM conversations/, first: () => ({ is_group: 0 }) },
+    { match: /INSERT OR IGNORE INTO call_invitations/, run: () => { throw new Error("D1 unavailable"); } }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/conversations/11111111-1111-4111-8111-111111111111/call-signal", await authed({
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ targetId: "22222222-2222-4222-8222-222222222222", signal: { type: "offer", callId: "call-abc12345", media: "audio", sdp: "v=0" } })
+  }));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json() as { error: string }).error, "Call setup is temporarily unavailable. Please try again.");
+});
 test("call signals go only to the recipient's own inbox, sanitised, with the verified sender", async () => {
   const db = fakeDb([userRule, { match: /FROM conversation_members WHERE/, first: () => ({ ok: 1 }) }, { match: /SELECT caller_id,recipient_id,status,expires_at FROM call_invitations/, first: () => ({ caller_id: owl.id, recipient_id: "22222222-2222-4222-8222-222222222222", status: "pending", expires_at: new Date(Date.now() + 60000).toISOString() }) }]);
   const seen: Array<{ room: string; body: string }> = [];
