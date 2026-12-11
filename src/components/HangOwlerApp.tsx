@@ -1539,8 +1539,7 @@ export function HangOwlerApp() {
 
     return (
       <div className="hangowler-chat-room">
-        {showAiAssistant && <AIAssistant onClose={() => setShowAiAssistant(false)} />}
-      {callsEnabled && <CallOverlay controller={callController} state={callState} language={authLanguage} />}
+        {callsEnabled && <CallOverlay controller={callController} state={callState} language={authLanguage} />}
         <header className="chat-room-header">
           <button type="button" onClick={closeConversation}>
             {appText.back}
@@ -1746,6 +1745,7 @@ export function HangOwlerApp() {
       style={{ ["--app-accent" as string]: preferences.accentColor } as React.CSSProperties}
       className={`hangowler-main ${preferences.compactMode ? "is-compact" : ""}`}
     >
+      {showAiAssistant && <AIAssistant onClose={() => setShowAiAssistant(false)} />}
       {callsEnabled && <CallOverlay controller={callController} state={callState} language={authLanguage} />}
       {activeTab === "chats" && (
         <section className="chats-screen chats-screen-redesign">
