@@ -6,7 +6,16 @@ import { attachmentObjectKey, requireAttachmentBucket, safeAttachmentFilename } 
 import { SECURITY_HEADERS, firebaseTokenIsForProject, passwordHash, safeEqual, signToken, validUsername, verifyToken } from "./auth.ts";
 interface Env {
   DB: D1Database;
-  AI: Ai;
+  AI: {
+    run(
+      model: string,
+      input: {
+        messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
+        max_tokens: number;
+        temperature: number;
+      }
+    ): Promise<{ response?: string }>;
+  };
   ASSETS: Fetcher;
   JWT_SECRET: string;
   VAPID_PRIVATE_KEY: string;
