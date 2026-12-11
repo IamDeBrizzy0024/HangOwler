@@ -427,7 +427,7 @@ test("an unverified legacy account with the same email is never auto-linked", as
   try {
     const db = fakeDb([
       { match: /JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid/, first: () => null },
-      { match: /SELECT id FROM users WHERE username/, first: () => ({ id: "legacy" }) }
+      { match: /SELECT id FROM users WHERE lower\(username\) = \?/, first: () => ({ id: "legacy" }) }
     ]);
     assert.equal((await firebaseCall(makeEnv(db).env, idTokenFor(PROJECT))).status, 409);
     assert.equal(db.writes.length, 0);
