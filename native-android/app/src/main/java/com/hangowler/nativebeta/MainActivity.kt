@@ -2953,11 +2953,11 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                 }
                 Text(if (createAccount) appText("Create your HangOwler account", activeAppLanguage) else appText("Welcome back", activeAppLanguage),
                     color = LocalOwlPalette.current.ink, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Sign in securely with your email. Your email is private and is never your public username.", activeAppLanguage),
+                Text(appText(if (createAccount) "Your username is required before you can use HangOwler. Use 3–24 letters, numbers or underscores. Your email stays private." else "Sign in securely with your email. Your email is private and is never your public username.", activeAppLanguage),
                     color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                 OutlinedButton(
                     onClick = {
-                        if (busy) return@Button
+                        if (busy) return@OutlinedButton
                         scope.launch {
                             busy = true; error = null; message = null; googleAccountMissing = false
                             try {
