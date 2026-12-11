@@ -3529,10 +3529,18 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                                         scope.launch {
                                             busy = true
                                             blockError = null
-                                            val removed = api.unblockUser(personId)
-                                            if (removed.isSuccess) loadBlockedUsers()
-                                            else blockError = localizedApiError(removed, activeAppLanguage).ifBlank { appText(appText("This user couldn't be unblocked.", activeAppLanguage), activeAppLanguage) }
-                                            busy = false
+                                            try {
+                                                val removed = api.unblockUser(personId)
+                                                if (removed.isSuccess) loadBlockedUsers()
+                                                else blockError = localizedApiError(removed, activeAppLanguage).ifBlank { appText("This user couldn't be unblocked.", activeAppLanguage) }
+                                            } catch (cancelled: CancellationException) {
+                                                throw cancelled
+                                            } catch (failure: Exception) {
+                                                blockError = localizedExceptionError(failure, activeAppLanguage)
+                                                    ?: appText("Check your connection and try again.", activeAppLanguage)
+                                            } finally {
+                                                busy = false
+                                            }
                                         }
                                     }
                                 ) { Text(appText(appText("Unblock", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
@@ -3552,10 +3560,18 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                     scope.launch {
                         busy = true
                         error = null
-                        val signedOut = api.logout()
-                        busy = false
-                        if (signedOut.isSuccess) onSignedOut()
-                        else error = localizedApiError(signedOut, activeAppLanguage).ifBlank { appText(appText("Sign out failed. Please try again.", activeAppLanguage), activeAppLanguage) }
+                        try {
+                            val signedOut = api.logout()
+                            if (signedOut.isSuccess) onSignedOut()
+                            else error = localizedApiError(signedOut, activeAppLanguage).ifBlank { appText("Sign out failed. Please try again.", activeAppLanguage) }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            error = localizedExceptionError(failure, activeAppLanguage)
+                                ?: appText("Check your connection and try again.", activeAppLanguage)
+                        } finally {
+                            busy = false
+                        }
                     }
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
                     Text(if (busy) appText(appText("Please wait…", activeAppLanguage), appLanguage) else appText(appText("Sign out", activeAppLanguage), appLanguage), color = LocalOwlPalette.current.primary)
@@ -3571,18 +3587,26 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
     val list = result?.json?.optJSONArray("conversations")
     val scope = rememberCoroutineScope()
     var preferences by remember { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
+    var preferenceError by remember { mutableStateOf<String?>(null) }
     var showArchived by remember { mutableStateOf(false) }
     var favoritesOnly by remember { mutableStateOf(false) }
     var selectedFolder by remember { mutableStateOf<String?>(null) }
     var folderDialogConversation by remember { mutableStateOf<String?>(null) }
     var folderDraft by remember { mutableStateOf("") }
     LaunchedEffect(api) {
-        val loaded = api.conversationPreferences()
-        if (loaded.isSuccess) {
-            val prefs = loaded.json?.optJSONArray("prefs")
-            preferences = if (prefs == null) emptyMap() else (0 until prefs.length()).mapNotNull { index ->
-                prefs.optJSONObject(index)?.let { it.optString("conversationId") to it }
-            }.toMap()
+        try {
+            val loaded = api.conversationPreferences()
+            if (loaded.isSuccess) {
+                val prefs = loaded.json?.optJSONArray("prefs")
+                preferences = if (prefs == null) emptyMap() else (0 until prefs.length()).mapNotNull { index ->
+                    prefs.optJSONObject(index)?.let { it.optString("conversationId") to it }
+                }.toMap()
+            } else preferenceError = localizedApiError(loaded, activeAppLanguage)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            preferenceError = localizedExceptionError(failure, activeAppLanguage)
+                ?: appText("Check your connection and try again.", activeAppLanguage)
         }
     }
     val conversations = remember(result?.raw) {
@@ -3609,6 +3633,7 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        preferenceError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
         OutlinedTextField(
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText(appText("Search chats", activeAppLanguage), activeAppLanguage), tint = LocalOwlPalette.current.muted) },
@@ -3661,14 +3686,32 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                     ConversationRow(item, openConversation, archived, favorite, folder,
                         onArchive = {
                             scope.launch {
-                                val saved = api.updateConversationPreferences(id, archived = !archived)
-                                if (saved.isSuccess) preferences = preferences + (id to ((preferences[id] ?: JSONObject()).put("conversationId", id).put("archived", !archived)))
+                                preferenceError = null
+                                try {
+                                    val saved = api.updateConversationPreferences(id, archived = !archived)
+                                    if (saved.isSuccess) preferences = preferences + (id to ((preferences[id] ?: JSONObject()).put("conversationId", id).put("archived", !archived)))
+                                    else preferenceError = localizedApiError(saved, activeAppLanguage)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    preferenceError = localizedExceptionError(failure, activeAppLanguage)
+                                        ?: appText("Check your connection and try again.", activeAppLanguage)
+                                }
                             }
                         },
                         onFavorite = {
                             scope.launch {
-                                val saved = api.updateConversationPreferences(id, isFavorite = !favorite)
-                                if (saved.isSuccess) preferences = preferences + (id to ((preferences[id] ?: JSONObject()).put("conversationId", id).put("isFavorite", !favorite)))
+                                preferenceError = null
+                                try {
+                                    val saved = api.updateConversationPreferences(id, isFavorite = !favorite)
+                                    if (saved.isSuccess) preferences = preferences + (id to ((preferences[id] ?: JSONObject()).put("conversationId", id).put("isFavorite", !favorite)))
+                                    else preferenceError = localizedApiError(saved, activeAppLanguage)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    preferenceError = localizedExceptionError(failure, activeAppLanguage)
+                                        ?: appText("Check your connection and try again.", activeAppLanguage)
+                                }
                             }
                         },
                         onFolder = { folderDialogConversation = id; folderDraft = folder.orEmpty() }
@@ -3695,14 +3738,22 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch {
+                        preferenceError = null
                         val name = folderDraft.trim()
-                        val saved = api.updateConversationPreferences(id, folderName = name.ifBlank { null }, clearFolder = name.isBlank())
-                        if (saved.isSuccess) {
-                            val updated = (preferences[id] ?: JSONObject()).put("conversationId", id)
-                            if (name.isBlank()) updated.put("folderName", JSONObject.NULL) else updated.put("folderName", name)
-                            preferences = preferences + (id to updated)
+                        try {
+                            val saved = api.updateConversationPreferences(id, folderName = name.ifBlank { null }, clearFolder = name.isBlank())
+                            if (saved.isSuccess) {
+                                val updated = (preferences[id] ?: JSONObject()).put("conversationId", id)
+                                if (name.isBlank()) updated.put("folderName", JSONObject.NULL) else updated.put("folderName", name)
+                                preferences = preferences + (id to updated)
+                                folderDialogConversation = null
+                            } else preferenceError = localizedApiError(saved, activeAppLanguage)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            preferenceError = localizedExceptionError(failure, activeAppLanguage)
+                                ?: appText("Check your connection and try again.", activeAppLanguage)
                         }
-                        folderDialogConversation = null
                     }
                 }) { Text(appText(appText("Save", activeAppLanguage), activeAppLanguage)) }
             },
