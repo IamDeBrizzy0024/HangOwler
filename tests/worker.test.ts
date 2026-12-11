@@ -465,7 +465,8 @@ test("a returning firebase user is matched by uid", async () => {
     const db = fakeDb([{ match: /JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid/, first: () => owl }]);
     const response = await firebaseCall(makeEnv(db).env, idTokenFor(PROJECT));
     assert.equal(response.status, 200);
-    assert.equal(db.writes.length, 0);
+    assert.equal(db.writes.length, 1);
+    assert.match(db.writes[0].sql, /INSERT INTO auth_sessions/);
   } finally { stub.restore(); }
 });
 
