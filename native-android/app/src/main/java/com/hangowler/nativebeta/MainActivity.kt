@@ -1603,6 +1603,7 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                 throw cancelled
             } catch (error: Exception) {
                 if (generation == refreshGeneration) loadError = localizedExceptionError(error, appLanguage)
+                    ?: appText("Check your connection and try again.", activeAppLanguage)
             } finally {
                 if (generation == refreshGeneration) loading = false
             }
