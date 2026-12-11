@@ -2090,14 +2090,40 @@ private fun NativePage(
                                 Text(appText("Back to chats", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         } else {
-                            FilledTonalButton(onClick = onNewChat, shape = CircleShape, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)) {
-                                Text(appText("New chat", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            FilledTonalButton(
+                                onClick = onNewChat,
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)
+                            ) {
+                                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text(appText("New chat", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             }
-                            FilledTonalButton(onClick = openChannels, shape = CircleShape, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)) {
-                                Text(appText("Channels", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            TextButton(
+                                onClick = openChannels,
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp)
+                            ) {
+                                Text(appText("Channels", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             }
-                            FilledTonalButton(onClick = refresh, enabled = !loading, shape = CircleShape, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)) {
-                                Text(appText(if (loading) "Syncing…" else "Refresh", appLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            IconButton(
+                                onClick = refresh,
+                                enabled = !loading,
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                if (loading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = LocalOwlPalette.current.primary
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.Filled.Refresh,
+                                        contentDescription = appText("Refresh conversations", appLanguage),
+                                        tint = LocalOwlPalette.current.primary
+                                    )
+                                }
                             }
                         }
                     }
