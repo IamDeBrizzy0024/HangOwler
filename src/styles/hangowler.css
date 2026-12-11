@@ -2134,3 +2134,353 @@ button:disabled, [aria-disabled="true"] {
 .hangowler-chat-room .message-actions button:focus-visible{outline:2px solid var(--app-accent,#a78bfa);outline-offset:2px}
 .hangowler-chat-room .message-reactions span{min-height:26px;display:inline-flex;align-items:center}
 @media(max-width:420px){.hangowler-chat-room .bubble{max-width:90%}.hangowler-chat-room .message-actions{gap:4px}.hangowler-chat-room .message-actions button{font-size:11px;padding:5px 8px}}
+
+
+/* =========================================================
+   HangOwler NativeBeta — unified product-wide visual system
+   A calm, compact messaging UI with consistent touch targets.
+   ========================================================= */
+:root {
+  --ho-bg: #100e17;
+  --ho-surface: #191622;
+  --ho-surface-raised: #211d2c;
+  --ho-surface-soft: #242033;
+  --ho-border: rgba(224, 216, 255, .10);
+  --ho-border-strong: rgba(224, 216, 255, .17);
+  --ho-text: #f7f5fb;
+  --ho-muted: #a7a1b5;
+  --ho-accent: #8b72ed;
+  --ho-accent-strong: #755be0;
+  --ho-accent-soft: rgba(139, 114, 237, .15);
+  --ho-success: #54c995;
+  --ho-danger: #ef747e;
+  --ho-radius-sm: 12px;
+  --ho-radius-md: 17px;
+  --ho-radius-lg: 22px;
+  --ho-pill: 999px;
+  --ho-shadow: 0 12px 34px rgba(0,0,0,.22);
+  color-scheme: dark;
+}
+.hangowler-main, .hangowler-chat-room, .hangowler-signed-out {
+  --app-bg: var(--ho-bg);
+  --panel: var(--ho-surface);
+  --panel-raised: var(--ho-surface-raised);
+  --app-border: var(--ho-border);
+  --app-accent: var(--ho-accent);
+  --fg: var(--ho-text);
+  --fg-muted: var(--ho-muted);
+  background: var(--ho-bg);
+  color: var(--ho-text);
+}
+.hangowler-main *, .hangowler-chat-room *, .hangowler-signed-out * {
+  -webkit-tap-highlight-color: transparent;
+}
+.hangowler-main button, .hangowler-chat-room button, .hangowler-signed-out button {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease, box-shadow .16s ease;
+  touch-action: manipulation;
+}
+.hangowler-main button:active, .hangowler-chat-room button:active, .hangowler-signed-out button:active {
+  transform: scale(.975);
+}
+.hangowler-main button:disabled, .hangowler-chat-room button:disabled, .hangowler-signed-out button:disabled {
+  opacity: .48; cursor: not-allowed; transform: none;
+}
+.top-bar, .chat-room-header {
+  min-height: 60px;
+  padding: max(12px, env(safe-area-inset-top)) 18px 12px;
+  background: var(--ho-bg);
+  border-bottom: 1px solid var(--ho-border);
+  box-shadow: none;
+}
+.top-bar h1, .chat-room-header h2 {
+  color: var(--ho-text); font-size: 1.28rem; line-height: 1.25;
+  font-weight: 750; letter-spacing: -.035em;
+}
+.top-bar p { color: var(--ho-muted); font-size: .82rem; margin-top: 3px; }
+.top-bar button, .chats-top>button, .profile-top>button, .calls-new-button,
+.contacts-discover-cta, .contacts-group-cta, .contact-start-button,
+.auth-primary-button, .auth-figma-primary {
+  min-height: 44px; border: 0; border-radius: var(--ho-pill);
+  padding: 0 17px; background: var(--ho-accent-strong); color: #fff;
+  box-shadow: none; font-weight: 700;
+}
+.top-bar button:hover, .chats-top>button:hover, .profile-top>button:hover,
+.calls-new-button:hover, .contact-start-button:hover, .auth-primary-button:hover {
+  background: #846be9;
+}
+.chats-screen, .calls-screen, .contacts-screen, .settings-screen, .profile-screen {
+  background: var(--ho-bg); color: var(--ho-text);
+}
+.chats-top-redesign, .calls-heading-redesign, .contacts-top, .settings-heading {
+  padding: 18px 18px 13px; background: var(--ho-bg); border: 0;
+}
+.chats-top-redesign h1, .calls-heading-redesign h1, .contacts-top h1,
+.settings-heading h1, .profile-top h1 {
+  font-size: 1.35rem; font-weight: 760; letter-spacing: -.04em;
+}
+.chat-search, .contact-search, .contact-directory-search {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px 12px; background: var(--ho-bg);
+}
+.chat-search input, .contact-search input, .contact-directory-search input,
+.chat-search input[type="search"] {
+  width: 100%; min-width: 0; min-height: 46px;
+  border: 1px solid var(--ho-border); border-radius: 14px;
+  background: var(--ho-surface); color: var(--ho-text);
+  padding: 0 15px; font-size: .92rem; box-shadow: none;
+}
+.chat-search input::placeholder, .contact-search input::placeholder,
+.contact-directory-search input::placeholder { color: #888297; }
+.filter-row, .chat-filters, .calls-filter-row, .contact-mode-selector {
+  display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto;
+  padding: 7px 16px 13px; border: 0; background: var(--ho-bg);
+  scrollbar-width: none;
+}
+.filter-row::-webkit-scrollbar, .chat-filters::-webkit-scrollbar,
+.calls-filter-row::-webkit-scrollbar, .contact-mode-selector::-webkit-scrollbar { display:none; }
+.filter-row button, .chat-filters button, .calls-filter-row button,
+.contact-mode-selector button {
+  flex: 0 0 auto; min-height: 34px; padding: 0 14px;
+  border: 1px solid var(--ho-border); border-radius: var(--ho-pill);
+  background: var(--ho-surface); color: var(--ho-muted);
+  font-size: .8rem; font-weight: 650; box-shadow: none;
+}
+.filter-row button.active, .chat-filters button.active,
+.calls-filter-row button.active, .contact-mode-selector button.active {
+  background: var(--ho-accent-soft); border-color: rgba(139,114,237,.45);
+  color: #c9bcff; box-shadow: none;
+}
+.thread-list, .thread-list-redesign, .contact-directory-list, .channel-directory-list {
+  padding: 0 10px 14px; background: var(--ho-bg);
+}
+.thread-item, .thread-item-redesign {
+  display: flex; flex-direction: row; align-items: center; gap: 12px;
+  width: 100%; min-height: 74px; padding: 11px 9px;
+  border: 0; border-bottom: 1px solid var(--ho-border);
+  border-radius: 0; background: transparent; color: var(--ho-text);
+  text-align: start;
+}
+.thread-item:hover, .thread-item-redesign:hover { background: rgba(255,255,255,.025); }
+.thread-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:5px; }
+.thread-copy strong, .thread-item strong { font-size:.94rem; font-weight:700; }
+.thread-copy span, .thread-item span { color:var(--ho-muted); font-size:.82rem; }
+.thread-meta { color:var(--ho-muted); font-size:.72rem; white-space:nowrap; }
+.empty-chats, .calls-history-empty, .calls-empty-state, .contact-directory-empty {
+  margin: 22px 16px; padding: 26px 18px; border: 1px dashed var(--ho-border-strong);
+  border-radius: var(--ho-radius-lg); background: var(--ho-surface);
+  color: var(--ho-muted); text-align:center;
+}
+.fab-plus {
+  width: 54px; height: 54px; border:0; border-radius: 50%;
+  background: var(--ho-accent-strong); color:#fff; box-shadow: 0 8px 24px rgba(117,91,224,.28);
+}
+.calls-screen-figma .calls-people { gap: 7px; padding: 0 16px 16px; }
+.calls-screen-figma .calls-person, .contact-person-row, .group-member-option {
+  min-height: 66px; padding: 10px 12px; border: 1px solid var(--ho-border);
+  border-radius: var(--ho-radius-md); background: var(--ho-surface);
+  color: var(--ho-text);
+}
+.calls-screen-figma .calls-person-name strong, .contact-person-info strong {
+  font-size: .9rem; font-weight: 700; color: var(--ho-text);
+}
+.calls-screen-figma .calls-person-name small, .contact-person-info small {
+  color: var(--ho-muted); font-size: .77rem;
+}
+.calls-person-avatar, .contact-person-avatar {
+  border-radius: 50%; background: var(--ho-surface-soft);
+}
+.chat-call-button, .calls-person-actions button {
+  width: 40px; min-width:40px; height:40px; border:1px solid var(--ho-border);
+  border-radius:50%; background:var(--ho-surface-soft); color:var(--ho-text);
+}
+.contacts-directory-home, .contact-picker, .contact-directory {
+  background: var(--ho-bg); color: var(--ho-text);
+}
+.contacts-directory-kicker, .contacts-people-heading {
+  color: var(--ho-muted); font-size:.75rem; font-weight:700;
+  letter-spacing:.06em; text-transform:uppercase;
+}
+.contacts-directory-intro { color:var(--ho-muted); font-size:.88rem; line-height:1.5; }
+.contacts-discover-cta, .contacts-group-cta { min-height:46px; }
+.settings-menu-list { display:grid; gap:7px; padding: 8px 16px 24px; }
+.settings-menu-row, .settings-option, .settings-card {
+  border:1px solid var(--ho-border); border-radius:var(--ho-radius-md);
+  background:var(--ho-surface); color:var(--ho-text); box-shadow:none;
+}
+.settings-menu-row {
+  min-height:60px; padding:12px 14px; display:flex; align-items:center; gap:12px;
+}
+.settings-menu-row:hover, .settings-option:hover { background:var(--ho-surface-raised); }
+.settings-card { padding:16px; }
+.settings-heading-icon, .settings-card-icon {
+  border-radius:14px; background:var(--ho-accent-soft); color:#c8bbff;
+}
+.settings-back, .contact-picker-back, .channel-back-link {
+  min-height:40px; border:1px solid var(--ho-border); border-radius:var(--ho-pill);
+  background:var(--ho-surface); color:var(--ho-text); padding:0 14px;
+}
+.settings-content { padding: 12px 16px 26px; }
+.settings-content h2, .settings-card-heading h2 { font-size:1rem; font-weight:720; }
+.settings-content p, .settings-card-heading p, .settings-footnote { color:var(--ho-muted); }
+.profile-screen { padding-bottom: 20px; }
+.profile-screen .profile-top { padding:18px; background:var(--ho-bg); border:0; }
+.profile-screen .profile-card, .profile-screen .settings-card {
+  margin: 8px 16px; padding:18px; border:1px solid var(--ho-border);
+  border-radius:var(--ho-radius-lg); background:var(--ho-surface); box-shadow:none;
+}
+.profile-presence-picker { gap:8px; margin:12px auto 4px; }
+.profile-presence-pill {
+  min-height:38px; min-width:94px; border-radius:var(--ho-pill);
+  border:1px solid var(--ho-border); background:var(--ho-surface);
+  color:var(--ho-muted); box-shadow:none; font-size:.8rem;
+}
+.profile-presence-pill.selected {
+  border-color:rgba(139,114,237,.55); background:var(--ho-accent-soft);
+  color:#d2c8ff; box-shadow:none;
+}
+.hangowler-chat-room { background:var(--ho-bg); }
+.chat-room-header {
+  min-height:62px; padding: max(10px,env(safe-area-inset-top)) 14px 10px;
+  background:var(--ho-surface); border-bottom:1px solid var(--ho-border);
+}
+.chat-room-header>button, .chat-room-menu>button {
+  min-width:40px; min-height:40px; border:1px solid var(--ho-border);
+  border-radius:50%; background:var(--ho-surface-raised); color:var(--ho-text);
+}
+.chat-room-messages { padding:16px 13px; gap:10px; }
+.hangowler-chat-room .bubble {
+  padding:10px 13px; border:1px solid var(--ho-border);
+  border-radius:17px 17px 17px 5px; background:var(--ho-surface-raised);
+  color:var(--ho-text); line-height:1.45; box-shadow:none;
+}
+.hangowler-chat-room .bubble-me {
+  border-color:transparent; border-radius:17px 17px 5px 17px;
+  background:#55449d; color:#fff;
+}
+.hangowler-chat-room .bubble span { color:rgba(255,255,255,.65); }
+.chat-input-bar {
+  gap:8px; padding:10px 12px max(10px,env(safe-area-inset-bottom));
+  background:var(--ho-surface); border-top:1px solid var(--ho-border);
+}
+.chat-input-bar input[type="text"] {
+  min-height:44px; border:1px solid var(--ho-border);
+  border-radius:var(--ho-pill); background:var(--ho-bg); color:var(--ho-text);
+  padding:0 15px;
+}
+.chat-input-bar button, .composer-icon-button {
+  min-width:40px; min-height:40px; border:1px solid var(--ho-border);
+  border-radius:50%; background:var(--ho-surface-raised); color:var(--ho-text);
+}
+.chat-input-bar button[type="submit"] {
+  min-width:44px; border:0; border-radius:var(--ho-pill);
+  background:var(--ho-accent-strong); color:#fff; font-weight:700;
+}
+.emoji-bar, .attachment-bar, .emoji-picker-panel, .sticker-picker {
+  background:var(--ho-surface); border-color:var(--ho-border);
+}
+.chat-dropdown {
+  border:1px solid var(--ho-border-strong); border-radius:18px;
+  background:#211d2c; box-shadow:var(--ho-shadow);
+}
+.chat-dropdown button { min-height:46px; border-radius:12px; }
+.forward-sheet { background:rgba(6,5,10,.68); backdrop-filter:blur(8px); }
+.forward-sheet-body {
+  border:1px solid var(--ho-border); border-bottom:0;
+  border-radius:24px 24px 0 0; background:var(--ho-surface);
+  padding:20px 18px max(24px,env(safe-area-inset-bottom));
+}
+.hangowler-signed-out { justify-content:center; align-items:center; padding:24px 20px max(24px,env(safe-area-inset-bottom)); }
+.auth-figma-brand, .auth-brand { margin-bottom:20px; }
+.auth-figma-form, .auth-form-premium {
+  width:min(100%,440px); gap:14px;
+}
+.auth-figma-field, .auth-main, .username-required-card {
+  border-radius:var(--ho-radius-lg);
+}
+.auth-figma-field input, .auth-form-premium input,
+.hangowler-signed-out form input[type="text"],
+.hangowler-signed-out form input[type="email"],
+.hangowler-signed-out form input[type="password"],
+.hangowler-signed-out form input:not([type]) {
+  min-height:50px; border:1px solid var(--ho-border-strong);
+  border-radius:14px; background:var(--ho-surface); color:var(--ho-text);
+  padding:0 16px; box-shadow:none;
+}
+.auth-figma-primary, .auth-primary-button {
+  width:100%; min-height:50px; border-radius:var(--ho-pill);
+}
+.auth-figma-google {
+  min-height:48px; border:1px solid var(--ho-border-strong);
+  border-radius:var(--ho-pill); background:var(--ho-surface); color:var(--ho-text);
+}
+.auth-figma-divider { color:var(--ho-muted); }
+.auth-figma-note, .auth-figma-hint, .auth-figma-switch,
+.username-handle-help { color:var(--ho-muted); }
+.auth-error, .data-load-alert { border-radius:14px; }
+.bottom-nav {
+  padding:6px 7px max(7px,env(safe-area-inset-bottom));
+  background:rgba(25,22,34,.97); border-top:1px solid var(--ho-border);
+  box-shadow:0 -8px 28px rgba(0,0,0,.12);
+  backdrop-filter:blur(18px);
+}
+.bottom-nav button {
+  min-height:48px; border:0; border-radius:14px; color:var(--ho-muted);
+  font-size:.7rem; font-weight:650;
+}
+.bottom-nav button.active {
+  outline:0; background:var(--ho-accent-soft); color:#cbbfff;
+}
+input, textarea, select { accent-color:var(--ho-accent); }
+input:focus-visible, textarea:focus-visible, select:focus-visible,
+button:focus-visible, a:focus-visible {
+  outline:2px solid #a895ff; outline-offset:2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hangowler-main *, .hangowler-chat-room *, .hangowler-signed-out * {
+    scroll-behavior:auto !important; transition:none !important; animation:none !important;
+  }
+}
+@media (min-width:700px) {
+  .hangowler-main { width:min(100%,720px); margin:0 auto; border-inline:1px solid var(--ho-border); }
+  .hangowler-chat-room { width:min(100%,720px); margin:0 auto; border-inline:1px solid var(--ho-border); }
+}
+@media (max-width:380px) {
+  .top-bar, .chats-top-redesign, .calls-heading-redesign, .contacts-top { padding-inline:14px; }
+  .chat-search, .contact-search, .contact-directory-search { padding-inline:12px; }
+  .thread-list, .thread-list-redesign { padding-inline:7px; }
+  .chat-input-bar { gap:6px; padding-inline:8px; }
+}
+.hangowler-main[data-theme="light"] {
+  --ho-bg:#f7f6fb; --ho-surface:#fff; --ho-surface-raised:#f0eef7;
+  --ho-surface-soft:#eae7f3; --ho-border:rgba(48,39,75,.10);
+  --ho-border-strong:rgba(48,39,75,.18); --ho-text:#252136;
+  --ho-muted:#716b80; --ho-accent-soft:rgba(117,91,224,.11);
+  color-scheme:light; background:var(--ho-bg); color:var(--ho-text);
+}
+.hangowler-main[data-theme="light"] .top-bar,
+.hangowler-main[data-theme="light"] .bottom-nav,
+.hangowler-main[data-theme="light"] .chat-search,
+.hangowler-main[data-theme="light"] .filter-row,
+.hangowler-main[data-theme="light"] .chat-filters,
+.hangowler-main[data-theme="light"] .thread-list,
+.hangowler-main[data-theme="light"] .thread-list-redesign,
+.hangowler-main[data-theme="light"] .chats-screen,
+.hangowler-main[data-theme="light"] .calls-screen,
+.hangowler-main[data-theme="light"] .contacts-screen,
+.hangowler-main[data-theme="light"] .settings-screen,
+.hangowler-main[data-theme="light"] .profile-screen { background:var(--ho-bg); color:var(--ho-text); }
+.hangowler-main[data-theme="light"] .thread-item,
+.hangowler-main[data-theme="light"] .thread-item-redesign { color:var(--ho-text); }
+.hangowler-main[data-theme="light"] .chat-search input,
+.hangowler-main[data-theme="light"] .contact-search input,
+.hangowler-main[data-theme="light"] .contact-directory-search input,
+.hangowler-main[data-theme="light"] .chat-input-bar input[type="text"] {
+  background:var(--ho-surface); color:var(--ho-text); border-color:var(--ho-border);
+}
+.hangowler-main[data-theme="light"] .settings-menu-row,
+.hangowler-main[data-theme="light"] .settings-option,
+.hangowler-main[data-theme="light"] .settings-card,
+.hangowler-main[data-theme="light"] .calls-screen-figma .calls-person,
+.hangowler-main[data-theme="light"] .contact-person-row {
+  background:var(--ho-surface); color:var(--ho-text); border-color:var(--ho-border);
+}
