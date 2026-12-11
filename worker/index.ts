@@ -57,7 +57,7 @@ interface D1PreparedStatement {
 interface D1Result<T> { results: T[]; success: boolean; meta?: { changes?: number }; }
 
 type UserRow = { id: string; username: string; public_username?: string | null; display_name: string; password_hash: string; password_salt: string; bio: string | null; profile_visibility?: "public" | "private"; status?: "Online" | "Busy" | "Idle"; created_at: string };
-type ConversationRow = { id: string; peer_id?: string | null; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null };
+type ConversationRow = { id: string; peer_id?: string | null; title: string; is_group: number; created_at: string; updated_at: string; last_message: string | null; unread_count: number };
 type MessageRow = { id: string; conversation_id: string; sender_id: string; text: string; created_at: string; attachment_name?: string | null; attachment_data_url?: string | null; attachment_id?: string | null; edited_at?: string | null; deleted_at?: string | null; pinned_at?: string | null; reactions?: string | null; reply_to_message_id?: string | null; reply_to_text?: string | null; reply_to_sender_id?: string | null };
 
 export const DEFAULT_FIREBASE_API_KEY = "AIzaSyBLjRp-lu3hIV7YYppku_adgNWURmSzhRQ";
