@@ -4851,6 +4851,19 @@ private fun ConversationDetail(
                     (messageSearch.isBlank() || text.contains(messageSearch.trim(), ignoreCase = true))
             }
         }
+        val messageListState = remember(conversationId) { androidx.compose.foundation.lazy.LazyListState() }
+        var previousMessageCount by remember(conversationId) { mutableIntStateOf(0) }
+        LaunchedEffect(conversationId, messageRows.size, visibleMessages.size) {
+            val layout = messageListState.layoutInfo
+            val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
+            val wasAtBottom = lastVisible < 0 || lastVisible >= layout.totalItemsCount - 2
+            if (previousMessageCount == 0 || (messageRows.size > previousMessageCount && wasAtBottom)) {
+                if (visibleMessages.isNotEmpty()) {
+                    messageListState.animateScrollToItem(visibleMessages.lastIndex)
+                }
+            }
+            previousMessageCount = messageRows.size
+        }
         when {
             result == null -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = LocalOwlPalette.current.primary)
@@ -4897,6 +4910,7 @@ private fun ConversationDetail(
                             )
                         }
                     } else LazyColumn(
+                        state = messageListState,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(9.dp)
