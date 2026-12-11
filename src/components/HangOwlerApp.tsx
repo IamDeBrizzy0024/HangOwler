@@ -1489,20 +1489,20 @@ export function HangOwlerApp() {
           <p>{authMode === "register" ? authText.join : authText.introLogin}</p>
         </header>
         <form className="auth-figma-form" onSubmit={handleAuthSubmit}>
-          {authMode === "register" && <label className="auth-figma-field"><span>{authText.nameLabel}</span><input type="text" autoComplete="name" value={authDisplayName} onChange={e => setAuthDisplayName(e.target.value)} placeholder={authText.name} maxLength={40} required /></label>}
+          {authMode === "register" && <label className="auth-figma-field"><span>{authText.nameLabel}</span><input type="text" autoComplete="name" autoCapitalize="words" value={authDisplayName} onChange={e => setAuthDisplayName(e.target.value)} placeholder={authText.name} maxLength={40} required /></label>}
           {authMode === "register"
-            ? <label className="auth-figma-field"><span>{authText.emailLabel}</span><input type="email" inputMode="email" autoComplete="email" value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.email} required /></label>
-            : <label className="auth-figma-field"><span>{authText.emailLabel}</span><input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.emailOrUsername} autoComplete="username" required /></label>}
+            ? <label className="auth-figma-field"><span>{authText.emailLabel}</span><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.email} required /></label>
+            : <label className="auth-figma-field"><span>{authText.emailLabel}</span><input type="text" inputMode="email" autoCapitalize="none" spellCheck={false} value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.emailOrUsername} autoComplete="username" required /></label>}
           <label className="auth-figma-field"><span>{authText.passwordLabel}</span><span className="auth-password-control"><input type={authPasswordVisible ? "text" : "password"} value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authText.passwordLabel} minLength={authMode === "register" ? 8 : undefined} autoComplete={authMode === "register" ? "new-password" : "current-password"} required /><button type="button" className="auth-password-toggle" aria-label={authPasswordVisible ? authText.hidePassword : authText.showPassword} aria-pressed={authPasswordVisible} onClick={() => setAuthPasswordVisible(value => !value)}>{authPasswordVisible ? authText.hidePassword : authText.showPassword}</button></span></label>
           {authMode === "register" && <p className="auth-figma-hint"><i aria-hidden="true">●</i>{authText.hint8}</p>}
-          {authError && <p className={`auth-error${authError === authText.resetSent || authError === authText.verify ? " auth-success" : ""}`} role="alert" aria-live="assertive">{authError}</p>}
+          {authError && <p className={`auth-error${authError === authText.resetSent || authError === authText.verify ? " auth-success" : ""}`} role={authError === authText.resetSent || authError === authText.verify ? "status" : "alert"} aria-live={authError === authText.resetSent || authError === authText.verify ? "polite" : "assertive"}>{authError}</p>}
           <button className="auth-figma-primary" type="submit" disabled={authBusy}>{authBusy ? authText.wait : authMode === "register" ? authText.createAccount : authText.signIn}</button>
         </form>
         {authMode === "login" && <button className="auth-forgot-button" type="button" disabled={authBusy} onClick={handleForgotPassword}><span>{authText.forgotPassword}</span><b aria-hidden="true">›</b></button>}
         <div className="auth-figma-divider" role="separator"><span>{authText.or}</span></div>
         <button className="auth-figma-google" type="button" disabled={authBusy} onClick={handleGoogleSignIn}><span aria-hidden="true">G</span>{authText.google}</button>
         {authMode === "register" && <p className="auth-figma-note"><i aria-hidden="true">✉</i>{authText.verifyNote}</p>}
-        <button className="auth-figma-switch" type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthPasswordVisible(false); setAuthError(""); }}>
+        <button className="auth-figma-switch" type="button" disabled={authBusy} onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthPasswordVisible(false); setAuthError(""); }}>
           {authMode === "register" ? <>{authText.existing} <strong>{authText.signIn}</strong></> : <>{authText.newUser} <strong>{authText.createAccount}</strong></>}
         </button>
       </div>
