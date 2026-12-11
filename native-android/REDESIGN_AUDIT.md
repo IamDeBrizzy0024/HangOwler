@@ -48,17 +48,20 @@ This document records the audit scope and source-level baseline. It is not a cla
 
 ### Source changes committed on `nativebeta-2.0`
 
-- Expanded the chat-row overflow action and the audio/video call row actions to 48dp touch targets.
-- Removed 330 redundant nested localization lookups in `MainActivity.kt`. Each affected label now resolves through the localization table once; this is a behavior-preserving cleanup, not a substitute for translation coverage testing.
+- Expanded auth mode selectors, Contacts mode selectors, poll vote rows, Profile presence selectors, chat overflow actions, and audio/video call actions to accessible minimum touch heights.
+- Removed 332 redundant nested localization lookups in `MainActivity.kt`; affected labels resolve through the localization table once.
+- Simplified the Chats app-bar actions: one clear primary New chat action, a secondary Channels action, and a compact refresh control with a progress indicator while syncing.
+- Fixed Calls contact discovery failure handling: a failed conversations request now displays a dedicated error state with a retry action instead of appearing as an empty call list.
+- Added the new Calls error-state label to all ten native language catalogues after the language-coverage test caught the missing key.
 - No changes were made to `main`.
 
 ### Verification state
 
-- The NativeBeta final-workflow YAML/shell verification passed for commit `a614554f8ee22857e6d3d749b1e56c49eb20e3fa`.
-- The Worker/auth/messaging/attachment/API validation completed its listed checks successfully for that commit, but its run was cancelled during a newer push before the job could be treated as a final gate.
-- Android test/build for that commit was still running at the time of the next push.
-- Fresh validation, Android build, and final-workflow runs were triggered for commit `a0a0c06121e86ded8dbe053ceb9551b27b6c5044`; their results must be checked before marking any gate passed.
+- Final-workflow verification passed for the earlier commits `79f6881b6413d525f643d7d7566f5268e76f4af0` and `2489c47baf793ed5000dcdb8c5a08b59d8c7330c`.
+- Android APK build and Worker/API validation passed for `79f6881b6413d525f643d7d7566f5268e76f4af0`.
+- Validation for `f094ef7020bb3bf3c71752f907e820be9ea312d8` exposed one missing translation key; the key has since been added for all ten languages.
+- Fresh Worker validation, Android build, and final-workflow verification are running for the current localization-fix commit `7fea43c8fd39a6328fac867099742d64913174b5`.
 
 ### Still open
 
-This work log does not mark the nine audit areas complete. Runtime inspection, visual review on real device sizes, auth/account-data regression checks, call lifecycle checks, update install/rollback checks, accessibility/contrast, localization/RTL, and a clean release build remain open until evidence is recorded.
+This work log does not mark the nine audit areas complete. The complete visual redesign is still in progress. Real-device visual review, auth/account-data regression checks, call lifecycle checks, update install/rollback checks, accessibility/contrast, localization/RTL review, and a clean release build remain open until evidence is recorded.
