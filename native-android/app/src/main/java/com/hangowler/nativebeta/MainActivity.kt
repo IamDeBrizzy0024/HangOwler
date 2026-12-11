@@ -2830,7 +2830,12 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     .background(LocalOwlPalette.current.deepPurple),
                 contentAlignment = Alignment.Center
             ) {
-                Text(appText("H", activeAppLanguage), color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_art),
+                    contentDescription = appText("HangOwler owl", activeAppLanguage),
+                    modifier = Modifier.fillMaxSize().padding(3.dp),
+                    contentScale = ContentScale.Fit
+                )
             }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(appText("HangOwler", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
@@ -3979,7 +3984,6 @@ private fun UsernameSetupPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     Text("@", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(appText("Choose your username", activeAppLanguage), color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Text(appText("Choose your username", activeAppLanguage), color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 }
             }
