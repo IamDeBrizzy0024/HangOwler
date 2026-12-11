@@ -5148,6 +5148,19 @@ private fun ConversationDetail(
                                         )
                                     }
                                     DropdownMenuItem(
+                                        text = { Text(appText("Remove my reaction", activeAppLanguage)) },
+                                        onClick = {
+                                            messageMenuExpanded = false
+                                            scope.launch {
+                                                val changed = api.removeMessageReaction(conversationId, message.optString("id"))
+                                                if (changed.isSuccess) loadMessages()
+                                                else sendError = localizedApiError(changed, activeAppLanguage)
+                                                    .ifBlank { appText("Message action failed. Try again.", activeAppLanguage) }
+                                            }
+                                            selectedMessage = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
                                         text = { Text(if (message.optString("pinned_at").isBlank()) appText("Pin message", activeAppLanguage) else appText("Unpin message", activeAppLanguage)) },
                                         onClick = {
                                             messageMenuExpanded = false
