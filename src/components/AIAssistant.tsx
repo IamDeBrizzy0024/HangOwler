@@ -31,7 +31,7 @@ export function AIAssistant({ onClose }: Props) {
     setMessages([...next, { role: "assistant", content: "" }]);
     setDraft(""); setLoading(true); setError("");
     try {
-      const apiBase = (((import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL) ?? "").replace(/\\/+$/, "");
+      const apiBase = (((import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL) ?? "").replace(/\/+$/, "")
       const response = await fetch(apiBase + "/api/ai/chat", {
         method: "POST",
         credentials: "include",
