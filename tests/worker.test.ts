@@ -535,7 +535,7 @@ test("call signalling rejects recipients outside the conversation", async () => 
 test("contact matching returns only exact registered email matches and public profiles", async () => {
   const contact = { id: "22222222-2222-4222-8222-222222222222", username: "friend@example.com", public_username: "friend_owl", display_name: "Friend", password_hash: "SECRET", password_salt: "SECRET", bio: "", created_at: "2026-01-01T00:00:00.000Z" };
   const db = fakeDb([userRule, { match: /firebase_identities f JOIN users u/, all: (args) => {
-    assert.deepEqual(args, [owl.id, "friend@example.com"]);
+    assert.deepEqual(args, [owl.id, owl.id, owl.id, "friend@example.com"]);
     return [contact];
   } }]);
   const { env } = makeEnv(db);
@@ -552,6 +552,16 @@ test("contact matching is unavailable without a signed-in session", async () => 
   assert.equal((await call(env, "/api/contacts/match", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ emails: ["friend@example.com"] }) })).status, 401);
 });
 
+test("user search excludes people blocked in either direction", async () => {
+  const db = fakeDb([userRule, { match: /FROM users WHERE id != .*user_blocks/, all: (args) => {
+    assert.deepEqual(args.slice(0, 3), [owl.id, owl.id, owl.id]);
+    return [];
+  } }]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/users/search?q=friend", await authed());
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { users: [] });
+});
 test("user search ignores one-character queries and rejects absurdly long ones", async () => {
   const { env } = makeEnv(fakeDb([userRule]));
   const short = await call(env, "/api/users/search?q=a", await authed());
