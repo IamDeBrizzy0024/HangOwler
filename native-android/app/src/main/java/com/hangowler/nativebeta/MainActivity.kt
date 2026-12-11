@@ -3967,13 +3967,13 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                             else -> OwlGreen
                         }
                         Surface(
-                            onClick = { status = option; notice = null },
-                            modifier = Modifier.weight(1f),
+                            onClick = { status = option; notice = null; error = null },
+                            modifier = Modifier.weight(1f).animateContentSize(),
                             color = if (selected) color.copy(alpha = 0.12f) else LocalOwlPalette.current.canvas,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = CircleShape,
                             border = androidx.compose.foundation.BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) color else LocalOwlPalette.current.line)
                         ) {
-                            Row(Modifier.padding(vertical = 11.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.padding(horizontal = 6.dp, vertical = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(7.dp).clip(CircleShape).background(color))
                                 Spacer(Modifier.width(5.dp))
                                 Text(appText(option, activeAppLanguage), color = if (selected) color else LocalOwlPalette.current.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -4000,8 +4000,8 @@ private fun ProfilePanel(account: ApiResult?, refresh: () -> Unit, loading: Bool
                         }
                     }
                 }, enabled = !saving && displayName.trim().isNotEmpty() && displayName.trim().length <= 40,
-                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp)) {
-                    Text(if (saving) appText(appText("Saving…", activeAppLanguage), activeAppLanguage) else appText(appText("Save changes", activeAppLanguage), activeAppLanguage))
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp), shape = CircleShape) {
+                    Text(if (saving) appText(appText("Saving…", activeAppLanguage), activeAppLanguage) else appText(appText("Save changes", activeAppLanguage), activeAppLanguage), fontWeight = FontWeight.SemiBold)
                 }
                 error?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
                 notice?.let { Text(it, color = OwlGreen, fontSize = 12.sp) }
