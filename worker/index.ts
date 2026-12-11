@@ -78,7 +78,7 @@ const now = () => new Date().toISOString();
 function describeLoginDevice(userAgent: string): { deviceName: string; platform: string } {
   const ua = userAgent.slice(0, 500);
   const platform = /Android/i.test(ua) ? "Android" : /iPhone|iPad|iPod/i.test(ua) ? "iOS" : /Windows/i.test(ua) ? "Windows" : /Macintosh|Mac OS/i.test(ua) ? "macOS" : /Linux/i.test(ua) ? "Linux" : "Web";
-  const browser = /Edg\\//i.test(ua) ? "Edge" : /Firefox\\//i.test(ua) ? "Firefox" : /Chrome\\//i.test(ua) ? "Chrome" : /Safari\\//i.test(ua) ? "Safari" : "App";
+  const browser = /Edg/i.test(ua) && ua.includes("Edg/") ? "Edge" : ua.includes("Firefox/") ? "Firefox" : ua.includes("Chrome/") ? "Chrome" : ua.includes("Safari/") ? "Safari" : "App";
   return { deviceName: platform === "Android" || platform === "iOS" ? platform + " device" : browser + " on " + platform, platform };
 }
 
