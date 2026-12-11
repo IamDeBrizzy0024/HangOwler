@@ -2121,7 +2121,17 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     val reloadChannels: () -> Unit = {
-        scope.launch { channelsResult = api.channels() }
+        scope.launch {
+            actionError = null
+            try {
+                channelsResult = api.channels()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                actionError = localizedExceptionError(failure, activeAppLanguage)
+                    ?: appText("Check your connection and try again.", activeAppLanguage)
+            }
+        }
     }
     LaunchedEffect(Unit) { reloadChannels() }
 
@@ -2167,7 +2177,18 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                                         if (subscribed) {
                                             TextButton(onClick = {
                                                 selectedChannel = channel
-                                                scope.launch { postsResult = api.channelPosts(id) }
+                                                postsResult = null
+                                                actionError = null
+                                                scope.launch {
+                                                    try {
+                                                        postsResult = api.channelPosts(id)
+                                                    } catch (cancelled: CancellationException) {
+                                                        throw cancelled
+                                                    } catch (failure: Exception) {
+                                                        actionError = localizedExceptionError(failure, activeAppLanguage)
+                                                            ?: appText("Check your connection and try again.", activeAppLanguage)
+                                                    }
+                                                }
                                             }) { Text(if (role == "owner" || role == "admin") appText(appText("Manage", activeAppLanguage), activeAppLanguage) else appText(appText("Open", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
                                         } else {
                                             TextButton(enabled = !busy, onClick = {
@@ -2270,8 +2291,18 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
             Text(appText(appText("Recent posts", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             when {
                 postsResult == null -> CircularProgressIndicator(color = LocalOwlPalette.current.primary, modifier = Modifier.size(22.dp))
-                postsResult?.isSuccess != true -> ErrorPanel(appText(appText("Posts couldn’t load", activeAppLanguage), activeAppLanguage), localizedApiError(postsResult, activeAppLanguage) ?: appText(appText("Try again.", activeAppLanguage), activeAppLanguage), {
-                    scope.launch { postsResult = api.channelPosts(channelId) }
+                postsResult?.isSuccess != true -> ErrorPanel(appText(appText("Posts couldn’t load", activeAppLanguage), activeAppLanguage), actionError ?: localizedApiError(postsResult, activeAppLanguage) ?: appText(appText("Try again.", activeAppLanguage), activeAppLanguage), {
+                    actionError = null
+                    scope.launch {
+                        try {
+                            postsResult = api.channelPosts(channelId)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            actionError = localizedExceptionError(failure, activeAppLanguage)
+                                ?: appText("Check your connection and try again.", activeAppLanguage)
+                        }
+                    }
                 })
                 else -> {
                     val array = postsResult?.json?.optJSONArray("posts")
@@ -2318,13 +2349,22 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
                 TextButton(enabled = newTitle.trim().length in 2..60 && newUsername.matches(Regex("^[A-Za-z0-9_]{3,24}$")) && !busy, onClick = {
                     scope.launch {
                         busy = true
-                        val created = api.createChannel(newTitle.trim(), newUsername, newDescription.trim(), newChannelPublic)
-                        busy = false
-                        if (created.isSuccess) {
-                            showCreate = false
-                            newTitle = ""; newUsername = ""; newDescription = ""; newChannelPublic = true
-                            reloadChannels()
-                        } else actionError = localizedApiError(created, activeAppLanguage)
+                        actionError = null
+                        try {
+                            val created = api.createChannel(newTitle.trim(), newUsername, newDescription.trim(), newChannelPublic)
+                            if (created.isSuccess) {
+                                showCreate = false
+                                newTitle = ""; newUsername = ""; newDescription = ""; newChannelPublic = true
+                                reloadChannels()
+                            } else actionError = localizedApiError(created, activeAppLanguage)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            actionError = localizedExceptionError(failure, activeAppLanguage)
+                                ?: appText("Check your connection and try again.", activeAppLanguage)
+                        } finally {
+                            busy = false
+                        }
                     }
                 }) { Text(if (busy) appText(appText("Creating…", activeAppLanguage), activeAppLanguage) else appText(appText("Create", activeAppLanguage), activeAppLanguage), color = LocalOwlPalette.current.primary) }
             },
