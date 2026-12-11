@@ -1844,7 +1844,12 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                         loadError = loadError,
                         refresh = refresh,
                         openedConversation = openedConversation,
-                        openConversation = { id, title -> openedConversation = id to title },
+                        openConversation = { id, title ->
+                            // Starting a chat from Contacts must enter the Chats destination first.
+                            selected = Destination.Chats
+                            channelsOpen = false
+                            openedConversation = id to title
+                        },
                         closeConversation = { openedConversation = null },
                         channelsOpen = channelsOpen,
                         openChannels = { channelsOpen = true },
@@ -6369,7 +6374,7 @@ private fun ContactsPanel(
                                 modifier = Modifier.padding(start = 4.dp, bottom = 3.dp)
                             )
                         }
-                        items(users) { user ->
+                        items(users, key = { it.optString("id") }) { user ->
                             val username = user.optString("username")
                             val displayName = user.optString("displayName").ifBlank { username.ifBlank { "HangOwler user" } }
                             val userId = user.optString("id")
