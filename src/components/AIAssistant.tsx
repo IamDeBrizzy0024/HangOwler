@@ -67,10 +67,10 @@ export function AIAssistant({ onClose }: Props) {
 
   function newChat() { if (loading) return; setMessages([]); setError(""); }
   return (
-    <section className="ho-ai-screen" aria-label="🦉 Ai">
+    <section className="ho-ai-screen" aria-label="Owler Ai">
       <header className="ho-ai-header">
         <button type="button" className="ho-ai-back" onClick={onClose} aria-label="Back to HangOwler">‹</button>
-        <div className="ho-ai-brand"><span className="ho-ai-mark">🦉</span><div><strong>🦉 Ai</strong><small>Your AI assistant</small></div></div>
+        <div className="ho-ai-brand"><span className="ho-ai-mark" aria-label="HangOwler owl logo">🦉</span><div><strong>Owler Ai</strong><small>Your AI assistant</small></div></div>
         <button type="button" className="ho-ai-new" onClick={newChat} disabled={loading}>New chat</button>
       </header>
       <div className="ho-ai-model-row">
@@ -85,7 +85,7 @@ export function AIAssistant({ onClose }: Props) {
       </div>
       {error && <div className="ho-ai-error" role="alert">{error}</div>}
       <form className="ho-ai-composer" onSubmit={event => { event.preventDefault(); void sendMessage(); }}>
-        <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Message 🦉 Ai…" rows={2} disabled={loading} />
+        <textarea ref={inputRef} value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Message Owler Ai…" rows={2} disabled={loading} />
         <button type="submit" disabled={!draft.trim() || loading || !ready} aria-label="Send message">{loading ? "…" : "↑"}</button>
       </form>
       <p className="ho-ai-disclaimer">AI responses may be inaccurate. AI usage is provided through Puter and may have its own limits or sign-in requirements.</p>
