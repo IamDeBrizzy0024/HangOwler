@@ -1472,14 +1472,32 @@ async function route(request: Request, env: Env): Promise<Response> {
       } catch (inviteError) {
         console.warn("Durable call invitation storage is unavailable; live signaling will continue:", inviteError);
       }
-    } else if (["answer","reject","hangup","busy"].includes(signalType)) {
-      const status = signalType === "answer" ? "accepted" : "resolved";
+    } else {
+      // Verify the call ID belongs to this exact caller/callee pair and conversation.
+      let invitation: { caller_id: string; recipient_id: string; status: string; expires_at: string } | null = null;
       try {
-        await env.DB.prepare(
-          "UPDATE call_invitations SET status=?,updated_at=? WHERE call_id=? AND status IN ('pending','accepted') AND (recipient_id=? OR caller_id=?)"
-        ).bind(status, now(), signalCallId, user!.id, user!.id).run();
+        invitation = await env.DB.prepare("SELECT caller_id,recipient_id,status,expires_at FROM call_invitations WHERE call_id=? AND conversation_id=?")
+          .bind(signalCallId, conversationId).first<{ caller_id: string; recipient_id: string; status: string; expires_at: string }>();
       } catch (inviteError) {
-        console.warn("Call invitation status could not be updated:", inviteError);
+        console.warn("Call invitation could not be verified:", inviteError);
+        return error("Call verification is temporarily unavailable.", 503);
+      }
+      if (!invitation || invitation.expires_at <= now() ||
+          !((invitation.caller_id === user!.id && invitation.recipient_id === targetId) ||
+            (invitation.recipient_id === user!.id && invitation.caller_id === targetId))) {
+        return error("This call invitation is invalid or has expired.", 403);
+      }
+      if (["answer","reject","busy"].includes(signalType) &&
+          (user!.id !== invitation.recipient_id || invitation.status !== "pending")) {
+        return error("Only the invited recipient can respond to a pending call.", 403);
+      }
+      if (["ice-candidate","hangup"].includes(signalType) && !["pending","accepted"].includes(invitation.status)) {
+        return error("This call is no longer active.", 409);
+      }
+      if (["answer","reject","hangup","busy"].includes(signalType)) {
+        const status = signalType === "answer" ? "accepted" : "resolved";
+        await env.DB.prepare("UPDATE call_invitations SET status=?,updated_at=? WHERE call_id=? AND conversation_id=? AND status IN ('pending','accepted')")
+          .bind(status, now(), signalCallId, conversationId).run();
       }
     }
 
