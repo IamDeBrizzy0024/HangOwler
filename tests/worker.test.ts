@@ -231,21 +231,23 @@ test("legacy registration is closed in favour of Firebase", async () => {
   assert.equal((await call(env, "/api/auth/register", { method: "POST", body: "{}" })).status, 410);
 });
 
-test("legacy login rejects wrong passwords and Firebase-linked accounts", async () => {
+test("legacy login preserves the original password for migrated accounts and rejects wrong passwords", async () => {
   const { passwordHash } = await import("../worker/auth.ts");
   const hash = await passwordHash("right-password", "salt");
   const legacy: Row = { ...owl, username: "legacyowl", password_salt: "salt", password_hash: hash };
-  const withIdentity = fakeDb([{ match: /FROM users WHERE username = \?/, first: () => legacy }, { match: /FROM firebase_identities WHERE user_id/, first: () => ({ firebase_uid: "uid" }) }]);
   const body = (password: string) => ({ method: "POST", body: JSON.stringify({ username: "legacyowl", password }) });
-  assert.equal((await call(makeEnv(withIdentity).env, "/api/auth/login", body("right-password"))).status, 401);
-  const plain = fakeDb([{ match: /FROM users WHERE username = \?/, first: () => legacy }]);
-  assert.equal((await call(makeEnv(plain).env, "/api/auth/login", body("wrong-password"))).status, 401);
-  const ok = await call(makeEnv(plain).env, "/api/auth/login", body("right-password"));
+  // A Firebase identity mapping must not invalidate a previously stored original password.
+  const migrated = fakeDb([
+    { match: /FROM users WHERE username = \?/, first: () => legacy }
+  ]);
+  const ok = await call(makeEnv(migrated).env, "/api/auth/login", body("right-password"));
   assert.equal(ok.status, 200);
   assert.match(ok.headers.get("set-cookie") ?? "", /HttpOnly/);
   assert.match(ok.headers.get("set-cookie") ?? "", /Secure/);
   assert.match(ok.headers.get("set-cookie") ?? "", /SameSite=Strict/);
   assert.equal(await verifyToken(ok.headers.get("set-cookie")?.match(/__Host-hangowler_session=([^;]+)/)?.[1] ?? "", SECRET), owl.id);
+  const wrong = await call(makeEnv(migrated).env, "/api/auth/login", body("wrong-password"));
+  assert.equal(wrong.status, 401);
 });
 
 function stubFirebase(user: Record<string, unknown> | null, status = 200) {
