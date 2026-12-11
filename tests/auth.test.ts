@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SESSION_LIFETIME_SECONDS, firebaseTokenIsForProject, fromBase64Url, passwordHash, safeEqual, signToken, toBase64Url, validUsername, verifyToken } from "../worker/auth.ts";
+import { SESSION_LIFETIME_SECONDS, firebaseTokenIsForProject, fromBase64Url, passwordHash, safeEqual, signToken, toBase64Url, tokenSessionId, validUsername, verifyToken } from "../worker/auth.ts";
 
 const SECRET = "unit-test-secret-not-used-anywhere-else";
 const user = { id: "11111111-1111-4111-8111-111111111111", username: "owl_one" };
@@ -15,6 +15,15 @@ test("base64url round-trips arbitrary bytes", () => {
 test("a freshly signed token verifies and returns the user id", async () => {
   const token = await signToken(user, SECRET);
   assert.equal(await verifyToken(token, SECRET), user.id);
+});
+
+test("session identifiers are included only when a server session id is supplied", async () => {
+  const sessionId = "22222222-2222-4222-8222-222222222222";
+  const tracked = await signToken(user, SECRET, 1_000_000, sessionId);
+  assert.equal(tokenSessionId(tracked), sessionId);
+  assert.equal(await verifyToken(tracked, SECRET, 1_000_000), user.id);
+  const legacy = await signToken(user, SECRET, 1_000_000);
+  assert.equal(tokenSessionId(legacy), null);
 });
 
 test("tokens carry iat and a 30 day expiry", async () => {
