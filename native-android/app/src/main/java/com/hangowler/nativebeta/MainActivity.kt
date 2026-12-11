@@ -89,6 +89,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
@@ -194,6 +195,12 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Clear filters" to listOf("Clear filters","Futa vichujio","Effacer les filtres","مسح عوامل التصفية","Limpar filtros","Borrar filtros","清除筛选条件","清除篩選條件","필터 지우기","フィルターをクリア"),
         "More message actions" to listOf("More message actions","Vitendo zaidi vya ujumbe","Plus d’actions sur le message","المزيد من إجراءات الرسائل","Mais ações da mensagem","Más acciones del mensaje","更多消息操作","更多訊息操作","메시지 추가 작업","その他のメッセージ操作"),
         "Favorite" to listOf("Favorite","Kipendwa","Favori","المفضلة","Favorito","Favorito","收藏","收藏","즐겨찾기","お気に入り"),
+        "Saved Messages" to listOf("Saved Messages","Ujumbe Uliohifadhiwa","Messages enregistrés","الرسائل المحفوظة","Mensagens guardadas","Mensajes guardados","已保存的消息","已儲存的訊息","저장된 메시지","保存済みメッセージ"),
+        "Your personal space for messages and files." to listOf("Your personal space for messages and files.","Eneo lako binafsi la ujumbe na faili.","Votre espace personnel pour les messages et les fichiers.","مساحتك الشخصية للرسائل والملفات.","O teu espaço pessoal para mensagens e ficheiros.","Tu espacio personal para mensajes y archivos.","用于保存消息和文件的个人空间。","用於儲存訊息和檔案的個人空間。","메시지와 파일을 보관하는 개인 공간입니다.","メッセージやファイルを保存する個人用スペースです。"),
+        "Save to Saved Messages" to listOf("Save to Saved Messages","Hifadhi kwenye Ujumbe Uliohifadhiwa","Enregistrer dans Messages enregistrés","حفظ في الرسائل المحفوظة","Guardar em Mensagens guardadas","Guardar en Mensajes guardados","保存到已保存的消息","儲存到已儲存的訊息","저장된 메시지에 저장","保存済みメッセージに保存"),
+        "Saved to Saved Messages" to listOf("Saved to Saved Messages","Imehifadhiwa kwenye Ujumbe Uliohifadhiwa","Enregistré dans Messages enregistrés","تم الحفظ في الرسائل المحفوظة","Guardado em Mensagens guardadas","Guardado en Mensajes guardados","已保存到已保存的消息","已儲存到已儲存的訊息","저장된 메시지에 저장됨","保存済みメッセージに保存됨"),
+        "Saved Messages couldn't open. Try again." to listOf("Saved Messages couldn't open. Try again.","Ujumbe Uliohifadhiwa haukuweza kufunguka. Jaribu tena.","Impossible d’ouvrir Messages enregistrés. Réessayez.","تعذر فتح الرسائل المحفوظة. حاول مرة أخرى.","Não foi possível abrir Mensagens guardadas. Tenta novamente.","No se pudieron abrir los mensajes guardados. Inténtalo de nuevo.","无法打开已保存的消息。请重试。","無法開啟已儲存的訊息。請再試一次。","저장된 메시지를 열 수 없습니다. 다시 시도하세요.","保存済みメッセージを開けませんでした。もう一度お試しください。"),
+        "This message couldn't be saved." to listOf("This message couldn't be saved.","Ujumbe huu haukuweza kuhifadhiwa.","Ce message n’a pas pu être enregistré.","تعذر حفظ هذه الرسالة.","Não foi possível guardar esta mensagem.","No se pudo guardar este mensaje.","无法保存此消息。","無法儲存此訊息。","이 메시지를 저장할 수 없습니다.","このメッセージを保存できませんでした。")
         "Search chats" to listOf("Search chats","Tafuta mazungumzo","Rechercher des discussions","البحث في المحادثات","Pesquisar conversas","Buscar chats","搜索聊天","搜尋聊天","채팅 검색","チャットを検索"),
         "Clear" to listOf("Clear","Futa","Effacer","مسح","Limpar","Borrar","清除","清除","지우기","クリア"),
         "All" to listOf("All","Yote","Tout","الكل","Todas","Todos","全部","全部","전체","すべて"),
@@ -3691,6 +3698,8 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
     var selectedFolder by remember { mutableStateOf<String?>(null) }
     var folderDialogConversation by remember { mutableStateOf<String?>(null) }
     var folderDraft by remember { mutableStateOf("") }
+    var savedMessagesBusy by remember { mutableStateOf(false) }
+    var savedMessagesError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(api, preferenceReload) {
         try {
             val loaded = api.conversationPreferences()
@@ -3772,6 +3781,48 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                 }
             }
         }
+        Surface(
+            modifier = Modifier.fillMaxWidth().clickable(enabled = !savedMessagesBusy) {
+                scope.launch {
+                    savedMessagesBusy = true
+                    savedMessagesError = null
+                    try {
+                        val opened = api.savedMessagesConversation()
+                        val savedId = opened.json?.optJSONObject("conversation")?.optString("id").orEmpty()
+                        if (opened.isSuccess && savedId.isNotBlank()) {
+                            openConversation(savedId, appText("Saved Messages", activeAppLanguage))
+                        } else {
+                            savedMessagesError = localizedApiError(opened, activeAppLanguage)
+                                ?: appText("Saved Messages couldn't open. Try again.", activeAppLanguage)
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        savedMessagesError = localizedExceptionError(failure, activeAppLanguage)
+                            ?: appText("Saved Messages couldn't open. Try again.", activeAppLanguage)
+                    } finally {
+                        savedMessagesBusy = false
+                    }
+                }
+            },
+            color = LocalOwlPalette.current.surface,
+            shape = RoundedCornerShape(18.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Filled.Bookmark, contentDescription = null, tint = LocalOwlPalette.current.primary)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(appText("Saved Messages", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(appText("Your personal space for messages and files.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                }
+                if (savedMessagesBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            }
+        }
+        savedMessagesError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 11.sp) }
         when {
             conversations.isEmpty() -> Column(
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -5094,6 +5145,36 @@ private fun ConversationDetail(
                                             clipboard.setPrimaryClip(android.content.ClipData.newPlainText(appText("HangOwler message", activeAppLanguage), bubbleText))
                                             messageMenuExpanded = false
                                             selectedMessage = null
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(appText("Save to Saved Messages", activeAppLanguage)) },
+                                        onClick = {
+                                            messageMenuExpanded = false
+                                            selectedMessage = null
+                                            scope.launch {
+                                                try {
+                                                    val saved = api.savedMessagesConversation()
+                                                    val savedId = saved.json?.optJSONObject("conversation")?.optString("id").orEmpty()
+                                                    if (!saved.isSuccess || savedId.isBlank()) {
+                                                        sendError = localizedApiError(saved, activeAppLanguage)
+                                                            ?: appText("Saved Messages couldn't open. Try again.", activeAppLanguage)
+                                                        return@launch
+                                                    }
+                                                    val copied = api.forwardMessage(conversationId, message.optString("id"), savedId)
+                                                    if (copied.isSuccess) {
+                                                        android.widget.Toast.makeText(context, appText("Saved to Saved Messages", activeAppLanguage), android.widget.Toast.LENGTH_SHORT).show()
+                                                    } else {
+                                                        sendError = localizedApiError(copied, activeAppLanguage)
+                                                            ?: appText("This message couldn't be saved.", activeAppLanguage)
+                                                    }
+                                                } catch (cancelled: CancellationException) {
+                                                    throw cancelled
+                                                } catch (failure: Exception) {
+                                                    sendError = localizedExceptionError(failure, activeAppLanguage)
+                                                        ?: appText("This message couldn't be saved.", activeAppLanguage)
+                                                }
+                                            }
                                         }
                                     )
                                     DropdownMenuItem(
