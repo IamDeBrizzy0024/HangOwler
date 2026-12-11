@@ -1522,7 +1522,7 @@ export function HangOwlerApp() {
             <label className="username-handle-label" htmlFor="required-hangowler-username">Public username</label>
             <input id="required-hangowler-username" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} minLength={3} pattern="[A-Za-z0-9_]{3,24}" value={usernameDraft} onChange={e => setUsernameDraft(e.target.value)} placeholder="e.g. owl_friend" required />
             <small className="username-handle-help">3–24 letters, numbers or underscores. You can change it later.</small>
-            {usernameError && <p className="auth-error" role="alert">{usernameError}</p>}
+            {usernameError && <p className="auth-error" role="alert" aria-live="assertive">{usernameError}</p>}
             <button className="auth-primary-button" type="submit" disabled={usernameSaving}><span>{usernameSaving ? "Saving…" : "Create username"}</span><b>›</b></button>
           </form>
           <button className="auth-back-button" type="button" onClick={handleExplicitSignOut}>Sign out</button>
