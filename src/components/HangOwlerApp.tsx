@@ -2075,7 +2075,7 @@ export function HangOwlerApp() {
             <button type="button" onClick={() => { setNameDraft(profile.displayName); setBioDraft(profile.bio ?? ""); setEditingProfile(v => !v); }}>{editingProfile ? appText.cancelEditing : appText.editProfile}</button>
           </header>
           <div className="profile-identity-card">
-            <div className="profile-identity-avatar" aria-hidden="true">{profile.displayName.trim().charAt(0).toUpperCase() || "H"}</div>
+            <div className="profile-identity-avatar" aria-hidden="true">{(profile.displayName.trim() || profile.username.trim()).charAt(0).toUpperCase() || "🦉"}</div>
             <strong>{profile.displayName || profile.username}</strong>
             <span>@{profile.username}</span>
             {profile.bio?.trim() && <p>{profile.bio}</p>}
