@@ -27,8 +27,8 @@ export function AIAssistant({ onClose }: Props) {
   async function sendMessage() {
     const text = draft.trim();
     if (!text || loading) return;
-    const next: AiMessage[] = [...messages, { role: "user", content: text }].slice(-12);
-    setMessages([...next, { role: "assistant", content: "" }]);
+    const next: AiMessage[] = [...messages, { role: "user" as const, content: text }].slice(-12);
+    setMessages([...next, { role: "assistant" as const, content: "" }]);
     setDraft(""); setLoading(true); setError("");
     try {
       const apiBase = (((import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL) ?? "").replace(/\/+$/, "")
