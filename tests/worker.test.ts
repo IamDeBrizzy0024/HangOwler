@@ -236,7 +236,7 @@ test("legacy email login matches old accounts regardless of email letter casing"
   const hash = await passwordHash("right-password", "salt");
   const legacy: Row = { ...owl, username: "Old.Email@Example.com", password_salt: "salt", password_hash: hash };
   const db = fakeDb([
-    { match: /FROM users WHERE lower\\(username\\) = \\?/, first: () => legacy }
+    { match: /FROM users WHERE lower\(username\) = \?/, first: () => legacy }
   ]);
   const response = await call(makeEnv(db).env, "/api/auth/login", {
     method: "POST",
@@ -253,7 +253,7 @@ test("legacy login preserves the original password for migrated accounts and rej
   const body = (password: string) => ({ method: "POST", body: JSON.stringify({ username: "legacyowl", password }) });
   // A Firebase identity mapping must not invalidate a previously stored original password.
   const migrated = fakeDb([
-    { match: /FROM users WHERE username = \?/, first: () => legacy }
+    { match: /FROM users WHERE lower\(username\) = \?/, first: () => legacy }
   ]);
   const ok = await call(makeEnv(migrated).env, "/api/auth/login", body("right-password"));
   assert.equal(ok.status, 200);
