@@ -551,7 +551,7 @@ export function HangOwlerApp() {
     }
   }
 
-  async function finishFirebaseIdToken(idToken: string, emailVerified: boolean) {
+  async function finishFirebaseIdToken(idToken: string, emailVerified: boolean, identityEmail = "") {
     if (!emailVerified) {
       await signOut(firebaseAuth).catch(() => undefined);
       await FirebaseAuthentication.signOut().catch(() => undefined);
@@ -564,7 +564,7 @@ export function HangOwlerApp() {
     if (!response.ok) {
       if (response.status === 409 && /original HangOwler account/i.test(String(data.error || ""))) {
         setPendingGoogleLinkToken(idToken);
-        setAuthUsername(String(data.email || firebaseAuth.currentUser?.email || "").trim().toLowerCase());
+        setAuthUsername(String(identityEmail || firebaseAuth.currentUser?.email || "").trim().toLowerCase());
         setAuthPassword("");
         setAuthMode("login");
         throw new Error("This Google email belongs to an older HangOwler account. Enter that account's original password to safely link Google and keep your existing username and messages.");
@@ -616,7 +616,7 @@ export function HangOwlerApp() {
       throw new Error(authText.verifyRequired);
     }
     const idToken = await firebaseUser.getIdToken(true);
-    await finishFirebaseIdToken(idToken, firebaseUser.emailVerified);
+    await finishFirebaseIdToken(idToken, firebaseUser.emailVerified, firebaseUser.email || "");
   }
 
   async function handleSaveUsername(e: React.FormEvent) {
@@ -649,7 +649,7 @@ export function HangOwlerApp() {
         if (!user) throw new Error("Google sign-in did not return a user. Please try again.");
         const tokenResult = await FirebaseAuthentication.getIdToken();
         if (!tokenResult.token) throw new Error("Google sign-in did not return a secure Firebase token.");
-        await finishFirebaseIdToken(tokenResult.token, Boolean(user.emailVerified));
+        await finishFirebaseIdToken(tokenResult.token, Boolean(user.emailVerified), user.email || "");
       } else {
         await firebasePersistenceReady;
         const provider = new GoogleAuthProvider();
