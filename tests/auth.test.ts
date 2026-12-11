@@ -50,7 +50,7 @@ test("alg:none and malformed tokens are rejected", async () => {
   }
 });
 
-test("a missing secret never verifies or signs", async () => {
+test("oversized session tokens are rejected before verification", async () => {\n  assert.equal(await verifyToken("a".repeat(4097), SECRET), null);\n});\n\ntest("a missing secret never verifies or signs", async () => {
   const token = await signToken(user, SECRET);
   assert.equal(await verifyToken(token, ""), null);
   await assert.rejects(() => signToken(user, ""));
