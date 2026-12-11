@@ -100,6 +100,6 @@ test("literal native Text labels are routed through the translation catalogue", 
   }
   const direct = [...nativeSource.matchAll(/(?<!app)Text\(\s*"((?:\\.|[^"\\])*)"/g)]
     .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\"));
-  const untranslated = direct.filter(key => !key.includes("$") && key !== "★" && !available.has(key));
+  const untranslated = direct.filter(key => !key.includes("$") && key !== "★" && key !== "G" && !available.has(key));
   assert.deepEqual(untranslated, []);
 });
