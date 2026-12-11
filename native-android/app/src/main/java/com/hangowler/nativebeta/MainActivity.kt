@@ -2019,7 +2019,7 @@ private fun NativePage(
         return
     }
     if (destination == Destination.Chats && openedConversation != null) {
-        ConversationDetail(openedConversation.first, openedConversation.second, account?.json?.optJSONObject("user")?.optString("id").orEmpty(), api, closeConversation)
+        ConversationDetail(openedConversation.first, openedConversation.second, account?.json?.optJSONObject("user")?.optString("id").orEmpty(), api, callEngine, closeConversation)
         return
     }
     Column(
@@ -4273,8 +4273,47 @@ private fun ConversationDetail(
     title: String,
     currentUserId: String,
     api: HangOwlerApi,
+    callEngine: NativeCallEngine,
     onBack: () -> Unit
 ) {
+    val chatCallState by callEngine.state.collectAsState()
+    var pendingChatCallVideo by remember { mutableStateOf(false) }
+    var pendingChatCallTarget by remember { mutableStateOf<JSONObject?>(null) }
+    val chatCallPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val audioGranted = grants[Manifest.permission.RECORD_AUDIO] == true
+        val cameraGranted = !pendingChatCallVideo || grants[Manifest.permission.CAMERA] == true
+        val target = pendingChatCallTarget
+        if (audioGranted && cameraGranted && target != null) {
+            callEngine.startCall(conversationId, target.optString("peer_id"), title, pendingChatCallVideo)
+        } else if (!audioGranted || !cameraGranted) {
+            sendError = appText("Call permission was declined. Allow microphone and camera for video calls in Android settings to call.", activeAppLanguage)
+        }
+        pendingChatCallTarget = null
+    }
+    val startChatCall: (Boolean) -> Unit = { video ->
+        if (chatCallState.phase !in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)) {
+            sendError = appText("A call is already in progress.", activeAppLanguage)
+        } else {
+            scope.launch {
+                val conversations = api.conversations()
+                val rows = conversations.json?.optJSONArray("conversations")
+                val target = if (conversations.isSuccess) (0 until (rows?.length() ?: 0))
+                    .mapNotNull { rows?.optJSONObject(it) }
+                    .firstOrNull { it.optString("id") == conversationId && it.optBoolean("is_group", false).not() } else null
+                if (target == null || target.optString("peer_id").isBlank()) {
+                    sendError = if (conversations.isSuccess) appText("Audio and video calls are available in private chats only.", activeAppLanguage)
+                        else localizedApiError(conversations, activeAppLanguage)
+                } else {
+                    pendingChatCallVideo = video
+                    pendingChatCallTarget = target
+                    callEngine.prepareOutgoing(video)
+                    val permissions = if (video) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
+                        else arrayOf(Manifest.permission.RECORD_AUDIO)
+                    chatCallPermissions.launch(permissions)
+                }
+            }
+        }
+    }
     var isGroup by remember(conversationId) { mutableStateOf(false) }
     var peerPresence by remember(conversationId) { mutableStateOf<ApiResult?>(null) }
     var groupMembersResult by remember { mutableStateOf<ApiResult?>(null) }
@@ -4633,6 +4672,15 @@ private fun ConversationDetail(
                         if (presenceVisible) Box(Modifier.size(6.dp).clip(CircleShape).background(presenceColor))
                         Text(appText(presenceLabel, activeAppLanguage), color = presenceColor, fontSize = 11.sp)
                     }
+                }
+                val canStartChatCall = !isGroup && chatCallState.phase in listOf(NativeCallPhase.IDLE, NativeCallPhase.ENDED, NativeCallPhase.FAILED)
+                IconButton(onClick = { startChatCall(false) }, enabled = canStartChatCall, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Filled.Call, contentDescription = appText("Audio call", activeAppLanguage),
+                        tint = if (canStartChatCall) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted)
+                }
+                IconButton(onClick = { startChatCall(true) }, enabled = canStartChatCall, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Filled.VideoCall, contentDescription = appText("Video call", activeAppLanguage),
+                        tint = if (canStartChatCall) LocalOwlPalette.current.primary else LocalOwlPalette.current.muted)
                 }
                 Box {
                     IconButton(onClick = { conversationMenuSection = false; conversationMenuExpanded = true }) {
