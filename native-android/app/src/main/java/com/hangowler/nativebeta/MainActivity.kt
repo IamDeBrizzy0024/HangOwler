@@ -4306,6 +4306,7 @@ private fun ConversationDetail(
     var locationMessage by remember { mutableStateOf<String?>(null) }
     var locationBusy by remember { mutableStateOf(false) }
     var conversationMenuExpanded by remember { mutableStateOf(false) }
+    var conversationMenuSection by remember { mutableStateOf(false) }
     var emojiMenuExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val launchConversationAction: (suspend () -> Unit) -> Unit = { action ->
@@ -4596,15 +4597,29 @@ private fun ConversationDetail(
                     }
                 }
                 Box {
-                    IconButton(onClick = { conversationMenuExpanded = true }) {
+                    IconButton(onClick = { conversationMenuSection = false; conversationMenuExpanded = true }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = appText(appText("Conversation options", activeAppLanguage), activeAppLanguage), tint = LocalOwlPalette.current.ink)
                     }
                     DropdownMenu(
                         expanded = conversationMenuExpanded,
-                        onDismissRequest = { conversationMenuExpanded = false },
+                        onDismissRequest = { conversationMenuExpanded = false; conversationMenuSection = false },
                         shape = RoundedCornerShape(20.dp),
                         containerColor = LocalOwlPalette.current.surface
                     ) {
+                        if (!conversationMenuSection) {
+                            DropdownMenuItem(
+                                text = { Text(appText("More", activeAppLanguage), fontWeight = FontWeight.SemiBold) },
+                                onClick = { conversationMenuSection = true }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(appText("Back", activeAppLanguage)) },
+                                onClick = { conversationMenuExpanded = false; conversationMenuSection = false; onBack() }
+                            )
+                        } else {
+                            DropdownMenuItem(
+                                text = { Text(appText("Back", activeAppLanguage)) },
+                                onClick = { conversationMenuSection = false }
+                            )
                         DropdownMenuItem(
                             text = { Text(appText(appText("Refresh messages", activeAppLanguage), activeAppLanguage)) },
                             onClick = {
@@ -4705,6 +4720,7 @@ private fun ConversationDetail(
                                 refreshLocations()
                             }
                         )
+                        }
                     }
                 }
             }
