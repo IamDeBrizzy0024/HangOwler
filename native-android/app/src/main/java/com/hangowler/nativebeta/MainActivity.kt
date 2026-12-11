@@ -6105,6 +6105,7 @@ private fun readDeviceEmails(context: android.content.Context): List<String> {
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun ContactsPanel(
     api: HangOwlerApi,
     signedIn: Boolean,
