@@ -1384,6 +1384,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     const ownerId = locationMatch[3] ?? "";
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(conversationId, user!.id).first();
     if (!member) return error("Conversation not found.", 404);
+    if (await privateChatBlocked(env, conversationId, user!.id)) return error("Location sharing is unavailable because one of you has blocked the other.", 403);
     if (isRequests && request.method === "POST" && !ownerId) {
       const others = await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id = ? AND user_id != ?").bind(conversationId, user!.id).all<{user_id:string}>();
       if (!others.results?.length) return error("Invite someone to this conversation before sharing a location.");
