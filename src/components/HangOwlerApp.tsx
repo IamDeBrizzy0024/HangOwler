@@ -1052,7 +1052,10 @@ export function HangOwlerApp() {
 
   function openConversation(id: string) {
     setMenuOpen(false);
+    setMoreMenuOpen(false);
     setEmojiOpen(false);
+    setStickerOpen(false);
+    setAttachmentMenuOpen(false);
     setAttachedFile(null);
     setReplyTarget(null);
     setActiveChatId(id);
@@ -1061,7 +1064,10 @@ export function HangOwlerApp() {
 
   function closeConversation() {
     setMenuOpen(false);
+    setMoreMenuOpen(false);
     setEmojiOpen(false);
+    setStickerOpen(false);
+    setAttachmentMenuOpen(false);
     setAttachedFile(null);
     setActiveChatId(null);
     if (window.location.hash.startsWith("#chat-")) {
@@ -1538,6 +1544,12 @@ export function HangOwlerApp() {
           {!typingActive && !activeConversation.isGroup && peerPresence?.visible && <span className="presence-line">{peerPresence.online ? chatText.online : peerPresence.lastSeenAt ? describeLastSeen(peerPresence.lastSeenAt) : ""}</span>}
           {typingActive && <span className="typing-indicator" role="status" aria-live="polite" data-testid="typing-indicator">{activeConversation.isGroup ? chatText.typingGroup : chatText.typing}</span>}
 
+          {!activeConversation.isGroup && activeConversation.peerId && callsEnabled && (
+            <div className="chat-header-call-actions" role="group" aria-label="Call actions">
+              <button type="button" className="chat-call-button" aria-label={`Voice call ${headerLabel}`} title={callT.voiceCall} disabled={callState.phase !== "idle"} onClick={() => void callController.startCall(activeConversation.id, activeConversation.peerId!, headerLabel, "audio")}>☎</button>
+              <button type="button" className="chat-call-button" aria-label={`Video call ${headerLabel}`} title={callT.videoCall} disabled={callState.phase !== "idle"} onClick={() => void callController.startCall(activeConversation.id, activeConversation.peerId!, headerLabel, "video")}>▣</button>
+            </div>
+          )}
 
           <div className="chat-room-menu">
             <button
