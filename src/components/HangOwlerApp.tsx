@@ -329,6 +329,7 @@ export function HangOwlerApp() {
   const [signupStep, setSignupStep] = useState<1 | 2>(1);
   const [authUsername, setAuthUsername] = useState("");
   const [authPassword, setAuthPassword] = useState("");
+  const [pendingGoogleLinkToken, setPendingGoogleLinkToken] = useState("");
   const [authPasswordVisible, setAuthPasswordVisible] = useState(false);
   const [authDisplayName, setAuthDisplayName] = useState("");
   const [authError, setAuthError] = useState("");
@@ -560,8 +561,18 @@ export function HangOwlerApp() {
       method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken })
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "Could not finish Firebase sign-in.");
+    if (!response.ok) {
+      if (response.status === 409 && /original HangOwler account/i.test(String(data.error || ""))) {
+        setPendingGoogleLinkToken(idToken);
+        setAuthUsername(String(data.email || firebaseAuth.currentUser?.email || "").trim().toLowerCase());
+        setAuthPassword("");
+        setAuthMode("login");
+        throw new Error("This Google email belongs to an older HangOwler account. Enter that account's original password to safely link Google and keep your existing username and messages.");
+      }
+      throw new Error(data.error || "Could not finish Firebase sign-in.");
+    }
     if (!data?.user?.id) throw new Error("Firebase sign-in returned no HangOwler account.");
+    setPendingGoogleLinkToken("");
     identityLoadedRef.current = true;
     window.localStorage.removeItem("hangowler_token");
     setConversations([]);
@@ -729,6 +740,16 @@ export function HangOwlerApp() {
     setAuthBusy(true); setAuthError("");
     try {
       await firebasePersistenceReady;
+      if (pendingGoogleLinkToken) {
+        const legacyResponse = await fetch(apiUrl("/api/auth/login"), {
+          method: "POST", credentials: "include", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: authUsername.trim().toLowerCase(), password: authPassword })
+        });
+        const legacy = await legacyResponse.json().catch(() => ({}));
+        if (!legacyResponse.ok) throw new Error(legacy.error || "That original HangOwler email or password is incorrect.");
+        await finishFirebaseIdToken(pendingGoogleLinkToken, true);
+        return;
+      }
       if (authMode === "register") {
         const credential = await createUserWithEmailAndPassword(firebaseAuth, authUsername.trim().toLowerCase(), authPassword);
         if (authDisplayName.trim()) await (await import("firebase/auth")).updateProfile(credential.user, { displayName: authDisplayName.trim() });
