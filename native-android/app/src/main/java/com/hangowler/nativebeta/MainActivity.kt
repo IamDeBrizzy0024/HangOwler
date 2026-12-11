@@ -2892,13 +2892,17 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                     val outcome = appText(outcomeKey, activeAppLanguage)
                     val mediaLabel = appText(if (media == "video") "Video call" else "Audio call", activeAppLanguage)
                     val endedAt = record.optLong("endedAt")
-                    Surface(color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(17.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)) {
-                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(if (media == "video") Icons.Filled.VideoCall else Icons.Filled.Call,
-                                contentDescription = null, tint = LocalOwlPalette.current.primary)
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(40.dp).clip(CircleShape).background(LocalOwlPalette.current.lilac),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(if (media == "video") Icons.Filled.VideoCall else Icons.Filled.Call,
+                                    contentDescription = null, tint = LocalOwlPalette.current.primary)
+                            }
                             Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(peerName, color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
                                 Text(directionLabel + " · " + mediaLabel + " · " + outcome,
                                     color = LocalOwlPalette.current.muted, fontSize = 11.sp)
@@ -2906,6 +2910,7 @@ private fun CallsPanel(engine: NativeCallEngine, appLanguage: AppLanguage, api: 
                             Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, java.util.Locale.forLanguageTag(appLanguage.code))
                                 .format(java.util.Date(endedAt)), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
                         }
+                        Divider(color = LocalOwlPalette.current.line.copy(alpha = 0.75f), thickness = 0.7.dp)
                     }
                 }
             }
@@ -6377,27 +6382,7 @@ private fun ContactsPanel(
             Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-        // Compact page heading and a clear primary action replace the stacked heavy cards.
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    appText("Find someone new", activeAppLanguage),
-                    color = LocalOwlPalette.current.ink,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    appText("Search using their public HangOwler username.", activeAppLanguage),
-                    color = LocalOwlPalette.current.muted,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp
-                )
-            }
-
-        }
+        // The Contacts app bar is the only page heading; search is the first control.
 
         // One clean search control: full-width, easy to reach, and no separate oversized card.
         OutlinedTextField(
