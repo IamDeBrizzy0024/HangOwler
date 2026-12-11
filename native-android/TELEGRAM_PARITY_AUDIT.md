@@ -209,3 +209,15 @@ These are source-presence findings, not runtime pass results.
 
 ### Required next pass
 Trace each item against the exact Worker route, D1 schema/migration, Android API method, Compose control and state handling. Mark each item DONE/PARTIAL/BLOCKED/UNVERIFIED. Prioritize finishing existing partial features (especially message composer/media, group administration, channels, search and privacy) before introducing new systems such as Stories, topics or Saved Messages.
+
+
+## Incremental implementation log (2026-12-11)
+
+### Message reaction removal — UI action added
+- Added a **Remove my reaction** action to the native message overflow menu in `MainActivity.kt`.
+- Wired it to the existing authenticated `DELETE /api/conversations/{conversationId}/messages/{messageId}/reactions` client method and refreshes the timeline after success.
+- This reuses the existing Worker route and `message_reactions` persistence; no schema or server change was needed.
+- Status: **PARTIAL** — source wiring is present; Android build and live two-account reaction-removal behavior still require runtime verification. Do not mark this feature DONE until those checks pass.
+
+### Next parity gaps remain
+Saved Messages, Stories, group topics/threads, searchable sticker packs/GIF selection, and video-message/media-album creation still require implementation. Continue with the next existing capability that can be completed end-to-end before introducing new backend systems.
