@@ -2117,7 +2117,7 @@ private fun NativePage(
                     chats == null && loading -> LoadingPanel(appText(appText("Loading conversations", activeAppLanguage), activeAppLanguage), appText(appText("Your account is connected. Getting your chats…", activeAppLanguage), activeAppLanguage))
                     chats == null -> ErrorPanel(appText(appText("Chats aren’t ready", activeAppLanguage), activeAppLanguage), loadError ?: appText(appText("We couldn’t retrieve your conversations.", activeAppLanguage), activeAppLanguage), refresh)
                     !chats.isSuccess -> ErrorPanel(appText(appText("Chats unavailable", activeAppLanguage), activeAppLanguage), localizedApiError(chats, activeAppLanguage), refresh)
-                    else -> ConversationList(chats, api, openConversation)
+                    else -> ConversationList(chats, api, openConversation, onNewChat)
                 }
             }
             Destination.Calls -> when {
@@ -3649,7 +3649,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
 }
 
 @Composable
-private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversation: (String, String) -> Unit) {
+private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversation: (String, String) -> Unit, onNewChat: () -> Unit) {
     val list = result?.json?.optJSONArray("conversations")
     val scope = rememberCoroutineScope()
     var preferences by remember { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
@@ -3730,8 +3730,41 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
             }
         }
         when {
-            conversations.isEmpty() -> EmptyPanel(appText(appText("It’s quiet in here", activeAppLanguage), activeAppLanguage), appText(appText("Your conversations will show up here. Find someone in Contacts to start a chat.", activeAppLanguage), activeAppLanguage))
-            visible.isEmpty() -> EmptyPanel(appText(if (showArchived) "No archived chats" else "No chats match your search", activeAppLanguage), appText(if (showArchived) "Archived conversations will appear here." else "Try another name or switch the chat filter.", activeAppLanguage))
+            conversations.isEmpty() -> Column(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                EmptyPanel(
+                    appText("It’s quiet in here", activeAppLanguage),
+                    appText("Your conversations will show up here. Find someone in Contacts to start a chat.", activeAppLanguage)
+                )
+                Spacer(Modifier.height(14.dp))
+                FilledTonalButton(onClick = onNewChat, shape = CircleShape) {
+                    Icon(Icons.Filled.PersonAdd, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(appText("Find people", activeAppLanguage), fontWeight = FontWeight.SemiBold)
+                }
+            }
+            visible.isEmpty() -> Column(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                EmptyPanel(
+                    appText(if (showArchived) "No archived chats" else "No chats match your search", activeAppLanguage),
+                    appText(if (showArchived) "Archived conversations will appear here." else "Try another name or switch the chat filter.", activeAppLanguage)
+                )
+                if (!showArchived) {
+                    Spacer(Modifier.height(12.dp))
+                    TextButton(onClick = {
+                        query = ""
+                        filter = "All"
+                        favoritesOnly = false
+                        selectedFolder = null
+                    }) { Text(appText("Clear filters", activeAppLanguage), color = LocalOwlPalette.current.primary) }
+                }
+            }
             else -> LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
