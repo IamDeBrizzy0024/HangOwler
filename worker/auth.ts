@@ -37,14 +37,24 @@ export function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export async function signToken(user: { id: string; username: string }, secret: string, nowSeconds = Math.floor(Date.now() / 1000)): Promise<string> {
+export async function signToken(user: { id: string; username: string }, secret: string, nowSeconds = Math.floor(Date.now() / 1000), sessionId?: string): Promise<string> {
   if (!secret) throw new Error("JWT_SECRET is not configured.");
   const header = toBase64Url(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
-  const payload = toBase64Url(encoder.encode(JSON.stringify({ sub: user.id, username: user.username, iat: nowSeconds, exp: nowSeconds + SESSION_LIFETIME_SECONDS })));
+  const payload = toBase64Url(encoder.encode(JSON.stringify({ sub: user.id, username: user.username, iat: nowSeconds, exp: nowSeconds + SESSION_LIFETIME_SECONDS, ...(sessionId ? { sid: sessionId } : {}) })));
   const data = `${header}.${payload}`;
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(data)));
   return `${data}.${toBase64Url(signature)}`;
+}
+
+/** Returns the server-issued session id (sid) from a signed token payload. Signature validation remains verifyToken's responsibility. */
+export function tokenSessionId(token: string): string | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const claims = JSON.parse(decoder.decode(fromBase64Url(parts[1]))) as { sid?: unknown };
+    return typeof claims.sid === "string" && /^[0-9a-f-]{36}$/i.test(claims.sid) ? claims.sid : null;
+  } catch { return null; }
 }
 
 /** Returns the user id (`sub`) of a valid, unexpired token, or null for anything else. */
