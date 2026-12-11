@@ -1568,6 +1568,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") return error("WebSocket upgrade required.", 426);
     const member = await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id = ? AND user_id = ?").bind(liveMatch[1], user!.id).first();
     if (!member) return error("Conversation not found.", 404);
+    if (await privateChatBlocked(env, liveMatch[1], user!.id)) return error("Live chat is unavailable because one of you has blocked the other.", 403);
     const roomId = env.CHAT_ROOMS.idFromName(liveMatch[1]);
     // Tell the room who this is. set() overwrites any client-supplied value, so it cannot be spoofed.
     const forwarded = new Request(request);
@@ -1587,6 +1588,15 @@ async function route(request: Request, env: Env): Promise<Response> {
     const target = await env.DB.prepare("SELECT 1 AS ok FROM users WHERE id = ?").bind(targetId).first();
     if (!target) return error("That person was not found.", 404);
     await env.DB.prepare("INSERT OR IGNORE INTO user_blocks (blocker_id, blocked_id, created_at) VALUES (?,?,?)").bind(user!.id, targetId, now()).run();
+    // Close both participants’ existing sockets in every shared conversation.
+    // The live endpoint now rejects reconnects while this block remains active.
+    const shared = await env.DB.prepare("SELECT a.conversation_id AS conversationId FROM conversation_members a JOIN conversation_members b ON b.conversation_id = a.conversation_id WHERE a.user_id = ? AND b.user_id = ?").bind(user!.id, targetId).all<{conversationId:string}>();
+    for (const row of shared.results ?? []) {
+      const room = env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(row.conversationId));
+      await Promise.all([user!.id, targetId].map((userId) => room.fetch("https://chat-room/evict", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ userId })
+      }).catch((cause) => { console.warn("Blocked conversation socket eviction deferred", cause); return new Response(null, { status: 503 }); })));
+    }
     return json({ blocked: true }, 201);
   }
   const blockMatch = path.match(/^\/api\/blocks\/([a-f0-9-]{36})$/i);
