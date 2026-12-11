@@ -972,6 +972,7 @@ internal fun appText(key: String, language: AppLanguage): String {
         else -> emptyMap()
     }
     val common = mapOf(
+        "Contacts couldn’t load" to listOf("Contacts couldn’t load", "Anwani hazikuweza kupakiwa", "Impossible de charger les contacts", "تعذّر تحميل جهات الاتصال", "Não foi possível carregar os contactos", "No se pudieron cargar los contactos", "无法加载联系人", "無法載入聯絡人", "연락처를 불러올 수 없습니다", "連絡先を読み込めませんでした"),
         "Speaker" to listOf("Speaker", "Spika", "Haut-parleur", "مكبر الصوت", "Altifalante", "Altavoz", "扬声器", "揚聲器", "스피커", "スピーカー"),
         "Earpiece" to listOf("Earpiece", "Kipokea sauti", "Écouteur", "سماعة الأذن", "Auricular", "Auricular", "听筒", "聽筒", "수화기", "受話口"),
         "Speaker routing isn't available on this device." to listOf("Speaker routing isn't available on this device.", "Uelekezaji wa sauti kwenye spika haupatikani kwenye kifaa hiki.", "Le routage vers le haut-parleur n’est pas disponible sur cet appareil.", "توجيه الصوت إلى مكبر الصوت غير متاح على هذا الجهاز.", "O encaminhamento para o altifalante não está disponível neste dispositivo.", "El enrutamiento al altavoz no está disponible en este dispositivo.", "此设备不支持扬声器音频路由。", "此裝置不支援揚聲器音訊路由。", "이 기기에서는 스피커 오디오 라우팅을 사용할 수 없습니다.", "この端末ではスピーカーへの音声切り替えを利用できません。"),
