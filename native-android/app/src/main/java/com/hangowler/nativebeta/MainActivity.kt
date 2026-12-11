@@ -3671,12 +3671,13 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
     val scope = rememberCoroutineScope()
     var preferences by remember { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
     var preferenceError by remember { mutableStateOf<String?>(null) }
+    var preferenceReload by remember { mutableIntStateOf(0) }
     var showArchived by remember { mutableStateOf(false) }
     var favoritesOnly by remember { mutableStateOf(false) }
     var selectedFolder by remember { mutableStateOf<String?>(null) }
     var folderDialogConversation by remember { mutableStateOf<String?>(null) }
     var folderDraft by remember { mutableStateOf("") }
-    LaunchedEffect(api) {
+    LaunchedEffect(api, preferenceReload) {
         try {
             val loaded = api.conversationPreferences()
             if (loaded.isSuccess) {
@@ -3716,7 +3717,18 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        preferenceError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 12.sp) }
+        preferenceError?.let { message ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(message, color = LocalOwlPalette.current.danger, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { preferenceReload++ }) {
+                    Text(appText("Retry", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp)
+                }
+            }
+        }
         OutlinedTextField(
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = appText("Search chats", activeAppLanguage), tint = LocalOwlPalette.current.muted) },
