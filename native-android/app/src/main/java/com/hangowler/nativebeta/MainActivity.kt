@@ -5991,8 +5991,21 @@ private fun ContactsPanel(
             border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(appText("Find someone new", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Search using their public HangOwler username.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(appText("Find someone new", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(appText("Search using their public HangOwler username.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                    }
+                    TextButton(
+                        onClick = { creatingGroup = true; createdGroupId = null; inviteUsername = ""; groupTitle = ""; actionError = null },
+                        enabled = signedIn && !busy,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Icon(Icons.Filled.GroupAdd, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(appText("Create group", activeAppLanguage), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = query,
@@ -6078,17 +6091,6 @@ private fun ContactsPanel(
                     Text(appText("Invite friends", activeAppLanguage), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-        }
-        Button(
-            onClick = { creatingGroup = true; createdGroupId = null; inviteUsername = ""; groupTitle = ""; actionError = null },
-            enabled = signedIn && !busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            shape = RoundedCornerShape(18.dp),
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 13.dp)
-        ) {
-            Icon(Icons.Filled.GroupAdd, contentDescription = null)
-            Spacer(Modifier.width(9.dp))
-            Text(appText("Create a group", activeAppLanguage), fontWeight = FontWeight.SemiBold)
         }
         if (!signedIn) {
             Spacer(Modifier.height(12.dp))
