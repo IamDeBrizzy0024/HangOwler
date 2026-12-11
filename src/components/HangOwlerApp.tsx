@@ -1494,14 +1494,14 @@ export function HangOwlerApp() {
             : <label className="auth-figma-field"><span>{authText.emailLabel}</span><input value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.emailOrUsername} autoComplete="username" required /></label>}
           <label className="auth-figma-field"><span>{authText.passwordLabel}</span><span className="auth-password-control"><input type={authPasswordVisible ? "text" : "password"} value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authText.password} minLength={8} autoComplete={authMode === "register" ? "new-password" : "current-password"} required /><button type="button" className="auth-password-toggle" aria-label={authPasswordVisible ? "Hide password" : "Show password"} aria-pressed={authPasswordVisible} onClick={() => setAuthPasswordVisible(value => !value)}>{authPasswordVisible ? "Hide" : "Show"}</button></span></label>
           {authMode === "register" && <p className="auth-figma-hint"><i aria-hidden="true">●</i>{authText.hint8}</p>}
-          {authError && <p className={`auth-error${authError === authText.resetSent || authError === authText.verify ? " auth-success" : ""}`} role="alert">{authError}</p>}
+          {authError && <p className={`auth-error${authError === authText.resetSent || authError === authText.verify ? " auth-success" : ""}`} role="alert" aria-live="assertive">{authError}</p>}
           <button className="auth-figma-primary" type="submit" disabled={authBusy}>{authBusy ? authText.wait : authMode === "register" ? authText.createAccount : authText.signIn}</button>
         </form>
         {authMode === "login" && <button className="auth-forgot-button" type="button" disabled={authBusy} onClick={handleForgotPassword}><span>{authText.forgotPassword}</span><b aria-hidden="true">›</b></button>}
         <div className="auth-figma-divider" role="separator"><span>{authText.or}</span></div>
         <button className="auth-figma-google" type="button" disabled={authBusy} onClick={handleGoogleSignIn}><span aria-hidden="true">G</span>{authText.google}</button>
         {authMode === "register" && <p className="auth-figma-note"><i aria-hidden="true">✉</i>{authText.verifyNote}</p>}
-        <button className="auth-figma-switch" type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthError(""); }}>
+        <button className="auth-figma-switch" type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthPasswordVisible(false); setAuthError(""); }}>
           {authMode === "register" ? <>{authText.existing} <strong>{authText.signIn}</strong></> : <>{authText.newUser} <strong>{authText.createAccount}</strong></>}
         </button>
       </div>
@@ -1511,6 +1511,7 @@ export function HangOwlerApp() {
   if (profile.isAuthenticated && usernameRequired) {
     return (
       <div className="hangowler-signed-out auth-premium username-required-screen">
+        <label className="auth-language auth-language-figma" aria-label="Choose language"><span>◎</span><select value={authLanguage} onChange={e => changeAuthLanguage(e.target.value as AuthLanguage)}>{APP_LANGUAGES.map(language => <option key={language} value={language}>{LANGUAGE_LABELS[language]}</option>)}</select><span>⌄</span></label>
         <div className="auth-orb auth-orb-one" />
         <div className="auth-orb auth-orb-two" />
         <header className="auth-brand"><div className="auth-mascot" aria-hidden="true"><span>🦉</span><i>•••</i></div><h1><span>Hang</span><strong>Owler</strong></h1><p>One last step to join the conversation</p></header>
