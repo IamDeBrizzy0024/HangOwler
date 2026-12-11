@@ -1662,16 +1662,16 @@ export function HangOwlerApp() {
         )}
 
         {stickerOpen && (
-          <section className="sticker-picker" role="dialog" aria-label="Sticker picker" id="conversation-sticker-picker">
+          <section className="sticker-picker" role="dialog" aria-label="Sticker emoji picker" aria-describedby="conversation-sticker-hint" id="conversation-sticker-picker">
             <div className="sticker-picker-heading"><strong>Stickers</strong><button type="button" onClick={() => setStickerOpen(false)} aria-label="Close stickers">✕</button></div>
             <div className="sticker-grid">
               {["🥰","😂","😍","😭","😎","🥳","🤗","😘","❤️","🔥","🎉","🫶","🤩","😴","🙌","💯"].map((sticker, index) => (
-                <button key={index} type="button" aria-label={`Send sticker ${sticker}`} onClick={() => { setDraftText((prev) => prev ? `${prev} ${sticker}` : sticker); setStickerOpen(false); }}>
+                <button key={index} type="button" aria-label={`Insert ${sticker} into message` } onClick={() => { setDraftText((prev) => prev ? `${prev} ${sticker}` : sticker); setStickerOpen(false); }}>
                   <span>{sticker}</span>
                 </button>
               ))}
             </div>
-            <small>{chatText.chooseSticker}</small>
+            <small id="conversation-sticker-hint">Choose an emoji to add it to your message draft.</small>
           </section>
         )}
 
