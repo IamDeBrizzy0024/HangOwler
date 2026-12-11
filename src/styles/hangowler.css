@@ -2911,3 +2911,129 @@ button:focus-visible, a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .auth-figma-field input { transition: none; }
 }
+
+
+/* Match the mandatory public-username step to the refreshed authentication screens. */
+.hangowler-signed-out.username-required-screen {
+  position: relative;
+  isolation: isolate;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: max(34px, env(safe-area-inset-top)) 22px max(30px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(139,114,237,.19), transparent 36%),
+    radial-gradient(ellipse at 92% 34%, rgba(77,58,133,.13), transparent 38%),
+    #100d19;
+  text-align: left;
+}
+.username-required-screen .auth-orb,
+.username-required-screen .auth-wave { display: none; }
+.username-required-screen .auth-brand {
+  width: min(100%, 440px);
+  margin: clamp(26px, 7vh, 52px) auto 24px;
+  padding: 0;
+  text-align: center;
+}
+.username-required-screen .auth-mascot { display: none; }
+.username-required-screen .auth-brand h1 {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  color: #faf8ff;
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -.055em;
+}
+.username-required-screen .auth-brand h1::before {
+  content: "H";
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-right: 13px;
+  border: 1px solid rgba(255,255,255,.17);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #9b83f4, #6d50cf 70%);
+  box-shadow: 0 12px 30px rgba(116,87,220,.25);
+  color: #fff;
+  font-size: 1.5rem;
+}
+.username-required-screen .auth-brand p {
+  margin: 10px 0 0;
+  color: #a9a2b7;
+  font-size: .9rem;
+}
+.username-required-card {
+  width: min(100%, 440px);
+  margin: 0;
+  padding: 23px;
+  border: 1px solid rgba(224,216,255,.11);
+  border-radius: 24px;
+  background: linear-gradient(155deg, rgba(38,33,51,.96), rgba(27,24,37,.96));
+  box-shadow: 0 20px 60px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.035);
+}
+.username-required-card h2 {
+  margin: 0;
+  color: #faf8ff;
+  font-size: 1.35rem;
+  font-weight: 760;
+  letter-spacing: -.035em;
+}
+.username-required-card .auth-intro {
+  margin: 9px 0 21px;
+  color: #aaa3b8;
+  font-size: .88rem;
+  line-height: 1.55;
+}
+.username-required-card .auth-form-premium {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+}
+.username-required-card .username-handle-label {
+  color: #e9e5f1;
+  font-size: .83rem;
+  font-weight: 680;
+}
+.username-required-card .auth-form-premium input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 15px;
+  border: 1px solid rgba(224,216,255,.14);
+  border-radius: 14px;
+  background: #171421;
+  color: #faf8ff;
+  font-size: .94rem;
+}
+.username-required-card .auth-form-premium input:focus {
+  border-color: #9a84f1;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(139,114,237,.15);
+}
+.username-required-card .username-handle-help {
+  color: #9992a8;
+  font-size: .77rem;
+  line-height: 1.45;
+}
+.username-required-card .auth-primary-button {
+  min-height: 52px;
+  margin-top: 10px;
+  border-radius: 15px;
+  background: linear-gradient(105deg, #8b72ed, #7359d6);
+  box-shadow: 0 8px 22px rgba(117,91,224,.22);
+}
+.username-required-screen > .auth-back-button {
+  width: min(100%, 440px);
+  margin-top: 15px;
+  border: 0;
+  background: transparent;
+  color: #aaa3b8;
+}
+@media (max-width: 380px) {
+  .hangowler-signed-out.username-required-screen { padding-inline: 16px; }
+  .username-required-card { padding: 19px 16px; }
+}
