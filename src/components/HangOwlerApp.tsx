@@ -1687,8 +1687,8 @@ export function HangOwlerApp() {
         )}
 
         {attachedFile && (
-          <div className="attachment-bar">
-            <span>{attachedFile.name}</span>
+          <div className="attachment-bar" role="status" aria-live="polite">
+            <span><strong>{attachedFile.name}</strong><small>{attachedFile.type || "File"} · {attachedFile.size < 1024 * 1024 ? `${Math.max(1, Math.round(attachedFile.size / 1024))} KB` : `${(attachedFile.size / (1024 * 1024)).toFixed(1)} MB`}</small></span>
             <button
               type="button"
               onClick={() => {
@@ -1731,7 +1731,7 @@ export function HangOwlerApp() {
             }}
             placeholder={`${appText.sendMessage} ${headerLabel}...`}
           />
-          <button type="submit">{appText.send}</button>
+          <button type="submit" disabled={!draftText.trim() && !attachedFile}>{appText.send}</button>
         </form>
       </div>
     );
