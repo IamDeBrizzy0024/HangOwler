@@ -195,6 +195,12 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Clear filters" to listOf("Clear filters","Futa vichujio","Effacer les filtres","مسح عوامل التصفية","Limpar filtros","Borrar filtros","清除筛选条件","清除篩選條件","필터 지우기","フィルターをクリア"),
         "More message actions" to listOf("More message actions","Vitendo zaidi vya ujumbe","Plus d’actions sur le message","المزيد من إجراءات الرسائل","Mais ações da mensagem","Más acciones del mensaje","更多消息操作","更多訊息操作","메시지 추가 작업","その他のメッセージ操作"),
         "Favorite" to listOf("Favorite","Kipendwa","Favori","المفضلة","Favorito","Favorito","收藏","收藏","즐겨찾기","お気に入り"),
+        "Search messages" to listOf("Search messages","Tafuta ujumbe","Rechercher des messages","البحث في الرسائل","Pesquisar mensagens","Buscar mensajes","搜索消息","搜尋訊息","메시지 검색","メッセージを検索"),
+        "Hide message search" to listOf("Hide message search","Ficha utafutaji wa ujumbe","Masquer la recherche de messages","إخفاء البحث في الرسائل","Ocultar pesquisa de mensagens","Ocultar búsqueda de mensajes","隐藏消息搜索","隱藏訊息搜尋","메시지 검색 숨기기","メッセージ検索を非表示"),
+        "Message search" to listOf("Message search","Utafutaji wa ujumbe","Recherche de messages","البحث في الرسائل","Pesquisa de mensagens","Búsqueda de mensajes","消息搜索","訊息搜尋","메시지 검색","メッセージ検索"),
+        "No matching messages" to listOf("No matching messages","Hakuna ujumbe unaolingana","Aucun message correspondant","لا توجد رسائل مطابقة","Nenhuma mensagem correspondente","No hay mensajes coincidentes","没有匹配的消息","沒有符合的訊息","일치하는 메시지가 없습니다","一致するメッセージはありません"),
+        "Message search couldn't load. Try again." to listOf("Message search couldn't load. Try again.","Utafutaji wa ujumbe haukuweza kupakia. Jaribu tena.","La recherche des messages n’a pas pu charger. Réessayez.","تعذر تحميل البحث عن الرسائل. حاول مرة أخرى.","Não foi possível carregar a pesquisa. Tenta novamente.","No se pudo cargar la búsqueda. Inténtalo de nuevo.","消息搜索无法加载。请重试。","訊息搜尋無法載入。請再試一次。","메시지 검색을 불러오지 못했습니다. 다시 시도하세요.","メッセージ検索を読み込めませんでした。もう一度お試しください。"),
+        "Showing the 8 most recent matches." to listOf("Showing the 8 most recent matches.","Inaonyesha matokeo 8 ya hivi karibuni.","Affichage des 8 résultats les plus récents.","عرض أحدث 8 نتائج.","A mostrar os 8 resultados mais recentes.","Mostrando las 8 coincidencias más recientes.","显示最近的 8 条匹配结果。","顯示最近的 8 個符合項目。","최근 일치 항목 8개를 표시합니다.","最新の一致結果8件を表示しています。"),
         "Saved Messages" to listOf("Saved Messages","Ujumbe Uliohifadhiwa","Messages enregistrés","الرسائل المحفوظة","Mensagens guardadas","Mensajes guardados","已保存的消息","已儲存的訊息","저장된 메시지","保存済みメッセージ"),
         "Your personal space for messages and files." to listOf("Your personal space for messages and files.","Eneo lako binafsi la ujumbe na faili.","Votre espace personnel pour les messages et les fichiers.","مساحتك الشخصية للرسائل والملفات.","O teu espaço pessoal para mensagens e ficheiros.","Tu espacio personal para mensajes y archivos.","用于保存消息和文件的个人空间。","用於儲存訊息和檔案的個人空間。","메시지와 파일을 보관하는 개인 공간입니다.","メッセージやファイルを保存する個人用スペースです。"),
         "Save to Saved Messages" to listOf("Save to Saved Messages","Hifadhi kwenye Ujumbe Uliohifadhiwa","Enregistrer dans Messages enregistrés","حفظ في الرسائل المحفوظة","Guardar em Mensagens guardadas","Guardar en Mensajes guardados","保存到已保存的消息","儲存到已儲存的訊息","저장된 메시지에 저장","保存済みメッセージに保存"),
@@ -2293,7 +2299,37 @@ private fun ChannelsPanel(api: HangOwlerApi, onBack: () -> Unit) {
         val channelId = channel.optString("id")
         val role = channel.optString("role")
         val canPublish = role == "owner" || role == "admin"
-        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LaunchedEffect(api, query, searchMessagesEnabled) {
+        if (!searchMessagesEnabled || query.trim().length < 2) {
+            messageSearchResults = emptyList()
+            messageSearchError = null
+            messageSearchBusy = false
+        } else {
+            kotlinx.coroutines.delay(350)
+            messageSearchBusy = true
+            messageSearchError = null
+            try {
+                val found = api.searchMessages(query.trim())
+                if (found.isSuccess) {
+                    val rows = found.json?.optJSONArray("messages")
+                    messageSearchResults = if (rows == null) emptyList() else
+                        (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+                } else {
+                    messageSearchError = localizedApiError(found, activeAppLanguage)
+                    messageSearchResults = emptyList()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                messageSearchError = localizedExceptionError(failure, activeAppLanguage)
+                    ?: appText("Message search couldn't load. Try again.", activeAppLanguage)
+                messageSearchResults = emptyList()
+            } finally {
+                messageSearchBusy = false
+            }
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { selectedChannel = null; postsResult = null; reloadChannels() }) {
                     Icon(Icons.Filled.ArrowBack, contentDescription = appText("Back to channels", activeAppLanguage), tint = LocalOwlPalette.current.ink)
@@ -3700,6 +3736,10 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
     var folderDraft by remember { mutableStateOf("") }
     var savedMessagesBusy by remember { mutableStateOf(false) }
     var savedMessagesError by remember { mutableStateOf<String?>(null) }
+    var searchMessagesEnabled by remember { mutableStateOf(false) }
+    var messageSearchBusy by remember { mutableStateOf(false) }
+    var messageSearchError by remember { mutableStateOf<String?>(null) }
+    var messageSearchResults by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     LaunchedEffect(api, preferenceReload) {
         try {
             val loaded = api.conversationPreferences()
@@ -3759,6 +3799,48 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
             trailingIcon = { if (query.isNotBlank()) TextButton(onClick = { query = "" }) { Text(appText("Clear", activeAppLanguage), fontSize = 11.sp) } },
             shape = RoundedCornerShape(18.dp)
         )
+        TextButton(onClick = { searchMessagesEnabled = !searchMessagesEnabled; messageSearchResults = emptyList() }, modifier = Modifier.align(Alignment.End)) {
+            Text(appText(if (searchMessagesEnabled) "Hide message search" else "Search messages", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+        }
+        if (searchMessagesEnabled && query.trim().length >= 2) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = LocalOwlPalette.current.surface,
+                shape = RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, LocalOwlPalette.current.line)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(appText("Message search", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        if (messageSearchBusy) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                    }
+                    messageSearchError?.let { Text(it, color = LocalOwlPalette.current.danger, fontSize = 11.sp) }
+                    if (!messageSearchBusy && messageSearchError == null && messageSearchResults.isEmpty()) {
+                        Text(appText("No matching messages", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    }
+                    messageSearchResults.take(8).forEach { hit ->
+                        val conversationId = hit.optString("conversationId")
+                        val conversationTitle = hit.optString("conversationTitle").ifBlank { appText("Conversation", activeAppLanguage) }
+                        val sender = hit.optString("senderName")
+                        val preview = hit.optString("text").ifBlank { hit.optString("attachmentName") }
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                if (conversationId.isNotBlank()) openConversation(conversationId, conversationTitle)
+                            }.padding(vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Icon(Icons.Filled.Chat, contentDescription = null, tint = LocalOwlPalette.current.primary, modifier = Modifier.size(17.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(conversationTitle, color = LocalOwlPalette.current.ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(listOf(sender, preview).filter { it.isNotBlank() }.joinToString(" · "), color = LocalOwlPalette.current.muted, fontSize = 10.sp, maxLines = 2)
+                            }
+                        }
+                    }
+                    if (messageSearchResults.size > 8) Text(appText("Showing the 8 most recent matches.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 10.sp)
+                }
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
