@@ -559,6 +559,17 @@ test("user search ignores one-character queries and rejects absurdly long ones",
   assert.equal((await call(env, `/api/users/search?q=${"a".repeat(41)}`, await authed())).status, 400);
 });
 
+test("blocked private chats cannot request or share live locations", async () => {
+  const db = fakeDb([userRule,
+    { match: /FROM conversation_members WHERE conversation_id = \? AND user_id = \?/, first: () => ({ ok: 1 }) },
+    { match: /FROM conversations c JOIN conversation_members m.*user_blocks/, first: () => ({ ok: 1 }) }
+  ]);
+  const { env } = makeEnv(db);
+  const id = "11111111-1111-4111-8111-111111111111";
+  const response = await call(env, `/api/conversations/${id}/locations`, await authed({ method: "POST", body: JSON.stringify({ latitude: -6.1, longitude: 39.2 }) }));
+  assert.equal(response.status, 403);
+  assert.equal((await response.json() as { error: string }).error, "Location sharing is unavailable because one of you has blocked the other.");
+});
 test("location sharing requires explicit per-recipient approval and can be stopped", async () => {
   const recipient = "22222222-2222-4222-8222-222222222222";
   const db = fakeDb([
