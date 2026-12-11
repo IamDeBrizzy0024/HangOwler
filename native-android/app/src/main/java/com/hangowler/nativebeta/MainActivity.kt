@@ -4146,11 +4146,11 @@ private fun StatePanel(title: String, body: String, loading: Boolean = false, er
                         strokeWidth = 2.5.dp,
                         color = LocalOwlPalette.current.primary
                     )
-                    error -> Text(
-                        appText("!", activeAppLanguage),
-                        color = LocalOwlPalette.current.danger,
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.Black
+                    error -> Icon(
+                        imageVector = Icons.Filled.Info,
+                        contentDescription = null,
+                        tint = LocalOwlPalette.current.danger,
+                        modifier = Modifier.size(28.dp)
                     )
                     else -> Image(
                         painter = painterResource(id = R.drawable.ic_launcher_art),
