@@ -4583,3 +4583,150 @@ body { color: var(--ho-ink); }
 }
 
 /* Release NativeBeta signup refresh through Orion. */
+
+
+/* NativeBeta 2.0 — visible signup screen redesign (December 2026) */
+.hangowler-signed-out.auth-flow {
+  position: relative;
+  min-height: 100svh;
+  justify-content: center;
+  gap: 20px;
+  padding: max(30px, env(safe-area-inset-top)) 20px max(26px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at 50% -8%, rgba(109,74,255,.23), transparent 43%),
+    radial-gradient(ellipse at 0% 78%, rgba(179,162,255,.16), transparent 34%),
+    linear-gradient(180deg,#f7f5ff 0%,#fbfaff 48%,#f3f0ff 100%);
+}
+.hangowler-signed-out.auth-flow::before {
+  content:"";
+  position:absolute;
+  z-index:0;
+  width:310px;
+  height:310px;
+  top:-205px;
+  left:calc(50% - 155px);
+  border:1px solid rgba(109,74,255,.12);
+  border-radius:50%;
+  box-shadow:0 0 0 28px rgba(109,74,255,.025),0 0 0 58px rgba(109,74,255,.018);
+  pointer-events:none;
+}
+.auth-flow > * { position:relative; z-index:1; }
+.auth-flow-language-figma { position:absolute; top:max(14px,env(safe-area-inset-top)); right:18px; }
+.auth-flow-brand {
+  gap:10px;
+  margin:0 auto 2px;
+}
+.auth-flow-owl {
+  width:88px;
+  height:88px;
+  border:5px solid rgba(255,255,255,.88);
+  border-radius:30px;
+  background:linear-gradient(145deg,#eee9ff,#d8ceff);
+  box-shadow:0 15px 34px rgba(81,54,190,.19),inset 0 1px 0 #fff;
+  transform:rotate(-4deg);
+}
+.auth-flow-wordmark { font-size:2.05rem; letter-spacing:-.075em; }
+.auth-flow-brand p {
+  color:#817b98;
+  font-size:.72rem;
+  font-weight:750;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+}
+.auth-flow-card {
+  width:min(100%,430px);
+  padding:29px 25px 25px;
+  border:1px solid rgba(226,220,245,.95);
+  border-radius:30px;
+  background:rgba(255,255,255,.97);
+  box-shadow:0 26px 70px rgba(55,38,116,.12),0 3px 10px rgba(55,38,116,.035);
+}
+.auth-flow-eyebrow {
+  display:inline-flex;
+  align-items:center;
+  min-height:27px;
+  margin-bottom:13px;
+  padding:0 11px;
+  border:1px solid #e9e3ff;
+  border-radius:999px;
+  background:#f5f1ff;
+  color:#6d4aff;
+  font-size:.61rem;
+  letter-spacing:.13em;
+}
+.auth-flow-card h1 {
+  font-size:clamp(1.8rem,7vw,2.15rem);
+  letter-spacing:-.065em;
+}
+.auth-flow-subtitle { margin:11px 0 25px; font-size:.94rem; }
+.auth-flow-form { gap:16px; }
+.auth-flow-field { gap:9px; font-size:.76rem; }
+.auth-flow-field input {
+  height:58px;
+  padding:0 17px;
+  border:1px solid #e7e2f2;
+  border-radius:17px;
+  background:#faf9fe;
+  font-size:1rem;
+}
+.auth-flow-field input:focus {
+  border-color:#927cff;
+  background:#fff;
+  box-shadow:0 0 0 4px rgba(109,74,255,.11);
+}
+.auth-flow-primary {
+  min-height:59px;
+  margin-top:4px;
+  border-radius:18px;
+  background:linear-gradient(110deg,#8065ff 0%,#6d4aff 48%,#5636d9 100%);
+  box-shadow:0 12px 25px rgba(109,74,255,.28);
+  font-size:.98rem;
+}
+.auth-flow-primary b {
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  background:rgba(255,255,255,.2);
+}
+.auth-flow-google {
+  min-height:57px;
+  border:1px solid #e8e4f0;
+  border-radius:17px;
+  background:#fff;
+  box-shadow:0 4px 12px rgba(39,28,82,.035);
+  font-size:.91rem;
+}
+.auth-flow-google > span {
+  width:27px;
+  height:27px;
+  border:1px solid #eeeaf4;
+  background:#fff;
+}
+.auth-flow-divider { margin:20px 0; }
+.auth-flow-switch { margin-top:23px; }
+.auth-flow-legal { max-width:290px; margin:17px auto 0; }
+.auth-flow-email-badge {
+  border-radius:17px;
+  background:#f7f5ff;
+}
+.auth-flow-back { width:38px; height:38px; border-radius:13px; }
+.auth-flow-owl-small {
+  width:64px;
+  height:64px;
+  margin-bottom:16px;
+  border:4px solid #fff;
+  border-radius:22px;
+  box-shadow:0 8px 20px rgba(109,74,255,.14);
+}
+@media(max-width:380px) {
+  .hangowler-signed-out.auth-flow { gap:15px; padding-inline:15px; }
+  .auth-flow-owl { width:76px; height:76px; border-radius:26px; }
+  .auth-flow-card { padding:24px 19px 21px; border-radius:25px; }
+}
+@media(max-height:700px) {
+  .hangowler-signed-out.auth-flow { justify-content:flex-start; gap:12px; }
+  .auth-flow-owl { width:62px; height:62px; border-radius:21px; }
+  .auth-flow-brand { gap:6px; }
+  .auth-flow-brand p { display:none; }
+  .auth-flow-card { padding-top:21px; padding-bottom:19px; }
+}
