@@ -1007,6 +1007,7 @@ private fun appTextCommonPart14(): Map<String, List<String>> = mapOf(
     "Your username" to listOf("Your username", "Jina lako la mtumiaji", "Votre nom d’utilisateur", "اسم المستخدم الخاص بك", "O teu nome de utilizador", "Tu nombre de usuario", "你的用户名", "你的使用者名稱", "사용자 이름", "ユーザー名"),
     "Call ringtone" to listOf("Call ringtone", "Mlio wa simu", "Sonnerie des appels", "نغمة رنين المكالمات", "Toque de chamada", "Tono de llamada", "来电铃声", "來電鈴聲", "전화 벨소리", "着信音"),
     "For message notifications only" to listOf("For message notifications only", "Kwa arifa za ujumbe pekee", "Pour les notifications de messages uniquement", "لإشعارات الرسائل فقط", "Apenas para notificações de mensagens", "Solo para notificaciones de mensajes", "仅用于消息通知", "僅用於訊息通知", "메시지 알림 전용", "メッセージ通知専用"),
+    "@" to listOf("@", "@", "@", "@", "@", "@", "@", "@", "@", "@"),
     "Welcome to HangOwler" to listOf("Welcome to HangOwler", "Karibu HangOwler", "Bienvenue sur HangOwler", "مرحبًا بك في HangOwler", "Bem-vindo ao HangOwler", "Bienvenido a HangOwler", "欢迎使用 HangOwler", "歡迎使用 HangOwler", "HangOwler에 오신 것을 환영합니다", "HangOwlerへようこそ"),
     "Connect. Discover. Hang Out." to listOf("Connect. Discover. Hang Out.", "Ungana. Gundua. Pumzika.", "Connectez-vous. Découvrez. Sortez.", "تواصل. اكتشف. استمتع.", "Liga-te. Descobre. Convive.", "Conecta. Descubre. Pasa el rato.", "连接。探索。一起畅聊。", "連結。探索。一起交流。", "연결하세요. 발견하세요. 함께 즐기세요.", "つながる。発見する。楽しむ。"),
     "⌄" to listOf("⌄", "⌄", "⌄", "⌄", "⌄", "⌄", "⌄", "⌄", "⌄", "⌄"),
