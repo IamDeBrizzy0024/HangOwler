@@ -824,6 +824,21 @@ async function route(request: Request, env: Env): Promise<Response> {
       .bind(user!.id, now()).all<{ id: string; deviceName: string; platform: string; createdAt: string; lastSeenAt: string; expiresAt: string }>();
     return json({ sessions: result.results ?? [], currentSessionId }, 200, responseHeaders);
   }
+  if (request.method === "POST" && path === "/api/auth/sessions/revoke-others") {
+    const token = cookieValue(request, SESSION_COOKIE);
+    let currentSessionId = tokenSessionId(token);
+    const responseHeaders: Record<string, string> = {};
+    if (!currentSessionId) {
+      const upgradedToken = await createSessionToken(user!, request, env);
+      currentSessionId = tokenSessionId(upgradedToken);
+      responseHeaders["set-cookie"] = sessionCookie(upgradedToken);
+    }
+    if (!currentSessionId) return error("Could not identify this device session. Sign in again.", 409);
+    const revoked = await env.DB.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE user_id = ? AND id != ? AND revoked_at IS NULL AND expires_at > ?")
+      .bind(now(), user!.id, currentSessionId, now()).run();
+    return json({ signedOut: true, revokedCount: revoked.meta?.changes ?? 0 }, 200, responseHeaders);
+  }
+
   if (request.method === "DELETE" && path.startsWith("/api/auth/sessions/")) {
     const sessionId = decodeURIComponent(path.slice("/api/auth/sessions/".length));
     if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return error("Invalid device session.", 400);
