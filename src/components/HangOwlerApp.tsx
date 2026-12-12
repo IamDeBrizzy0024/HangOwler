@@ -581,7 +581,7 @@ export function HangOwlerApp() {
     setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, profileVisibility: data.user.profileVisibility ?? "public", status: data.user.status ?? "Online", isAuthenticated: true });
     setUsernameRequired(Boolean(data.usernameRequired));
     setUsernameDraft(data.user.username || window.localStorage.getItem("hangowler_pending_username") || "");
-    if (!data.usernameRequired) await loadRemoteConversations(data.token, data.user.id);
+    if (!data.usernameRequired) await loadRemoteConversations("cookie-session", data.user.id);
   }
 
   async function restoreSessionFromFirebase(): Promise<boolean> {
