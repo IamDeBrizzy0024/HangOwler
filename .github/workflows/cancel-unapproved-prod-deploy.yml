@@ -8,11 +8,18 @@ jobs:
   cancel:
     runs-on: ubuntu-latest
     steps:
-      - name: Cancel automatic production deployments and APK builds
+      - name: Cancel unapproved production deployments and APK builds
         env:
           GH_TOKEN: ${{ github.token }}
+          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           for workflow in nativebeta-production-auth-deploy.yml native-android-preview.yml; do
+            # A commit explicitly marked for NativeBeta release is the user's
+            # approval to run the signed APK + Orion publication workflow.
+            if [ "$workflow" = "native-android-preview.yml" ] && [[ "$HEAD_COMMIT_MESSAGE" == *"[nativebeta-release]"* ]]; then
+              echo "Keeping the explicitly approved NativeBeta release workflow running."
+              continue
+            fi
             gh api "repos/IamDeBrizzy0024/HangOwler/actions/workflows/$workflow/runs?branch=nativebeta-2.0&per_page=100" --jq '.workflow_runs[] | select(.status != "completed") | .id' |
             while read -r run_id; do
               [ -z "$run_id" ] || gh api --method POST "repos/IamDeBrizzy0024/HangOwler/actions/runs/$run_id/cancel" || true
