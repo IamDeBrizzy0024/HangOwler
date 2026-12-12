@@ -380,3 +380,5 @@ jobs:
             done
             echo "Previous NativeBeta APK chunks were retired after the KV cache safety window."
           fi
+
+# NativeBeta release request: publish this verified signup-redesign build through Orion.
