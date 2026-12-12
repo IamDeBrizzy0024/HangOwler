@@ -90,6 +90,8 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.PersonAdd
@@ -267,7 +269,11 @@ class MainActivity : FragmentActivity() {
         }
         val securityPrefs = getSharedPreferences("hangowler_security_preferences", MODE_PRIVATE)
         appLockEnabledState.value = securityPrefs.getBoolean("app_lock_enabled", false) &&
-            securityPrefs.contains(APP_LOCK_PIN_KEY) && securityPrefs.contains(APP_LOCK_SALT_KEY)
+            (if (securityPrefs.getString(APP_LOCK_METHOD_KEY, "pin") == "password") {
+                securityPrefs.contains(APP_LOCK_PASSWORD_KEY) && securityPrefs.contains(APP_LOCK_PASSWORD_SALT_KEY)
+            } else {
+                securityPrefs.contains(APP_LOCK_PIN_KEY) && securityPrefs.contains(APP_LOCK_SALT_KEY)
+            })
         appLockedState.value = appLockEnabledState.value
         OrionUpdateScheduler.schedule(this)
         setContent {
@@ -282,7 +288,11 @@ class MainActivity : FragmentActivity() {
                             securityPrefs.edit().putBoolean("app_lock_enabled", false).apply()
                             appLockEnabledState.value = false
                             appLockedState.value = false
-                        } else if (securityPrefs.contains(APP_LOCK_PIN_KEY) && securityPrefs.contains(APP_LOCK_SALT_KEY)) {
+                        } else if (if (securityPrefs.getString(APP_LOCK_METHOD_KEY, "pin") == "password") {
+                            securityPrefs.contains(APP_LOCK_PASSWORD_KEY) && securityPrefs.contains(APP_LOCK_PASSWORD_SALT_KEY)
+                        } else {
+                            securityPrefs.contains(APP_LOCK_PIN_KEY) && securityPrefs.contains(APP_LOCK_SALT_KEY)
+                        }) {
                             securityPrefs.edit().putBoolean("app_lock_enabled", true).apply()
                             appLockEnabledState.value = true
                             appLockedState.value = true
@@ -1137,6 +1147,22 @@ internal fun appText(key: String, language: AppLanguage): String {
         else -> emptyMap()
     }
     val common = mapOf(
+        "App Lock password" to listOf("App Lock password", "Nenosiri la kufuli ya programu", "Mot de passe du verrouillage", "كلمة مرور قفل التطبيق", "Palavra-passe do bloqueio", "Contraseña del bloqueo", "应用锁密码", "應用程式鎖密碼", "앱 잠금 비밀번호", "アプリロックのパスワード"),
+        "Choose how you want to unlock HangOwler. This lock works independently of your phone's screen lock." to listOf("Choose how you want to unlock HangOwler. This lock works independently of your phone's screen lock.", "Chagua jinsi ya kufungua HangOwler. Kufuli hii inafanya kazi bila kutegemea kufuli ya simu yako.", "Choisissez comment déverrouiller HangOwler. Ce verrou fonctionne indépendamment de celui du téléphone.", "اختر طريقة فتح HangOwler. يعمل هذا القفل بشكل مستقل عن قفل شاشة هاتفك.", "Escolha como desbloquear o HangOwler. Este bloqueio funciona independentemente do bloqueio do telemóvel.", "Elige cómo desbloquear HangOwler. Este bloqueo funciona independientemente del bloqueo del teléfono.", "选择解锁 HangOwler 的方式。此应用锁独立于手机屏幕锁。", "選擇解鎖 HangOwler 的方式。此應用程式鎖獨立於手機螢幕鎖。", "HangOwler 잠금 해제 방법을 선택하세요. 이 잠금은 휴대전화 화면 잠금과 별도로 작동합니다.", "HangOwlerのロック解除方法を選択してください。端末の画面ロックとは独立して動作します。"),
+        "New 6-digit PIN" to listOf("New 6-digit PIN", "PIN mpya ya tarakimu 6", "Nouveau code PIN à 6 chiffres", "رمز PIN جديد من 6 أرقام", "Novo PIN de 6 dígitos", "Nuevo PIN de 6 dígitos", "新的 6 位 PIN", "新的 6 位數 PIN", "새 6자리 PIN", "新しい6桁のPIN"),
+        "Confirm PIN" to listOf("Confirm PIN", "Thibitisha PIN", "Confirmer le PIN", "تأكيد رمز PIN", "Confirmar PIN", "Confirmar PIN", "确认 PIN", "確認 PIN", "PIN 확인", "PINを確認"),
+        "Create password (8–64 characters)" to listOf("Create password (8–64 characters)", "Tengeneza nenosiri (herufi 8–64)", "Créer un mot de passe (8 à 64 caractères)", "أنشئ كلمة مرور (8–64 حرفًا)", "Criar palavra-passe (8–64 caracteres)", "Crear contraseña (8–64 caracteres)", "创建密码（8–64 个字符）", "建立密碼（8–64 個字元）", "비밀번호 만들기(8~64자)", "パスワードを作成（8～64文字）"),
+        "Confirm password" to listOf("Confirm password", "Thibitisha nenosiri", "Confirmer le mot de passe", "تأكيد كلمة المرور", "Confirmar palavra-passe", "Confirmar contraseña", "确认密码", "確認密碼", "비밀번호 확인", "パスワードを確認"),
+        "Your credential is protected with a salted PBKDF2 hash on this device, not stored as readable text." to listOf("Your credential is protected with a salted PBKDF2 hash on this device, not stored as readable text.", "Kitambulisho chako kinalindwa kwa PBKDF2 hash yenye salt kwenye kifaa hiki; hakihifadhiwi kama maandishi yanayosomeka.", "Votre identifiant est protégé sur cet appareil par un hachage PBKDF2 salé, et non stocké en texte lisible.", "تتم حماية بياناتك بتجزئة PBKDF2 مع ملح على هذا الجهاز، ولا تُخزَّن كنص قابل للقراءة.", "A sua credencial é protegida neste dispositivo por um hash PBKDF2 com salt, não sendo guardada em texto legível.", "Tu credencial está protegida en este dispositivo con un hash PBKDF2 con salt; no se guarda como texto legible.", "你的凭据在此设备上通过带盐的 PBKDF2 哈希保护，不会以可读文本存储。", "你的憑證在此裝置上以加鹽 PBKDF2 雜湊保護，不會以可讀文字儲存。", "자격 증명은 이 기기에서 솔트를 적용한 PBKDF2 해시로 보호되며 읽을 수 있는 텍스트로 저장되지 않습니다.", "認証情報はこの端末でソルト付きPBKDF2ハッシュとして保護され、読めるテキストでは保存されません。"),
+        "Your current App Lock credential is incorrect." to listOf("Your current App Lock credential is incorrect.", "Kitambulisho cha sasa cha kufuli ya programu si sahihi.", "Votre identifiant actuel de verrouillage est incorrect.", "بيانات قفل التطبيق الحالية غير صحيحة.", "A credencial atual do bloqueio está incorreta.", "La credencial actual del bloqueo es incorrecta.", "当前应用锁凭据不正确。", "目前的應用程式鎖憑證不正確。", "현재 앱 잠금 자격 증명이 올바르지 않습니다.", "現在のアプリロック認証情報が正しくありません。"),
+        "Enter all 6 digits." to listOf("Enter all 6 digits.", "Weka tarakimu zote 6.", "Saisissez les 6 chiffres.", "أدخل الأرقام الستة كاملةً.", "Introduza os 6 dígitos.", "Introduce los 6 dígitos.", "请输入全部 6 位数字。", "請輸入全部 6 位數字。", "6자리 숫자를 모두 입력하세요.", "6桁すべてを入力してください。"),
+        "The PINs do not match." to listOf("The PINs do not match.", "PIN hazifanani.", "Les codes PIN ne correspondent pas.", "رمزا PIN غير متطابقين.", "Os PIN não correspondem.", "Los PIN no coinciden.", "PIN 不匹配。", "PIN 不相符。", "PIN이 일치하지 않습니다.", "PINが一致しません。"),
+        "The passwords do not match." to listOf("The passwords do not match.", "Manenosiri hayafanani.", "Les mots de passe ne correspondent pas.", "كلمتا المرور غير متطابقتين.", "As palavras-passe não correspondem.", "Las contraseñas no coinciden.", "密码不匹配。", "密碼不相符。", "비밀번호가 일치하지 않습니다.", "パスワードが一致しません。"),
+        "Save lock" to listOf("Save lock", "Hifadhi kufuli", "Enregistrer le verrouillage", "حفظ القفل", "Guardar bloqueio", "Guardar bloqueo", "保存锁定设置", "儲存鎖定設定", "잠금 저장", "ロックを保存"),
+        "Enter your current credential to turn off App Lock." to listOf("Enter your current credential to turn off App Lock.", "Weka kitambulisho chako cha sasa ili kuzima kufuli ya programu.", "Saisissez votre identifiant actuel pour désactiver le verrouillage.", "أدخل بياناتك الحالية لإيقاف قفل التطبيق.", "Introduza a credencial atual para desativar o bloqueio.", "Introduce tu credencial actual para desactivar el bloqueo.", "输入当前凭据以关闭应用锁。", "輸入目前的憑證以關閉應用程式鎖。", "앱 잠금을 끄려면 현재 자격 증명을 입력하세요.", "アプリロックをオフにするには現在の認証情報を入力してください。"),
+        "Turn off" to listOf("Turn off", "Zima", "Désactiver", "إيقاف", "Desativar", "Desactivar", "关闭", "關閉", "끄기", "オフにする"),
+        "On · HangOwler is protected" to listOf("On · HangOwler is protected", "Imewashwa · HangOwler inalindwa", "Activé · HangOwler est protégé", "مفعّل · HangOwler محمي", "Ativado · HangOwler está protegido", "Activado · HangOwler está protegido", "已开启 · HangOwler 受到保护", "已開啟 · HangOwler 受到保護", "켜짐 · HangOwler 보호 중", "オン · HangOwlerは保護されています"),
+        "Off · Set up your app security" to listOf("Off · Set up your app security", "Imezimwa · Sanidi usalama wa programu", "Désactivé · Configurez la sécurité", "متوقف · إعداد أمان التطبيق", "Desativado · Configurar segurança", "Desactivado · Configura la seguridad", "已关闭 · 设置应用安全", "已關閉 · 設定應用程式安全", "꺼짐 · 앱 보안 설정", "オフ · アプリのセキュリティを設定"),
         "Your old HangOwler account is recognized. We sent an email verification link. Verify it, then sign in again to finish upgrading your account." to listOf("Your old HangOwler account is recognized. We sent an email verification link. Verify it, then sign in again to finish upgrading your account.", "Akaunti yako ya zamani ya HangOwler imetambuliwa. Tumekutumia kiungo cha kuthibitisha barua pepe. Thibitisha, kisha ingia tena ili kukamilisha uboreshaji wa akaunti.", "Votre ancien compte HangOwler est reconnu. Nous avons envoyé un lien de vérification. Vérifiez votre adresse e-mail, puis reconnectez-vous pour terminer la mise à niveau.", "تم التعرّف على حسابك القديم في HangOwler. أرسلنا رابط تحقق إلى بريدك الإلكتروني. تحقّق منه ثم سجّل الدخول مجددًا لإكمال ترقية الحساب.", "A sua conta antiga do HangOwler foi reconhecida. Enviámos um link de verificação. Verifique o e-mail e volte a iniciar sessão para concluir a atualização.", "Se ha reconocido tu antigua cuenta de HangOwler. Enviamos un enlace de verificación. Verifica tu correo y vuelve a iniciar sesión para completar la actualización.", "已识别您的旧 HangOwler 账户。我们已发送邮箱验证链接。请验证邮箱后重新登录以完成账户升级。", "已辨識您的舊 HangOwler 帳戶。我們已寄送電子郵件驗證連結。請驗證後重新登入以完成帳戶升級。", "기존 HangOwler 계정이 확인되었습니다. 이메일 인증 링크를 보냈습니다. 이메일을 인증한 다음 다시 로그인하여 계정 업그레이드를 완료하세요.", "以前のHangOwlerアカウントを確認しました。メール認証リンクを送信しました。認証後、再度ログインしてアカウントのアップグレードを完了してください。"),
         "Your account was recognized, but we couldn't send the verification email. Please try again." to listOf("Your account was recognized, but we couldn't send the verification email. Please try again.", "Akaunti yako imetambuliwa, lakini hatukuweza kutuma barua pepe ya uthibitisho. Tafadhali jaribu tena.", "Votre compte a été reconnu, mais nous n’avons pas pu envoyer l’e-mail de vérification. Veuillez réessayer.", "تم التعرّف على حسابك، لكن تعذّر إرسال رسالة التحقق. يُرجى المحاولة مرة أخرى.", "A sua conta foi reconhecida, mas não foi possível enviar o e-mail de verificação. Tente novamente.", "Se reconoció tu cuenta, pero no pudimos enviar el correo de verificación. Inténtalo de nuevo.", "已识别您的账户，但无法发送验证邮件。请重试。", "已辨識您的帳戶，但無法寄送驗證郵件。請再試一次。", "계정이 확인되었지만 인증 이메일을 보내지 못했습니다. 다시 시도해 주세요.", "アカウントを確認しましたが、認証メールを送信できませんでした。もう一度お試しください。"),
         "Your old account is recognized. We sent a password reset link so you can set a Firebase password, then verify your email and sign in again." to listOf("Your old account is recognized. We sent a password reset link so you can set a Firebase password, then verify your email and sign in again.", "Akaunti yako ya zamani imetambuliwa. Tumekutumia kiungo cha kuweka upya nenosiri ili uweke nenosiri la Firebase, kisha uthibitishe barua pepe na uingie tena.", "Votre ancien compte est reconnu. Nous avons envoyé un lien de réinitialisation pour définir un mot de passe Firebase, puis vérifier votre adresse e-mail et vous reconnecter.", "تم التعرّف على حسابك القديم. أرسلنا رابط إعادة تعيين كلمة المرور لتعيين كلمة مرور Firebase، ثم تحقّق من بريدك وسجّل الدخول مجددًا.", "A sua conta antiga foi reconhecida. Enviámos um link para redefinir a palavra-passe e definir uma palavra-passe Firebase; depois, verifique o e-mail e volte a iniciar sessão.", "Se reconoció tu antigua cuenta. Enviamos un enlace para restablecer la contraseña y crear una contraseña de Firebase; después verifica tu correo e inicia sesión de nuevo.", "已识别您的旧账户。我们已发送密码重置链接，请设置 Firebase 密码，然后验证邮箱并重新登录。", "已辨識您的舊帳戶。我們已寄送密碼重設連結，請設定 Firebase 密碼，再驗證電子郵件並重新登入。", "기존 계정이 확인되었습니다. Firebase 비밀번호를 설정할 수 있도록 재설정 링크를 보냈습니다. 이메일을 인증한 후 다시 로그인하세요.", "以前のアカウントを確認しました。Firebaseパスワードを設定するための再設定リンクを送信しました。メールを認証して再度ログインしてください。"),
@@ -3719,8 +3745,8 @@ private fun SettingsPanel(
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = appLockMethod == "pin", onClick = { appLockMethod = "pin"; appLockSetupError = null }, label = { Text("PIN") })
-                        FilterChip(selected = appLockMethod == "password", onClick = { appLockMethod = "password"; appLockSetupError = null }, label = { Text("Password") })
+                        FilterChip(selected = appLockMethod == "pin", onClick = { appLockMethod = "pin"; appLockSetupError = null }, label = { Text(appText("PIN", activeAppLanguage)) })
+                        FilterChip(selected = appLockMethod == "password", onClick = { appLockMethod = "password"; appLockSetupError = null }, label = { Text(appText("Password", activeAppLanguage)) })
                     }
                     if (appLockMethod == "pin") {
                         OutlinedTextField(
@@ -4038,13 +4064,13 @@ private fun SettingsPanel(
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("🔒", fontSize = 22.sp)
+                        Icon(Icons.Default.Lock, contentDescription = null, tint = LocalOwlPalette.current.primary)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(appText("App lock", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Text(if (appLockEnabled) appText("On · HangOwler is protected", activeAppLanguage) else appText("Off · Set up your app security", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                         }
-                        Text("›", color = LocalOwlPalette.current.muted, fontSize = 22.sp)
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = LocalOwlPalette.current.muted)
                     }
                 }
                 Divider(color = LocalOwlPalette.current.line)
