@@ -103,5 +103,6 @@ Decision: evolve the existing HangOwler product; do not replace its identity, ac
 
 ### Current implementation note
 - The light palette has been updated to the HangOwler violet accent `#6D4AFF` with white/near-white surfaces on `nativebeta-2.0`.
+- The native authentication welcome header now uses a centered owl mark, the `Welcome to HangOwler` headline, and the `Connect. Discover. Hang Out.` brand promise. Existing Firebase, Google, legacy-account, verification, and password-reset flows remain in place.
 - This is the first visual-system step, not a claim that the full navigation redesign, new destinations, or release is complete.
 - Work remains restricted to `nativebeta-2.0`; `main` remains untouched.
