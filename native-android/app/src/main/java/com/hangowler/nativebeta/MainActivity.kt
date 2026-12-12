@@ -122,10 +122,73 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+
 
 // Android already renders the adaptive-icon system splash. A second Compose splash caused
 // a visible owl-to-app flash, so keep startup in the native splash and render the real loading UI.
 private const val SHOW_COMPOSE_STARTUP_SPLASH = false
+
+private const val APP_LOCK_PIN_KEY = "app_lock_pin_hash"
+private const val APP_LOCK_SALT_KEY = "app_lock_pin_salt"
+
+private fun createAppLockPinHash(pin: String, salt: ByteArray): ByteArray {
+    val spec = PBEKeySpec(pin.toCharArray(), salt, 150_000, 256)
+    return try {
+        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+    } finally {
+        spec.clearPassword()
+    }
+}
+
+private fun saveAppLockPin(prefs: android.content.SharedPreferences, pin: String) {
+    val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+    val hash = createAppLockPinHash(pin, salt)
+    prefs.edit()
+        .putString(APP_LOCK_SALT_KEY, android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP))
+        .putString(APP_LOCK_PIN_KEY, android.util.Base64.encodeToString(hash, android.util.Base64.NO_WRAP))
+        .putBoolean("app_lock_enabled", true)
+        .apply()
+}
+
+private fun verifyAppLockPin(prefs: android.content.SharedPreferences, pin: String): Boolean {
+    val saltText = prefs.getString(APP_LOCK_SALT_KEY, null) ?: return false
+    val hashText = prefs.getString(APP_LOCK_PIN_KEY, null) ?: return false
+    return try {
+        val salt = android.util.Base64.decode(saltText, android.util.Base64.NO_WRAP)
+        val expected = android.util.Base64.decode(hashText, android.util.Base64.NO_WRAP)
+        MessageDigest.isEqual(expected, createAppLockPinHash(pin, salt))
+    } catch (_: Exception) { false }
+}
+
+private fun vibrateAppLock(context: android.content.Context, strong: Boolean = false) {
+    try {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as Vibrator
+        }
+        if (vibrator.hasVibrator()) {
+            val duration = if (strong) 90L else 22L
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(duration, if (strong) 180 else 65))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(duration)
+            }
+        }
+    } catch (_: Exception) { }
+}
+
 
 private val OwlGreen = Color(0xFF299B70)
 private data class OwlPalette(
@@ -153,33 +216,11 @@ class MainActivity : FragmentActivity() {
     private val notificationIntentState = mutableStateOf<Intent?>(null)
     private val appLockEnabledState = mutableStateOf(false)
     private val appLockedState = mutableStateOf(false)
-    private var unlockPromptVisible = false
-    private val appLockAuthenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or
-        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+    private fun appLockAvailable(): Boolean = true
 
-    private fun appLockAvailable(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-            BiometricManager.from(this).canAuthenticate(appLockAuthenticators) == BiometricManager.BIOMETRIC_SUCCESS
-
+    // Unlock is handled by HangOwler's own PIN screen, never by the phone's lock screen.
     private fun requestAppUnlock() {
-        if (!appLockEnabledState.value || !appLockedState.value || unlockPromptVisible || !appLockAvailable()) return
-        unlockPromptVisible = true
-        val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this),
-            object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    unlockPromptVisible = false
-                    appLockedState.value = false
-                }
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    unlockPromptVisible = false
-                }
-            })
-        val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Unlock HangOwler")
-            .setSubtitle("Use fingerprint, face, or your device screen lock")
-            .setAllowedAuthenticators(appLockAuthenticators)
-            .build()
-        prompt.authenticate(info)
+        if (appLockEnabledState.value) appLockedState.value = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -193,7 +234,8 @@ class MainActivity : FragmentActivity() {
                 it.hasExtra(HangOwlerMessagingService.EXTRA_CONVERSATION_ID)
         }
         val securityPrefs = getSharedPreferences("hangowler_security_preferences", MODE_PRIVATE)
-        appLockEnabledState.value = securityPrefs.getBoolean("app_lock_enabled", false)
+        appLockEnabledState.value = securityPrefs.getBoolean("app_lock_enabled", false) &&
+            securityPrefs.contains(APP_LOCK_PIN_KEY) && securityPrefs.contains(APP_LOCK_SALT_KEY)
         appLockedState.value = appLockEnabledState.value
         OrionUpdateScheduler.schedule(this)
         setContent {
@@ -204,10 +246,15 @@ class MainActivity : FragmentActivity() {
                 appLockAvailable(),
                 onAppLockChange = { enabled ->
                     if (!enabled || appLockAvailable()) {
-                        securityPrefs.edit().putBoolean("app_lock_enabled", enabled).apply()
-                        appLockEnabledState.value = enabled
-                        appLockedState.value = enabled
-                        if (enabled) requestAppUnlock()
+                        if (!enabled) {
+                            securityPrefs.edit().putBoolean("app_lock_enabled", false).apply()
+                            appLockEnabledState.value = false
+                            appLockedState.value = false
+                        } else if (securityPrefs.contains(APP_LOCK_PIN_KEY) && securityPrefs.contains(APP_LOCK_SALT_KEY)) {
+                            securityPrefs.edit().putBoolean("app_lock_enabled", true).apply()
+                            appLockEnabledState.value = true
+                            appLockedState.value = true
+                        }
                     }
                 },
                 onUnlockRequest = { requestAppUnlock() },
@@ -223,7 +270,6 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         if (appLockEnabledState.value) appLockedState.value = true
-        unlockPromptVisible = false
         super.onStop()
     }
 
@@ -2062,33 +2108,82 @@ private fun HangOwlerNativeApp(
         }
     }
     if (appLocked) {
+        var enteredPin by remember { mutableStateOf("") }
+        var wrongPinCount by remember { mutableIntStateOf(0) }
+        var pinError by remember { mutableStateOf(false) }
+        val lockContext = LocalContext.current
+        val haptics = LocalHapticFeedback.current
+        val securityPrefs = remember(lockContext) {
+            lockContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
+        }
         Dialog(
             onDismissRequest = {},
             properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
         ) {
             Surface(Modifier.fillMaxSize(), color = LocalOwlPalette.current.canvas) {
                 Column(
-                    Modifier.fillMaxSize().padding(28.dp),
+                    Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 36.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Image(painterResource(R.drawable.ic_launcher_art), contentDescription = "HangOwler", modifier = Modifier.size(92.dp))
-                    Spacer(Modifier.height(20.dp))
-                    Text(appText("HangOwler is locked", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Text(appText("Unlock to access your chats and account.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                    Image(painterResource(R.drawable.ic_launcher_art), contentDescription = "HangOwler", modifier = Modifier.size(82.dp))
                     Spacer(Modifier.height(22.dp))
-                    Button(onClick = onUnlockRequest, enabled = appLockAvailable, shape = RoundedCornerShape(16.dp)) {
-                        Text(appText("Unlock HangOwler", activeAppLanguage))
-                    }
-                    if (!appLockAvailable) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(appText("Set up a device screen lock or biometric to unlock HangOwler.", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
-                        Spacer(Modifier.height(8.dp))
-                        TextButton(onClick = { onAppLockChange(false) }) {
-                            Text(appText("Disable app lock", activeAppLanguage))
+                    Text(appText("HangOwler is locked", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text(appText("Enter your private PIN to continue", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                    Spacer(Modifier.height(26.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        repeat(6) { index ->
+                            Box(Modifier.size(13.dp).clip(CircleShape).background(if (index < enteredPin.length) LocalOwlPalette.current.primary else LocalOwlPalette.current.line))
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    if (pinError) Text(appText("Incorrect PIN. Try again.", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                    Spacer(Modifier.height(24.dp))
+                    val keypad = listOf("1","2","3","4","5","6","7","8","9","","0","⌫")
+                    keypad.chunked(3).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                            row.forEach { digit ->
+                                Box(Modifier.weight(1f).height(66.dp).padding(5.dp), contentAlignment = Alignment.Center) {
+                                    if (digit.isNotEmpty()) {
+                                        Surface(
+                                            modifier = Modifier.fillMaxSize().clip(CircleShape).clickable {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                vibrateAppLock(lockContext)
+                                                pinError = false
+                                                if (digit == "⌫") enteredPin = enteredPin.dropLast(1)
+                                                else if (enteredPin.length < 6) {
+                                                    enteredPin += digit
+                                                    if (enteredPin.length == 6) {
+                                                        if (verifyAppLockPin(securityPrefs, enteredPin)) {
+                                                            vibrateAppLock(lockContext)
+                                                            enteredPin = ""
+                                                            onUnlockRequest()
+                                                            // MainActivity receives the successful unlock through this callback.
+                                                            onAppLockChange(false)
+                                                        } else {
+                                                            wrongPinCount++
+                                                            pinError = true
+                                                            vibrateAppLock(lockContext, strong = true)
+                                                            enteredPin = ""
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            color = LocalOwlPalette.current.surface,
+                                            shape = CircleShape
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(digit, color = LocalOwlPalette.current.ink, fontSize = 23.sp, fontWeight = FontWeight.Medium)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text(appText("Your PIN is separate from your phone's lock screen.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
             }
         }
@@ -3452,6 +3547,12 @@ private fun SettingsPanel(
     var deviceActionBusy by remember { mutableStateOf(false) }
     var revokeOtherSessionsDialog by remember { mutableStateOf(false) }
     var showAppLockSettings by remember { mutableStateOf(false) }
+    var appLockPin by remember { mutableStateOf("") }
+    var appLockPinConfirm by remember { mutableStateOf("") }
+    var appLockSetupError by remember { mutableStateOf<String?>(null) }
+    val securityPrefs = remember(settingsContext = LocalContext.current) {
+        LocalContext.current.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
+    }
     val settingsContext = LocalContext.current
     val notificationPrefs = remember(settingsContext) {
         settingsContext.getSharedPreferences("hangowler_notification_preferences", android.content.Context.MODE_PRIVATE)
@@ -3653,67 +3754,59 @@ private fun SettingsPanel(
         )
     }
     if (showAppLockSettings) {
-        Dialog(
-            onDismissRequest = { showAppLockSettings = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            Surface(Modifier.fillMaxSize(), color = LocalOwlPalette.current.canvas) {
-                Column(
-                    Modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { showAppLockSettings = false }) {
-                            Icon(Icons.Filled.ArrowBack, contentDescription = appText("Back", activeAppLanguage))
-                        }
-                        Text(appText("App lock", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Surface(Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surfaceAlt, shape = RoundedCornerShape(22.dp)) {
-                            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("🔒", fontSize = 38.sp)
-                                Text(if (appLockEnabled) appText("Your chats are protected", activeAppLanguage) else appText("Protect your HangOwler", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                                Text(appText("Use your phone’s fingerprint, face, or screen lock to protect HangOwler when you leave and return.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(appText("Enable app lock", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold)
-                                        Text(if (appLockAvailable) appText("Require authentication when reopening the app.", activeAppLanguage) else appText("Set up a phone screen lock or biometric first.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                                    }
-                                    Switch(checked = appLockEnabled, enabled = appLockAvailable || appLockEnabled, onCheckedChange = onAppLockChange)
-                                }
-                            }
-                        }
-                        Text(appText("UNLOCK METHOD", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Surface(Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(16.dp)) {
-                            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("🔐", fontSize = 24.sp)
-                                Spacer(Modifier.width(12.dp))
-                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(appText("Device authentication", activeAppLanguage), color = LocalOwlPalette.current.ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                    Text(appText("Fingerprint, face, or your phone PIN, password, or pattern.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                                }
-                            }
-                        }
-                        Text(appText("SECURITY", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Surface(Modifier.fillMaxWidth(), color = LocalOwlPalette.current.surface, shape = RoundedCornerShape(16.dp)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(appText("Lock when you leave HangOwler", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                Text(appText("When enabled, HangOwler asks you to authenticate again after you leave the app and return.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                                Text(appText("The app locks as soon as it moves to the background.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
-                            }
-                        }
-                        if (!appLockAvailable) {
-                            Text(appText("To use App Lock, first set a PIN, password, pattern, fingerprint, or face unlock in your phone settings.", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+        AlertDialog(
+            onDismissRequest = { showAppLockSettings = false; appLockSetupError = null },
+            title = { Text(appText("App lock", activeAppLanguage)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(appText("Create a private 6-digit HangOwler PIN. It works independently of your phone's screen lock.", activeAppLanguage), fontSize = 13.sp)
+                    OutlinedTextField(
+                        value = appLockPin,
+                        onValueChange = { appLockPin = it.filter(Char::isDigit).take(6); appLockSetupError = null },
+                        label = { Text(appText("New 6-digit PIN", activeAppLanguage)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = appLockPinConfirm,
+                        onValueChange = { appLockPinConfirm = it.filter(Char::isDigit).take(6); appLockSetupError = null },
+                        label = { Text(appText("Confirm PIN", activeAppLanguage)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true
+                    )
+                    if (appLockSetupError != null) Text(appLockSetupError!!, color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                    Text(appText("Your PIN is stored as a salted PBKDF2 hash on this device, not as readable text.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    when {
+                        appLockPin.length != 6 -> appLockSetupError = appText("Enter all 6 digits.", activeAppLanguage)
+                        appLockPin != appLockPinConfirm -> appLockSetupError = appText("The PINs do not match.", activeAppLanguage)
+                        else -> {
+                            saveAppLockPin(securityPrefs, appLockPin)
+                            appLockPin = ""; appLockPinConfirm = ""; appLockSetupError = null
+                            onAppLockChange(true)
+                            showAppLockSettings = false
                         }
                     }
-                    OutlinedButton(onClick = onLockNow, enabled = appLockEnabled && appLockAvailable, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-                        Text("🔒")
-                        Spacer(Modifier.width(8.dp))
-                        Text(appText("Lock HangOwler now", activeAppLanguage))
+                }) { Text(appText("Save PIN", activeAppLanguage)) }
+            },
+            dismissButton = {
+                Row {
+                    if (appLockEnabled) TextButton(onClick = {
+                        securityPrefs.edit().remove(APP_LOCK_PIN_KEY).remove(APP_LOCK_SALT_KEY).putBoolean("app_lock_enabled", false).apply()
+                        onAppLockChange(false)
+                        appLockPin = ""; appLockPinConfirm = ""; showAppLockSettings = false
+                    }) { Text(appText("Turn off", activeAppLanguage), color = LocalOwlPalette.current.danger) }
+                    TextButton(onClick = { showAppLockSettings = false; appLockPin = ""; appLockPinConfirm = "" }) {
+                        Text(appText("Cancel", activeAppLanguage))
                     }
                 }
             }
-        }
+        )
     }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
