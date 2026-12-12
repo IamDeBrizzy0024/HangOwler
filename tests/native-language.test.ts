@@ -79,7 +79,7 @@ test("every literal native appText key is covered by all ten native language cat
   for (const key of ["Incoming call", "Audio call", "Video call", "Call ringtone", "For message notifications only"]) {
     assert.ok(common.has(key) || base.has(key), "Missing localized notification label: " + key);
   }
-  const used = new Set([...nativeSource.matchAll(/appText\\(\s*"((?:\\.|[^"\\])*)"/g)]
+  const used = new Set([...nativeSource.matchAll(/appText\(\s*"((?:\\.|[^"\\])*)"/g)]);
     .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\")));
 
   for (const [language, enumName] of [
@@ -106,7 +106,7 @@ test("literal native Text labels are routed through the translation catalogue", 
     const marker = "AppLanguage." + enumName + " -> mapOf(";
     if (nativeSource.includes(marker)) for (const key of kotlinMapKeys(marker)) available.add(key);
   }
-  const direct = [...nativeSource.matchAll(/(?<!app)Text\\(\s*"((?:\\.|[^"\\])*)"/g)]
+  const direct = [...nativeSource.matchAll(/(?<!app)Text\(\s*"((?:\\.|[^"\\])*)"/g)];
     .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\"));
   const untranslated = direct.filter(key => !key.includes("$") && key !== "★" && key !== "G" && !available.has(key));
   assert.deepEqual(untranslated, []);
