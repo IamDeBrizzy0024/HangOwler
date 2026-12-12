@@ -3729,7 +3729,7 @@ private fun SettingsPanel(
     var notificationVibration by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("vibration", true)) }
     var notificationSound by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("sound", true)) }
     var soundChoice by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getString("sound_choice", HangOwlerNotifications.SOUND_OWL) ?: HangOwlerNotifications.SOUND_OWL) }
-    var callSoundChoice by remember(notificationPrefs) { mutableStateOf(HangOwlerNotifications.callSoundMode(settingsContext)) }
+    var callSoundChoice by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getString("call_sound_choice", null) ?: HangOwlerNotifications.callSoundMode(settingsContext)) }
     var inChatSoundEnabled by remember(notificationPrefs) { mutableStateOf(HangOwlerNotifications.inChatSoundEnabled(settingsContext)) }
     var updateWifiOnly by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("update_wifi_only", true)) }
     val securityPrefs = remember(settingsContext) {
@@ -3909,7 +3909,7 @@ private fun SettingsPanel(
                             enabled = callAlerts,
                             onClick = {
                                 callSoundChoice = value
-                                notificationPrefs.edit().putString("call_sound_choice", value).apply()
+                                notificationPrefs.edit().putString("call_sound_choice", callSoundChoice).apply()
                             },
                             label = { Text(appText(label, activeAppLanguage), maxLines = 1, fontSize = 12.sp) },
                             modifier = Modifier.weight(1f),
