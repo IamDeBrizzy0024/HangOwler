@@ -31,11 +31,21 @@ jobs:
         run: npm ci --no-fund
       - name: Install optional Capacitor type packages used by the legacy web shell
         run: npm install --no-save --package-lock=false --ignore-scripts --legacy-peer-deps @capacitor/core@7 @capacitor-firebase/authentication@7.2.0
-      - name: Type-check, test and build
+      - name: Type-check, test and build Worker
         run: |
           npm run typecheck
           npm test
           npm run build
+      - name: Set up Java for native Android validation
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile Android app and run unit tests (no APK publishing)
+        working-directory: native-android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug
       - name: Validate Worker bundle without changing production
         run: npx wrangler deploy --dry-run --config wrangler.jsonc
       - name: Deploy Worker only (intentionally no D1 migrations)
