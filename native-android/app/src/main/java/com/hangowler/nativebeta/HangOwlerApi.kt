@@ -235,6 +235,8 @@ class HangOwlerApi(
         request("/api/push/fcm/unregister", "POST", JSONObject().apply { if (!token.isNullOrBlank()) put("token", token) })
 
     suspend fun deviceSessions(): ApiResult = request("/api/auth/sessions")
+    suspend fun revokeOtherDeviceSessions(): ApiResult =
+        request("/api/auth/sessions/revoke-others", "POST", JSONObject())
     suspend fun revokeDeviceSession(sessionId: String): ApiResult =
         request("/api/auth/sessions/${URLEncoder.encode(sessionId, "UTF-8")}", "DELETE")
 
