@@ -72,3 +72,36 @@ This work log does not mark the nine audit areas complete. The complete visual r
 - Rebuild the current `nativebeta-2.0` app as a signed release using the existing EAS signing credential.
 - Publish the release to the Orion in-app update feed only if the workflow verifies the original signing certificate and both updater routes.
 - This entry triggers the protected release workflow; it does not claim a release has been built or published.
+
+
+## Product direction — HangOwler evolution (Option A) — 2026-12-12
+
+Decision: evolve the existing HangOwler product; do not replace its identity, accounts, messaging model, or working native capabilities.
+
+### Visual system
+- Light-first iOS-inspired presentation for the Android Compose app: white/near-white surfaces, crisp typography, consistent spacing, restrained elevation, and violet brand accent `#6D4AFF`.
+- Preserve the existing optional dark appearance mode; the light palette is the primary showcase direction.
+- Retain the owl mascot and HangOwler name. Do not copy third-party branding or assets.
+- Use reusable Compose components and shared design tokens rather than one-off styling.
+
+### Product evolution
+- Target primary social destinations: Chats, Discover, Events, Groups, and Profile.
+- Keep Calls and Contacts fully accessible during the transition; they may be surfaced as clear secondary actions within the relevant destinations, but must not be removed or hidden behind inaccessible menus.
+- Keep Settings, privacy, security, device sessions, App Lock, notification controls, and Orion updates reachable from Profile.
+- Discover and Events must use real, permission-aware data. Do not ship fabricated venues, attendee counts, distance values, online users, or meetup cards.
+- Preserve the current backend/API contract until each new Discover or Events capability has a verified implementation path. Add backend support only after tracing existing routes, authorization, privacy, and persistence.
+- Preserve email privacy, mandatory public usernames, opt-in location/contact discovery, group capacity, calls lifecycle, and signed in-app update compatibility.
+
+### Delivery sequence
+1. Stabilize existing account/session, profile, contacts, call history, messaging, and App Lock behavior.
+2. Establish the shared light-first violet design system and polish authentication/onboarding.
+3. Redesign Chats and conversation states without changing messaging semantics.
+4. Build Groups using the existing verified group/conversation capabilities.
+5. Trace and implement real Discover and Events data/API flows before exposing those destinations.
+6. Rework Profile and Settings access while retaining every security and update control.
+7. Run localization, accessibility, regression, Android build, signing-identity, and Orion update verification.
+
+### Current implementation note
+- The light palette has been updated to the HangOwler violet accent `#6D4AFF` with white/near-white surfaces on `nativebeta-2.0`.
+- This is the first visual-system step, not a claim that the full navigation redesign, new destinations, or release is complete.
+- Work remains restricted to `nativebeta-2.0`; `main` remains untouched.
