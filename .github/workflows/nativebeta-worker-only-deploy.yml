@@ -1,6 +1,11 @@
 name: NativeBeta Worker-only deployment (no D1 migrations)
 on:
-  workflow_dispatch
+  workflow_dispatch:
+  push:
+    branches:
+      - nativebeta-2.0
+    paths:
+      - '.github/workflows/nativebeta-worker-only-deploy.yml'
 permissions:
   contents: read
 concurrency:
