@@ -116,6 +116,7 @@ import org.webrtc.EglBase
 import org.webrtc.SurfaceViewRenderer
 import org.webrtc.VideoTrack
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -1025,7 +1026,7 @@ private val appTextTranslations: Map<String, List<String>> by lazy {
         appTextCommonPart12() + appTextCommonPart13() + appTextCommonPart14()
 }
 
-private fun appText(key: String, language: AppLanguage = activeAppLanguage): String {
+internal fun appText(key: String, language: AppLanguage = activeAppLanguage): String {
     val translations = appTextTranslations[key] ?: return key
     return translations.getOrNull(language.ordinal) ?: translations.firstOrNull() ?: key
 }
