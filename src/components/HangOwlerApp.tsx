@@ -633,7 +633,8 @@ export function HangOwlerApp() {
         setUsernameDraft(saved.user.username);
         window.localStorage.removeItem("hangowler_pending_username");
         window.localStorage.removeItem("hangowler_pending_signup_email");
-        await loadRemoteConversations("cookie-session", userId);
+        const session = await api("/api/auth/me");
+        if (session?.user?.id) await loadRemoteConversations("cookie-session", session.user.id);
       } catch (error) {
         setUsernameRequired(true);
         setUsernameError(error instanceof Error ? error.message : authText.usernameSaveFailed);
