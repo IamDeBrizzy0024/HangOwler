@@ -3933,3 +3933,69 @@ button:focus-visible, a:focus-visible {
     to { opacity: 1; transform: translateY(0); }
   }
 }
+
+
+/* NativeBeta 2.0 — unified HangOwler light app redesign */
+.hangowler-main[data-theme="light"]{
+  --ho-bg:#fbfaff;--ho-surface:#fff;--ho-soft:#f4f1ff;--ho-line:#ebe7f4;
+  --ho-ink:#201b35;--ho-muted:#77728c;--ho-accent:#6d4aff;
+  min-height:100dvh;background:var(--ho-bg);color:var(--ho-ink);
+}
+.hangowler-main[data-theme="light"] .chats-screen,
+.hangowler-main[data-theme="light"] .calls-screen,
+.hangowler-main[data-theme="light"] .contacts-screen,
+.hangowler-main[data-theme="light"] .settings-screen,
+.hangowler-main[data-theme="light"] .profile-screen{background:var(--ho-bg);color:var(--ho-ink)}
+.hangowler-main[data-theme="light"] .chats-top-redesign{background:var(--ho-bg);border:0;padding:22px 20px 14px}
+.hangowler-main[data-theme="light"] .chats-top-redesign h1,
+.hangowler-main[data-theme="light"] .calls-heading-redesign h1,
+.hangowler-main[data-theme="light"] .settings-heading h1{color:var(--ho-ink);font-size:1.65rem;font-weight:850;letter-spacing:-.045em}
+.hangowler-main[data-theme="light"] .chats-top-redesign p{display:none}
+.hangowler-main[data-theme="light"] .chats-top-redesign .fab-plus,
+.hangowler-main[data-theme="light"] .contacts-top .fab-plus{width:44px;height:44px;min-width:44px;padding:0;border:0;border-radius:50%;background:var(--ho-soft);color:var(--ho-accent);box-shadow:none;font-size:1.5rem}
+.hangowler-main[data-theme="light"] .chat-search-redesign{height:48px;margin:0 18px 14px;padding:0 14px;border:0;border-radius:14px;background:#f0eef6}
+.hangowler-main[data-theme="light"] .chat-search-redesign input{color:var(--ho-ink)}
+.hangowler-main[data-theme="light"] .chat-search-redesign input::placeholder{color:#9993aa}
+.hangowler-main[data-theme="light"] .chats-section-label{padding:8px 20px;color:var(--ho-muted);font-size:.68rem;font-weight:800;letter-spacing:.11em}
+.hangowler-main[data-theme="light"] .chat-filter-redesign{display:flex;gap:7px;margin:0 18px 10px;padding:0;border:0;background:transparent;overflow-x:auto}
+.hangowler-main[data-theme="light"] .chat-filter-redesign button{flex:0 0 auto;padding:8px 14px;border:1px solid var(--ho-line);border-radius:999px;background:var(--ho-surface);color:var(--ho-muted);font-size:.82rem}
+.hangowler-main[data-theme="light"] .chat-filter-redesign button.active{border-color:#ded5ff;background:#eee9ff;color:var(--ho-accent)}
+.hangowler-main[data-theme="light"] .chat-filter-redesign button span{min-width:0;height:auto;padding:0;background:transparent;color:inherit}
+.hangowler-main[data-theme="light"] .thread-list-redesign{margin:0;padding:0 18px}
+.hangowler-main[data-theme="light"] .thread-list-redesign li{border-top:1px solid var(--ho-line)}
+.hangowler-main[data-theme="light"] .thread-item-redesign{min-height:82px;padding:12px 2px;gap:13px;color:var(--ho-ink)}
+.hangowler-main[data-theme="light"] .thread-avatar{flex-basis:54px;width:54px;height:54px;border-radius:19px}
+.hangowler-main[data-theme="light"] .thread-copy{display:grid;min-width:0;gap:5px}
+.hangowler-main[data-theme="light"] .thread-copy strong{color:var(--ho-ink);font-size:.96rem}
+.hangowler-main[data-theme="light"] .thread-copy>span{color:var(--ho-muted);font-size:.83rem}
+.hangowler-main[data-theme="light"] .thread-meta{color:#9993aa;font-size:.72rem}
+.hangowler-main[data-theme="light"] .calls-heading-redesign{padding:22px 20px 14px;background:transparent}
+.hangowler-main[data-theme="light"] .calls-heading-redesign p{color:var(--ho-muted)}
+.hangowler-main[data-theme="light"] .calls-filter-row{display:flex;gap:8px;padding:0 18px 14px}
+.hangowler-main[data-theme="light"] .calls-filter-row button{border:1px solid var(--ho-line);border-radius:999px;background:#fff;color:var(--ho-muted);padding:9px 15px}
+.hangowler-main[data-theme="light"] .calls-filter-row button.selected{border-color:#ded5ff;background:#eee9ff;color:var(--ho-accent)}
+.hangowler-main[data-theme="light"] .calls-history-empty{margin:0 18px 14px;padding:16px;border:1px solid var(--ho-line);border-radius:18px;background:#fff}
+.hangowler-main[data-theme="light"] .calls-person{border-bottom:1px solid var(--ho-line);color:var(--ho-ink)}
+.hangowler-main[data-theme="light"] .calls-person-name strong{color:var(--ho-ink)}
+.hangowler-main[data-theme="light"] .calls-note{color:var(--ho-muted)}
+.hangowler-main[data-theme="light"] .contacts-screen{padding:0 18px 20px}
+.hangowler-main[data-theme="light"] .contacts-top{padding:22px 0 14px;border:0;background:transparent}
+.hangowler-main[data-theme="light"] .contacts-top h1{color:var(--ho-ink)}
+.hangowler-main[data-theme="light"] .contacts-top p{color:var(--ho-muted)}
+.hangowler-main[data-theme="light"] .settings-screen-premium{padding:20px 18px;background:var(--ho-bg)}
+.hangowler-main[data-theme="light"] .settings-heading{padding:4px 2px 18px}
+.hangowler-main[data-theme="light"] .settings-heading-icon{background:#eee9ff;color:var(--ho-accent);border-radius:15px}
+.hangowler-main[data-theme="light"] .settings-preferences-label{color:var(--ho-muted)}
+.hangowler-main[data-theme="light"] .settings-menu-list{overflow:hidden;border:1px solid var(--ho-line);border-radius:18px;background:#fff}
+.hangowler-main[data-theme="light"] .settings-menu-row{min-height:66px;padding:12px 15px;border:0;border-bottom:1px solid var(--ho-line);background:#fff;color:var(--ho-ink)}
+.hangowler-main[data-theme="light"] .settings-menu-row:last-child{border-bottom:0}
+.hangowler-main[data-theme="light"] .settings-menu-row strong{color:var(--ho-ink)}
+.hangowler-main[data-theme="light"] .settings-menu-row small{color:var(--ho-muted)}
+.hangowler-main[data-theme="light"] .settings-quick-appearance{margin-top:16px;padding:16px;border:1px solid var(--ho-line);border-radius:18px;background:#fff;color:var(--ho-ink)}
+.hangowler-main[data-theme="light"] .settings-theme-choice button{border:1px solid var(--ho-line);border-radius:999px;background:#fff;color:var(--ho-muted)}
+.hangowler-main[data-theme="light"] .settings-theme-choice button.selected{border-color:#ded5ff;background:#eee9ff;color:var(--ho-accent)}
+.hangowler-main[data-theme="light"] .bottom-nav{position:sticky;bottom:0;z-index:20;border-top:1px solid var(--ho-line);background:rgba(255,255,255,.96);backdrop-filter:blur(18px);padding-bottom:env(safe-area-inset-bottom)}
+.hangowler-main[data-theme="light"] .bottom-nav button{color:#918ba2}
+.hangowler-main[data-theme="light"] .bottom-nav button.active{background:transparent;color:var(--ho-accent);box-shadow:inset 0 2px var(--ho-accent);font-weight:800}
+.hangowler-main[data-theme="light"] .empty-chats{margin:18px;padding:22px;border:1px dashed #dcd5ef;border-radius:18px;background:#fff;color:var(--ho-ink)}
+.hangowler-main[data-theme="light"] .empty-chats p{color:var(--ho-muted)}
