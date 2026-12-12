@@ -3705,6 +3705,7 @@ private fun SettingsPanel(
     onAppLockChange: (Boolean) -> Unit,
     onLockNow: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
     var languageMenuOpen by remember { mutableStateOf(false) }
     var lastSeenVisible by remember { mutableStateOf(true) }
     var privacyLoading by remember { mutableStateOf(true) }
@@ -3743,8 +3744,68 @@ private fun SettingsPanel(
     val securityPrefs = remember(settingsContext) {
         settingsContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
     }
-    LaunchedEffect(showAppLockSettings) {
-        if (showAppLockSettings) {
+    val loadPrivacy: () -> Unit = {
+        scope.launch {
+            privacyLoading = true
+            error = null
+            try {
+                val result = api.privacySettings()
+                if (result.isSuccess) {
+                    lastSeenVisible = result.json?.optString("lastSeen", "everyone") != "nobody"
+                } else {
+                    error = localizedApiError(result, activeAppLanguage).ifBlank { appText("Privacy settings couldn't load.", activeAppLanguage) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                error = localizedExceptionError(failure, activeAppLanguage) ?: appText("Check your connection and try again.", activeAppLanguage)
+            } finally {
+                privacyLoading = false
+            }
+        }
+    }
+    val loadBlockedUsers: () -> Unit = {
+        scope.launch {
+            blockLoading = true
+            blockError = null
+            try {
+                blocksResult = api.blockedUsers()
+                if (blocksResult?.isSuccess != true) {
+                    blockError = localizedApiError(blocksResult!!, activeAppLanguage).ifBlank { appText("Blocked users couldn't load.", activeAppLanguage) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                blockError = localizedExceptionError(failure, activeAppLanguage) ?: appText("Check your connection and try again.", activeAppLanguage)
+            } finally {
+                blockLoading = false
+            }
+        }
+    }
+    val loadDeviceSessions: () -> Unit = {
+        scope.launch {
+            deviceSessionsLoading = true
+            deviceSessionsError = null
+            try {
+                deviceSessionsResult = api.deviceSessions()
+                if (deviceSessionsResult?.isSuccess != true) {
+                    deviceSessionsError = localizedApiError(deviceSessionsResult!!, activeAppLanguage).ifBlank { appText("Device sessions couldn't load.", activeAppLanguage) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                deviceSessionsError = localizedExceptionError(failure, activeAppLanguage) ?: appText("Check your connection and try again.", activeAppLanguage)
+            } finally {
+                deviceSessionsLoading = false
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        loadPrivacy()
+        loadBlockedUsers()
+        loadDeviceSessions()
+    }
+    if (showAppLockSettings) {
         AlertDialog(
             onDismissRequest = { showAppLockSettings = false; appLockSetupError = null },
             title = { Text(appText("App lock", activeAppLanguage)) },
