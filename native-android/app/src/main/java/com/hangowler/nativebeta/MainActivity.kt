@@ -2143,6 +2143,8 @@ private fun HangOwlerNativeApp(
     }
     if (appLocked) {
         var enteredPin by remember { mutableStateOf("") }
+        var enteredPassword by remember { mutableStateOf("") }
+        var passwordVisible by remember { mutableStateOf(false) }
         var pinError by remember { mutableStateOf(false) }
         var lockoutRemaining by remember { mutableIntStateOf(0) }
         val lockContext = LocalContext.current
@@ -2183,67 +2185,129 @@ private fun HangOwlerNativeApp(
                     Spacer(Modifier.height(22.dp))
                     Text(appText("HangOwler is locked", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    Text(appText("Enter your private PIN to continue", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                    val passwordMode = securityPrefs.getString(APP_LOCK_METHOD_KEY, "pin") == "password"
+                    Text(
+                        appText(if (passwordMode) "Enter your App Lock password to continue" else "Enter your private PIN to continue", activeAppLanguage),
+                        color = LocalOwlPalette.current.muted,
+                        fontSize = 13.sp
+                    )
                     Spacer(Modifier.height(26.dp))
-                    Row(
-                        modifier = Modifier.graphicsLayer {
-                            translationX = (kotlin.math.sin((pinShake * 18.8496f).toDouble()).toFloat() * (1f - pinShake) * 14f)
-                        },
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        repeat(6) { index ->
-                            Box(Modifier.size(13.dp).clip(CircleShape).background(if (pinError) LocalOwlPalette.current.danger else if (index < enteredPin.length) LocalOwlPalette.current.primary else LocalOwlPalette.current.line))
+                    if (!passwordMode) {
+                        Row(
+                            modifier = Modifier.graphicsLayer {
+                                translationX = (kotlin.math.sin((pinShake * 18.8496f).toDouble()).toFloat() * (1f - pinShake) * 14f)
+                            },
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            repeat(6) { index ->
+                                Box(Modifier.size(13.dp).clip(CircleShape).background(if (pinError) LocalOwlPalette.current.danger else if (index < enteredPin.length) LocalOwlPalette.current.primary else LocalOwlPalette.current.line))
+                            }
                         }
+                        Spacer(Modifier.height(12.dp))
+                    } else {
+                        OutlinedTextField(
+                            value = enteredPassword,
+                            onValueChange = { enteredPassword = it.take(64); pinError = false },
+                            modifier = Modifier.fillMaxWidth().graphicsLayer {
+                                translationX = (kotlin.math.sin((pinShake * 18.8496f).toDouble()).toFloat() * (1f - pinShake) * 14f)
+                            },
+                            label = { Text(appText("App Lock password", activeAppLanguage)) },
+                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                    Icon(if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = if (passwordVisible) "Hide password" else "Show password")
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            singleLine = true,
+                            isError = pinError
+                        )
+                        Spacer(Modifier.height(12.dp))
                     }
-                    Spacer(Modifier.height(12.dp))
                     if (lockoutRemaining > 0) {
                         Text("Too many attempts. Try again in ${lockoutRemaining}s.", color = LocalOwlPalette.current.danger, fontSize = 12.sp)
-                    } else if (pinError) Text(appText("Incorrect PIN. Try again.", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
-                    Spacer(Modifier.height(24.dp))
-                    val keypad = listOf("1","2","3","4","5","6","7","8","9","","0","⌫")
-                    keypad.chunked(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                            row.forEach { digit ->
-                                Box(Modifier.weight(1f).height(66.dp).padding(5.dp), contentAlignment = Alignment.Center) {
-                                    if (digit.isNotEmpty()) {
-                                        Surface(
-                                            modifier = Modifier.fillMaxSize().clip(CircleShape).clickable(enabled = lockoutRemaining == 0) {
-                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                vibrateAppLock(lockContext)
-                                                pinError = false
-                                                if (digit == "⌫") enteredPin = enteredPin.dropLast(1)
-                                                else if (enteredPin.length < 6) {
-                                                    enteredPin += digit
-                                                    if (enteredPin.length == 6) {
-                                                        if (verifyAppLockPin(securityPrefs, enteredPin)) {
-                                                            securityPrefs.edit().putInt("app_lock_failed_attempts", 0).putLong("app_lock_blocked_until", 0L).apply()
-                                                            vibrateAppLock(lockContext)
-                                                            enteredPin = ""
-                                                            onUnlockSuccess()
-                                                        } else {
-                                                            val attempts = securityPrefs.getInt("app_lock_failed_attempts", 0) + 1
-                                                            val lockDuration = when {
-                                                                attempts >= 10 -> 5 * 60_000L
-                                                                attempts >= 5 -> 30_000L
-                                                                else -> 0L
+                    } else if (pinError) {
+                        Text(appText(if (passwordMode) "Incorrect password. Try again." else "Incorrect PIN. Try again.", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                    }
+                    if (passwordMode) {
+                        Spacer(Modifier.height(18.dp))
+                        Button(
+                            onClick = {
+                                if (lockoutRemaining == 0 && enteredPassword.isNotEmpty()) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    if (verifyAppLockPassword(securityPrefs, enteredPassword)) {
+                                        securityPrefs.edit().putInt("app_lock_failed_attempts", 0).putLong("app_lock_blocked_until", 0L).apply()
+                                        vibrateAppLock(lockContext)
+                                        enteredPassword = ""
+                                        onUnlockSuccess()
+                                    } else {
+                                        val attempts = securityPrefs.getInt("app_lock_failed_attempts", 0) + 1
+                                        val lockDuration = when {
+                                            attempts >= 10 -> 5 * 60_000L
+                                            attempts >= 5 -> 30_000L
+                                            else -> 0L
+                                        }
+                                        securityPrefs.edit()
+                                            .putInt("app_lock_failed_attempts", attempts)
+                                            .putLong("app_lock_blocked_until", if (lockDuration > 0L) System.currentTimeMillis() + lockDuration else 0L)
+                                            .apply()
+                                        lockoutRemaining = (lockDuration / 1000L).toInt()
+                                        pinError = true
+                                        vibrateAppLock(lockContext, strong = true)
+                                        enteredPassword = ""
+                                    }
+                                }
+                            },
+                            enabled = lockoutRemaining == 0 && enteredPassword.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(appText("Unlock HangOwler", activeAppLanguage)) }
+                    } else {
+                        Spacer(Modifier.height(24.dp))
+                        val keypad = listOf("1","2","3","4","5","6","7","8","9","","0","⌫")
+                        keypad.chunked(3).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                                row.forEach { digit ->
+                                    Box(Modifier.weight(1f).height(66.dp).padding(5.dp), contentAlignment = Alignment.Center) {
+                                        if (digit.isNotEmpty()) {
+                                            Surface(
+                                                modifier = Modifier.fillMaxSize().clip(CircleShape).clickable(enabled = lockoutRemaining == 0) {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    vibrateAppLock(lockContext)
+                                                    pinError = false
+                                                    if (digit == "⌫") enteredPin = enteredPin.dropLast(1)
+                                                    else if (enteredPin.length < 6) {
+                                                        enteredPin += digit
+                                                        if (enteredPin.length == 6) {
+                                                            if (verifyAppLockPin(securityPrefs, enteredPin)) {
+                                                                securityPrefs.edit().putInt("app_lock_failed_attempts", 0).putLong("app_lock_blocked_until", 0L).apply()
+                                                                vibrateAppLock(lockContext)
+                                                                enteredPin = ""
+                                                                onUnlockSuccess()
+                                                            } else {
+                                                                val attempts = securityPrefs.getInt("app_lock_failed_attempts", 0) + 1
+                                                                val lockDuration = when {
+                                                                    attempts >= 10 -> 5 * 60_000L
+                                                                    attempts >= 5 -> 30_000L
+                                                                    else -> 0L
+                                                                }
+                                                                securityPrefs.edit()
+                                                                    .putInt("app_lock_failed_attempts", attempts)
+                                                                    .putLong("app_lock_blocked_until", if (lockDuration > 0L) System.currentTimeMillis() + lockDuration else 0L)
+                                                                    .apply()
+                                                                lockoutRemaining = (lockDuration / 1000L).toInt()
+                                                                pinError = true
+                                                                vibrateAppLock(lockContext, strong = true)
+                                                                enteredPin = ""
                                                             }
-                                                            securityPrefs.edit()
-                                                                .putInt("app_lock_failed_attempts", attempts)
-                                                                .putLong("app_lock_blocked_until", if (lockDuration > 0L) System.currentTimeMillis() + lockDuration else 0L)
-                                                                .apply()
-                                                            lockoutRemaining = (lockDuration / 1000L).toInt()
-                                                            pinError = true
-                                                            vibrateAppLock(lockContext, strong = true)
-                                                            enteredPin = ""
                                                         }
                                                     }
+                                                },
+                                                color = LocalOwlPalette.current.surface,
+                                                shape = CircleShape
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Text(digit, color = LocalOwlPalette.current.ink, fontSize = 23.sp, fontWeight = FontWeight.Medium)
                                                 }
-                                            },
-                                            color = LocalOwlPalette.current.surface,
-                                            shape = CircleShape
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Text(digit, color = LocalOwlPalette.current.ink, fontSize = 23.sp, fontWeight = FontWeight.Medium)
                                             }
                                         }
                                     }
@@ -2252,7 +2316,11 @@ private fun HangOwlerNativeApp(
                         }
                     }
                     Spacer(Modifier.height(14.dp))
-                    Text(appText("Your PIN is separate from your phone's lock screen.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    Text(
+                        appText(if (passwordMode) "Your App Lock password is protected on this device." else "Your PIN is separate from your phone's lock screen.", activeAppLanguage),
+                        color = LocalOwlPalette.current.muted,
+                        fontSize = 11.sp
+                    )
                 }
             }
         }
