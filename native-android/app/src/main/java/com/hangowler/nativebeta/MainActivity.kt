@@ -158,7 +158,8 @@ class MainActivity : FragmentActivity() {
         BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
     private fun appLockAvailable(): Boolean =
-        BiometricManager.from(this).canAuthenticate(appLockAuthenticators) == BiometricManager.BIOMETRIC_SUCCESS
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            BiometricManager.from(this).canAuthenticate(appLockAuthenticators) == BiometricManager.BIOMETRIC_SUCCESS
 
     private fun requestAppUnlock() {
         if (!appLockEnabledState.value || !appLockedState.value || unlockPromptVisible || !appLockAvailable()) return
