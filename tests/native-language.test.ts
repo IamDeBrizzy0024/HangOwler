@@ -33,24 +33,42 @@ function kotlinMapKeys(marker: string): Set<string> {
   const close = matchingParen(nativeSource, open);
   assert.notEqual(close, -1, "Unclosed native translation map: " + marker);
   const block = nativeSource.slice(open + 1, close);
-  return new Set([...block.matchAll(/"((?:\\.|[^"\\])*)"\s+to\s+(?:listOf|")/g)]
-    .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\")));
+  return new Set([...block.matchAll(/"((?:\\\\.|[^"\\\\])*)"\\s+to\\s+(?:listOf|")/g)]
+    .map(match => match[1].replace(/\\\\\"/g, '"').replace(/\\\\\\\\/g, "\\\\")));
 }
 
-function assertTenLanguageLists(marker: string): void {
-  const markerIndex = nativeSource.indexOf(marker);
-  assert.notEqual(markerIndex, -1, "Missing native translation map: " + marker);
-  const open = nativeSource.indexOf("(", markerIndex);
-  const close = matchingParen(nativeSource, open);
-  assert.notEqual(close, -1, "Unclosed native translation map: " + marker);
-  const block = nativeSource.slice(open + 1, close);
-  const entries = [...block.matchAll(/"((?:\\.|[^"\\])*)"\s+to\s+listOf\s*\(/g)];
-  for (const entry of entries) {
-    const listOpen = open + 1 + entry.index! + entry[0].lastIndexOf("(");
-    const listClose = matchingParen(nativeSource, listOpen);
-    assert.notEqual(listClose, -1, "Unclosed translation list: " + entry[1]);
-    const values = [...nativeSource.slice(listOpen + 1, listClose).matchAll(/"(?:\\.|[^"\\])*"/g)];
-    assert.equal(values.length, 10, entry[1] + " must translate all ten languages");
+function nativeCatalogKeys(kind: "common" | "t"): Set<string> {
+  const names = [...nativeSource.matchAll(new RegExp(
+    `private fun appText${kind === "common" ? "Common" : "T"}Part\\\\d+\\\\(\\\\): Map<String, List<String>> = mapOf\\\\(`,
+    "g",
+  ))].map(match => match[0]);
+  assert.ok(names.length > 0, "Missing split native translation catalog: " + kind);
+  const keys = new Set<string>();
+  for (const marker of names) for (const key of kotlinMapKeys(marker)) keys.add(key);
+  return keys;
+}
+
+function assertTenLanguageLists(kind: "common" | "t"): void {
+  const pattern = new RegExp(
+    `private fun appText${kind === "common" ? "Common" : "T"}Part\\\\d+\\\\(\\\\): Map<String, List<String>> = mapOf\\\\(`,
+    "g",
+  );
+  const markers = [...nativeSource.matchAll(pattern)].map(match => match[0]);
+  assert.ok(markers.length > 0, "Missing split native translation catalog: " + kind);
+  for (const marker of markers) {
+    const markerIndex = nativeSource.indexOf(marker);
+    const open = nativeSource.indexOf("(", markerIndex);
+    const close = matchingParen(nativeSource, open);
+    assert.notEqual(close, -1, "Unclosed native translation map: " + marker);
+    const block = nativeSource.slice(open + 1, close);
+    const entries = [...block.matchAll(/"((?:\\\\.|[^"\\\\])*)"\\s+to\\s+listOf\\s*\\(/g)];
+    for (const entry of entries) {
+      const listOpen = open + 1 + entry.index! + entry[0].lastIndexOf("(");
+      const listClose = matchingParen(nativeSource, listOpen);
+      assert.notEqual(listClose, -1, "Unclosed translation list: " + entry[1]);
+      const values = [...nativeSource.slice(listOpen + 1, listClose).matchAll(/"(?:\\\\.|[^"\\\\])*"/g)];
+      assert.equal(values.length, 10, entry[1] + " must translate all ten languages");
+    }
   }
 }
 
