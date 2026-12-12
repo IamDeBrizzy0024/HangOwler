@@ -233,9 +233,11 @@ private data class OwlPalette(
     val surfaceAlt: Color, val danger: Color
 )
 private val OwlLightPalette = OwlPalette(
-    Color(0xFF6847D8), Color(0xFF39236F), Color(0xFFF7F5FC), Color(0xFF211B32),
-    Color(0xFF6D667A), Color(0xFFECE8F4), Color(0xFFF0ECFC), Color.White,
-    Color(0xFFF7F4FC), Color(0xFFB94B43)
+    // HangOwler's light-first social design system: crisp white surfaces and a
+    // consistent violet brand accent shared by navigation and primary actions.
+    Color(0xFF6D4AFF), Color(0xFF38256D), Color(0xFFFBFAFF), Color(0xFF211B32),
+    Color(0xFF77718A), Color(0xFFECEAF3), Color(0xFFF0EDFF), Color.White,
+    Color(0xFFF8F6FF), Color(0xFFB94B43)
 )
 private val OwlDarkPalette = OwlPalette(
     Color(0xFFB9A5FF), Color(0xFF34265D), Color(0xFF111019), Color(0xFFF2EFFA),
