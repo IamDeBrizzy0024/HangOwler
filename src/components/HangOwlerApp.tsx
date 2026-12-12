@@ -763,7 +763,7 @@ export function HangOwlerApp() {
         return;
       }
       const email = authUsername.trim().toLowerCase();
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { setAuthError(authText.invalidEmail); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setAuthError(authText.invalidEmail); return; }
       setUsernameDraft(handle);
       window.localStorage.setItem("hangowler_pending_username", handle);
       window.localStorage.setItem("hangowler_pending_signup_email", email);
