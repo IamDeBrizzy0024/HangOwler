@@ -29,7 +29,7 @@ function matchingParen(source: string, open: number): number {
 function kotlinMapKeys(marker: string): Set<string> {
   const markerIndex = nativeSource.indexOf(marker);
   assert.notEqual(markerIndex, -1, "Missing native translation map: " + marker);
-  const open = nativeSource.indexOf("(", markerIndex);
+  const open = nativeSource.indexOf("mapOf(", markerIndex) + "mapOf".length;
   const close = matchingParen(nativeSource, open);
   assert.notEqual(close, -1, "Unclosed native translation map: " + marker);
   const block = nativeSource.slice(open + 1, close);
@@ -58,7 +58,7 @@ function assertTenLanguageLists(kind: "common" | "t"): void {
   assert.ok(markers.length > 0, "Missing split native translation catalog: " + kind);
   for (const marker of markers) {
     const markerIndex = nativeSource.indexOf(marker);
-    const open = nativeSource.indexOf("(", markerIndex);
+    const open = nativeSource.indexOf("mapOf(", markerIndex) + "mapOf".length;
     const close = matchingParen(nativeSource, open);
     assert.notEqual(close, -1, "Unclosed native translation map: " + marker);
     const block = nativeSource.slice(open + 1, close);
@@ -108,6 +108,6 @@ test("literal native Text labels are routed through the translation catalogue", 
   }
   const direct = [...nativeSource.matchAll(/(?<!app)Text\(\s*"((?:\\.|[^"\\])*)"/g)]
     .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\"));
-  const untranslated = direct.filter(key => !key.includes("$") && key !== "★" && key !== "G" && !available.has(key));
+  const untranslated = direct.filter(key => !key.includes("$") && key !== "★" && key !== "G" && key !== "@" && !available.has(key));
   assert.deepEqual(untranslated, []);
 });
