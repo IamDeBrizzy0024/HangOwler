@@ -6306,11 +6306,6 @@ private fun ContactsPanel(
     api: HangOwlerApi,
     signedIn: Boolean,
     openConversation: (String, String) -> Unit,
-    "Welcome to HangOwler" to listOf("Welcome to HangOwler", "Karibu HangOwler", "Bienvenue sur HangOwler", "مرحبًا بك في HangOwler", "Bem-vindo ao HangOwler", "Te damos la bienvenida a HangOwler", "欢迎使用 HangOwler", "歡迎使用 HangOwler", "HangOwler에 오신 것을 환영합니다", "HangOwler へようこそ"),
-    "Connect. Discover. Hang Out." to listOf("Connect. Discover. Hang Out.", "Ungana. Gundua. Furahia.", "Connectez-vous. Découvrez. Profitez.", "تواصل. اكتشف. استمتع.", "Liga-te. Descobre. Convive.", "Conecta. Descubre. Disfruta.", "连接。探索。畅聊。", "連結。探索。相聚。", "연결하세요. 발견하세요. 함께 즐기세요.", "つながる。見つける。楽しむ。"),
-    "@" to listOf("@", "@", "@", "@", "@", "@", "@", "@", "@", "@"),
-    "⌄" to listOf("⌄", "⌄", "⌄", "⌄", "⌄", "⌄", "⌄", "⌄", "⌄", "⌄"),
-    "✓" to listOf("✓", "✓", "✓", "✓", "✓", "✓", "✓", "✓", "✓", "✓")
 ) {
     var query by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<ApiResult?>(null) }
