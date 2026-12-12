@@ -1,6 +1,6 @@
 name: NativeBeta Worker-only deployment (no D1 migrations)
 on:
-  workflow_dispatch:
+  workflow_dispatch
 permissions:
   contents: read
 concurrency:
@@ -41,11 +41,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install Gradle (repository has no Gradle wrapper)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
       - name: Compile Android app and run unit tests (no APK publishing)
         working-directory: native-android
-        run: |
-          chmod +x ./gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleDebug
+        run: gradle :app:testDebugUnitTest :app:assembleDebug
       - name: Validate Worker bundle without changing production
         run: npx wrangler deploy --dry-run --config wrangler.jsonc
       - name: Deploy Worker only (intentionally no D1 migrations)
