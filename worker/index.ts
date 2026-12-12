@@ -713,7 +713,21 @@ async function route(request: Request, env: Env): Promise<Response> {
       }
       }
     }
-    return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username) }, 200, { "set-cookie": sessionCookie(await createSessionToken(user, request, env)) });
+    // The Firebase identity may already be linked at this point. Keep session
+    // creation failures explicit so clients do not mistake a schema/deployment
+    // problem for a failed identity link and repeatedly create or relink accounts.
+    let sessionToken: string;
+    try {
+      sessionToken = await createSessionToken(user, request, env);
+    } catch (cause) {
+      console.error("Firebase identity verified but secure session creation failed", cause);
+      const detail = cause instanceof Error ? cause.message : String(cause);
+      if (/no such table:\s*auth_sessions/i.test(detail)) {
+        return error("Your Firebase account is linked, but secure device sessions are not ready on the server. Please try again after the server update.", 503);
+      }
+      return error("Your Firebase account is linked, but HangOwler could not start a secure session. Please try signing in again.", 503);
+    }
+    return json({ user: publicUser(user), usernameRequired: !validUsername(user.public_username) }, 200, { "set-cookie": sessionCookie(sessionToken) });
   }
 
   if (request.method === "POST" && path === "/api/auth/username-login") {
