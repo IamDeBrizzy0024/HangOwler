@@ -2880,6 +2880,8 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var originalPassword by remember { mutableStateOf("") }
+    var needsOriginalPassword by remember { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -3090,6 +3092,17 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
                 )
+                if (needsOriginalPassword && !createAccount) {
+                    OutlinedTextField(
+                        value = originalPassword, onValueChange = { originalPassword = it; error = null },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(), label = { Text(appText("Original HangOwler password", activeAppLanguage)) },
+                        shape = RoundedCornerShape(14.dp),
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                    )
+                }
                 if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                 if (googleAccountMissing) {
                     TextButton(onClick = {
@@ -3144,7 +3157,7 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                             // stores the legacy session cookie only after the original password matches.
                                             // A legacy email session alone must NEVER open the app: Firebase email
                                             // verification and identity linking are mandatory before activation.
-                                            val legacyProof = api.legacySignIn(identifier, password)
+                                            val legacyProof = api.legacySignIn(identifier, if (needsOriginalPassword && originalPassword.isNotBlank()) originalPassword else password)
                                             if (!legacyProof.isSuccess && legacyProof.status != 401) {
                                                 error = localizedAuthFailure("Legacy email account verification", legacyProof, activeAppLanguage)
                                             } else {
@@ -3226,7 +3239,14 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
                                                         }
                                                         // Always refresh after linking. The account-level gate routes
                                                         // usernameRequired accounts to UsernameSetupPanel, not the app.
+                                                        needsOriginalPassword = false
+                                                        originalPassword = ""
                                                         refresh()
+                                                    } else if (linked.status == 409 && linked.raw.contains("original HangOwler account", ignoreCase = true)) {
+                                                        // The Firebase password was changed, so the old HangOwler password no longer
+                                                        // matches. Ask for the ORIGINAL password once, prove ownership, then link.
+                                                        needsOriginalPassword = true
+                                                        error = appText("Enter your original HangOwler password below, then tap Sign in again to finish upgrading your account.", activeAppLanguage)
                                                     } else error = localizedAuthFailure("HangOwler account link", linked, activeAppLanguage)
                                                 }
                                             }
@@ -3930,6 +3950,18 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                 }
             }
         }
+        if (conversations.isNotEmpty()) {
+            // Always visible (even when every chat is archived or the archive is empty) so a
+            // chat that was archived can always be reached and unarchived.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(appText(if (showArchived) "ARCHIVED" else if (favoritesOnly) "FAVORITES" else selectedFolder ?: "RECENT", activeAppLanguage),
+                    color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp,
+                    modifier = Modifier.weight(1f).padding(start = 4.dp, bottom = 3.dp))
+                TextButton(onClick = { showArchived = !showArchived; filter = "All"; favoritesOnly = false; selectedFolder = null }) {
+                    Text(appText(if (showArchived) "Back to chats" else "Archived", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
+                }
+            }
+        }
         when {
             conversations.isEmpty() -> Column(
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -3967,16 +3999,6 @@ private fun ConversationList(result: ApiResult?, api: HangOwlerApi, openConversa
                 }
             }
             else -> LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                item {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(appText(if (showArchived) "ARCHIVED" else if (favoritesOnly) "FAVORITES" else selectedFolder ?: "RECENT", activeAppLanguage),
-                            color = LocalOwlPalette.current.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp,
-                            modifier = Modifier.weight(1f).padding(start = 4.dp, bottom = 3.dp))
-                        TextButton(onClick = { showArchived = !showArchived; filter = "All"; favoritesOnly = false; selectedFolder = null }) {
-                            Text(appText(if (showArchived) "Back to chats" else "Archived", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 11.sp)
-                        }
-                    }
-                }
                 items(visible, key = { it.optString("id") }) { item ->
                     val id = item.optString("id")
                     val pref = preferences[id]
