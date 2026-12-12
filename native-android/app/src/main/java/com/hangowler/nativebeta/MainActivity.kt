@@ -3688,6 +3688,7 @@ private fun SettingsPanel(
     var appLockPinConfirm by remember { mutableStateOf("") }
     var appLockPassword by remember { mutableStateOf("") }
     var appLockPasswordConfirm by remember { mutableStateOf("") }
+    var appLockCurrentCredential by remember { mutableStateOf("") }
     var appLockPasswordVisible by remember { mutableStateOf(false) }
     var appLockMethod by remember { mutableStateOf("pin") }
     var appLockSetupError by remember { mutableStateOf<String?>(null) }
@@ -3703,6 +3704,20 @@ private fun SettingsPanel(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(appText("Choose how you want to unlock HangOwler. This lock works independently of your phone's screen lock.", activeAppLanguage), fontSize = 13.sp)
+                    if (appLockEnabled) {
+                        val existingMethod = securityPrefs.getString(APP_LOCK_METHOD_KEY, "pin") ?: "pin"
+                        OutlinedTextField(
+                            value = appLockCurrentCredential,
+                            onValueChange = {
+                                appLockCurrentCredential = if (existingMethod == "pin") it.filter(Char::isDigit).take(6) else it.take(64)
+                                appLockSetupError = null
+                            },
+                            label = { Text(appText(if (existingMethod == "pin") "Current PIN" else "Current password", activeAppLanguage)) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = if (existingMethod == "pin") KeyboardType.NumberPassword else KeyboardType.Password),
+                            singleLine = true
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = appLockMethod == "pin", onClick = { appLockMethod = "pin"; appLockSetupError = null }, label = { Text("PIN") })
                         FilterChip(selected = appLockMethod == "password", onClick = { appLockMethod = "password"; appLockSetupError = null }, label = { Text("Password") })
@@ -3753,7 +3768,14 @@ private fun SettingsPanel(
             },
             confirmButton = {
                 TextButton(onClick = {
+                    val existingMethod = securityPrefs.getString(APP_LOCK_METHOD_KEY, "pin") ?: "pin"
+                    val currentCredentialValid = !appLockEnabled || if (existingMethod == "password") {
+                        verifyAppLockPassword(securityPrefs, appLockCurrentCredential)
+                    } else {
+                        verifyAppLockPin(securityPrefs, appLockCurrentCredential)
+                    }
                     when {
+                        appLockEnabled && !currentCredentialValid -> appLockSetupError = appText("Your current App Lock credential is incorrect.", activeAppLanguage)
                         appLockMethod == "pin" && appLockPin.length != 6 -> appLockSetupError = appText("Enter all 6 digits.", activeAppLanguage)
                         appLockMethod == "pin" && appLockPin != appLockPinConfirm -> appLockSetupError = appText("The PINs do not match.", activeAppLanguage)
                         appLockMethod == "password" && appLockPassword.length < 8 -> appLockSetupError = appText("Password must be at least 8 characters.", activeAppLanguage)
@@ -3762,7 +3784,7 @@ private fun SettingsPanel(
                             if (appLockMethod == "pin") saveAppLockPin(securityPrefs, appLockPin)
                             else saveAppLockPassword(securityPrefs, appLockPassword)
                             appLockPin = ""; appLockPinConfirm = ""
-                            appLockPassword = ""; appLockPasswordConfirm = ""
+                            appLockPassword = ""; appLockPasswordConfirm = ""; appLockCurrentCredential = ""
                             appLockSetupError = null
                             onAppLockChange(true)
                             showAppLockSettings = false
@@ -3773,20 +3795,26 @@ private fun SettingsPanel(
             dismissButton = {
                 Row {
                     if (appLockEnabled) TextButton(onClick = {
-                        securityPrefs.edit()
-                            .remove(APP_LOCK_PIN_KEY).remove(APP_LOCK_SALT_KEY)
-                            .remove(APP_LOCK_PASSWORD_KEY).remove(APP_LOCK_PASSWORD_SALT_KEY)
-                            .remove(APP_LOCK_METHOD_KEY)
-                            .putBoolean("app_lock_enabled", false).apply()
-                        onAppLockChange(false)
-                        appLockPin = ""; appLockPinConfirm = ""
-                        appLockPassword = ""; appLockPasswordConfirm = ""
-                        showAppLockSettings = false
+                        val existingMethod = securityPrefs.getString(APP_LOCK_METHOD_KEY, "pin") ?: "pin"
+                        val valid = if (existingMethod == "password") verifyAppLockPassword(securityPrefs, appLockCurrentCredential) else verifyAppLockPin(securityPrefs, appLockCurrentCredential)
+                        if (!valid) {
+                            appLockSetupError = appText("Enter your current credential to turn off App Lock.", activeAppLanguage)
+                        } else {
+                            securityPrefs.edit()
+                                .remove(APP_LOCK_PIN_KEY).remove(APP_LOCK_SALT_KEY)
+                                .remove(APP_LOCK_PASSWORD_KEY).remove(APP_LOCK_PASSWORD_SALT_KEY)
+                                .remove(APP_LOCK_METHOD_KEY)
+                                .putBoolean("app_lock_enabled", false).apply()
+                            onAppLockChange(false)
+                            appLockPin = ""; appLockPinConfirm = ""
+                            appLockPassword = ""; appLockPasswordConfirm = ""; appLockCurrentCredential = ""
+                            showAppLockSettings = false
+                        }
                     }) { Text(appText("Turn off", activeAppLanguage), color = LocalOwlPalette.current.danger) }
                     TextButton(onClick = {
                         showAppLockSettings = false
                         appLockPin = ""; appLockPinConfirm = ""
-                        appLockPassword = ""; appLockPasswordConfirm = ""
+                        appLockPassword = ""; appLockPasswordConfirm = ""; appLockCurrentCredential = ""
                     }) { Text(appText("Cancel", activeAppLanguage)) }
                 }
             }
