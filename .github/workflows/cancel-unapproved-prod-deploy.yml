@@ -13,7 +13,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          for workflow in nativebeta-production-auth-deploy.yml native-android-preview.yml; do
+          for workflow in nativebeta-production-auth-deploy.yml native-android-preview.yml nativebeta-worker-only-deploy.yml; do
             # A commit explicitly marked for NativeBeta release is the user's
             # approval to run the signed APK + Orion publication workflow.
             if [ "$workflow" = "native-android-preview.yml" ] && [[ "$HEAD_COMMIT_MESSAGE" == *"[nativebeta-release]"* ]]; then
