@@ -35,7 +35,7 @@ function fakeDb(rules: Rule[] = []) {
       if (/sqlite_master/.test(sql)) {
         return { results: [{ name: "firebase_identities" }, { name: "auth_sessions" }], success: true };
       }
-      if (/PRAGMA table_info\\(users\\)/i.test(sql)) {
+      if (/PRAGMA table_info\(users\)/i.test(sql)) {
         return { results: ["id", "username", "public_username", "display_name", "password_hash", "password_salt", "bio", "profile_visibility", "status", "created_at"].map(name => ({ name })), success: true };
       }
       return { results: [], success: true };
