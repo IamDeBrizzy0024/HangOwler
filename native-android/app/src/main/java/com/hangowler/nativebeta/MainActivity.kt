@@ -140,6 +140,9 @@ private const val SHOW_COMPOSE_STARTUP_SPLASH = false
 
 private const val APP_LOCK_PIN_KEY = "app_lock_pin_hash"
 private const val APP_LOCK_SALT_KEY = "app_lock_pin_salt"
+private const val APP_LOCK_PASSWORD_KEY = "app_lock_password_hash"
+private const val APP_LOCK_PASSWORD_SALT_KEY = "app_lock_password_salt"
+private const val APP_LOCK_METHOD_KEY = "app_lock_method"
 
 private fun createAppLockPinHash(pin: String, salt: ByteArray): ByteArray {
     val spec = PBEKeySpec(pin.toCharArray(), salt, 150_000, 256)
@@ -156,6 +159,9 @@ private fun saveAppLockPin(prefs: android.content.SharedPreferences, pin: String
     prefs.edit()
         .putString(APP_LOCK_SALT_KEY, android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP))
         .putString(APP_LOCK_PIN_KEY, android.util.Base64.encodeToString(hash, android.util.Base64.NO_WRAP))
+        .putString(APP_LOCK_METHOD_KEY, "pin")
+        .remove(APP_LOCK_PASSWORD_KEY)
+        .remove(APP_LOCK_PASSWORD_SALT_KEY)
         .putInt("app_lock_failed_attempts", 0)
         .putLong("app_lock_blocked_until", 0L)
         .putBoolean("app_lock_enabled", true)
@@ -169,6 +175,29 @@ private fun verifyAppLockPin(prefs: android.content.SharedPreferences, pin: Stri
         val salt = android.util.Base64.decode(saltText, android.util.Base64.NO_WRAP)
         val expected = android.util.Base64.decode(hashText, android.util.Base64.NO_WRAP)
         MessageDigest.isEqual(expected, createAppLockPinHash(pin, salt))
+    } catch (_: Exception) { false }
+}
+
+private fun saveAppLockPassword(prefs: android.content.SharedPreferences, password: String) {
+    val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+    val hash = createAppLockPinHash(password, salt)
+    prefs.edit()
+        .putString(APP_LOCK_PASSWORD_SALT_KEY, android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP))
+        .putString(APP_LOCK_PASSWORD_KEY, android.util.Base64.encodeToString(hash, android.util.Base64.NO_WRAP))
+        .putString(APP_LOCK_METHOD_KEY, "password")
+        .putInt("app_lock_failed_attempts", 0)
+        .putLong("app_lock_blocked_until", 0L)
+        .putBoolean("app_lock_enabled", true)
+        .apply()
+}
+
+private fun verifyAppLockPassword(prefs: android.content.SharedPreferences, password: String): Boolean {
+    val saltText = prefs.getString(APP_LOCK_PASSWORD_SALT_KEY, null) ?: return false
+    val hashText = prefs.getString(APP_LOCK_PASSWORD_KEY, null) ?: return false
+    return try {
+        val salt = android.util.Base64.decode(saltText, android.util.Base64.NO_WRAP)
+        val expected = android.util.Base64.decode(hashText, android.util.Base64.NO_WRAP)
+        MessageDigest.isEqual(expected, createAppLockPinHash(password, salt))
     } catch (_: Exception) { false }
 }
 
@@ -3589,261 +3618,108 @@ private fun SettingsPanel(
     var showAppLockSettings by remember { mutableStateOf(false) }
     var appLockPin by remember { mutableStateOf("") }
     var appLockPinConfirm by remember { mutableStateOf("") }
+    var appLockPassword by remember { mutableStateOf("") }
+    var appLockPasswordConfirm by remember { mutableStateOf("") }
+    var appLockPasswordVisible by remember { mutableStateOf(false) }
+    var appLockMethod by remember { mutableStateOf("pin") }
     var appLockSetupError by remember { mutableStateOf<String?>(null) }
     val settingsContext = LocalContext.current
     val securityPrefs = remember(settingsContext) {
         settingsContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
     }
-    val notificationPrefs = remember(settingsContext) {
-        settingsContext.getSharedPreferences("hangowler_notification_preferences", android.content.Context.MODE_PRIVATE)
-    }
-    var messageAlerts by remember { mutableStateOf(notificationPrefs.getBoolean("messages", true)) }
-    var groupAlerts by remember { mutableStateOf(notificationPrefs.getBoolean("groups", true)) }
-    var callAlerts by remember { mutableStateOf(notificationPrefs.getBoolean("calls", true)) }
-    var notificationPreviews by remember { mutableStateOf(notificationPrefs.getBoolean("previews", true)) }
-    var notificationVibration by remember { mutableStateOf(notificationPrefs.getBoolean("vibration", true)) }
-    var notificationSound by remember { mutableStateOf(notificationPrefs.getBoolean("sound", true)) }
-    var inChatSoundEnabled by remember { mutableStateOf(notificationPrefs.getBoolean("in_chat_sound", true)) }
-    var soundChoice by remember { mutableStateOf(notificationPrefs.getString("sound_choice", HangOwlerNotifications.SOUND_OWL) ?: HangOwlerNotifications.SOUND_OWL) }
-    var callSoundChoice by remember {
-        mutableStateOf(
-            notificationPrefs.getString("call_sound_choice", null)
-                ?: if (!notificationPrefs.getBoolean("sound", true)) HangOwlerNotifications.SOUND_MUTE
-                else notificationPrefs.getString("sound_choice", HangOwlerNotifications.SOUND_OWL) ?: HangOwlerNotifications.SOUND_OWL
-        )
-    }
-    LaunchedEffect(Unit) {
-        if (!notificationPrefs.contains("call_sound_choice")) {
-            notificationPrefs.edit().putString("call_sound_choice", callSoundChoice).apply()
-        }
-    }
-    var autoCheckUpdates by remember { mutableStateOf(OrionPrefs.autoCheck(settingsContext)) }
-    var updateChecking by remember { mutableStateOf(false) }
-    // "download", "verify" or "install" while an install is in flight; empty otherwise.
-    var updatePhase by remember { mutableStateOf("") }
-    var updateRetryable by remember { mutableStateOf(false) }
-    var updateSnoozed by remember { mutableStateOf(false) }
-    var updateState by remember { mutableStateOf("Not checked yet") }
-    var updateRelease by remember { mutableStateOf<OrionRelease?>(null) }
-    var updateBusy by remember { mutableStateOf(false) }
-    var updateProgress by remember { mutableStateOf(0) }
-    var updateError by remember { mutableStateOf<String?>(null) }
-    var updateWifiOnly by remember { mutableStateOf(notificationPrefs.getBoolean("update_wifi_only", true)) }
-    val installedVersion = remember(settingsContext) {
-        runCatching {
-            @Suppress("DEPRECATION")
-            settingsContext.packageManager.getPackageInfo(settingsContext.packageName, 0).versionName ?: "Unknown"
-        }.getOrDefault("Unknown")
-    }
-    val scope = rememberCoroutineScope()
-    val saveNotificationPreference: (String, Boolean) -> Unit = { key, value ->
-        notificationPrefs.edit().putBoolean(key, value).apply()
-    }
-
-    val loadPrivacy: () -> Unit = {
-        scope.launch {
-            privacyLoading = true
-            error = null
-            try {
-                val result = api.privacySettings()
-                if (result.isSuccess) {
-                    lastSeenVisible = result.json?.optString("lastSeen") != "nobody"
-                } else {
-                    error = localizedApiError(result, activeAppLanguage).ifBlank { appText("Privacy settings couldn't load.", activeAppLanguage) }
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                error = localizedExceptionError(failure, activeAppLanguage)
-                    ?: appText("Check your connection and try again.", activeAppLanguage)
-            } finally {
-                privacyLoading = false
-            }
-        }
-    }
-    val loadBlockedUsers: () -> Unit = {
-        scope.launch {
-            blockLoading = true
-            blockError = null
-            try {
-                val result = api.blockedUsers()
-                blocksResult = result
-                if (!result.isSuccess) blockError = localizedApiError(result, activeAppLanguage).ifBlank { appText("Blocked users couldn't load.", activeAppLanguage) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                blockError = localizedExceptionError(failure, activeAppLanguage)
-                    ?: appText("Check your connection and try again.", activeAppLanguage)
-            } finally {
-                blockLoading = false
-            }
-        }
-    }
-
-    val loadDeviceSessions: () -> Unit = {
-        scope.launch {
-            deviceSessionsLoading = true
-            deviceSessionsError = null
-            try {
-                val result = api.deviceSessions()
-                deviceSessionsResult = result
-                if (!result.isSuccess) deviceSessionsError = localizedApiError(result, activeAppLanguage).ifBlank { appText("Device sessions couldn't load.", activeAppLanguage) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                deviceSessionsError = localizedExceptionError(failure, activeAppLanguage) ?: appText("Check your connection and try again.", activeAppLanguage)
-            } finally {
-                deviceSessionsLoading = false
-            }
-        }
-    }
-
-    val runUpdateCheck: suspend () -> Unit = {
-        updateChecking = true
-        updateError = null
-        updateRetryable = false
-        try {
-            when (val result = OrionUpdateEngine.check(settingsContext)) {
-                is OrionCheck.Available -> {
-                    updateRelease = result.release
-                    updateSnoozed = !OrionPrefs.shouldNotify(settingsContext, result.release)
-                    updateState = "A new NativeBeta update is available. Its integrity and signing identity will be checked before installation."
-                }
-                OrionCheck.Current -> {
-                    updateRelease = null
-                    updateState = "HangOwler is up to date."
-                }
-                OrionCheck.NotPublished -> {
-                    updateRelease = null
-                    updateState = "No nativebeta release has been published yet."
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            updateRelease = null
-            updateError = OrionPolicy.friendlyMessage(failure)
-            updateRetryable = true
-            updateState = "Update check failed. Check your connection and try again."
-        } finally {
-            updateChecking = false
-        }
-    }
-    val runUpdateInstall: suspend (OrionRelease) -> Unit = { release ->
-        updateBusy = true
-        updateProgress = 0
-        updatePhase = "download"
-        updateError = null
-        updateRetryable = false
-        try {
-            OrionUpdateEngine.downloadAndInstall(settingsContext, release, updateWifiOnly, onPhase = { updatePhase = it }) { value ->
-                updateProgress = value
-            }
-            updateState = "Verified APK downloaded. Android installer opened."
-        } catch (failure: kotlinx.coroutines.CancellationException) {
-            throw failure
-        } catch (failure: Exception) {
-            updateError = OrionPolicy.friendlyMessage(failure)
-            updateRetryable = OrionPolicy.isRetryable(failure)
-        } finally {
-            updateBusy = false
-            updatePhase = ""
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        loadPrivacy()
-        loadBlockedUsers()
-        loadDeviceSessions()
-        // Check the native release feed whenever Settings is opened so the
-        // Update Center is useful without requiring a separate first tap.
-        runUpdateCheck()
-    }
-
-    if (revokeOtherSessionsDialog) {
-        AlertDialog(
-            onDismissRequest = { if (!deviceActionBusy) revokeOtherSessionsDialog = false },
-            title = { Text(appText("Sign out other devices?", activeAppLanguage)) },
-            text = { Text(appText("This will sign out every other device. This device will stay signed in.", activeAppLanguage)) },
-            confirmButton = {
-                TextButton(enabled = !deviceActionBusy, onClick = {
-                    revokeOtherSessionsDialog = false
-                    scope.launch {
-                        deviceActionBusy = true
-                        deviceSessionsError = null
-                        try {
-                            val revoked = api.revokeOtherDeviceSessions()
-                            if (revoked.isSuccess) loadDeviceSessions()
-                            else deviceSessionsError = localizedApiError(revoked, activeAppLanguage).ifBlank { appText("Other devices couldn't be signed out.", activeAppLanguage) }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (failure: Exception) {
-                            deviceSessionsError = localizedExceptionError(failure, activeAppLanguage)
-                                ?: appText("Check your connection and try again.", activeAppLanguage)
-                        } finally {
-                            deviceActionBusy = false
-                        }
-                    }
-                }) { Text(appText("Sign out other devices", activeAppLanguage), color = LocalOwlPalette.current.danger) }
-            },
-            dismissButton = {
-                TextButton(enabled = !deviceActionBusy, onClick = { revokeOtherSessionsDialog = false }) {
-                    Text(appText("Cancel", activeAppLanguage))
-                }
-            }
-        )
-    }
-    if (showAppLockSettings) {
+    LaunchedEffect(showAppLockSettings) {
+        if (showAppLockSettings) {
         AlertDialog(
             onDismissRequest = { showAppLockSettings = false; appLockSetupError = null },
             title = { Text(appText("App lock", activeAppLanguage)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(appText("Create a private 6-digit HangOwler PIN. It works independently of your phone's screen lock.", activeAppLanguage), fontSize = 13.sp)
-                    OutlinedTextField(
-                        value = appLockPin,
-                        onValueChange = { appLockPin = it.filter(Char::isDigit).take(6); appLockSetupError = null },
-                        label = { Text(appText("New 6-digit PIN", activeAppLanguage)) },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        singleLine = true
-                    )
-                    OutlinedTextField(
-                        value = appLockPinConfirm,
-                        onValueChange = { appLockPinConfirm = it.filter(Char::isDigit).take(6); appLockSetupError = null },
-                        label = { Text(appText("Confirm PIN", activeAppLanguage)) },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        singleLine = true
-                    )
+                    Text(appText("Choose how you want to unlock HangOwler. This lock works independently of your phone's screen lock.", activeAppLanguage), fontSize = 13.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = appLockMethod == "pin", onClick = { appLockMethod = "pin"; appLockSetupError = null }, label = { Text("PIN") })
+                        FilterChip(selected = appLockMethod == "password", onClick = { appLockMethod = "password"; appLockSetupError = null }, label = { Text("Password") })
+                    }
+                    if (appLockMethod == "pin") {
+                        OutlinedTextField(
+                            value = appLockPin,
+                            onValueChange = { appLockPin = it.filter(Char::isDigit).take(6); appLockSetupError = null },
+                            label = { Text(appText("New 6-digit PIN", activeAppLanguage)) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = appLockPinConfirm,
+                            onValueChange = { appLockPinConfirm = it.filter(Char::isDigit).take(6); appLockSetupError = null },
+                            label = { Text(appText("Confirm PIN", activeAppLanguage)) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            singleLine = true
+                        )
+                    } else {
+                        OutlinedTextField(
+                            value = appLockPassword,
+                            onValueChange = { appLockPassword = it.take(64); appLockSetupError = null },
+                            label = { Text(appText("Create password (8–64 characters)", activeAppLanguage)) },
+                            visualTransformation = if (appLockPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { appLockPasswordVisible = !appLockPasswordVisible }) {
+                                    Icon(if (appLockPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = if (appLockPasswordVisible) "Hide password" else "Show password")
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = appLockPasswordConfirm,
+                            onValueChange = { appLockPasswordConfirm = it.take(64); appLockSetupError = null },
+                            label = { Text(appText("Confirm password", activeAppLanguage)) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            singleLine = true
+                        )
+                    }
                     if (appLockSetupError != null) Text(appLockSetupError!!, color = LocalOwlPalette.current.danger, fontSize = 12.sp)
-                    Text(appText("Your PIN is stored as a salted PBKDF2 hash on this device, not as readable text.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
+                    Text(appText("Your credential is protected with a salted PBKDF2 hash on this device, not stored as readable text.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     when {
-                        appLockPin.length != 6 -> appLockSetupError = appText("Enter all 6 digits.", activeAppLanguage)
-                        appLockPin != appLockPinConfirm -> appLockSetupError = appText("The PINs do not match.", activeAppLanguage)
+                        appLockMethod == "pin" && appLockPin.length != 6 -> appLockSetupError = appText("Enter all 6 digits.", activeAppLanguage)
+                        appLockMethod == "pin" && appLockPin != appLockPinConfirm -> appLockSetupError = appText("The PINs do not match.", activeAppLanguage)
+                        appLockMethod == "password" && appLockPassword.length < 8 -> appLockSetupError = appText("Password must be at least 8 characters.", activeAppLanguage)
+                        appLockMethod == "password" && appLockPassword != appLockPasswordConfirm -> appLockSetupError = appText("The passwords do not match.", activeAppLanguage)
                         else -> {
-                            saveAppLockPin(securityPrefs, appLockPin)
-                            appLockPin = ""; appLockPinConfirm = ""; appLockSetupError = null
+                            if (appLockMethod == "pin") saveAppLockPin(securityPrefs, appLockPin)
+                            else saveAppLockPassword(securityPrefs, appLockPassword)
+                            appLockPin = ""; appLockPinConfirm = ""
+                            appLockPassword = ""; appLockPasswordConfirm = ""
+                            appLockSetupError = null
                             onAppLockChange(true)
                             showAppLockSettings = false
                         }
                     }
-                }) { Text(appText("Save PIN", activeAppLanguage)) }
+                }) { Text(appText("Save lock", activeAppLanguage)) }
             },
             dismissButton = {
                 Row {
                     if (appLockEnabled) TextButton(onClick = {
-                        securityPrefs.edit().remove(APP_LOCK_PIN_KEY).remove(APP_LOCK_SALT_KEY).putBoolean("app_lock_enabled", false).apply()
+                        securityPrefs.edit()
+                            .remove(APP_LOCK_PIN_KEY).remove(APP_LOCK_SALT_KEY)
+                            .remove(APP_LOCK_PASSWORD_KEY).remove(APP_LOCK_PASSWORD_SALT_KEY)
+                            .remove(APP_LOCK_METHOD_KEY)
+                            .putBoolean("app_lock_enabled", false).apply()
                         onAppLockChange(false)
-                        appLockPin = ""; appLockPinConfirm = ""; showAppLockSettings = false
+                        appLockPin = ""; appLockPinConfirm = ""
+                        appLockPassword = ""; appLockPasswordConfirm = ""
+                        showAppLockSettings = false
                     }) { Text(appText("Turn off", activeAppLanguage), color = LocalOwlPalette.current.danger) }
-                    TextButton(onClick = { showAppLockSettings = false; appLockPin = ""; appLockPinConfirm = "" }) {
-                        Text(appText("Cancel", activeAppLanguage))
-                    }
+                    TextButton(onClick = {
+                        showAppLockSettings = false
+                        appLockPin = ""; appLockPinConfirm = ""
+                        appLockPassword = ""; appLockPasswordConfirm = ""
+                    }) { Text(appText("Cancel", activeAppLanguage)) }
                 }
             }
         )
