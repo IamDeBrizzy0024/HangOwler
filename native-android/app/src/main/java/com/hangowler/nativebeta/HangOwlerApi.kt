@@ -840,6 +840,9 @@ class HangOwlerApi(
         request("/api/conversations/$conversationId/members", "POST", JSONObject().put("username", username))
     suspend fun reportGroup(conversationId: String, reason: String): ApiResult =
         request("/api/conversations/$conversationId/report", "POST", JSONObject().put("reason", reason))
+    // The Worker removes only the caller's membership; other members keep their history.
+    suspend fun leaveConversation(conversationId: String): ApiResult =
+        request("/api/conversations/$conversationId", "DELETE")
 
     suspend fun groupInvites(): ApiResult = request("/api/group-invites")
     suspend fun matchContacts(emails: List<String>): ApiResult =

@@ -986,6 +986,9 @@ private fun appTextCommonPart13(): Map<String, List<String>> = mapOf(
     "Replying to" to listOf("Replying to", "Unamjibu", "En réponse à", "ردًا على", "A responder a", "Respondiendo a", "回复", "回覆", "답장 대상", "返信先"),
     "Replying to: " to listOf("Replying to: ", "Unamjibu: ", "En réponse à : ", "ردًا على: ", "A responder a: ", "Respondiendo a: ", "回复：", "回覆：", "답장 대상: ", "返信先: "),
     "Report group" to listOf("Report group", "Ripoti kikundi", "Signaler le groupe", "الإبلاغ عن المجموعة", "Denunciar grupo", "Denunciar grupo", "举报群组", "檢舉群組", "그룹 신고", "グループを報告"),
+    "Leave group" to listOf("Leave group", "Ondoka kwenye kikundi", "Quitter le groupe", "مغادرة المجموعة", "Sair do grupo", "Salir del grupo", "退出群组", "退出群組", "그룹 나가기", "グループを退出"),
+    "Leave this group?" to listOf("Leave this group?", "Ondoka kwenye kikundi hiki?", "Quitter ce groupe ?", "هل تريد مغادرة هذه المجموعة؟", "Sair deste grupo?", "¿Salir de este grupo?", "要退出此群组吗？", "要退出此群組嗎？", "이 그룹에서 나갈까요?", "このグループを退出しますか？"),
+    "You will stop receiving messages from this group. You can be invited back." to listOf("You will stop receiving messages from this group. You can be invited back.", "Hutapokea tena ujumbe wa kikundi hiki. Unaweza kualikwa tena.", "Vous ne recevrez plus les messages de ce groupe. Vous pouvez être invité à nouveau.", "لن تتلقى رسائل هذه المجموعة بعد الآن. يمكن دعوتك مجددًا.", "Você deixará de receber mensagens deste grupo. Você pode ser convidado de volta.", "Dejarás de recibir mensajes de este grupo. Pueden volver a invitarte.", "你将不再收到此群组的消息。你可以被重新邀请。", "你將不再收到此群組的訊息。你可以被重新邀請。", "이 그룹의 메시지를 더 이상 받지 않습니다. 다시 초대받을 수 있습니다.", "このグループのメッセージを受信しなくなります。再度招待されることもできます。"),
     "Say hello and start the conversation" to listOf("Say hello and start the conversation", "Salimia na uanze mazungumzo", "Dites bonjour et commencez la conversation", "ألقِ التحية وابدأ المحادثة", "Diz olá e começa a conversa", "Saluda y comienza la conversación", "打个招呼，开始聊天", "打聲招呼，開始聊天", "인사를 건네고 대화를 시작하세요", "挨拶して会話を始めましょう"),
     "Sending invitation…" to listOf("Sending invitation…", "Inatuma mwaliko…", "Envoi de l’invitation…", "جارٍ إرسال الدعوة…", "A enviar o convite…", "Enviando invitación…", "正在发送邀请…", "正在傳送邀請…", "초대 보내는 중…", "招待を送信中…")
 )
@@ -4414,6 +4417,8 @@ private fun ConversationDetail(
     var groupInviteUsername by remember { mutableStateOf("") }
     var invitingGroupMember by remember { mutableStateOf(false) }
     var showGroupReport by remember { mutableStateOf(false) }
+    var showLeaveGroup by remember { mutableStateOf(false) }
+    var leavingGroup by remember { mutableStateOf(false) }
     var groupReportReason by remember { mutableStateOf("") }
     var result by remember(conversationId) { mutableStateOf<ApiResult?>(null) }
     var messageSearch by remember(conversationId) { mutableStateOf("") }
@@ -4946,6 +4951,13 @@ private fun ConversationDetail(
                                     conversationMenuExpanded = false
                                     groupReportReason = ""
                                     showGroupReport = true
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(appText("Leave group", activeAppLanguage), color = MaterialTheme.colorScheme.error) },
+                                onClick = {
+                                    conversationMenuExpanded = false
+                                    showLeaveGroup = true
                                 }
                             )
                         }
@@ -5995,6 +6007,42 @@ private fun ConversationDetail(
                 ) { Text(appText("Submit report", activeAppLanguage), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { showGroupReport = false }) { Text(appText("Cancel", activeAppLanguage), color = LocalOwlPalette.current.muted) } }
+        )
+    }
+    if (showLeaveGroup) {
+        AlertDialog(
+            onDismissRequest = { if (!leavingGroup) showLeaveGroup = false },
+            title = { Text(appText("Leave this group?", activeAppLanguage)) },
+            text = { Text(appText("You will stop receiving messages from this group. You can be invited back.", activeAppLanguage), color = LocalOwlPalette.current.muted) },
+            confirmButton = {
+                TextButton(
+                    enabled = !leavingGroup,
+                    onClick = {
+                        scope.launch {
+                            leavingGroup = true
+                            try {
+                                val left = api.leaveConversation(conversationId)
+                                if (left.isSuccess) {
+                                    showLeaveGroup = false
+                                    onBack()
+                                } else {
+                                    showLeaveGroup = false
+                                    sendError = localizedApiError(left, activeAppLanguage)
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (failure: Exception) {
+                                showLeaveGroup = false
+                                sendError = localizedExceptionError(failure, activeAppLanguage)
+                                    ?: appText("Check your connection and try again.", activeAppLanguage)
+                            } finally {
+                                leavingGroup = false
+                            }
+                        }
+                    }
+                ) { Text(appText("Leave group", activeAppLanguage), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(enabled = !leavingGroup, onClick = { showLeaveGroup = false }) { Text(appText("Cancel", activeAppLanguage), color = LocalOwlPalette.current.muted) } }
         )
     }
     if (showScheduledList) {
