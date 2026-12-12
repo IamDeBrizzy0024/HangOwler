@@ -106,3 +106,10 @@ Decision: evolve the existing HangOwler product; do not replace its identity, ac
 - The native authentication welcome header now uses a centered owl mark, the `Welcome to HangOwler` headline, and the `Connect. Discover. Hang Out.` brand promise. Existing Firebase, Google, legacy-account, verification, and password-reset flows remain in place.
 - This is the first visual-system step, not a claim that the full navigation redesign, new destinations, or release is complete.
 - Work remains restricted to `nativebeta-2.0`; `main` remains untouched.
+
+
+## NativeBeta 2.0 signed release retry — 2026-12-12
+
+- Retry the signed Android release from the current `nativebeta-2.0` head after the translation-catalogue test correction.
+- Publish through Orion only after the original EAS signer, package/version, APK signature, chunk read-back, manifest, and both installed-app update routes are verified.
+- A cancelled workflow attempt is not a published app update.
