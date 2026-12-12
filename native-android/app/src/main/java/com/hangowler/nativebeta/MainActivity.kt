@@ -3721,6 +3721,17 @@ private fun SettingsPanel(
     var appLockMethod by remember { mutableStateOf("pin") }
     var appLockSetupError by remember { mutableStateOf<String?>(null) }
     val settingsContext = LocalContext.current
+    val notificationPrefs = remember(settingsContext) { HangOwlerNotifications.prefs(settingsContext) }
+    var messageAlerts by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("messages", true)) }
+    var groupAlerts by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("groups", true)) }
+    var callAlerts by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("calls", true)) }
+    var notificationPreviews by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("previews", true)) }
+    var notificationVibration by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("vibration", true)) }
+    var notificationSound by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("sound", true)) }
+    var soundChoice by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getString("sound_choice", HangOwlerNotifications.SOUND_OWL) ?: HangOwlerNotifications.SOUND_OWL) }
+    var callSoundChoice by remember(notificationPrefs) { mutableStateOf(HangOwlerNotifications.callSoundMode(settingsContext)) }
+    var inChatSoundEnabled by remember(notificationPrefs) { mutableStateOf(HangOwlerNotifications.inChatSoundEnabled(settingsContext)) }
+    var updateWifiOnly by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("update_wifi_only", true)) }
     val securityPrefs = remember(settingsContext) {
         settingsContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
     }
@@ -3858,7 +3869,7 @@ private fun SettingsPanel(
                             Text(appText(title, appLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Text(appText(detail, appLanguage), color = LocalOwlPalette.current.muted, fontSize = 11.sp)
                         }
-                        Switch(checked = checked, onCheckedChange = { next -> onChange(next); saveNotificationPreference(key, next) })
+                        Switch(checked = checked, onCheckedChange = { next -> onChange(next); notificationPrefs.edit().putBoolean(key, next).apply() })
                     }
                 }
                 NotificationToggle("Message alerts", "Private chat notifications", messageAlerts, "messages") { messageAlerts = it }
