@@ -3741,6 +3741,74 @@ private fun SettingsPanel(
     var callSoundChoice by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getString("call_sound_choice", null) ?: HangOwlerNotifications.callSoundMode(settingsContext)) }
     var inChatSoundEnabled by remember(notificationPrefs) { mutableStateOf(HangOwlerNotifications.inChatSoundEnabled(settingsContext)) }
     var updateWifiOnly by remember(notificationPrefs) { mutableStateOf(notificationPrefs.getBoolean("update_wifi_only", true)) }
+    var autoCheckUpdates by remember(settingsContext) { mutableStateOf(OrionPrefs.autoCheck(settingsContext)) }
+    var installedVersion by remember(settingsContext) { mutableStateOf(OrionUpdateEngine.installedVersion(settingsContext).second) }
+    var updateState by remember { mutableStateOf("Check whether a new HangOwler version is available.") }
+    var updateRelease by remember { mutableStateOf<OrionRelease?>(null) }
+    var updateChecking by remember { mutableStateOf(false) }
+    var updateBusy by remember { mutableStateOf(false) }
+    var updatePhase by remember { mutableStateOf("download") }
+    var updateProgress by remember { mutableIntStateOf(0) }
+    var updateError by remember { mutableStateOf<String?>(null) }
+    var updateRetryable by remember { mutableStateOf(false) }
+    var updateSnoozed by remember { mutableStateOf(false) }
+    val runUpdateCheck: suspend () -> Unit = {
+        updateChecking = true
+        updateError = null
+        try {
+            installedVersion = OrionUpdateEngine.installedVersion(settingsContext).second
+            when (val result = OrionUpdateEngine.check(settingsContext)) {
+                is OrionCheck.Available -> {
+                    updateRelease = result.release
+                    updateState = "Version ${result.release.versionName} is ready to install."
+                    updateSnoozed = !OrionPrefs.shouldNotify(settingsContext, result.release)
+                }
+                OrionCheck.Current -> {
+                    updateRelease = null
+                    updateState = "HangOwler is up to date."
+                    updateSnoozed = false
+                }
+                OrionCheck.NotPublished -> {
+                    updateRelease = null
+                    updateState = "No new NativeBeta update is published yet."
+                    updateSnoozed = false
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            updateError = OrionPolicy.friendlyMessage(failure)
+            updateRetryable = OrionPolicy.isRetryable(failure)
+            updateState = "Couldn't check for updates."
+        } finally {
+            updateChecking = false
+        }
+    }
+    val runUpdateInstall: suspend (OrionRelease) -> Unit = { release ->
+        updateBusy = true
+        updateError = null
+        updateProgress = 0
+        updatePhase = "download"
+        try {
+            OrionUpdateEngine.downloadAndInstall(
+                settingsContext,
+                release,
+                updateWifiOnly,
+                onPhase = { phase -> updatePhase = phase },
+                onProgress = { progress -> updateProgress = progress }
+            )
+            updateState = "Verified update ready. Android installer opened."
+            updateRetryable = false
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            updateError = OrionPolicy.friendlyMessage(failure)
+            updateRetryable = OrionPolicy.isRetryable(failure)
+            updateState = "Update wasn't installed. Your current app is unchanged."
+        } finally {
+            updateBusy = false
+        }
+    }
     val securityPrefs = remember(settingsContext) {
         settingsContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
     }
