@@ -3434,7 +3434,8 @@ private fun SettingsPanel(
     onAppearanceChange: (AppearanceMode) -> Unit,
     appLockEnabled: Boolean,
     appLockAvailable: Boolean,
-    onAppLockChange: (Boolean) -> Unit
+    onAppLockChange: (Boolean) -> Unit,
+    onLockNow: () -> Unit
 ) {
     var languageMenuOpen by remember { mutableStateOf(false) }
     var lastSeenVisible by remember { mutableStateOf(true) }
