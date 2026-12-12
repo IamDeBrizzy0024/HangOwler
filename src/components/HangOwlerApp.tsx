@@ -1570,7 +1570,7 @@ export function HangOwlerApp() {
   );
 
   if (!profile.isAuthenticated) {
-    const emailValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(authUsername.trim());
+    const identityValid = authMode === "register" ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authUsername.trim()) : authUsername.trim().length >= 3;
     return (
       <div className="hangowler-signed-out auth-figma auth-flow">
         <label className="auth-language auth-language-figma" aria-label="Choose language"><span>◎</span><select value={authLanguage} onChange={e => changeAuthLanguage(e.target.value as AuthLanguage)}>{APP_LANGUAGES.map(language => <option key={language} value={language}>{LANGUAGE_LABELS[language]}</option>)}</select><span>⌄</span></label>
@@ -1584,10 +1584,10 @@ export function HangOwlerApp() {
             <div className="auth-flow-eyebrow">YOUR NIGHT OWL COMMUNITY</div>
             <h1>Welcome to HangOwler</h1>
             <p className="auth-flow-subtitle">Good conversations start here.</p>
-            <form className="auth-flow-form" onSubmit={e => { e.preventDefault(); if (!emailValid) { setAuthError(authText.invalidEmail); return; } setAuthError(""); setAuthStage("details"); }}>
-              <label className="auth-flow-field"><span>{authText.emailLabel}</span><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} disabled={authBusy} value={authUsername} onChange={e => { setAuthUsername(e.target.value); setAuthError(""); }} placeholder="you@example.com" required /></label>
+            <form className="auth-flow-form" onSubmit={e => { e.preventDefault(); if (!identityValid) { setAuthError(authMode === "register" ? authText.invalidEmail : authText.emailOrUsername); return; } setAuthError(""); setAuthStage("details"); }}>
+              <label className="auth-flow-field"><span>{authMode === "register" ? authText.emailLabel : authText.emailOrUsername}</span><input type="text" inputMode={authMode === "register" ? "email" : "text"} autoComplete={authMode === "register" ? "email" : "username"} autoCapitalize="none" spellCheck={false} disabled={authBusy} value={authUsername} onChange={e => { setAuthUsername(e.target.value); setAuthError(""); }} placeholder={authMode === "register" ? "you@example.com" : "Email or username"} required /></label>
               {authError && <p className="auth-error" role="alert">{authError}</p>}
-              <button className="auth-flow-primary" type="submit" disabled={authBusy || !emailValid}>Continue with Email <b aria-hidden="true">→</b></button>
+              <button className="auth-flow-primary" type="submit" disabled={authBusy || !identityValid}>{authMode === "register" ? authText.continueEmail : "Continue"} <b aria-hidden="true">→</b></button>
             </form>
             <div className="auth-flow-divider"><span>or</span></div>
             <button className="auth-flow-google" type="button" disabled={authBusy} onClick={handleGoogleSignIn}><span aria-hidden="true">G</span>Continue with Google</button>
