@@ -634,8 +634,18 @@ async function route(request: Request, env: Env): Promise<Response> {
       ).all<{ name: string }>();
       const readyTables = new Set((readiness.results ?? []).map(row => row.name));
       const missingTables = ["firebase_identities", "auth_sessions"].filter(name => !readyTables.has(name));
-      if (missingTables.length) {
-        console.error("Firebase sign-in blocked: required D1 migrations are missing", missingTables);
+      const userColumns = await env.DB.prepare("PRAGMA table_info(users)").all<{ name: string }>();
+      const readyUserColumns = new Set((userColumns.results ?? []).map(column => column.name));
+      const requiredUserColumns = [
+        "id", "username", "public_username", "display_name", "password_hash",
+        "password_salt", "bio", "profile_visibility", "status", "created_at"
+      ];
+      const missingUserColumns = requiredUserColumns.filter(name => !readyUserColumns.has(name));
+      if (missingTables.length || missingUserColumns.length) {
+        console.error("Firebase sign-in blocked: D1 account schema is incomplete", {
+          missingTables,
+          missingUserColumns
+        });
         return error("Sign-in is temporarily unavailable because the account database update is incomplete. Your account has not been changed. Please try again after the server update.", 503);
       }
     } catch (cause) {
