@@ -43,6 +43,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.DisposableEffect
 import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
@@ -144,8 +149,37 @@ private enum class AppearanceMode(val key: String) {
     companion object { fun fromKey(key: String) = entries.firstOrNull { it.key == key } ?: System }
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val notificationIntentState = mutableStateOf<Intent?>(null)
+    private val appLockEnabledState = mutableStateOf(false)
+    private val appLockedState = mutableStateOf(false)
+    private var unlockPromptVisible = false
+    private val appLockAuthenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or
+        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+    private fun appLockAvailable(): Boolean =
+        BiometricManager.from(this).canAuthenticate(appLockAuthenticators) == BiometricManager.BIOMETRIC_SUCCESS
+
+    private fun requestAppUnlock() {
+        if (!appLockEnabledState.value || !appLockedState.value || unlockPromptVisible || !appLockAvailable()) return
+        unlockPromptVisible = true
+        val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    unlockPromptVisible = false
+                    appLockedState.value = false
+                }
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    unlockPromptVisible = false
+                }
+            })
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Unlock HangOwler")
+            .setSubtitle("Use fingerprint, face, or your device screen lock")
+            .setAllowedAuthenticators(appLockAuthenticators)
+            .build()
+        prompt.authenticate(info)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -157,8 +191,38 @@ class MainActivity : ComponentActivity() {
                 it.hasExtra(HangOwlerMessagingService.EXTRA_CALL_ID) ||
                 it.hasExtra(HangOwlerMessagingService.EXTRA_CONVERSATION_ID)
         }
+        val securityPrefs = getSharedPreferences("hangowler_security_preferences", MODE_PRIVATE)
+        appLockEnabledState.value = securityPrefs.getBoolean("app_lock_enabled", false)
+        appLockedState.value = appLockEnabledState.value
         OrionUpdateScheduler.schedule(this)
-        setContent { HangOwlerNativeApp(notificationIntentState.value) }
+        setContent {
+            HangOwlerNativeApp(
+                notificationIntentState.value,
+                appLockEnabledState.value,
+                appLockedState.value,
+                appLockAvailable(),
+                onAppLockChange = { enabled ->
+                    if (!enabled || appLockAvailable()) {
+                        securityPrefs.edit().putBoolean("app_lock_enabled", enabled).apply()
+                        appLockEnabledState.value = enabled
+                        appLockedState.value = enabled
+                        if (enabled) requestAppUnlock()
+                    }
+                },
+                onUnlockRequest = { requestAppUnlock() }
+            )
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (appLockEnabledState.value && appLockedState.value) requestAppUnlock()
+    }
+
+    override fun onStop() {
+        if (appLockEnabledState.value) appLockedState.value = true
+        unlockPromptVisible = false
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -1547,7 +1611,14 @@ private enum class Destination(val label: String) {
 }
 
 @Composable
-private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
+private fun HangOwlerNativeApp(
+    notificationIntent: Intent? = null,
+    appLockEnabled: Boolean = false,
+    appLocked: Boolean = false,
+    appLockAvailable: Boolean = false,
+    onAppLockChange: (Boolean) -> Unit = {},
+    onUnlockRequest: () -> Unit = {}
+) {
     val appContext = LocalContext.current
     val launchIntent = notificationIntent ?: (appContext as? Activity)?.intent
     var selected by remember {
@@ -1905,7 +1976,10 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
                         onAppearanceChange = { next ->
                             appearanceMode = next
                             preferences.edit().putString("appearance_mode", next.key).apply()
-                        }
+                        },
+                        appLockEnabled = appLockEnabled,
+                        appLockAvailable = appLockAvailable,
+                        onAppLockChange = onAppLockChange
                     )
                 }
                 if (showOrionPrompt && orionRelease != null) {
@@ -1975,6 +2049,34 @@ private fun HangOwlerNativeApp(notificationIntent: Intent? = null) {
         }
         }
     }
+    if (appLocked) {
+        Dialog(
+            onDismissRequest = {},
+            properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)
+        ) {
+            Surface(Modifier.fillMaxSize(), color = LocalOwlPalette.current.canvas) {
+                Column(
+                    Modifier.fillMaxSize().padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Image(painterResource(R.drawable.ic_launcher_art), contentDescription = "HangOwler", modifier = Modifier.size(92.dp))
+                    Spacer(Modifier.height(20.dp))
+                    Text("HangOwler is locked", color = LocalOwlPalette.current.ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Unlock to access your chats and account.", color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                    Spacer(Modifier.height(22.dp))
+                    Button(onClick = onUnlockRequest, enabled = appLockAvailable, shape = RoundedCornerShape(16.dp)) {
+                        Text("Unlock HangOwler")
+                    }
+                    if (!appLockAvailable) {
+                        Spacer(Modifier.height(10.dp))
+                        Text("Set up a device screen lock or biometric to unlock HangOwler.", color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -2038,7 +2140,10 @@ private fun NativePage(
     appLanguage: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
     appearanceMode: AppearanceMode,
-    onAppearanceChange: (AppearanceMode) -> Unit
+    onAppearanceChange: (AppearanceMode) -> Unit,
+    appLockEnabled: Boolean,
+    appLockAvailable: Boolean,
+    onAppLockChange: (Boolean) -> Unit
 ) {
     if (account?.isUnauthorized == true) {
         NativeAuthPanel(api, refresh)
@@ -2158,7 +2263,10 @@ private fun NativePage(
                 else -> CallsPanel(callEngine, appLanguage, api)
             }
             Destination.Contacts -> ContactsPanel(api, account?.isSuccess == true && account.usernameRequired != true, openConversation)
-            Destination.Settings -> SettingsPanel(api, refresh, appLanguage, onLanguageChange, appearanceMode, onAppearanceChange)
+            Destination.Settings -> SettingsPanel(
+                api, refresh, appLanguage, onLanguageChange, appearanceMode, onAppearanceChange,
+                appLockEnabled, appLockAvailable, onAppLockChange
+            )
             Destination.Profile -> ProfilePanel(account, refresh, loading, api)
         }
     }
@@ -3300,7 +3408,17 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
 
 
 @Composable
-private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguage: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, appearanceMode: AppearanceMode, onAppearanceChange: (AppearanceMode) -> Unit) {
+private fun SettingsPanel(
+    api: HangOwlerApi,
+    onSignedOut: () -> Unit,
+    appLanguage: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+    appearanceMode: AppearanceMode,
+    onAppearanceChange: (AppearanceMode) -> Unit,
+    appLockEnabled: Boolean,
+    appLockAvailable: Boolean,
+    onAppLockChange: (Boolean) -> Unit
+) {
     var languageMenuOpen by remember { mutableStateOf(false) }
     var lastSeenVisible by remember { mutableStateOf(true) }
     var privacyLoading by remember { mutableStateOf(true) }
@@ -3727,6 +3845,19 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText("Device", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(appText("Review devices signed in to your HangOwler account.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("App lock", color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (appLockAvailable) "Require fingerprint, face, or device screen lock when reopening HangOwler."
+                            else "Set up a device screen lock or biometric before enabling app lock.",
+                            color = LocalOwlPalette.current.muted,
+                            fontSize = 11.sp
+                        )
+                    }
+                    Switch(checked = appLockEnabled, enabled = appLockAvailable, onCheckedChange = onAppLockChange)
+                }
+                Divider(color = LocalOwlPalette.current.line)
                 val sessions = deviceSessionsResult?.json?.optJSONArray("sessions")
                 val currentSessionId = deviceSessionsResult?.json?.optString("currentSessionId").orEmpty()
                 val otherSessionCount = if (sessions == null) 0 else (0 until sessions.length()).count { sessions.optJSONObject(it)?.optString("id") != currentSessionId }
