@@ -9,6 +9,7 @@ on:
       - 'worker/index.ts'
       - 'native-android/app/src/main/java/com/hangowler/nativebeta/HangOwlerApi.kt'
       - 'native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt'
+      - 'native-android/app/build.gradle.kts'
       - 'tests/worker.test.ts'
       - 'tests/native-language.test.ts'
 permissions:
