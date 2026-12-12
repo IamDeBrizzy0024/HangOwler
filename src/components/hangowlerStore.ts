@@ -30,6 +30,7 @@ export type AppTheme = "dark" | "light" | "system";
 
 export interface AppPreferences {
   notificationsEnabled: boolean;
+  inChatSoundEnabled: boolean;
   compactMode: boolean;
   readReceipts: boolean;
   accentColor: string;
@@ -53,6 +54,7 @@ export const DEFAULT_CONVERSATIONS: Conversation[] = [];
 
 export const DEFAULT_PREFERENCES: AppPreferences = {
   notificationsEnabled: false,
+  inChatSoundEnabled: true,
   compactMode: false,
   readReceipts: true,
   accentColor: "#8b5cf6",
