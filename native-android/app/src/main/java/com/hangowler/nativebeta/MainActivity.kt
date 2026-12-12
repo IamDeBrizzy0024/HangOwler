@@ -332,6 +332,7 @@ internal fun appText(key: String, language: AppLanguage): String {
         "HangOwler is locked" to listOf("HangOwler is locked","HangOwler imefungwa","HangOwler est verrouillé","HangOwler مقفل","O HangOwler está bloqueado","HangOwler está bloqueado","HangOwler 已锁定","HangOwler 已鎖定","HangOwler가 잠겼습니다","HangOwlerはロックされています"),
         "Unlock to access your chats and account." to listOf("Unlock to access your chats and account.","Fungua ili kufikia mazungumzo na akaunti yako.","Déverrouillez pour accéder à vos discussions et à votre compte.","افتح القفل للوصول إلى محادثاتك وحسابك.","Desbloqueie para aceder às suas conversas e conta.","Desbloquea para acceder a tus chats y cuenta.","解锁后即可访问聊天和账户。","解鎖後即可存取聊天和帳戶。","채팅과 계정에 접근하려면 잠금을 해제하세요.","ロックを解除してチャットとアカウントにアクセスしてください。"),
         "Unlock HangOwler" to listOf("Unlock HangOwler","Fungua HangOwler","Déverrouiller HangOwler","فتح قفل HangOwler","Desbloquear o HangOwler","Desbloquear HangOwler","解锁 HangOwler","解鎖 HangOwler","HangOwler 잠금 해제","HangOwlerのロックを解除"),
+        "Disable app lock" to listOf("Disable app lock","Zima kufuli ya programu","Désactiver le verrouillage de l’application","تعطيل قفل التطبيق","Desativar bloqueio da aplicação","Desactivar bloqueo de la aplicación","关闭应用锁","關閉應用程式鎖","앱 잠금 사용 중지","アプリロックを無効にする"),
         "Set up a device screen lock or biometric to unlock HangOwler." to listOf("Set up a device screen lock or biometric to unlock HangOwler.","Weka kufuli ya skrini ya kifaa au bayometriki ili kufungua HangOwler.","Configurez un verrouillage d’écran ou la biométrie pour déverrouiller HangOwler.","قم بإعداد قفل شاشة الجهاز أو القياسات الحيوية لفتح HangOwler.","Configure um bloqueio de ecrã ou biometria para desbloquear o HangOwler.","Configura un bloqueo de pantalla o biometría para desbloquear HangOwler.","设置设备屏幕锁或生物识别以解锁 HangOwler。","設定裝置螢幕鎖定或生物辨識以解鎖 HangOwler。","HangOwler 잠금을 해제하려면 기기 화면 잠금 또는 생체 인증을 설정하세요.","HangOwlerのロックを解除するには、端末の画面ロックまたは生体認証を設定してください。"),
         "Your conversations, all in one place" to listOf("Your conversations, all in one place","Mazungumzo yako yote sehemu moja","Toutes vos conversations au même endroit","كل محادثاتك في مكان واحد","Todas as tuas conversas num só lugar","Todas tus conversaciones en un solo lugar", "在一个地方查看所有聊天", "在同一處查看所有對話", "모든 대화를 한곳에서 확인하세요", "すべての会話をひとつの場所で"),
         "Your calls and recent activity" to listOf("Your calls and recent activity","Simu zako na shughuli za hivi karibuni","Vos appels et votre activité récente","مكالماتك ونشاطك الأخير","As tuas chamadas e atividade recente","Tus llamadas y actividad reciente", "你的通话和最近活动", "你的通話與近期活動", "통화 및 최근 활동", "通話と最近のアクティビティ"),
@@ -2080,6 +2081,10 @@ private fun HangOwlerNativeApp(
                     if (!appLockAvailable) {
                         Spacer(Modifier.height(10.dp))
                         Text(appText("Set up a device screen lock or biometric to unlock HangOwler.", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(onClick = { onAppLockChange(false) }) {
+                            Text(appText("Disable app lock", activeAppLanguage))
+                        }
                     }
                 }
             }
@@ -3863,7 +3868,7 @@ private fun SettingsPanel(
                             fontSize = 11.sp
                         )
                     }
-                    Switch(checked = appLockEnabled, enabled = appLockAvailable, onCheckedChange = onAppLockChange)
+                    Switch(checked = appLockEnabled, enabled = appLockAvailable || appLockEnabled, onCheckedChange = onAppLockChange)
                 }
                 Divider(color = LocalOwlPalette.current.line)
                 val sessions = deviceSessionsResult?.json?.optJSONArray("sessions")
