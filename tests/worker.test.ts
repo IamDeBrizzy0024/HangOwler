@@ -29,7 +29,17 @@ function fakeDb(rules: Rule[] = []) {
       if (/SELECT 1 AS ok FROM firebase_identities WHERE user_id = \?/.test(sql)) return { ok: 1 };
       return null;
     },
-    all: async () => ({ results: find(sql, "all")?.all!(args) ?? [], success: true }),
+    all: async () => {
+      const rule = find(sql, "all");
+      if (rule) return { results: rule.all!(args), success: true };
+      if (/sqlite_master/.test(sql)) {
+        return { results: [{ name: "firebase_identities" }, { name: "auth_sessions" }], success: true };
+      }
+      if (/PRAGMA table_info\\(users\\)/i.test(sql)) {
+        return { results: ["id", "username", "public_username", "display_name", "password_hash", "password_salt", "bio", "profile_visibility", "status", "created_at"].map(name => ({ name })), success: true };
+      }
+      return { results: [], success: true };
+    },
     run: async () => { writes.push({ sql, args }); find(sql, "run")?.run!(args); return { results: [], success: true, meta: { changes: 1 } }; },
     __sql: sql, __args: args
   });
