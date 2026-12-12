@@ -580,7 +580,7 @@ export function HangOwlerApp() {
     setAuthToken("cookie-session"); setUserId(data.user.id);
     setProfile({ displayName: data.user.displayName, username: data.user.username, bio: data.user.bio, profileVisibility: data.user.profileVisibility ?? "public", status: data.user.status ?? "Online", isAuthenticated: true });
     setUsernameRequired(Boolean(data.usernameRequired));
-    setUsernameDraft(data.user.username || "");
+    setUsernameDraft(data.user.username || window.localStorage.getItem("hangowler_pending_username") || "");
     if (!data.usernameRequired) await loadRemoteConversations(data.token, data.user.id);
   }
 
@@ -634,6 +634,7 @@ export function HangOwlerApp() {
       setProfile(prev => ({ ...prev, username: data.user.username }));
       setUsernameRequired(false);
       setUsernameDraft(data.user.username);
+      window.localStorage.removeItem("hangowler_pending_username");
       await loadRemoteConversations(authToken, userId);
     } catch (error) {
       setUsernameError(error instanceof Error ? error.message : authText.usernameSaveFailed);
@@ -1599,7 +1600,7 @@ export function HangOwlerApp() {
             <p className="auth-flow-subtitle">{authMode === "register" ? "Choose your public username and a secure password." : "Sign in to pick up where you left off."}</p>
             <div className="auth-flow-email-badge"><span>✉</span><div><small>Email address</small><strong>{authUsername}</strong></div><button type="button" onClick={() => setAuthStage("email")}>Change</button></div>
             <form className="auth-flow-form" onSubmit={handleAuthSubmit}>
-              {authMode === "register" && <label className="auth-flow-field"><span>Username</span><input type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} minLength={3} pattern="[A-Za-z0-9_]{3,24}" disabled={authBusy} value={authDisplayName} onChange={e => { setAuthDisplayName(e.target.value); setUsernameDraft(e.target.value); }} placeholder="e.g. night_owl24" required /></label>}
+              {authMode === "register" && <label className="auth-flow-field"><span>Username</span><input type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} minLength={3} pattern="[A-Za-z0-9_]{3,24}" disabled={authBusy} value={authDisplayName} onChange={e => { setAuthDisplayName(e.target.value); setUsernameDraft(e.target.value); window.localStorage.setItem("hangowler_pending_username", e.target.value); }} placeholder="e.g. night_owl24" required /></label>}
               <label className="auth-flow-field"><span>{authText.passwordLabel}</span><span className="auth-flow-password"><input type={authPasswordVisible ? "text" : "password"} disabled={authBusy} value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authMode === "register" ? "At least 8 characters" : authText.passwordLabel} minLength={authMode === "register" ? 8 : undefined} autoComplete={authMode === "register" ? "new-password" : "current-password"} required /><button type="button" disabled={authBusy} aria-label={authPasswordVisible ? authText.hidePassword : authText.showPassword} onClick={() => setAuthPasswordVisible(v => !v)}>{authPasswordVisible ? "Hide" : "Show"}</button></span></label>
               {authMode === "register" && <p className="auth-flow-helper">Your email stays private. Your username is how friends find you.</p>}
               {authError && <p className={authError === authText.verify || authError === authText.resetSent ? "auth-error auth-success" : "auth-error"} role="alert">{authError}</p>}
