@@ -735,7 +735,13 @@ export function HangOwlerApp() {
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (authMode === "register") {
-      if (!authDisplayName.trim()) { setAuthError(authText.nameRequired); return; }
+      const handle = authDisplayName.trim().replace(/^@/, "");
+      if (!/^[A-Za-z0-9_]{3,24}$/.test(handle)) {
+        setAuthError("Choose a username with 3–24 letters, numbers or underscores.");
+        return;
+      }
+      setUsernameDraft(handle);
+      window.localStorage.setItem("hangowler_pending_username", handle);
       const email = authUsername.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setAuthError(authText.invalidEmail); return; }
     }
@@ -758,7 +764,7 @@ export function HangOwlerApp() {
         await sendEmailVerification(credential.user);
         await signOut(firebaseAuth);
         setAuthError(authText.verify);
-        setAuthMode("login"); setSignupStep(1); setAuthPassword("");
+        setAuthMode("login"); setAuthStage("email"); setSignupStep(1); setAuthPassword("");
         return;
       }
       if (!authUsername.trim().includes("@")) {
