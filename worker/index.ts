@@ -625,6 +625,23 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
 
   if (request.method === "POST" && path === "/api/auth/firebase") {
+    // Fail closed with a useful server-readiness response before touching account
+    // mappings. This prevents a missing production migration from surfacing as a
+    // generic HTTP 500 after Firebase has already authenticated the person.
+    try {
+      const readiness = await env.DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('firebase_identities','auth_sessions')"
+      ).all<{ name: string }>();
+      const readyTables = new Set((readiness.results ?? []).map(row => row.name));
+      const missingTables = ["firebase_identities", "auth_sessions"].filter(name => !readyTables.has(name));
+      if (missingTables.length) {
+        console.error("Firebase sign-in blocked: required D1 migrations are missing", missingTables);
+        return error("Sign-in is temporarily unavailable because the account database update is incomplete. Your account has not been changed. Please try again after the server update.", 503);
+      }
+    } catch (cause) {
+      console.error("Firebase sign-in could not verify D1 schema readiness", cause);
+      return error("Sign-in is temporarily unavailable while the account database is checked. Your account has not been changed.", 503);
+    }
     const input = await body(request);
     const idToken = typeof input?.idToken === "string" ? input.idToken : "";
     if (!idToken || idToken.length > 10000) return error("A valid Firebase sign-in token is required.", 401);
