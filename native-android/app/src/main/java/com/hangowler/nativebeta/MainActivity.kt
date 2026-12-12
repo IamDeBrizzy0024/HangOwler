@@ -258,7 +258,8 @@ class MainActivity : FragmentActivity() {
                     }
                 },
                 onUnlockRequest = { requestAppUnlock() },
-                onLockNow = { appLockedState.value = true; requestAppUnlock() }
+                onUnlockSuccess = { appLockedState.value = false },
+                onLockNow = { appLockedState.value = true }
             )
         }
     }
@@ -1674,6 +1675,7 @@ private fun HangOwlerNativeApp(
     appLockAvailable: Boolean = false,
     onAppLockChange: (Boolean) -> Unit = {},
     onUnlockRequest: () -> Unit = {},
+    onUnlockSuccess: () -> Unit = {},
     onLockNow: () -> Unit = {}
 ) {
     val appContext = LocalContext.current
@@ -2158,9 +2160,7 @@ private fun HangOwlerNativeApp(
                                                         if (verifyAppLockPin(securityPrefs, enteredPin)) {
                                                             vibrateAppLock(lockContext)
                                                             enteredPin = ""
-                                                            onUnlockRequest()
-                                                            // MainActivity receives the successful unlock through this callback.
-                                                            onAppLockChange(false)
+                                                            onUnlockSuccess()
                                                         } else {
                                                             wrongPinCount++
                                                             pinError = true
@@ -3550,10 +3550,10 @@ private fun SettingsPanel(
     var appLockPin by remember { mutableStateOf("") }
     var appLockPinConfirm by remember { mutableStateOf("") }
     var appLockSetupError by remember { mutableStateOf<String?>(null) }
-    val securityPrefs = remember(settingsContext = LocalContext.current) {
-        LocalContext.current.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
-    }
     val settingsContext = LocalContext.current
+    val securityPrefs = remember(settingsContext) {
+        settingsContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
+    }
     val notificationPrefs = remember(settingsContext) {
         settingsContext.getSharedPreferences("hangowler_notification_preferences", android.content.Context.MODE_PRIVATE)
     }
