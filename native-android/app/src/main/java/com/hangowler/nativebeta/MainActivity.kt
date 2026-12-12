@@ -4311,7 +4311,18 @@ private fun SettingsPanel(
         Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(appText("Device", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(appText("Review devices signed in to your HangOwler account.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        appText("Review devices signed in to your HangOwler account.", activeAppLanguage),
+                        modifier = Modifier.weight(1f),
+                        color = LocalOwlPalette.current.muted,
+                        fontSize = 12.sp
+                    )
+                    TextButton(
+                        enabled = !deviceSessionsLoading && !deviceActionBusy,
+                        onClick = loadDeviceSessions
+                    ) { Text(appText("Refresh", activeAppLanguage), color = LocalOwlPalette.current.primary, fontSize = 12.sp) }
+                }
                 Surface(
                     modifier = Modifier.fillMaxWidth().clickable { showAppLockSettings = true },
                     color = LocalOwlPalette.current.surfaceAlt,
