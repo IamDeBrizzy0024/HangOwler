@@ -1774,7 +1774,24 @@ internal fun appText(key: String, language: AppLanguage): String {
 
         "ARCHIVED" to listOf("ARCHIVED", "YALIYOHIFADHIWA", "ARCHIVÉES", "المؤرشفة", "ARQUIVADAS", "ARCHIVADOS", "已归档", "已封存", "보관됨", "アーカイブ"),
         "Back to chats" to listOf("Back to chats", "Rudi kwenye mazungumzo", "Retour aux discussions", "العودة إلى المحادثات", "Voltar às conversas", "Volver a chats", "返回聊天", "返回聊天", "채팅으로 돌아가기", "チャットに戻る"),
-        "Archive" tval common = appTextCommonPart0() + appTextCommonPart1() + appTextCommonPart2() + appTextCommonPart3() + appTextCommonPart4() + appTextCommonPart5() + appTextCommonPart6() + appTextCommonPart7() + appTextCommonPart8() + appTextCommonPart9() + appTextCommonPart10() + appTextCommonPart11() + appTextCommonPart12() + appTextCommonPart13() + appTextCommonPart14()
+        "Archive" to listOf("Archive"),
+)
+
+private val appTextTranslations: Map<String, List<String>> by lazy {
+    appTextTPart0() + appTextTPart1() +
+        appTextCommonPart0() + appTextCommonPart1() + appTextCommonPart2() +
+        appTextCommonPart3() + appTextCommonPart4() + appTextCommonPart5() +
+        appTextCommonPart6() + appTextCommonPart7() + appTextCommonPart8() +
+        appTextCommonPart9() + appTextCommonPart10() + appTextCommonPart11() +
+        appTextCommonPart12() + appTextCommonPart13() + appTextCommonPart14()
+}
+
+private fun appText(key: String, language: AppLanguage = activeAppLanguage): String {
+    val translations = appTextTranslations[key] ?: return key
+    return translations.getOrNull(language.ordinal) ?: translations.firstOrNull() ?: key
+}
+
+
 private fun localizedServerError(message: String?, language: AppLanguage): String {
     val normalized = message.orEmpty().trim().lowercase()
     val key = when {
