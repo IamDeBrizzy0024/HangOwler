@@ -62,7 +62,7 @@ function assertTenLanguageLists(kind: "common" | "t"): void {
     const close = matchingParen(nativeSource, open);
     assert.notEqual(close, -1, "Unclosed native translation map: " + marker);
     const block = nativeSource.slice(open + 1, close);
-    const entries = [...block.matchAll(/"((?:\\.|[^"\\])*)"\s+to\s+listOf\s*\\(/g)];
+    const entries = [...block.matchAll(/"((?:\\.|[^"\\])*)"\s+to\s+listOf\s*\(/g)];
     for (const entry of entries) {
       const listOpen = open + 1 + entry.index! + entry[0].lastIndexOf("(");
       const listClose = matchingParen(nativeSource, listOpen);
