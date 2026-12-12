@@ -616,8 +616,29 @@ export function HangOwlerApp() {
       await signOut(firebaseAuth).catch(() => undefined);
       throw new Error(authText.verifyRequired);
     }
+    const email = (firebaseUser.email || "").trim().toLowerCase();
     const idToken = await firebaseUser.getIdToken(true);
-    await finishFirebaseIdToken(idToken, firebaseUser.emailVerified, firebaseUser.email || "");
+    await finishFirebaseIdToken(idToken, firebaseUser.emailVerified, email);
+
+    // Apply only the handle collected for this exact email-signup flow.
+    // A stale pending handle must never be assigned to an existing or Google account.
+    const pendingEmail = (window.localStorage.getItem("hangowler_pending_signup_email") || "").trim().toLowerCase();
+    const pendingHandle = (window.localStorage.getItem("hangowler_pending_username") || "").trim().replace(/^@/, "");
+    const isPasswordAccount = firebaseUser.providerData.some(provider => provider.providerId === "password");
+    if (isPasswordAccount && email && email === pendingEmail && /^[A-Za-z0-9_]{3,24}$/.test(pendingHandle)) {
+      try {
+        const saved = await api("/api/profile/username", { method: "PATCH", body: JSON.stringify({ username: pendingHandle }) });
+        setProfile(prev => ({ ...prev, username: saved.user.username }));
+        setUsernameRequired(false);
+        setUsernameDraft(saved.user.username);
+        window.localStorage.removeItem("hangowler_pending_username");
+        window.localStorage.removeItem("hangowler_pending_signup_email");
+        await loadRemoteConversations("cookie-session", userId);
+      } catch (error) {
+        setUsernameRequired(true);
+        setUsernameError(error instanceof Error ? error.message : authText.usernameSaveFailed);
+      }
+    }
   }
 
   async function handleSaveUsername(e: React.FormEvent) {
@@ -740,10 +761,11 @@ export function HangOwlerApp() {
         setAuthError("Choose a username with 3–24 letters, numbers or underscores.");
         return;
       }
+      const email = authUsername.trim().toLowerCase();
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { setAuthError(authText.invalidEmail); return; }
       setUsernameDraft(handle);
       window.localStorage.setItem("hangowler_pending_username", handle);
-      const email = authUsername.trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setAuthError(authText.invalidEmail); return; }
+      window.localStorage.setItem("hangowler_pending_signup_email", email);
     }
     setAuthBusy(true); setAuthError("");
     try {
