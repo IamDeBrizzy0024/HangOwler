@@ -4166,3 +4166,67 @@ body { color: var(--ho-ink); }
   }
   .thread-item:active, .bottom-nav button:active { transform:scale(.985); }
 }
+
+
+/* NativeBeta screen-level pass: calls, contacts and settings */
+.calls-screen-redesign { padding: 22px 18px 24px !important; gap: 18px !important; background: var(--ho-bg) !important; }
+.calls-heading-redesign { display:flex !important; align-items:center !important; justify-content:space-between !important; gap:12px !important; padding:0 0 4px !important; }
+.calls-heading-redesign h1 { margin:0 !important; color:var(--ho-ink) !important; font-size:1.65rem !important; letter-spacing:-.04em !important; }
+.calls-heading-redesign p { margin:5px 0 0 !important; color:var(--ho-muted) !important; }
+.calls-new-button { border:0 !important; border-radius:999px !important; padding:10px 14px !important; color:var(--ho-purple) !important; background:var(--ho-purple-soft) !important; }
+.calls-filter-row { display:flex !important; gap:8px !important; border:0 !important; background:transparent !important; padding:0 !important; }
+.calls-filter-row button, .calls-filter-row span {
+  border:1px solid var(--ho-line) !important; border-radius:999px !important;
+  padding:9px 14px !important; color:#777487 !important; background:#fff !important;
+}
+.calls-filter-row button.selected, .calls-filter-row span.selected {
+  color:var(--ho-purple) !important; border-color:#ded7ff !important; background:var(--ho-purple-soft) !important;
+}
+.calls-history-empty { padding:0 !important; border:0 !important; background:transparent !important; }
+.calls-history-section { margin:8px 0 10px !important; color:#777487 !important; font-size:.78rem !important; font-weight:800 !important; letter-spacing:.06em !important; }
+.calls-note { color:var(--ho-muted) !important; }
+.calls-people { margin:0 !important; padding:0 !important; list-style:none !important; background:transparent !important; }
+.calls-person { display:flex !important; align-items:center !important; gap:12px !important; min-height:76px !important; padding:11px 2px !important; border:0 !important; border-bottom:1px solid var(--ho-line) !important; border-radius:0 !important; background:transparent !important; }
+.calls-person-avatar { width:46px !important; height:46px !important; flex:0 0 46px !important; border-radius:50% !important; background:var(--ho-purple-soft) !important; color:var(--ho-purple) !important; }
+.calls-person-name { flex:1 !important; min-width:0 !important; color:var(--ho-ink) !important; }
+.calls-person-name strong { color:var(--ho-ink) !important; }
+.calls-person-name small { color:var(--ho-muted) !important; }
+.calls-person-actions { display:flex !important; gap:8px !important; }
+.calls-person-actions .chat-call-button, .calls-person > .chat-call-button {
+  width:40px !important; height:40px !important; border:0 !important; border-radius:50% !important;
+  color:var(--ho-purple) !important; background:var(--ho-purple-soft) !important;
+}
+.settings-screen-premium { padding:22px 18px 24px !important; gap:18px !important; background:var(--ho-bg) !important; }
+.settings-heading { display:flex !important; align-items:center !important; gap:13px !important; padding:0 0 5px !important; }
+.settings-heading-icon { width:46px !important; height:46px !important; display:grid !important; place-items:center !important; border-radius:15px !important; color:var(--ho-purple) !important; background:var(--ho-purple-soft) !important; }
+.settings-heading h1 { margin:0 !important; color:var(--ho-ink) !important; font-size:1.6rem !important; letter-spacing:-.04em !important; }
+.settings-heading p { margin:4px 0 0 !important; color:var(--ho-muted) !important; }
+.settings-preferences-label, .profile-account-heading { margin:5px 0 0 !important; color:var(--ho-muted) !important; font-size:.75rem !important; font-weight:800 !important; letter-spacing:.08em !important; }
+.settings-menu-list, .profile-account-menu { overflow:hidden !important; border:1px solid var(--ho-line) !important; border-radius:17px !important; background:#fff !important; }
+.settings-menu-row, .profile-account-menu button {
+  display:flex !important; align-items:center !important; justify-content:space-between !important;
+  width:100% !important; min-height:66px !important; padding:12px 16px !important;
+  border:0 !important; border-bottom:1px solid var(--ho-line) !important;
+  border-radius:0 !important; color:var(--ho-ink) !important; background:#fff !important;
+  text-align:left !important; box-shadow:none !important;
+}
+.settings-menu-row:last-child, .profile-account-menu button:last-child { border-bottom:0 !important; }
+.settings-menu-row strong, .profile-account-menu strong { display:block !important; color:var(--ho-ink) !important; font-size:.97rem !important; }
+.settings-menu-row small, .profile-account-menu small { display:block !important; margin-top:4px !important; color:var(--ho-muted) !important; font-size:.8rem !important; }
+.settings-menu-row > b, .profile-account-menu b { color:#aaa6ba !important; font-size:1.35rem !important; font-weight:400 !important; }
+.settings-quick-appearance { padding:16px !important; border:1px solid var(--ho-line) !important; border-radius:17px !important; background:#fff !important; }
+.settings-quick-appearance h2 { margin:0 0 5px !important; color:var(--ho-ink) !important; font-size:1rem !important; }
+.settings-quick-appearance p { color:var(--ho-muted) !important; }
+.settings-theme-choice button { border:1px solid var(--ho-line) !important; border-radius:999px !important; color:#777487 !important; background:#fff !important; }
+.settings-theme-choice button.selected { border-color:#ded7ff !important; color:var(--ho-purple) !important; background:var(--ho-purple-soft) !important; }
+.contacts-screen { padding:18px 18px 24px !important; gap:14px !important; background:var(--ho-bg) !important; }
+.contacts-top { display:flex !important; align-items:center !important; gap:8px !important; padding:4px 0 12px !important; }
+.contacts-top > div { flex:1 !important; }
+.contacts-top h1 { margin:0 !important; color:var(--ho-ink) !important; font-size:1.55rem !important; }
+.contacts-top p { color:var(--ho-muted) !important; }
+.contacts-top .contacts-channels-button { border:0 !important; border-radius:999px !important; padding:10px 12px !important; color:var(--ho-purple) !important; background:var(--ho-purple-soft) !important; }
+.contacts-top .fab-plus { width:42px !important; height:42px !important; border:0 !important; border-radius:50% !important; color:#fff !important; background:var(--ho-purple) !important; box-shadow:none !important; }
+.device-contact-list { padding:0 !important; gap:0 !important; }
+.device-contact { border:0 !important; border-bottom:1px solid var(--ho-line) !important; border-radius:0 !important; background:transparent !important; padding:12px 2px !important; }
+.contact-sync-banner { margin:0 !important; border-radius:15px !important; }
+.settings-back { border:0 !important; border-radius:999px !important; color:var(--ho-purple) !important; background:var(--ho-purple-soft) !important; }
