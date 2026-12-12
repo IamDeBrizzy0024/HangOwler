@@ -3310,6 +3310,7 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
     var deviceSessionsLoading by remember { mutableStateOf(true) }
     var deviceSessionsError by remember { mutableStateOf<String?>(null) }
     var deviceActionBusy by remember { mutableStateOf(false) }
+    var revokeOtherSessionsDialog by remember { mutableStateOf(false) }
     val settingsContext = LocalContext.current
     val notificationPrefs = remember(settingsContext) {
         settingsContext.getSharedPreferences("hangowler_notification_preferences", android.content.Context.MODE_PRIVATE)
@@ -3477,6 +3478,39 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
         runUpdateCheck()
     }
 
+    if (revokeOtherSessionsDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!deviceActionBusy) revokeOtherSessionsDialog = false },
+            title = { Text(appText("Sign out other devices?", activeAppLanguage)) },
+            text = { Text(appText("This will sign out every other device. This device will stay signed in.", activeAppLanguage)) },
+            confirmButton = {
+                TextButton(enabled = !deviceActionBusy, onClick = {
+                    revokeOtherSessionsDialog = false
+                    scope.launch {
+                        deviceActionBusy = true
+                        deviceSessionsError = null
+                        try {
+                            val revoked = api.revokeOtherDeviceSessions()
+                            if (revoked.isSuccess) loadDeviceSessions()
+                            else deviceSessionsError = localizedApiError(revoked, activeAppLanguage).ifBlank { appText("Other devices couldn't be signed out.", activeAppLanguage) }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            deviceSessionsError = localizedExceptionError(failure, activeAppLanguage)
+                                ?: appText("Check your connection and try again.", activeAppLanguage)
+                        } finally {
+                            deviceActionBusy = false
+                        }
+                    }
+                }) { Text(appText("Sign out other devices", activeAppLanguage), color = LocalOwlPalette.current.danger) }
+            },
+            dismissButton = {
+                TextButton(enabled = !deviceActionBusy, onClick = { revokeOtherSessionsDialog = false }) {
+                    Text(appText("Cancel", activeAppLanguage))
+                }
+            }
+        )
+    }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color.Transparent, shape = RoundedCornerShape(0.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -3691,6 +3725,12 @@ private fun SettingsPanel(api: HangOwlerApi, onSignedOut: () -> Unit, appLanguag
                 Text(appText("Review devices signed in to your HangOwler account.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 val sessions = deviceSessionsResult?.json?.optJSONArray("sessions")
                 val currentSessionId = deviceSessionsResult?.json?.optString("currentSessionId").orEmpty()
+                val otherSessionCount = if (sessions == null) 0 else (0 until sessions.length()).count { sessions.optJSONObject(it)?.optString("id") != currentSessionId }
+                if (otherSessionCount > 0) {
+                    TextButton(enabled = !deviceActionBusy, onClick = { revokeOtherSessionsDialog = true }) {
+                        Text(appText("Sign out other devices", activeAppLanguage), color = LocalOwlPalette.current.danger, fontSize = 12.sp)
+                    }
+                }
                 when {
                     deviceSessionsLoading -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), color = LocalOwlPalette.current.primary, strokeWidth = 2.dp)
