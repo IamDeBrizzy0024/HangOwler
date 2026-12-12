@@ -156,6 +156,8 @@ private fun saveAppLockPin(prefs: android.content.SharedPreferences, pin: String
     prefs.edit()
         .putString(APP_LOCK_SALT_KEY, android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP))
         .putString(APP_LOCK_PIN_KEY, android.util.Base64.encodeToString(hash, android.util.Base64.NO_WRAP))
+        .putInt("app_lock_failed_attempts", 0)
+        .putLong("app_lock_blocked_until", 0L)
         .putBoolean("app_lock_enabled", true)
         .apply()
 }
@@ -2119,6 +2121,17 @@ private fun HangOwlerNativeApp(
         val securityPrefs = remember(lockContext) {
             lockContext.getSharedPreferences("hangowler_security_preferences", android.content.Context.MODE_PRIVATE)
         }
+        val pinShake by animateFloatAsState(
+            targetValue = if (pinError) 1f else 0f,
+            animationSpec = tween(durationMillis = 220),
+            label = "pin-error-shake"
+        )
+        LaunchedEffect(pinError) {
+            if (pinError) {
+                delay(450L)
+                pinError = false
+            }
+        }
         LaunchedEffect(appLocked) {
             while (appLocked) {
                 val until = securityPrefs.getLong("app_lock_blocked_until", 0L)
@@ -2143,7 +2156,12 @@ private fun HangOwlerNativeApp(
                     Spacer(Modifier.height(8.dp))
                     Text(appText("Enter your private PIN to continue", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                     Spacer(Modifier.height(26.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(
+                        modifier = Modifier.graphicsLayer {
+                            translationX = (kotlin.math.sin((pinShake * 18.8496f).toDouble()).toFloat() * (1f - pinShake) * 14f)
+                        },
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
                         repeat(6) { index ->
                             Box(Modifier.size(13.dp).clip(CircleShape).background(if (pinError) LocalOwlPalette.current.danger else if (index < enteredPin.length) LocalOwlPalette.current.primary else LocalOwlPalette.current.line))
                         }
