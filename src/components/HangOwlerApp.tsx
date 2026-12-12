@@ -760,7 +760,7 @@ export function HangOwlerApp() {
       }
       if (authMode === "register") {
         const credential = await createUserWithEmailAndPassword(firebaseAuth, authUsername.trim().toLowerCase(), authPassword);
-        if (authDisplayName.trim()) await (await import("firebase/auth")).updateProfile(credential.user, { displayName: authDisplayName.trim() });
+        await (await import("firebase/auth")).updateProfile(credential.user, { displayName: authDisplayName.trim().replace(/^@/, "") });
         await sendEmailVerification(credential.user);
         await signOut(firebaseAuth);
         setAuthError(authText.verify);
