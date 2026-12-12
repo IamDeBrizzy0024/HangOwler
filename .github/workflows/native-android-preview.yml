@@ -326,7 +326,7 @@ jobs:
               "apkKeyPrefix": os.environ["APK_PREFIX"],
               "chunkCount": int(os.environ["CHUNK_COUNT"]),
               "chunkSizeBytes": int(os.environ["CHUNK_SIZE"]),
-              "releaseNotes": "HangOwler NativeBeta 2.0: redesigned Contacts, a simpler group creation and invitation flow, and improved contact discovery.",
+              "releaseNotes": "HangOwler NativeBeta 2.0: refreshed welcome screen and light-first violet visual system. Existing Google sign-in, Firebase email verification, legacy account linking, and password recovery flows are preserved.",
               "publishedAt": datetime.now(timezone.utc).isoformat()
           }
           with open(os.environ["UPDATE_JSON"], "w", encoding="utf-8") as f:
