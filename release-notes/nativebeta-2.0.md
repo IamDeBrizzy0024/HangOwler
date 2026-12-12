@@ -6,3 +6,5 @@
 - Verify the signed APK and update integrity before Android installation.
 
 The Update Center state and in-app check/install actions are now wired to the verified Orion updater. This release is built and published only by the NativeBeta 2.0 release workflow.
+- Add a manual refresh action to Device sessions so users can reload their active-device list.
+- Keep release publication gated on Android compilation, unit tests, and signing-certificate verification.
