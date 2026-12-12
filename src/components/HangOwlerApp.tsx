@@ -1575,7 +1575,7 @@ export function HangOwlerApp() {
       <div className="hangowler-signed-out auth-figma auth-flow">
         <label className="auth-language auth-language-figma" aria-label="Choose language"><span>◎</span><select value={authLanguage} onChange={e => changeAuthLanguage(e.target.value as AuthLanguage)}>{APP_LANGUAGES.map(language => <option key={language} value={language}>{LANGUAGE_LABELS[language]}</option>)}</select><span>⌄</span></label>
         <header className="auth-flow-brand">
-          <div className="auth-flow-owl" aria-hidden="true">🦉</div>
+          <div className="auth-flow-owl" aria-hidden="true"><img src="/icon.svg" alt="" /></div>
           <div className="auth-flow-wordmark"><span>Hang</span><strong>Owler</strong></div>
           <p>Hangout · Chat · Connect</p>
         </header>
@@ -1601,7 +1601,7 @@ export function HangOwlerApp() {
               <div className="auth-flow-progress" aria-label="Step 2 of 2"><i /><i className="active" /></div>
               <span className="auth-flow-step">02 / 02</span>
             </div>
-            <div className="auth-flow-owl-small" aria-hidden="true">🦉</div>
+            <div className="auth-flow-owl-small" aria-hidden="true"><img src="/icon.svg" alt="" /></div>
             <h1>{authMode === "register" ? "Create your account" : "Welcome back"}</h1>
             <p className="auth-flow-subtitle">{authMode === "register" ? "Choose your public username and a secure password." : "Sign in to pick up where you left off."}</p>
             <div className="auth-flow-email-badge"><span>✉</span><div><small>Email address</small><strong>{authUsername}</strong></div><button type="button" onClick={() => setAuthStage("email")}>Change</button></div>
