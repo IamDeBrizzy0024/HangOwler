@@ -825,6 +825,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ sessions: result.results ?? [], currentSessionId }, 200, responseHeaders);
   }
   if (request.method === "POST" && path === "/api/auth/sessions/revoke-others") {
+    // Preserve the session represented by this request; revoke only other unexpired sessions.
     const token = cookieValue(request, SESSION_COOKIE);
     let currentSessionId = tokenSessionId(token);
     const responseHeaders: Record<string, string> = {};
