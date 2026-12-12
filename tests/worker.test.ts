@@ -429,6 +429,30 @@ test("a legacy email account links only with its original password session and a
   } finally { globalThis.fetch = original; }
 });
 
+test("verified Google sign-in upgrades the matching legacy email account without a legacy session", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify({ users: [{
+    localId: "fb-google-legacy-uid", email: "owl@example.com", emailVerified: true,
+    displayName: "Owl", providerUserInfo: [{ providerId: "google.com" }]
+  }] }), { status: 200 })) as typeof fetch;
+  try {
+    const legacy = { ...owl, username: "owl@example.com", public_username: "owl_one" };
+    const db = fakeDb([
+      { match: /JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid/, first: () => null },
+      { match: /SELECT id FROM users WHERE lower\(username\) = \?/, first: () => ({ id: legacy.id }) },
+      { match: /FROM users u WHERE u.id = \?/, first: () => legacy },
+      { match: /INSERT INTO firebase_identities/, run: () => {} }
+    ]);
+    const response = await firebaseCall(makeEnv(db).env, idTokenFor(PROJECT));
+    assert.equal(response.status, 200);
+    assert.ok(db.writes.some(write => write.sql.includes("INSERT INTO firebase_identities") && write.args[0] === "fb-google-legacy-uid" && write.args[1] === legacy.id));
+    const data = await response.json() as { user: { id: string; username: string }; usernameRequired: boolean };
+    assert.equal(data.user.id, legacy.id);
+    assert.equal(data.user.username, "owl_one");
+    assert.equal(data.usernameRequired, false);
+  } finally { globalThis.fetch = original; }
+});
+
 test("a verified Firebase email cannot claim a legacy account without its password session", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = (async () => new Response(JSON.stringify({ users: [{
