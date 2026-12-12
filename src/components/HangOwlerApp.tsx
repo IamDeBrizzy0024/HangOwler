@@ -313,6 +313,7 @@ export function HangOwlerApp() {
   const [dataLoading, setDataLoading] = useState(false);
   const [dataLoadError, setDataLoadError] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [authStage, setAuthStage] = useState<"email" | "details">("email");
   const [authLanguage, setAuthLanguage] = useState<AuthLanguage>(() => resolveAppLanguage(window.localStorage.getItem("hangowler_auth_language")));
   const authText = { ...AUTH_TRANSLATIONS[authLanguage], ...AUTH_EXTRA[authLanguage], ...(AUTH_TRANSLATIONS_ASIAN[authLanguage] ?? {}), ...(AUTH_EXTRA_ASIAN[authLanguage] ?? {}) };
   const appText = { ...APP_TRANSLATIONS[authLanguage], ...(APP_TRANSLATIONS_ASIAN[authLanguage] ?? {}) };
@@ -1562,31 +1563,52 @@ export function HangOwlerApp() {
   );
 
   if (!profile.isAuthenticated) {
+    const emailValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(authUsername.trim());
     return (
-      <div className="hangowler-signed-out auth-figma">
+      <div className="hangowler-signed-out auth-figma auth-flow">
         <label className="auth-language auth-language-figma" aria-label="Choose language"><span>◎</span><select value={authLanguage} onChange={e => changeAuthLanguage(e.target.value as AuthLanguage)}>{APP_LANGUAGES.map(language => <option key={language} value={language}>{LANGUAGE_LABELS[language]}</option>)}</select><span>⌄</span></label>
-        <header className="auth-figma-brand">
-          <div className="auth-figma-mark" aria-hidden="true">H</div>
-          <h1>{authMode === "register" ? authText.create : authText.welcome}</h1>
-          <p>{authMode === "register" ? authText.join : authText.introLogin}</p>
+        <header className="auth-flow-brand">
+          <div className="auth-flow-owl" aria-hidden="true">🦉</div>
+          <div className="auth-flow-wordmark"><span>Hang</span><strong>Owler</strong></div>
+          <p>Hangout · Chat · Connect</p>
         </header>
-        <form className="auth-figma-form" onSubmit={handleAuthSubmit}>
-          {authMode === "register" && <label className="auth-figma-field"><span>{authText.nameLabel}</span><input type="text" autoComplete="name" autoCapitalize="words" disabled={authBusy} value={authDisplayName} onChange={e => setAuthDisplayName(e.target.value)} placeholder={authText.name} maxLength={40} required /></label>}
-          {authMode === "register"
-            ? <label className="auth-figma-field"><span>{authText.emailLabel}</span><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} disabled={authBusy} value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.email} required /></label>
-            : <label className="auth-figma-field"><span>{authText.emailLabel}</span><input type="text" inputMode="email" autoCapitalize="none" spellCheck={false} disabled={authBusy} value={authUsername} onChange={e => setAuthUsername(e.target.value)} placeholder={authText.emailOrUsername} autoComplete="username" required /></label>}
-          <label className="auth-figma-field"><span>{authText.passwordLabel}</span><span className="auth-password-control"><input type={authPasswordVisible ? "text" : "password"} disabled={authBusy} value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authText.passwordLabel} minLength={authMode === "register" ? 8 : undefined} autoComplete={authMode === "register" ? "new-password" : "current-password"} required /><button type="button" className="auth-password-toggle" disabled={authBusy} aria-label={authPasswordVisible ? authText.hidePassword : authText.showPassword} aria-pressed={authPasswordVisible} onClick={() => setAuthPasswordVisible(value => !value)}>{authPasswordVisible ? authText.hidePassword : authText.showPassword}</button></span></label>
-          {authMode === "register" && <p className="auth-figma-hint"><i aria-hidden="true">●</i>{authText.hint8}</p>}
-          {authError && <p className={`auth-error${authError === authText.resetSent || authError === authText.verify ? " auth-success" : ""}`} role={authError === authText.resetSent || authError === authText.verify ? "status" : "alert"} aria-live={authError === authText.resetSent || authError === authText.verify ? "polite" : "assertive"}>{authError}</p>}
-          <button className="auth-figma-primary" type="submit" disabled={authBusy}>{authBusy ? authText.wait : authMode === "register" ? authText.createAccount : authText.signIn}</button>
-        </form>
-        {authMode === "login" && <button className="auth-forgot-button" type="button" disabled={authBusy} onClick={handleForgotPassword}><span>{authText.forgotPassword}</span><b aria-hidden="true">›</b></button>}
-        <div className="auth-figma-divider" role="separator"><span>{authText.or}</span></div>
-        <button className="auth-figma-google" type="button" disabled={authBusy} onClick={handleGoogleSignIn}><span aria-hidden="true">G</span>{authText.google}</button>
-        {authMode === "register" && <p className="auth-figma-note"><i aria-hidden="true">✉</i>{authText.verifyNote}</p>}
-        <button className="auth-figma-switch" type="button" disabled={authBusy} onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setSignupStep(1); setAuthPassword(""); setAuthPasswordVisible(false); setAuthError(""); }}>
-          {authMode === "register" ? <>{authText.existing} <strong>{authText.signIn}</strong></> : <>{authText.newUser} <strong>{authText.createAccount}</strong></>}
-        </button>
+        {authStage === "email" ? (
+          <main className="auth-flow-card">
+            <div className="auth-flow-eyebrow">YOUR NIGHT OWL COMMUNITY</div>
+            <h1>Welcome to HangOwler</h1>
+            <p className="auth-flow-subtitle">Good conversations start here.</p>
+            <form className="auth-flow-form" onSubmit={e => { e.preventDefault(); if (!emailValid) { setAuthError(authText.invalidEmail); return; } setAuthError(""); setAuthStage("details"); }}>
+              <label className="auth-flow-field"><span>{authText.emailLabel}</span><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} disabled={authBusy} value={authUsername} onChange={e => { setAuthUsername(e.target.value); setAuthError(""); }} placeholder="you@example.com" required /></label>
+              {authError && <p className="auth-error" role="alert">{authError}</p>}
+              <button className="auth-flow-primary" type="submit" disabled={authBusy || !emailValid}>Continue with Email <b aria-hidden="true">→</b></button>
+            </form>
+            <div className="auth-flow-divider"><span>or</span></div>
+            <button className="auth-flow-google" type="button" disabled={authBusy} onClick={handleGoogleSignIn}><span aria-hidden="true">G</span>Continue with Google</button>
+            <p className="auth-flow-switch">{authMode === "register" ? "Already have an account?" : "New to HangOwler?"} <button type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setAuthError(""); }}>{authMode === "register" ? "Sign in" : "Create account"}</button></p>
+            <p className="auth-flow-legal">By continuing, you agree to our Terms of Service and Privacy Policy.</p>
+          </main>
+        ) : (
+          <main className="auth-flow-card">
+            <div className="auth-flow-topline">
+              <button type="button" className="auth-flow-back" aria-label="Back" onClick={() => { setAuthStage("email"); setAuthError(""); }}>←</button>
+              <div className="auth-flow-progress" aria-label="Step 2 of 2"><i /><i className="active" /></div>
+              <span className="auth-flow-step">02 / 02</span>
+            </div>
+            <div className="auth-flow-owl-small" aria-hidden="true">🦉</div>
+            <h1>{authMode === "register" ? "Create your account" : "Welcome back"}</h1>
+            <p className="auth-flow-subtitle">{authMode === "register" ? "Choose your public username and a secure password." : "Sign in to pick up where you left off."}</p>
+            <div className="auth-flow-email-badge"><span>✉</span><div><small>Email address</small><strong>{authUsername}</strong></div><button type="button" onClick={() => setAuthStage("email")}>Change</button></div>
+            <form className="auth-flow-form" onSubmit={handleAuthSubmit}>
+              {authMode === "register" && <label className="auth-flow-field"><span>Username</span><input type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} minLength={3} pattern="[A-Za-z0-9_]{3,24}" disabled={authBusy} value={authDisplayName} onChange={e => { setAuthDisplayName(e.target.value); setUsernameDraft(e.target.value); }} placeholder="e.g. night_owl24" required /></label>}
+              <label className="auth-flow-field"><span>{authText.passwordLabel}</span><span className="auth-flow-password"><input type={authPasswordVisible ? "text" : "password"} disabled={authBusy} value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder={authMode === "register" ? "At least 8 characters" : authText.passwordLabel} minLength={authMode === "register" ? 8 : undefined} autoComplete={authMode === "register" ? "new-password" : "current-password"} required /><button type="button" disabled={authBusy} aria-label={authPasswordVisible ? authText.hidePassword : authText.showPassword} onClick={() => setAuthPasswordVisible(v => !v)}>{authPasswordVisible ? "Hide" : "Show"}</button></span></label>
+              {authMode === "register" && <p className="auth-flow-helper">Your email stays private. Your username is how friends find you.</p>}
+              {authError && <p className={authError === authText.verify || authError === authText.resetSent ? "auth-error auth-success" : "auth-error"} role="alert">{authError}</p>}
+              {authMode === "login" && <button className="auth-forgot-button" type="button" disabled={authBusy} onClick={handleForgotPassword}>{authText.forgotPassword}</button>}
+              <button className="auth-flow-primary" type="submit" disabled={authBusy}>{authBusy ? authText.wait : authMode === "register" ? "Create Account" : authText.signIn} <b aria-hidden="true">→</b></button>
+            </form>
+            <p className="auth-flow-switch">{authMode === "register" ? "Already have an account?" : "New to HangOwler?"} <button type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setAuthPassword(""); setAuthError(""); }}>{authMode === "register" ? "Sign in" : "Create account"}</button></p>
+          </main>
+        )}
       </div>
     );
   }
