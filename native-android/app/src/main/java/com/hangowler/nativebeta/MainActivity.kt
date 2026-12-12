@@ -326,6 +326,12 @@ internal fun appText(key: String, language: AppLanguage): String {
         "Sign out other devices?" to listOf("Sign out other devices?","Uondoke kwenye vifaa vingine?","Déconnecter les autres appareils ?","هل تريد تسجيل الخروج من الأجهزة الأخرى؟","Terminar sessão noutros dispositivos?","¿Cerrar sesión en otros dispositivos?","退出其他设备？","要登出其他裝置嗎？","다른 기기에서 로그아웃할까요?","他の端末からログアウトしますか？"),
         "This will sign out every other device. This device will stay signed in." to listOf("This will sign out every other device. This device will stay signed in.","Hii itaondoa akaunti kwenye vifaa vingine vyote. Kifaa hiki kitaendelea kuwa kimeingia.","Cela déconnectera tous les autres appareils. Cet appareil restera connecté.","سيؤدي ذلك إلى تسجيل الخروج من جميع الأجهزة الأخرى. سيظل هذا الجهاز مسجّلًا للدخول.","Isto terminará a sessão em todos os outros dispositivos. Este dispositivo continuará ligado.","Esto cerrará la sesión en todos los demás dispositivos. Este dispositivo seguirá conectado.","这将退出所有其他设备的登录。此设备将保持登录状态。","這會讓所有其他裝置登出。此裝置仍會保持登入。","다른 모든 기기에서 로그아웃됩니다. 이 기기는 로그인 상태로 유지됩니다.","他のすべての端末からログアウトします。この端末はログインしたままになります。"),
         "Other devices couldn't be signed out." to listOf("Other devices couldn't be signed out.","Imeshindikana kuondoa akaunti kwenye vifaa vingine.","Impossible de déconnecter les autres appareils.","تعذّر تسجيل الخروج من الأجهزة الأخرى.","Não foi possível terminar a sessão nos outros dispositivos.","No se pudo cerrar la sesión en los otros dispositivos.","无法退出其他设备的登录。","無法讓其他裝置登出。","다른 기기에서 로그아웃하지 못했습니다.","他の端末からログアウトできませんでした。"),
+        "App lock" to listOf("App lock","Kufunga programu","Verrouillage de l’application","قفل التطبيق","Bloqueio da aplicação","Bloqueo de la aplicación","应用锁","應用程式鎖","앱 잠금","アプリロック"),
+        "Require fingerprint, face, or device screen lock when reopening HangOwler." to listOf("Require fingerprint, face, or device screen lock when reopening HangOwler.","Tumia alama ya kidole, uso au kufuli ya kifaa unapofungua tena HangOwler.","Exiger une empreinte, un visage ou le verrouillage de l’appareil à la réouverture de HangOwler.","اطلب بصمة الإصبع أو الوجه أو قفل الجهاز عند إعادة فتح HangOwler.","Exigir impressão digital, rosto ou bloqueio do dispositivo ao reabrir o HangOwler.","Solicitar huella, rostro o bloqueo del dispositivo al volver a abrir HangOwler.","重新打开 HangOwler 时需要指纹、人脸或设备锁屏验证。","重新開啟 HangOwler 時需要指紋、臉部或裝置鎖定驗證。","HangOwler를 다시 열 때 지문, 얼굴 또는 기기 화면 잠금을 요구합니다.","HangOwlerを再び開くときに指紋、顔、または端末の画面ロックを要求します。"),
+        "Set up a device screen lock or biometric before enabling app lock." to listOf("Set up a device screen lock or biometric before enabling app lock.","Weka kufuli ya kifaa au bayometriki kabla ya kuwasha kufuli ya programu.","Configurez le verrouillage de l’appareil ou la biométrie avant d’activer le verrouillage de l’application.","قم بإعداد قفل شاشة الجهاز أو القياسات الحيوية قبل تفعيل قفل التطبيق.","Configure um bloqueio de ecrã ou biometria antes de ativar o bloqueio da aplicação.","Configura un bloqueo de pantalla o biometría antes de activar el bloqueo de la aplicación.","启用应用锁前，请先设置设备屏幕锁或生物识别。","啟用應用程式鎖定前，請先設定裝置螢幕鎖定或生物辨識。","앱 잠금을 사용 설정하기 전에 기기 화면 잠금 또는 생체 인증을 설정하세요.","アプリロックを有効にする前に、端末の画面ロックまたは生体認証を設定してください。"),
+        "HangOwler is locked" to listOf("HangOwler is locked","HangOwler imefungwa","HangOwler est verrouillé","HangOwler مقفل","O HangOwler está bloqueado","HangOwler está bloqueado","HangOwler 已锁定","HangOwler 已鎖定","HangOwler가 잠겼습니다","HangOwlerはロックされています"),
+        "Unlock to access your chats and account." to listOf("Unlock to access your chats and account.","Fungua ili kufikia mazungumzo na akaunti yako.","Déverrouillez pour accéder à vos discussions et à votre compte.","افتح القفل للوصول إلى محادثاتك وحسابك.","Desbloqueie para aceder às suas conversas e conta.","Desbloquea para acceder a tus chats y cuenta.","解锁后即可访问聊天和账户。","解鎖後即可存取聊天和帳戶。","채팅과 계정에 접근하려면 잠금을 해제하세요.","ロックを解除してチャットとアカウントにアクセスしてください。"),
+        "Unlock HangOwler" to listOf("Unlock HangOwler","Fungua HangOwler","Déverrouiller HangOwler","فتح قفل HangOwler","Desbloquear o HangOwler","Desbloquear HangOwler","解锁 HangOwler","解鎖 HangOwler","HangOwler 잠금 해제","HangOwlerのロックを解除"),
         "Your conversations, all in one place" to listOf("Your conversations, all in one place","Mazungumzo yako yote sehemu moja","Toutes vos conversations au même endroit","كل محادثاتك في مكان واحد","Todas as tuas conversas num só lugar","Todas tus conversaciones en un solo lugar", "在一个地方查看所有聊天", "在同一處查看所有對話", "모든 대화를 한곳에서 확인하세요", "すべての会話をひとつの場所で"),
         "Your calls and recent activity" to listOf("Your calls and recent activity","Simu zako na shughuli za hivi karibuni","Vos appels et votre activité récente","مكالماتك ونشاطك الأخير","As tuas chamadas e atividade recente","Tus llamadas y actividad reciente", "你的通话和最近活动", "你的通話與近期活動", "통화 및 최근 활동", "通話と最近のアクティビティ"),
         "Find people and start connecting" to listOf("Find people and start connecting","Tafuta watu na uanze kuwasiliana","Trouvez des personnes et commencez à échanger","اعثر على أشخاص وابدأ التواصل","Encontra pessoas e começa a ligar-te","Encuentra personas y empieza a conectar", "寻找好友并开始联系", "尋找好友並開始聯絡", "사람을 찾아 연결을 시작하세요", "人を見つけてつながりましょう"),
@@ -2063,12 +2069,12 @@ private fun HangOwlerNativeApp(
                 ) {
                     Image(painterResource(R.drawable.ic_launcher_art), contentDescription = "HangOwler", modifier = Modifier.size(92.dp))
                     Spacer(Modifier.height(20.dp))
-                    Text("HangOwler is locked", color = LocalOwlPalette.current.ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text(appText("HangOwler is locked", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    Text("Unlock to access your chats and account.", color = LocalOwlPalette.current.muted, fontSize = 13.sp)
+                    Text(appText("Unlock to access your chats and account.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 13.sp)
                     Spacer(Modifier.height(22.dp))
                     Button(onClick = onUnlockRequest, enabled = appLockAvailable, shape = RoundedCornerShape(16.dp)) {
-                        Text("Unlock HangOwler")
+                        Text(appText("Unlock HangOwler", activeAppLanguage))
                     }
                     if (!appLockAvailable) {
                         Spacer(Modifier.height(10.dp))
@@ -3848,10 +3854,10 @@ private fun SettingsPanel(
                 Text(appText("Review devices signed in to your HangOwler account.", activeAppLanguage), color = LocalOwlPalette.current.muted, fontSize = 12.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("App lock", color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(appText("App lock", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(
-                            if (appLockAvailable) "Require fingerprint, face, or device screen lock when reopening HangOwler."
-                            else "Set up a device screen lock or biometric before enabling app lock.",
+                            if (appLockAvailable) appText("Require fingerprint, face, or device screen lock when reopening HangOwler.", activeAppLanguage)
+                            else appText("Set up a device screen lock or biometric before enabling app lock.", activeAppLanguage),
                             color = LocalOwlPalette.current.muted,
                             fontSize = 11.sp
                         )
