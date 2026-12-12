@@ -87,6 +87,25 @@ test("protected routes require an HttpOnly cookie and reject JavaScript bearer t
   assert.equal((await call(env, "/api/auth/me", { headers: { authorization: `Bearer ${token}` } })).status, 401);
 });
 
+test("signing out other devices revokes every other active session but preserves this device", async () => {
+  const db = fakeDb([
+    userRule,
+    { match: /INSERT INTO auth_sessions/, run: () => {} },
+    { match: /UPDATE auth_sessions SET revoked_at = \? WHERE user_id = \? AND id != \? AND revoked_at IS NULL AND expires_at > \?/, run: () => {} }
+  ]);
+  const { env } = makeEnv(db);
+  const response = await call(env, "/api/auth/sessions/revoke-others", await authed({ method: "POST", body: "{}" }));
+  assert.equal(response.status, 200);
+  const payload = await response.json() as { signedOut: boolean; revokedCount: number };
+  assert.equal(payload.signedOut, true);
+  const revoke = db.writes.find((write) => /UPDATE auth_sessions SET revoked_at/.test(write.sql));
+  assert.ok(revoke, "other active sessions must be revoked");
+  assert.equal(revoke.args[1], owl.id);
+  assert.ok(typeof revoke.args[2] === "string" && revoke.args[2].length > 0, "current session id must be excluded");
+  assert.match(revoke.sql, /id != \?/);
+  assert.match(revoke.sql, /expires_at > \?/);
+});
+
 test("conversation list returns per-user unread message counts after read receipts", async () => {
   let selectedArgs: unknown[] = [];
   const db = fakeDb([
