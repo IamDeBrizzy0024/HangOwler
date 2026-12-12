@@ -198,7 +198,7 @@ test("NativeBeta requests Android 13+ notification permission after sign-in", ()
 
 test("notification taps update Compose navigation without recreating the WebRTC Activity", () => {
   assert.ok(activity.includes("private val notificationIntentState = mutableStateOf<Intent?>(null)"));
-  assert.ok(activity.includes("HangOwlerNativeApp(notificationIntentState.value)"));
+  assert.match(activity, /HangOwlerNativeApp\(\s*notificationIntentState\.value,/);
   assert.ok(activity.includes("notificationIntentState.value = intent"));
   assert.ok(activity.includes("LaunchedEffect(notificationIntent)"));
   assert.ok(!activity.includes("Finish the active call before opening another notification."));
