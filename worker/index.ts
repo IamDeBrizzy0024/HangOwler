@@ -667,15 +667,18 @@ async function route(request: Request, env: Env): Promise<Response> {
     const linked = await env.DB.prepare(`${userSelect} JOIN firebase_identities f ON f.user_id = u.id WHERE f.firebase_uid = ?`).bind(firebaseUid).first<UserRow>();
     let user = linked;
     if (!user) {
-      // A legacy email account may only be linked after BOTH proofs are present:
-      // the user has an authenticated legacy-password session for that exact row,
-      // and Firebase has verified control of the same email address.
+      // A verified Google sign-in proves control of the exact Google email address.
+      // Allow that proof to upgrade a matching legacy email account directly, so a
+      // returning Google user does not need a separate legacy-password session.
+      // Email/password Firebase sign-ins still require the original HangOwler session.
       const existing = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = ?").bind(email).first<{ id: string }>();
       if (existing) {
-        const legacySessionToken = cookieValue(request, SESSION_COOKIE);
-        const legacySessionUserId = legacySessionToken ? await verifyToken(legacySessionToken, env.JWT_SECRET) : null;
-        if (!legacySessionUserId || legacySessionUserId !== existing.id) {
-          return error("Sign in to your original HangOwler account first, then verify its email to finish upgrading it.", 409);
+        if (provider !== "google.com") {
+          const legacySessionToken = cookieValue(request, SESSION_COOKIE);
+          const legacySessionUserId = legacySessionToken ? await verifyToken(legacySessionToken, env.JWT_SECRET) : null;
+          if (!legacySessionUserId || legacySessionUserId !== existing.id) {
+            return error("Sign in to your original HangOwler account first, then verify its email to finish upgrading it.", 409);
+          }
         }
         try {
           await env.DB.prepare("INSERT INTO firebase_identities (firebase_uid, user_id, email, provider, created_at) VALUES (?, ?, ?, ?, ?)")
