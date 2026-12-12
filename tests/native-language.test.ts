@@ -15,7 +15,7 @@ function matchingParen(source: string, open: number): number {
     const char = source[i];
     if (quote) {
       if (escaped) escaped = false;
-      else if (char === "\\") escaped = true;
+      else if (char === "\\\\") escaped = true;
       else if (char === quote) quote = "";
       continue;
     }
@@ -37,23 +37,24 @@ function kotlinMapKeys(marker: string): Set<string> {
     .map(match => match[1].replace(/\\\\\"/g, '"').replace(/\\\\\\\\/g, "\\\\")));
 }
 
-function nativeCatalogKeys(kind: "common" | "t"): Set<string> {
-  const names = [...nativeSource.matchAll(new RegExp(
-    `private fun appText${kind === "common" ? "Common" : "T"}Part\\\\d+\\\\(\\\\): Map<String, List<String>> = mapOf\\\\(`,
+function nativeCatalogMarkers(kind: "common" | "t"): string[] {
+  const prefix = kind === "common" ? "appTextCommonPart" : "appTextTPart";
+  return [...nativeSource.matchAll(new RegExp(
+    `private fun ${prefix}\\\\d+\\\\(\\\\): Map<String, List<String>> = mapOf\\\\(`,
     "g",
   ))].map(match => match[0]);
-  assert.ok(names.length > 0, "Missing split native translation catalog: " + kind);
+}
+
+function nativeCatalogKeys(kind: "common" | "t"): Set<string> {
+  const markers = nativeCatalogMarkers(kind);
+  assert.ok(markers.length > 0, "Missing split native translation catalog: " + kind);
   const keys = new Set<string>();
-  for (const marker of names) for (const key of kotlinMapKeys(marker)) keys.add(key);
+  for (const marker of markers) for (const key of kotlinMapKeys(marker)) keys.add(key);
   return keys;
 }
 
 function assertTenLanguageLists(kind: "common" | "t"): void {
-  const pattern = new RegExp(
-    `private fun appText${kind === "common" ? "Common" : "T"}Part\\\\d+\\\\(\\\\): Map<String, List<String>> = mapOf\\\\(`,
-    "g",
-  );
-  const markers = [...nativeSource.matchAll(pattern)].map(match => match[0]);
+  const markers = nativeCatalogMarkers(kind);
   assert.ok(markers.length > 0, "Missing split native translation catalog: " + kind);
   for (const marker of markers) {
     const markerIndex = nativeSource.indexOf(marker);
@@ -73,26 +74,18 @@ function assertTenLanguageLists(kind: "common" | "t"): void {
 }
 
 test("every literal native appText key is covered by all ten native language catalogues", () => {
-  const common = kotlinMapKeys("val common = mapOf(");
-  const base = kotlinMapKeys("val t = mapOf(");
+  const common = nativeCatalogKeys("common");
+  const base = nativeCatalogKeys("t");
   for (const key of ["Incoming call", "Audio call", "Video call", "Call ringtone", "For message notifications only"]) {
     assert.ok(common.has(key) || base.has(key), "Missing localized notification label: " + key);
   }
-  const used = new Set([...nativeSource.matchAll(/appText\(\s*"((?:\\.|[^"\\])*)"/g)]
-    .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\"))
-    .filter(key => !["@","⌄","✓"].includes(key)));
+  const used = new Set([...nativeSource.matchAll(/appText\\(\\s*"((?:\\\\.|[^"\\\\])*)"/g)]
+    .map(match => match[1].replace(/\\\\"/g, '"').replace(/\\\\\\\\/g, "\\\\")));
 
   for (const [language, enumName] of [
-    ["en", "English"],
-    ["sw", "Kiswahili"],
-    ["fr", "French"],
-    ["ar", "Arabic"],
-    ["pt", "Portuguese"],
-    ["es", "Spanish"],
-    ["zh-CN", "ChineseSimplified"],
-    ["zh-TW", "ChineseTraditionalTaiwan"],
-    ["ko", "Korean"],
-    ["ja", "Japanese"],
+    ["en", "English"], ["sw", "Kiswahili"], ["fr", "French"], ["ar", "Arabic"],
+    ["pt", "Portuguese"], ["es", "Spanish"], ["zh-CN", "ChineseSimplified"],
+    ["zh-TW", "ChineseTraditionalTaiwan"], ["ko", "Korean"], ["ja", "Japanese"],
   ] as const) {
     const marker = "AppLanguage." + enumName + " -> mapOf(";
     const languageMap = nativeSource.includes(marker) ? kotlinMapKeys(marker) : new Set<string>();
@@ -103,21 +96,18 @@ test("every literal native appText key is covered by all ten native language cat
 });
 
 test("every native translation array supplies all ten supported languages", () => {
-  assertTenLanguageLists("val common = mapOf(");
-  assertTenLanguageLists("val t = mapOf(");
+  assertTenLanguageLists("common");
+  assertTenLanguageLists("t");
 });
 
 test("literal native Text labels are routed through the translation catalogue", () => {
-  const available = new Set([
-    ...kotlinMapKeys("val common = mapOf("),
-    ...kotlinMapKeys("val t = mapOf("),
-  ]);
+  const available = new Set([...nativeCatalogKeys("common"), ...nativeCatalogKeys("t")]);
   for (const enumName of ["English", "Kiswahili", "French", "Arabic", "Portuguese", "Spanish", "ChineseSimplified", "ChineseTraditionalTaiwan", "Korean", "Japanese"]) {
     const marker = "AppLanguage." + enumName + " -> mapOf(";
     if (nativeSource.includes(marker)) for (const key of kotlinMapKeys(marker)) available.add(key);
   }
-  const direct = [...nativeSource.matchAll(/(?<!app)Text\(\s*"((?:\\.|[^"\\])*)"/g)]
-    .map(match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\"));
+  const direct = [...nativeSource.matchAll(/(?<!app)Text\\(\\s*"((?:\\\\.|[^"\\\\])*)"/g)]
+    .map(match => match[1].replace(/\\\\"/g, '"').replace(/\\\\\\\\/g, "\\\\"));
   const untranslated = direct.filter(key => !key.includes("$") && key !== "★" && key !== "G" && !available.has(key));
   assert.deepEqual(untranslated, []);
 });
