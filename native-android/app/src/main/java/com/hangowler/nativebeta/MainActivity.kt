@@ -2655,31 +2655,40 @@ private fun NativeAuthPanel(api: HangOwlerApi, refresh: () -> Unit) {
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Spacer(Modifier.height(8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(13.dp)
+        Spacer(Modifier.height(22.dp))
+        // Calm, centered welcome moment: keep the real HangOwler owl artwork and
+        // let the product promise lead before presenting the existing auth actions.
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
-                Modifier.size(46.dp).clip(RoundedCornerShape(15.dp))
+                Modifier.size(76.dp).clip(RoundedCornerShape(25.dp))
                     .background(LocalOwlPalette.current.deepPurple),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.ic_launcher_art),
                     contentDescription = appText("HangOwler owl", activeAppLanguage),
-                    modifier = Modifier.fillMaxSize().padding(3.dp),
+                    modifier = Modifier.fillMaxSize().padding(5.dp),
                     contentScale = ContentScale.Fit
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(appText("HangOwler", activeAppLanguage), color = LocalOwlPalette.current.ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    appText("Your conversations, all in one place", activeAppLanguage),
-                    color = LocalOwlPalette.current.muted, fontSize = 12.sp
-                )
-            }
+            Text(
+                appText("Welcome to HangOwler", activeAppLanguage),
+                color = LocalOwlPalette.current.ink,
+                fontSize = 25.sp,
+                lineHeight = 30.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                appText("Connect. Discover. Hang Out.", activeAppLanguage),
+                color = LocalOwlPalette.current.muted,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center
+            )
         }
         Surface(
             color = LocalOwlPalette.current.surface,
