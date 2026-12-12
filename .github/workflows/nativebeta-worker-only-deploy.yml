@@ -1,0 +1,56 @@
+name: NativeBeta Worker-only deployment (no D1 migrations)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hangowler-nativebeta-worker-only
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/nativebeta-2.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: nativebeta-2.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Require Cloudflare production credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not configured. No production change was made."
+            exit 1
+          fi
+      - name: Install locked dependencies
+        run: npm ci --no-fund
+      - name: Install optional Capacitor type packages used by the legacy web shell
+        run: npm install --no-save --package-lock=false --ignore-scripts --legacy-peer-deps @capacitor/core@7 @capacitor-firebase/authentication@7.2.0
+      - name: Type-check, test and build
+        run: |
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Validate Worker bundle without changing production
+        run: npx wrangler deploy --dry-run --config wrangler.jsonc
+      - name: Deploy Worker only (intentionally no D1 migrations)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy --config wrangler.jsonc
+      - name: Verify production Worker health endpoint
+        run: |
+          set -euo pipefail
+          for _ in 1 2 3 4 5; do
+            if curl --fail --silent --show-error https://hangowler.iamdebrizzy.workers.dev/api/health; then
+              echo
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Production health check failed after deployment."
+          exit 1
