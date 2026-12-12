@@ -187,6 +187,8 @@ private fun saveAppLockPassword(prefs: android.content.SharedPreferences, passwo
         .putString(APP_LOCK_PASSWORD_SALT_KEY, android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP))
         .putString(APP_LOCK_PASSWORD_KEY, android.util.Base64.encodeToString(hash, android.util.Base64.NO_WRAP))
         .putString(APP_LOCK_METHOD_KEY, "password")
+        .remove(APP_LOCK_PIN_KEY)
+        .remove(APP_LOCK_SALT_KEY)
         .putInt("app_lock_failed_attempts", 0)
         .putLong("app_lock_blocked_until", 0L)
         .putBoolean("app_lock_enabled", true)
