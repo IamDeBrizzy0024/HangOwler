@@ -6,6 +6,9 @@ on:
       - nativebeta-2.0
     paths:
       - '.github/workflows/nativebeta-worker-only-deploy.yml'
+      - 'worker/index.ts'
+      - 'native-android/app/src/main/java/com/hangowler/nativebeta/HangOwlerApi.kt'
+      - 'native-android/app/src/main/java/com/hangowler/nativebeta/MainActivity.kt'
 permissions:
   contents: read
 concurrency:
